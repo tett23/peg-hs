@@ -1,6 +1,6 @@
 # ADR 0111: 文法から、CST と AST を CBOR で返す C のライブラリを作る
 
-Status: accepted-pending
+Status: accepted
 
 ## 文脈
 

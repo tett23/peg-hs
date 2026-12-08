@@ -101,6 +101,16 @@ Since v0.1.0-rc6:
   standard error are those of `--format json`
   ([ADR 0107](https://github.com/tett23/peg-hs/blob/main/docs/adr/0107-cbor-output-of-the-parse-command.md)).
 
+Since v0.1.0-rc8:
+
+- `peg-hs ffi GRAMMAR.hpeg -o DIR`: write the Haskell sources of a C
+  library of a grammar and its C header `DIR/<prefix>.h`. Built with
+  `ghc -staticlib`, the library has `<prefix>_parse_cbor`, which returns the
+  CBOR of `peg-hs parse --format cbor` for the bytes given, and
+  `<prefix>_free`. `--prefix` names the functions; it defaults to `%module`
+  in lower case with `_` for `.`. On an error, `DIR` is not created
+  ([ADR 0111](https://github.com/tett23/peg-hs/blob/main/docs/adr/0111-c-library-of-a-grammar-for-ffi.md)).
+
 ### Changed
 
 Since v0.1.0-rc1:

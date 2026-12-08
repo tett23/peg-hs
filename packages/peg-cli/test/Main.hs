@@ -52,7 +52,7 @@ import System.Timeout (timeout)
 import WorkDir (createWorkDir, maxAttempts, withWorkDirIn)
 import Command.Parse (Ghc (..))
 import CborDecode (decodeCbor)
-import Peg.Runtime.Json (renderJson)
+import Peg.Runtime.Json (Json (..), renderJson)
 import Command.Test (compiledWay, expectationText, interpretedWay, outcomeOf)
 import Control.Concurrent (threadDelay)
 import Peg.Grammar.Check (check)
@@ -378,6 +378,7 @@ main = do
       , testGroup
           "the details of the command line (ADR 0046)"
           [ goldenVsString "ADR 0105 A1, ADR 0107 A1: peg-hs help parse" "test/golden/help-parse.txt" (stdoutOf ["help", "parse"])
+          , goldenVsString "ADR 0111: peg-hs help ffi" "test/golden/help-ffi.txt" (stdoutOf ["help", "ffi"])
           , goldenVsString "peg-hs help lsp" "test/golden/help-lsp.txt" (stdoutOf ["help", "lsp"])
           , testCase "the help lists --version and --help" $ do
               out <- BL.unpack <$> stdoutOf ["help"]
@@ -697,6 +698,7 @@ main = do
           ]
       , jsonTests
       , cborTests
+      , ffiTests
       , testGroup
           "parse (ADR 0036)"
           [ goldenVsString "the AST by default" "test/golden/parse-ast.txt" (parseOut "ast" [])
@@ -1798,3 +1800,276 @@ cborTests =
         assertBool (show err) (BC.pack "undefined rule Missing" `BS.isInfixOf` err)
         cbor @?= json
     ]
+
+-- The C library of a grammar (ADR 0111) ---------------------------------------
+
+-- The grammar of the table of ADR 0111 without an action on its start rule,
+-- with the default prefix calc_parser.
+ffiGrammar :: String
+ffiGrammar = unlines ["%module Calc.Parser", "", "Sum <- Num (\"+\" Num)*", "", "Num <- $[0-9]+"]
+
+-- The same language with actions, with the prefix calc given: peg-hs ffi
+-- writes no PegHsFfi/Ast.hs for it.
+ffiActionGrammar :: String
+ffiActionGrammar =
+  unlines
+    [ "%module Calc.Action"
+    , "%{"
+    , "import qualified Data.Text as T"
+    , "}%"
+    , ""
+    , "Sum :: Int"
+    , "Sum <- n:Num ns:Rest* { n + sum ns }"
+    , ""
+    , "Rest :: Int"
+    , "Rest <- \"+\" m:Num { m }"
+    , ""
+    , "Num :: Int"
+    , "Num <- d:$[0-9]+ { read (T.unpack d) }"
+    ]
+
+-- The C program of the tests: it calls <prefix>_parse_cbor as its first
+-- argument says, writes the return value, *out_len, *error_offset and
+-- whether *out is NULL, set or untouched on a line, and then the bytes of
+-- *out when the return value is 0.
+ffiHarnessSource :: String -> String
+ffiHarnessSource prefix =
+  unlines
+    [ "#include <stdio.h>"
+    , "#include <stdlib.h>"
+    , "#include <string.h>"
+    , "#include \"" <> prefix <> ".h\""
+    , ""
+    , "int main(int argc, char **argv) {"
+    , "  uint8_t sentinel = 0;"
+    , "  uint8_t *input = NULL;"
+    , "  size_t len = 0;"
+    , "  uint8_t *out = &sentinel;"
+    , "  size_t out_len = 99, error_offset = 99;"
+    , "  const char *mode = argc > 1 ? argv[1] : \"\";"
+    , "  int rc;"
+    , "  hs_init(NULL, NULL);"
+    , "  if (strcmp(mode, \"free-null\") == 0) {"
+    , "    " <> prefix <> "_free(NULL);"
+    , "    puts(\"freed\");"
+    , "    hs_exit();"
+    , "    return 0;"
+    , "  }"
+    , "  if (strcmp(mode, \"file\") == 0 && argc > 2) {"
+    , "    FILE *f = fopen(argv[2], \"rb\");"
+    , "    if (f == NULL) return 9;"
+    , "    fseek(f, 0, SEEK_END);"
+    , "    len = (size_t) ftell(f);"
+    , "    fseek(f, 0, SEEK_SET);"
+    , "    input = malloc(len + 1);"
+    , "    if (fread(input, 1, len, f) != len) return 9;"
+    , "    fclose(f);"
+    , "  }"
+    , "  if (strcmp(mode, \"null-input\") == 0)"
+    , "    rc = " <> prefix <> "_parse_cbor(NULL, 1, &out, &out_len, &error_offset);"
+    , "  else if (strcmp(mode, \"null-out\") == 0)"
+    , "    rc = " <> prefix <> "_parse_cbor(input, len, NULL, &out_len, &error_offset);"
+    , "  else if (strcmp(mode, \"null-out-len\") == 0)"
+    , "    rc = " <> prefix <> "_parse_cbor(input, len, &out, NULL, &error_offset);"
+    , "  else if (strcmp(mode, \"null-error-offset\") == 0)"
+    , "    rc = " <> prefix <> "_parse_cbor(input, len, &out, &out_len, NULL);"
+    , "  else"
+    , "    rc = " <> prefix <> "_parse_cbor(input, len, &out, &out_len, &error_offset);"
+    , "  printf(\"%d %zu %zu %s\\n\", rc, out_len, error_offset, out == NULL ? \"null\" : out == &sentinel ? \"untouched\" : \"set\");"
+    , "  fflush(stdout);"
+    , "  if (rc == 0) {"
+    , "    fwrite(out, 1, out_len, stdout);"
+    , "    fflush(stdout);"
+    , "    " <> prefix <> "_free(out);"
+    , "  }"
+    , "  free(input);"
+    , "  hs_exit();"
+    , "  return 0;"
+    , "}"
+    ]
+
+-- The inputs of the rows of I1, by their names: the empty row is given to
+-- the library as NULL and 0.
+ffiInputs :: [(String, BS.ByteString)]
+ffiInputs =
+  [ ("empty", BS.empty)
+  , ("accepted", BC.pack "1+2")
+  , ("error", BC.pack "1+x")
+  , ("bom", BS.pack [0xEF, 0xBB, 0xBF] <> BC.pack "1+2")
+  ]
+
+-- A built harness: its path, and the output of peg-hs parse --format cbor
+-- for each input of ffiInputs.
+data FfiHarness = FfiHarness FilePath [(String, BS.ByteString)]
+
+-- Write the library of a grammar with peg-hs ffi, and link it with the C
+-- program into one executable with ghc -no-hs-main (once per grammar);
+-- run the compiled peg-hs parse --format cbor on the inputs.
+buildFfiHarness :: String -> String -> [String] -> String -> IO FfiHarness
+buildFfiHarness name grammar flags prefix = do
+  dir <- treeWith ("ffi-" <> name) [("G.hpeg", grammar), ("main.c", ffiHarnessSource prefix)]
+  (code, _, err) <- pegHsIn dir (["ffi", "G.hpeg", "-o", "lib"] ++ flags)
+  unless (code == ExitSuccess) (assertFailure ("peg-hs ffi: " <> err))
+  ghc <- findExecutable "ghc-9.10.3" >>= maybe (maybe "ghc" id <$> findExecutable "ghc") pure
+  let lib = dir </> "lib"
+  (code', out', err') <-
+    readProcessWithExitCode ghc ["-no-hs-main", "-O0", "-v0", "-i" <> (lib </> "src"), "-I" <> lib, "-outputdir", dir </> "build", lib </> "src" </> "PegHsFfi" </> "Export.hs", dir </> "main.c", "-o", dir </> "harness"] ""
+  unless (code' == ExitSuccess) (assertFailure ("ghc: " <> out' <> err'))
+  (_, e) <- parseEnv (takeFileName dir)
+  outs <- forM ffiInputs $ \(input, bytes) -> do
+    BS.writeFile (dir </> (input <> ".txt")) bytes
+    (_, out, _) <- pegHsBytes dir e ["parse", "--format", "cbor", "G.hpeg", input <> ".txt"]
+    pure (input, out)
+  pure (FfiHarness (dir </> "harness") outs)
+
+-- Run the harness with arguments: the line of its results, and the bytes
+-- after it.
+runFfiHarness :: FilePath -> [String] -> IO (String, BS.ByteString)
+runFfiHarness harness args = do
+  (_, Just o, _, ph) <- createProcess (proc harness args) {std_out = CreatePipe}
+  hSetBinaryMode o True
+  out <- BS.hGetContents o
+  _ <- waitForProcess ph
+  hClose o
+  let (line, rest) = BS.break (== 0x0A) out
+  pure (BC.unpack line, BS.drop 1 rest)
+
+-- The member ast of the CBOR.
+cborAst :: BS.ByteString -> Maybe Json
+cborAst bytes = case decodeCbor bytes of
+  Right (JObject members) -> lookup (T.pack "ast") members
+  _ -> Nothing
+
+ffiTests :: TestTree
+ffiTests =
+  testGroup
+    "peg-hs ffi (ADR 0111)"
+    [ ffiLibraryTests "a grammar without an action on its start rule" "plain" ffiGrammar [] "calc_parser" True
+    , ffiLibraryTests "a grammar with an action on its start rule" "action" ffiActionGrammar ["--prefix", "calc"] "calc" False
+    , testCase "ADR 0111 I4: the same grammar and options write the same files, those of the ADR" $ do
+        dir <- treeWith "ffi-files" [("G.hpeg", ffiGrammar)]
+        first <- ffiFiles dir []
+        removeDirectoryRecursive (dir </> "lib")
+        second <- ffiFiles dir []
+        second @?= first
+        map fst first @?= sort (["calc_parser.h", "src/Calc/Parser.hs", "src/PegHsFfi/Ast.hs", "src/PegHsFfi/Export.hs"] ++ ["src/" <> p | (p, _) <- runtimeSources])
+    , testCase "ADR 0111 I4: a grammar with an action on its start rule has no PegHsFfi/Ast.hs" $ do
+        dir <- treeWith "ffi-files-action" [("G.hpeg", ffiActionGrammar)]
+        first <- ffiFiles dir ["--prefix", "calc"]
+        removeDirectoryRecursive (dir </> "lib")
+        second <- ffiFiles dir ["--prefix", "calc"]
+        second @?= first
+        map fst first @?= sort (["calc.h", "src/Calc/Action.hs", "src/PegHsFfi/Export.hs"] ++ ["src/" <> p | (p, _) <- runtimeSources])
+    , testCase "ADR 0111 I4: the header is that of the ADR" $ do
+        dir <- treeWith "ffi-header" [("G.hpeg", ffiGrammar)]
+        files <- ffiFiles dir ["--prefix", "calc"]
+        let header = maybe "" (T.unpack . TE.decodeUtf8) (lookup "calc.h" files)
+        assertBool header ("#ifndef CALC_H\n#define CALC_H\n" `isPrefixOf` header)
+        assertBool header ("int calc_parse_cbor(const uint8_t *input, size_t len,\n                        uint8_t **out, size_t *out_len, size_t *error_offset);\n" `isInfixOf` header)
+        assertBool header ("void calc_free(uint8_t *p);\n" `isInfixOf` header)
+        assertBool header (not ("HsFFI.h" `isInfixOf` header))
+    , testGroup
+        "errors write nothing"
+        [ testCase ("ADR 0111 I5: " <> name) $ do
+            dir <- treeWith ("ffi-i5-" <> show k) [("G.hpeg", grammar)]
+            (code, _, err) <- pegHsIn dir (["ffi", "G.hpeg"] ++ args)
+            code @?= expected
+            assertBool err (needle `isInfixOf` err)
+            exists <- doesPathExist (dir </> "lib")
+            assertBool "lib is not created" (not exists)
+        | (k, (name, grammar, args, expected, needle)) <- zip [1 :: Int ..] ffiErrorCases
+        ]
+    ]
+  where
+    ffiFiles dir flags = do
+      (code, _, err) <- pegHsIn dir (["ffi", "G.hpeg", "-o", "lib"] ++ flags)
+      code @?= ExitSuccess
+      assertBool err (null err)
+      paths <- filesUnder (dir </> "lib")
+      forM (sort paths) $ \p -> (,) p <$> BS.readFile (dir </> "lib" </> p)
+
+-- The rows of I5 of the table of ADR 0111: the name, the grammar, the
+-- arguments after the grammar, the exit status and a part of the error.
+ffiErrorCases :: [(String, String, [String], ExitCode, String)]
+ffiErrorCases =
+  [ ("--prefix 9calc", ffiGrammar, ["-o", "lib", "--prefix", "9calc"], ExitFailure 2, "--prefix")
+  , ("no -o", ffiGrammar, [], ExitFailure 2, "-o")
+  , ("a default prefix that is not a C name", "%module Calc.\220nit\n\nS <- 'a'\n", ["-o", "lib"], ExitFailure 1, "--prefix")
+  , ("a grammar with %env", "%module M\n%env Int\nS <- 'a'\n", ["-o", "lib"], ExitFailure 1, "does not support grammars with %env")
+  , ("a grammar that calls an undefined rule", "%module M\nS <- Missing\n", ["-o", "lib"], ExitFailure 1, "error: undefined rule Missing")
+  , ("%module PegHsFfi.Ast", "%module PegHsFfi.Ast\nS <- 'a'\n", ["-o", "lib"], ExitFailure 1, "PegHsFfi.Ast")
+  , ("%module Peg.Runtime.Json", "%module Peg.Runtime.Json\nS <- 'a'\n", ["-o", "lib"], ExitFailure 1, "Peg.Runtime.Json")
+  ]
+
+-- The paths of the files under a directory, relative to it, with /.
+filesUnder :: FilePath -> IO [FilePath]
+filesUnder dir = go ""
+  where
+    go rel = do
+      names <- listDirectory (dir </> rel)
+      concat
+        <$> forM
+          names
+          ( \n -> do
+              let r = if null rel then n else rel <> "/" <> n
+              isDir <- doesDirectoryExist (dir </> r)
+              if isDir then go r else pure [r]
+          )
+
+-- The tests of I1 to I3 with the library of a grammar, built once.
+ffiLibraryTests :: String -> String -> String -> [String] -> String -> Bool -> TestTree
+ffiLibraryTests title name grammar flags prefix withAst =
+  withResource (buildFfiHarness name grammar flags prefix) (const (pure ())) $ \getHarness ->
+    let inDir file = (\(FfiHarness harness _) -> takeDirectory harness </> file) <$> getHarness
+        harnessOf = (\(FfiHarness harness _) -> harness) <$> getHarness
+     in testGroup
+          title
+          ( [ testCase ("ADR 0111 I1: " <> input <> ", the same CBOR as peg-hs parse --format cbor") $ do
+                FfiHarness harness outs <- getHarness
+                file <- inDir (input <> ".txt")
+                (line, body) <- runFfiHarness harness (if input == "empty" then ["null-empty"] else ["file", file])
+                let expected = maybe BS.empty id (lookup input outs)
+                assertBool "peg-hs parse wrote CBOR" (not (BS.null expected))
+                take 2 (words line) @?= ["0", show (BS.length expected)]
+                body @?= expected
+            | (input, _) <- ffiInputs
+            ]
+              ++ [ testCase "ADR 0111 I1: the byte order mark is left out" $ do
+                     harness <- harnessOf
+                     (_, plain) <- inDir "accepted.txt" >>= \f -> runFfiHarness harness ["file", f]
+                     (_, bom) <- inDir "bom.txt" >>= \f -> runFfiHarness harness ["file", f]
+                     bom @?= plain
+                 , testCase "ADR 0111 I1: an accepted input has the AST unless the start rule has an action" $ do
+                     harness <- harnessOf
+                     (_, body) <- inDir "accepted.txt" >>= \f -> runFfiHarness harness ["file", f]
+                     assertBool "a CST" (isRight (decodeCbor body))
+                     (cborAst body /= Just JNull) @?= withAst
+                 , testCase "ADR 0111 I1: a syntax error has errors and no AST" $ do
+                     harness <- harnessOf
+                     (_, body) <- inDir "error.txt" >>= \f -> runFfiHarness harness ["file", f]
+                     cborAst body @?= Just JNull
+                     case decodeCbor body of
+                       Right (JObject members) -> assertBool "errors" (lookup (T.pack "errors") members `notElem` [Nothing, Just (JArray [])])
+                       other -> assertFailure (show other)
+                 , testCase "ADR 0111 I2: 31 FF is not UTF-8 at 1" $ do
+                     harness <- harnessOf
+                     file <- inDir ("invalid-" <> name <> ".txt")
+                     BS.writeFile file (BS.pack [0x31, 0xFF])
+                     runFfiHarness harness ["file", file] >>= (@?= ("1 0 1 null", BS.empty))
+                 , testCase "ADR 0111 I2: EF BB BF 31 FF is not UTF-8 at 1, after the byte order mark" $ do
+                     harness <- harnessOf
+                     file <- inDir ("invalid-bom-" <> name <> ".txt")
+                     BS.writeFile file (BS.pack [0xEF, 0xBB, 0xBF, 0x31, 0xFF])
+                     runFfiHarness harness ["file", file] >>= (@?= ("1 0 1 null", BS.empty))
+                 , testCase "ADR 0111 I3: input NULL with len 1 returns 2" $
+                     harnessOf >>= \h -> runFfiHarness h ["null-input"] >>= (@?= ("2 0 99 null", BS.empty))
+                 , testCase "ADR 0111 I3: out NULL returns 2" $
+                     harnessOf >>= \h -> runFfiHarness h ["null-out"] >>= (@?= ("2 0 99 untouched", BS.empty))
+                 , testCase "ADR 0111 I3: out_len NULL returns 2" $
+                     harnessOf >>= \h -> runFfiHarness h ["null-out-len"] >>= (@?= ("2 99 99 null", BS.empty))
+                 , testCase "ADR 0111 I3: error_offset NULL returns 2" $
+                     harnessOf >>= \h -> runFfiHarness h ["null-error-offset"] >>= (@?= ("2 0 99 null", BS.empty))
+                 , testCase "ADR 0111 I3: <prefix>_free(NULL) does nothing" $
+                     harnessOf >>= \h -> runFfiHarness h ["free-null"] >>= (@?= ("freed", BS.empty))
+                 ]
+          )

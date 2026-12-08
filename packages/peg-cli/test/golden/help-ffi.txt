@@ -1,0 +1,26 @@
+usage: peg-hs ffi [options] GRAMMAR.hpeg -o DIR
+
+Write the Haskell sources of a C library of the grammar to DIR: the modules that
+peg-hs parse compiles for --format cbor, under DIR/src, the module PegHsFfi.Export
+of the C entry points, the sources of peg-runtime, and the C header DIR/PREFIX.h.
+Build a static library from them with ghc -staticlib; peg-hs ffi does not run ghc.
+
+The library has PREFIX_parse_cbor, which parses bytes with the start rule and returns
+the CBOR of peg-hs parse --format cbor, and PREFIX_free, which frees it. Call
+hs_init(NULL, NULL) before the first call, and hs_exit() after the last, from one thread.
+
+DIR is created if missing; files in it are overwritten, and other files are kept.
+PREFIX defaults to the name of %module in lower case with _ for ., such as calc_parser
+for Calc.Parser. Grammars with %env are not supported, nor a %module of PegHsFfi or
+peg-runtime (Peg.Runtime). On an error, DIR is not created and nothing is written.
+
+options:
+  -o, --output DIR          write the sources and the header to DIR (required)
+  --prefix NAME             the prefix of the C functions, of [a-z_][a-z0-9_]* (default: from %module)
+  -h, --help                show this help
+
+examples:
+  peg-hs ffi Calc.hpeg -o calc-ffi
+      write the sources of the library and calc-ffi/calc_parser.h
+  peg-hs ffi --prefix calc Calc.hpeg -o calc-ffi
+      name the functions calc_parse_cbor and calc_free

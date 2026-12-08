@@ -413,6 +413,106 @@ source-repository-package
 GHC 9.10 に付属する Cabal は 3.12 なので、cabal が setup スクリプトのために Cabal をビルドするからである。
 [examples/hooks](examples/hooks) は、この形でパーサーを生成するパッケージで、CI がビルドしている。
 
+## C と Rust から文法を使う
+
+`peg-hs ffi` は、文法の C のライブラリの Haskell のソースを書く（[ADR 0111](docs/adr/0111-c-library-of-a-grammar-for-ffi.md)）。
+C や Rust のプログラムは、プロセスを起動せずに、関数呼び出しでその文法の解析を使える。
+ライブラリが返すのは、`peg-hs parse --format cbor` が書くバイト列、つまり CST、AST、構文の誤りを一つにした CBOR のデータ項目である。
+文法はライブラリを作るときに決まり、ライブラリは実行時に文法を読まない。
+
+```sh
+peg-hs ffi --prefix calc grammar/Calc.hpeg -o calc-ffi
+```
+
+このコマンドは、文法を `peg-hs gen` と同じく検査して生成し、ディレクトリに次のファイルを書く。`ghc` は動かさない。
+
+- `calc-ffi/src/Calc/Parser.hs`（`%module` のパス）と `calc-ffi/src/PegHsFfi/Ast.hs`：`peg-hs parse` が `--format cbor` のためにコンパイルするモジュール。`PegHsFfi/Ast.hs` は、AST を文法から決められるとき、つまり `%syntax` が無く、開始規則に型注釈もアクションも無いときだけ書く。
+- `calc-ffi/src/PegHsFfi/Export.hs`：C の入口を `foreign export` で出すモジュール。
+- `calc-ffi/src/Peg/Runtime.hs` と `calc-ffi/src/Peg/Runtime/` の下のファイル：peg-runtime のソース。
+- `calc-ffi/calc.h`：C のヘッダー。`HsFFI.h` を読み込まないので、C のプログラムに GHC の include のディレクトリは要らない。
+
+ディレクトリが無ければ作る。すでにあるファイルは上書きし、ほかのファイルには触れない。
+誤りのときは、ディレクトリを作らず、何も書かない。
+`--prefix` は C の関数とヘッダーの名前の頭で、`[a-z_][a-z0-9_]*` の名前を取る。
+省くと、`%module` の名前を小文字にし、`.` を `_` に変えたもの（`Calc.Parser` なら `calc_parser`）を使う。それがこの形に合わないときは、`--prefix` を渡す。
+`%env` を持つ文法は扱わない。文法の `%module` は、`PegHsFfi`、`Peg.Runtime`、その下の名前であってはならない。
+文法が読む自分のモジュールにも、`PegHsFfi` で始まる名前を付けない。`peg-hs ffi` はそれを調べない。
+
+ヘッダーは、GHC のランタイムの `hs_init` と `hs_exit` のほかに、二つの関数を宣言する。
+`calc_parse_cbor(input, len, &out, &out_len, &error_offset)` は、`len` バイトを開始規則で解析し、次の四つのどれかの値を返す。
+
+| 値 | 意味 |
+|---|---|
+| 0 | `*out` は `*out_len` バイトの CBOR で、`peg-hs parse --format cbor` が書くものと同じである。`calc_free` で解放する。構文の誤りがあっても 0 を返し、誤りは CBOR の `errors` にある。 |
+| 1 | 入力が UTF-8 でない。`*error_offset` は、最初の不正なバイトの位置である。 |
+| 2 | 引数が誤っている。`input` が NULL で `len` が 0 より大きいか、`out`、`out_len`、`error_offset` のどれかが NULL である。 |
+| 3 | 解析で Haskell の例外が起きた。 |
+
+値が 0 でないときは、`*out` は NULL、`*out_len` は 0 である。
+`input` は写すので、呼び出しの後に解放してよい。
+`*error_offset` は、先頭のバイト順マークの後から 0 で数える。`peg-hs parse` が UTF-8 でない入力の誤りで示す位置は、1 から数え、バイト順マークも数えるので、数え方が違う。
+`calc_free(NULL)` は何もしない。
+
+最初の呼び出しの前に `hs_init(NULL, NULL)` を一度、最後の呼び出しの後に `hs_exit()` を一度呼び、ライブラリは一つのスレッドから呼ぶ。
+ライブラリは 64 ビットの環境のためのもので、一つのプロセスには一つの文法のライブラリだけをリンクする。どのライブラリも GHC のランタイム、peg-runtime、`PegHsFfi` のモジュールを持ち、シンボルがぶつかるからである。
+
+静的ライブラリは GHC 9.10 で作る。
+文法の Haskell が自分のモジュールやパッケージを読むときは、その `-i` とパッケージをコマンドに足す。
+
+```sh
+ghc-9.10.3 -staticlib -O1 -icalc-ffi/src -outputdir calc-ffi/build -o libcalc.a calc-ffi/src/PegHsFfi/Export.hs
+```
+
+Rust のクレートは、`build.rs` でライブラリを作ってリンクする。
+静的ライブラリは GHC のランタイムを含むが、ランタイムが使うライブラリはプログラムの側でリンクする。macOS では `iconv` と `ffi`、Linux では `gmp`、`m`、`rt`、`dl`、`pthread` である。
+Linux では、GHC のコードが位置独立でないので、実行ファイルを `-no-pie` でリンクする。
+
+```rust
+// build.rs
+use std::{env, path::PathBuf, process::Command};
+
+fn main() {
+    let out = PathBuf::from(env::var("OUT_DIR").unwrap());
+    let lib = out.join("calc-ffi");
+    let ok = Command::new("peg-hs")
+        .args(["ffi", "--prefix", "calc", "grammar/Calc.hpeg", "-o"]).arg(&lib)
+        .status().unwrap().success()
+        && Command::new("ghc-9.10.3")
+            .args(["-staticlib", "-O1"])
+            .arg(format!("-i{}", lib.join("src").display()))
+            .arg("-outputdir").arg(out.join("build"))
+            .arg("-o").arg(out.join("libcalc.a"))
+            .arg(lib.join("src/PegHsFfi/Export.hs"))
+            .status().unwrap().success();
+    assert!(ok, "building the library of the grammar failed");
+    println!("cargo:rerun-if-changed=grammar/Calc.hpeg");
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-lib=static=calc");
+    let libraries: &[&str] = match env::var("CARGO_CFG_TARGET_OS").unwrap().as_str() {
+        "macos" => &["iconv", "ffi"],
+        _ => {
+            println!("cargo:rustc-link-arg=-no-pie");
+            &["gmp", "m", "rt", "dl", "pthread"]
+        }
+    };
+    for l in libraries {
+        println!("cargo:rustc-link-lib=dylib={l}");
+    }
+}
+```
+
+Rust のプログラムは、ヘッダーの関数を `extern "C"` のブロックで宣言し、CBOR は好きなクレートで読む。
+[examples/ffi-rust](examples/ffi-rust) はそのようなクレートである。その `build.rs` は、`peg-hs` を変数 `PEG_HS` から、`ghc` を `GHC` から取ることもできる。`test.sh` は、それが `peg-hs parse --format cbor` と同じ CBOR を書くことを確かめる。
+
+```sh
+PEG_HS=$(cabal list-bin exe:peg-hs) examples/ffi-rust/test.sh
+```
+
+文法を変えて `PegHsFfi/Ast.hs` を書かなくなっても、前の実行で書いたファイルはディレクトリに残る。
+`src` の下のファイルを全部コンパイルするビルドでは、自分で消す。上のコマンドは、`Export.hs` が読むモジュールだけをコンパイルする。
+
+AST は `peg-hs parse --format json` のものと同じで、型注釈とアクションのない規則の値を持ち、Haskell を評価しないと決まらない値は `null` になる。
+
 ## コマンド
 
 `peg-hs` は、目的ごとのサブコマンドを持つ（[ADR 0037](docs/adr/0037-cli-subcommands.md)）。
@@ -429,9 +529,10 @@ GHC 9.10 に付属する Cabal は 3.12 なので、cabal が setup スクリプ
 | `peg-hs parse GRAMMAR.hpeg INPUT` | 入力を解析して、AST か構文木を表示する |
 | `peg-hs test [GRAMMAR.hpeg\|DIR...] [--accept]` | 文法の入力の例を解析して、期待と比べる |
 | `peg-hs lsp` | 言語サーバーを標準入出力で動かす |
+| `peg-hs ffi GRAMMAR.hpeg -o DIR [--prefix NAME]` | 文法の C のライブラリのソースを書く（[C と Rust から文法を使う](#c-と-rust-から文法を使う)） |
 
-終了状態は、成功で 0、コマンドの使い方の誤りで 2 である。
-文法の誤り、読み書きできないファイル、`lint` の警告、`fmt --check` で見つかった整形されていないファイル、`gen --Werror` での警告、`test` で通らない例では 1 になる。
+終了状態は、成功で 0、コマンドの使い方の誤りで 2 である。`-o` の無い `ffi` や、`[a-z_][a-z0-9_]*` に合わない `--prefix` も、使い方の誤りである。
+文法の誤り、読み書きできないファイル、`lint` の警告、`fmt --check` で見つかった整形されていないファイル、`gen --Werror` での警告、`test` で通らない例、`ffi` が扱わない文法（`%env` を持つもの、`%module` が `PegHsFfi` か `Peg.Runtime` のもの、既定の prefix が `[a-z_][a-z0-9_]*` に合わないもの）では 1 になる。
 
 ### gen
 

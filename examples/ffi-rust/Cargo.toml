@@ -1,0 +1,10 @@
+# An example of a C library of a grammar, written by peg-hs ffi and linked
+# into a Rust executable (ADR 0111). build.rs writes and builds the library.
+[package]
+name = "calc-ffi"
+version = "0.1.0"
+edition = "2021"
+publish = false
+build = "build.rs"
+
+[dependencies]
