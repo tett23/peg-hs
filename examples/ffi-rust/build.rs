@@ -38,10 +38,15 @@ fn main() {
     println!("cargo:rerun-if-env-changed=GHC");
     println!("cargo:rustc-link-search=native={}", out.display());
     println!("cargo:rustc-link-lib=static=calc");
-    // The libraries that the runtime of GHC needs, by the OS.
+    // The libraries that the runtime of GHC needs, by the OS. On Linux, the
+    // code of GHC is not position independent, so the executable is not
+    // either.
     let libraries: &[&str] = match env::var("CARGO_CFG_TARGET_OS").unwrap().as_str() {
         "macos" => &["iconv", "ffi"],
-        _ => &["ffi", "gmp", "m", "rt", "dl", "pthread"],
+        _ => {
+            println!("cargo:rustc-link-arg=-no-pie");
+            &["gmp", "m", "rt", "dl", "pthread"]
+        }
     };
     for l in libraries {
         println!("cargo:rustc-link-lib=dylib={}", l);
