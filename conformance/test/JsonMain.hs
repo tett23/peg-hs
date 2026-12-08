@@ -253,7 +253,7 @@ regenerated :: Assertion
 regenerated = do
   src <- TIO.readFile "json/Json.hpeg"
   committed <- B.readFile "json/Conformance/Json/Parser.hs"
-  let opts = Options {optSourceName = "json/Json.hpeg", optOutputName = "json/Conformance/Json/Parser.hs", optDebugEntry = False, optExports = Nothing}
+  let opts = Options {optSourceName = "json/Json.hpeg", optOutputName = "json/Conformance/Json/Parser.hs", optDebugEntry = False, optExports = Nothing, optRecoverEntries = False, optJsonValues = False}
   case generateFromSource opts src of
     Left ds -> assertFailure (show ds)
     Right code -> assertBool "regenerate with scripts/regen-fixtures.sh" (TE.encodeUtf8 code == committed)
@@ -336,7 +336,7 @@ variantsDerived = do
     ( \(src, out) -> do
         grammar <- TIO.readFile src
         committed <- B.readFile out
-        case generateFromSource (Options src out True Nothing) grammar of
+        case generateFromSource (Options src out True Nothing False False) grammar of
           Left ds -> assertFailure (show ds)
           Right code -> assertBool ("regenerate " <> out) (TE.encodeUtf8 code == committed)
     )
@@ -356,7 +356,7 @@ expectDerived = do
   committed <- TIO.readFile "bench/JsonExpect.hpeg"
   committed @?= T.replace (T.pack "%module Conformance.Json.Parser") (T.pack "%module Conformance.Bench.JsonExpect\n%expect Value \"a value\"") base
   code <- B.readFile "bench/Conformance/Bench/JsonExpect.hs"
-  case generateFromSource (Options "bench/JsonExpect.hpeg" "bench/Conformance/Bench/JsonExpect.hs" True Nothing) committed of
+  case generateFromSource (Options "bench/JsonExpect.hpeg" "bench/Conformance/Bench/JsonExpect.hs" True Nothing False False) committed of
     Left ds -> assertFailure (show ds)
     Right out -> assertBool "regenerate bench/Conformance/Bench/JsonExpect.hs" (TE.encodeUtf8 out == code)
 
@@ -500,7 +500,7 @@ labeledDerived = do
   fmap snd (insertLabels [] renamed) @?= Right committed
   assertBool "labels are inserted" (committed /= renamed)
   code <- B.readFile "bench/Conformance/Bench/JsonLabeled.hs"
-  case generateFromSource (Options "bench/JsonLabeled.hpeg" "bench/Conformance/Bench/JsonLabeled.hs" False Nothing) committed of
+  case generateFromSource (Options "bench/JsonLabeled.hpeg" "bench/Conformance/Bench/JsonLabeled.hs" False Nothing False False) committed of
     Left ds -> assertFailure (show ds)
     Right out -> assertBool "regenerate bench/Conformance/Bench/JsonLabeled.hs" (TE.encodeUtf8 out == code)
 

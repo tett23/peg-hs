@@ -513,6 +513,10 @@ peg-hs parse --interpret grammar/Calc.hpeg input.txt
 - A grammar with other predicates, or that passes other arguments to a parameter that predicates read, is an error at each such predicate and argument; leave out `--interpret` to compile it. The interpreter never takes such a predicate as true or false.
 - A grammar with `%env` works with `--interpret` when its predicates do not read `_env`.
 
+`--format json` writes the CST, the AST and the syntax errors as one line of JSON, for tools written in other languages; the JSON is the same with or without `--interpret` ([ADR 0105](docs/adr/0105-json-output-of-the-parse-command.md)).
+It parses with recovery from syntax errors, and exits with 1 if there are any.
+The AST has the values of the rules without type annotations and actions, and `null` for the values that only Haskell computes.
+
 ### test
 
 `test` parses the examples of a grammar and compares the results with the expected ones ([ADR 0091](docs/adr/0091-grammar-test-command.md)).

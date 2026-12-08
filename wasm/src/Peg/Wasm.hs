@@ -56,7 +56,7 @@ analyzeJson = respond $ \req -> do
   output <- optional "outputName" asText "a string" (T.pack (replaceExtension (T.unpack source) "hs")) req
   debug <- optional "debugEntry" asBool "a boolean" False req
   libraries <- importsOf req
-  pure (analysis (Options (T.unpack source) (T.unpack output) debug Nothing) libraries grammar)
+  pure (analysis (Options (T.unpack source) (T.unpack output) debug Nothing False False) libraries grammar)
 
 -- | Format a grammar. The request is @{\"grammar\": TEXT}@, and the
 -- response @{\"text\": TEXT, \"diagnostics\": [...]}@, whose @text@ is

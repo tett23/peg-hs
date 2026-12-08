@@ -91,6 +91,10 @@ Since v0.1.0-rc6:
   parsed by the interpreter, and a grammar that the interpreter cannot
   parse with is compiled as by `peg-hs parse`
   ([ADR 0091](https://github.com/tett23/peg-hs/blob/main/docs/adr/0091-grammar-test-command.md)).
+- `peg-hs parse --format json`: the CST, the AST and the syntax errors as
+  one line of JSON, the same with or without `--interpret`. It parses with
+  recovery and exits with 1 if there are syntax errors
+  ([ADR 0105](https://github.com/tett23/peg-hs/blob/main/docs/adr/0105-json-output-of-the-parse-command.md)).
 
 ### Changed
 

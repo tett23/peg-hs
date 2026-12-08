@@ -48,6 +48,7 @@ library
     Peg.Grammar.Import.Files
     Peg.Grammar.Incremental
     Peg.Grammar.Interpret
+    Peg.Grammar.JsonShape
     Peg.Grammar.LabelInsertion
     Peg.Grammar.Labels
     Peg.Grammar.Lint
@@ -81,6 +82,7 @@ test-suite peg-grammar-test
     Format
     Incremental
     Interpret
+    InterpretJson
     LabelInsertion
     Labels
     Lint

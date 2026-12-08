@@ -8,19 +8,25 @@ packages of a project. Grammars with %env are not supported without --interpret,
 grammars with two rules whose syntax tree types have the same name, such as expr and
 Expr. Files are read as UTF-8.
 
+With --format json, the CST, the AST and the syntax errors are written as one JSON value
+on one line, the same with or without --interpret. The input is parsed with recovery from
+syntax errors, and the exit status is 1 if there are any. The AST is computed from the
+grammar: the values of the rules without type annotations and actions (their inferred
+and generated types), and null for the values that only Haskell computes.
+
 With --interpret, the input is parsed without compiling, by interpreting the grammar, and
-the CST is shown as with --format cst; ghc is not needed. The interpreter does not run
-the actions, so it shows no AST. It evaluates predicates and the arguments of rules that
-predicates read only of these forms: True, False, or a comparison (==, /=, <, <=, >, >=)
-of two terms, a term being an atom, atom + atom or atom - atom, and an atom a decimal
-integer, a parameter of type Int or _col. It accepts grammars with %env whose predicates
-do not read _env.
+the CST is shown as with --format cst, or the JSON as with --format json; ghc is not
+needed. The interpreter does not run the actions, so it shows the AST only in the
+JSON. It evaluates predicates and the arguments of rules that predicates read only of
+these forms: True, False, or a comparison (==, /=, <, <=, >, >=) of two terms, a term
+being an atom, atom + atom or atom - atom, and an atom a decimal integer, a parameter of
+type Int or _col. It accepts grammars with %env whose predicates do not read _env.
 
 options:
-  --format ast|cst|all      what to show (default: ast, or cst with --interpret)
+  --format ast|cst|all|json what to show (default: ast, or cst with --interpret)
   --entry RULE              parse with a rule of %entry instead of the start rule
   --ghc-arg ARG             pass ARG to ghc, such as -isrc (repeatable)
-  --interpret               parse by interpreting the grammar, without ghc, and show the CST
+  --interpret               parse by interpreting the grammar, without ghc, and show the CST or the JSON
   -h, --help                show this help
 
 examples:
@@ -32,3 +38,5 @@ examples:
       compile with the packages of the project and the modules under src
   peg-hs parse --interpret Expr.hpeg input.txt
       show the lossless syntax tree without compiling
+  peg-hs parse --format json Expr.hpeg input.txt
+      write the CST, the AST and the syntax errors as JSON

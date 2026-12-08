@@ -1,3 +1,4 @@
+{-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE NumericUnderscores #-}
 {-# LANGUAGE OverloadedStrings #-}
 
@@ -24,6 +25,14 @@ import qualified Fixture.Generated as Generated
 import qualified Fixture.GeneratedNames as GeneratedNames
 import qualified Fixture.GeneratedPlain as GeneratedPlain
 import qualified Fixture.Indent as Indent
+import qualified Fixture.Json.Generated as JsonGenerated
+import qualified Fixture.Json.GeneratedNames as JsonGeneratedNames
+import qualified Fixture.Json.GeneratedPlain as JsonGeneratedPlain
+import qualified Fixture.Json.RecoverVoid as JsonRecoverVoid
+import JsonFixtures (generateJsonFixture, jsonFixturePath, jsonFixtures)
+import qualified Data.ByteString as BS
+import qualified Data.Text.Encoding as TE
+import Peg.Runtime.Json (Json)
 import qualified Fixture.Located as Located
 import qualified Fixture.Misc as Misc
 import qualified Fixture.NoMemo as NoMemo
@@ -237,7 +246,75 @@ agreementTests =
             agree ip differentialInputs e
         | (name, e) <- zip differentialEntries differential
         ]
+    , jsonAgreementTests
     ]
+
+-- The values of the interpreter as JSON (ADR 0105) are those of the
+-- modules that peg-hs parse --format json generates for the grammars as
+-- written: for each entry point, the JSON of the value of @parseRecover@
+-- when it has no errors.
+jsonTargets :: [(String, [(Maybe Text, Text -> Maybe Json)])]
+jsonTargets =
+  [ ( "Generated"
+    , [ (Nothing, recovered JsonGenerated.parseRecover JsonGenerated.peg'jsonValue)
+      , (Just "Atom", recovered JsonGenerated.parseRecoverAtom JsonGenerated.peg'jsonValueAtom)
+      , (Just "Paren", recovered JsonGenerated.parseRecoverParen JsonGenerated.peg'jsonValueParen)
+      ]
+    )
+  , ( "GeneratedNames"
+    , [ (Nothing, recovered JsonGeneratedNames.parseRecover JsonGeneratedNames.peg'jsonValue)
+      , (Just "Count", recovered JsonGeneratedNames.parseRecoverCount JsonGeneratedNames.peg'jsonValueCount)
+      , (Just "Flags", recovered JsonGeneratedNames.parseRecoverFlags JsonGeneratedNames.peg'jsonValueFlags)
+      ]
+    )
+  , ("GeneratedPlain", [(Nothing, recovered JsonGeneratedPlain.parseRecover JsonGeneratedPlain.peg'jsonValue)])
+  , ("RecoverVoid", [(Nothing, recovered JsonRecoverVoid.parseRecover JsonRecoverVoid.peg'jsonValue)])
+  ]
+  where
+    recovered :: (Text -> (Maybe a, [SyntaxError])) -> (a -> Json) -> Text -> Maybe Json
+    recovered r f t = case r t of
+      (v, []) -> f <$> v
+      _ -> Nothing
+
+jsonAgreementTests :: TestTree
+jsonAgreementTests =
+  testGroup
+    "the JSON of the values (ADR 0105)"
+    ( [ testCase ("ADR 0105 I1, I4: " <> name) $ do
+          src <- TE.decodeUtf8 <$> BS.readFile ("test/fixtures/" <> name <> ".hpeg")
+          ip <- either (\ds -> assertFailure (show ds) >> error "unreachable") pure (prepare src)
+          let inputs = nub (concat [is | (n, _, is) <- targets, n == name] ++ short (alphabet src))
+              values = [(k, t, v, f t) | (k, f) <- entries, t <- inputs, let (_, _, v) = interpretValueRecover ip k t]
+              bad = [(k, t, v, v') | (k, t, v, v') <- values, v /= v']
+          assertBool ("no input without errors: " <> name) (any (\(_, _, v, _) -> v /= Nothing) values)
+          take 3 bad @?= []
+      | (name, entries) <- jsonTargets
+      ]
+        ++ [ testCase "ADR 0105 I7: the JSON of parse and of parseRecover are the same without errors" $ do
+               let same :: (Text -> Either ParseError a) -> (Text -> (Maybe a, [SyntaxError])) -> (a -> Json) -> Text -> [(Maybe Json, Maybe Json)]
+                   same p r f t = case r t of
+                     (v, []) -> [(either (const Nothing) (Just . f) (p t), f <$> v)]
+                     _ -> []
+                   inputs = concat [is | (n, _, is) <- targets, n == "Generated"] ++ ["1", "(1)", "1+2+3", "( 1 + 2 ) + 3"]
+                   pairs =
+                     [ (t, ab)
+                     | t <- inputs
+                     , ab <-
+                         same JsonGenerated.parse JsonGenerated.parseRecover JsonGenerated.peg'jsonValue t
+                           ++ same JsonGenerated.parseAtom JsonGenerated.parseRecoverAtom JsonGenerated.peg'jsonValueAtom t
+                           ++ same JsonGenerated.parseParen JsonGenerated.parseRecoverParen JsonGenerated.peg'jsonValueParen t
+                     ]
+               assertBool "no input without errors" (not (null pairs))
+               [(t, (a, b)) | (t, (a, b)) <- pairs, a /= b] @?= []
+           ]
+        ++ [ testCase ("the committed module Fixture.Json." <> n <> " is up to date (ADR 0105)") $ do
+               committed <- TE.decodeUtf8 <$> BS.readFile (jsonFixturePath n)
+               generateJsonFixture n >>= \case
+                 Left ds -> assertFailure (show ds)
+                 Right code -> code @?= committed
+           | n <- jsonFixtures
+           ]
+    )
 
 fixtureTest :: String -> [Entry] -> [Text] -> TestTree
 fixtureTest name entries inputs = testCase name . (if name `elem` boundedFixtures then bounded else id) $ do
