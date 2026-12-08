@@ -133,7 +133,7 @@ Since v0.1.0-rc5:
 
 Since v0.1.0-rc6:
 
-- Libraries (([ADR 0092](https://github.com/tett23/peg-hs/blob/main/docs/adr/0092-import-rules-from-other-grammars.md)) 0092): a file with `%library` has only comments and
+- Libraries ([ADR 0092](https://github.com/tett23/peg-hs/blob/main/docs/adr/0092-import-rules-from-other-grammars.md)): a file with `%library` has only comments and
   rules, and a grammar imports its rules with `%import path`, a path
   relative to the directory of the grammar without `..`. `Grammar` has
   `grammarImports` and `grammarLibrary`. `Peg.Grammar.Import` has
@@ -143,8 +143,7 @@ Since v0.1.0-rc6:
   symbolic links. `checkLibrary` of `Peg.Grammar.Check` checks a library
   on its own. `insertLabelsWithImports` and `recoverProposalsWithImports`
   take the texts of the libraries. `diagnosticFile` and `importedPath`
-  name the file of a location
-  ADR.
+  name the file of a location.
 - The directives `%expect Name "display name"` and `%message label
   "message"`, in `grammarExpects` and `grammarMessages` of `Grammar`, with
   their checks. `directiveComment` of `Peg.Grammar.Assemble` splits the
@@ -295,6 +294,19 @@ Since v0.1.0-rc6:
   ended before the generated code that follows it. The proofs of
   [ADR 0097](https://github.com/tett23/peg-hs/blob/main/docs/adr/0097-verify-hpeg-and-generated-haskell-in-lean.md)
   found these.
+- More names that GHC does not read as written are errors before
+  generation, also found by the proofs of
+  [ADR 0097](https://github.com/tett23/peg-hs/blob/main/docs/adr/0097-verify-hpeg-and-generated-haskell-in-lean.md):
+  a binding or parameter name that is a Haskell reserved word (`binding
+  name x is a Haskell reserved word`, `parameter name x is a Haskell
+  reserved word`), a part of a module name that is a reserved word, and a
+  reserved word in `%export` (`where`, `T(where)`).
+- A `%tabstop` value too large for a positive `Int` is the error `%tabstop expects a positive
+  integer` instead of a wrapped-around width
+  ([ADR 0097](https://github.com/tett23/peg-hs/blob/main/docs/adr/0097-verify-hpeg-and-generated-haskell-in-lean.md)).
+- The expansion of templates skips an instance name (`T'0`) that a rule
+  of the grammar already has, and counts instances with `Integer`
+  ([ADR 0097](https://github.com/tett23/peg-hs/blob/main/docs/adr/0097-verify-hpeg-and-generated-haskell-in-lean.md)).
 
 ### Security
 
