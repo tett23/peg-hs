@@ -389,20 +389,18 @@ end Fuel
 /-! ## Strings in order -/
 
 theorem string_compare_lt (a b : String) : (compare a b == .lt) = decide (a < b) := by
-  show (String.compare a b == .lt) = decide (a < b)
-  simp only [String.compare, compareOfLessAndEq]
   by_cases h : a < b
-  · simp [h]
-  · simp only [h, ite_false, decide_false]
-    split <;> rfl
+  · simp [h, Std.compare_eq_lt.mpr h]
+  · have : compare a b ≠ .lt := fun e => h (Std.compare_eq_lt.mp e)
+    simp [h, this]
 
 theorem string_lt_of_le_of_ne {a b : String} (h1 : a ≤ b) (h2 : a ≠ b) : a < b := by
   by_cases h : a < b
   · exact h
-  · exact absurd (String.le_antisymm h1 (String.not_lt.mp h)) h2
+  · exact absurd (Std.le_antisymm h1 (Std.not_lt.mp h)) h2
 
 theorem string_lt_of_not_lt {a b : String} (h1 : ¬ a < b) (h2 : a ≠ b) : b < a :=
-  string_lt_of_le_of_ne (String.not_lt.mp h1) (Ne.symm h2)
+  string_lt_of_le_of_ne (Std.not_lt.mp h1) (Ne.symm h2)
 
 /-- Two strictly ascending lists with the same members are equal. -/
 theorem eq_of_sorted : ∀ {l₁ l₂ : List String}, l₁.Pairwise (· < ·) → l₂.Pairwise (· < ·) →
@@ -422,19 +420,19 @@ theorem eq_of_sorted : ∀ {l₁ l₂ : List String}, l₁.Pairwise (· < ·) �
         rcases List.mem_cons.mp ((h b).mpr (by simp)) with e | e
         · exact absurd e.symm hne
         · exact e
-      exact String.lt_asymm (h₁.1 b hb) (h₂.1 a ha)
+      exact Std.lt_irrefl (Std.lt_trans (h₁.1 b hb) (h₂.1 a ha))
     subst hab
     have rest : as = bs := eq_of_sorted h₁.2 h₂.2 (fun x => by
       constructor
       · intro hx
         have hlt := h₁.1 x hx
         rcases List.mem_cons.mp ((h x).mp (by simp [hx])) with e | e
-        · subst e; exact absurd hlt (String.lt_irrefl _)
+        · subst e; exact absurd hlt Std.lt_irrefl
         · exact e
       · intro hx
         have hlt := h₂.1 x hx
         rcases List.mem_cons.mp ((h x).mpr (by simp [hx])) with e | e
-        · subst e; exact absurd hlt (String.lt_irrefl _)
+        · subst e; exact absurd hlt Std.lt_irrefl
         · exact e)
     rw [rest]
 
@@ -455,8 +453,8 @@ termination_by l => l.length
 theorem sorted_keys (l : List String) :
     (l.eraseDups.mergeSort (fun a b => decide (a ≤ b))).Pairwise (· < ·) := by
   have hle := List.pairwise_mergeSort (le := fun a b : String => decide (a ≤ b))
-    (fun a b c h1 h2 => by simp only [decide_eq_true_eq] at *; exact String.le_trans h1 h2)
-    (fun a b => by simpa using String.le_total a b) l.eraseDups
+    (fun a b c h1 h2 => by simp only [decide_eq_true_eq] at *; exact Std.le_trans h1 h2)
+    (fun a b => by simpa using (Std.le_total : a ≤ b ∨ b ≤ a)) l.eraseDups
   have hnd : (l.eraseDups.mergeSort (fun a b => decide (a ≤ b))).Nodup :=
     (List.mergeSort_perm _ _).nodup_iff.mpr (nodup_eraseDups l)
   exact (hle.and hnd).imp fun ⟨h1, h2⟩ => string_lt_of_le_of_ne (by simpa using h1) h2
@@ -602,7 +600,7 @@ theorem sorted_insertByKey (p : String × List β) : ∀ (l : List (String × Li
       intro r hr
       rcases List.mem_cons.mp hr with rfl | hr
       · exact hlt
-      · exact String.lt_trans hlt (hs.1 r hr)
+      · exact Std.lt_trans hlt (hs.1 r hr)
     · rename_i hlt
       simp only [decide_eq_true_eq] at hlt
       have hqp : q.1 < p.1 := string_lt_of_not_lt hlt (fun e => hne q (by simp) e.symm)
