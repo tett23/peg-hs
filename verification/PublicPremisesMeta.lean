@@ -50,9 +50,6 @@ def baseInputs : Inputs Unit where
   value _ _ := ()
   failure _ := "parse error"
   items _ := baseItems
-  diagText _ := "assemble"
-  grammar _ := emptyGrammar (loc0, "M")
-  diagLoc _ := loc0
   libraryRoot := ""
   directiveNames _ := []
   libraryText _ := none
