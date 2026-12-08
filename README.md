@@ -932,7 +932,7 @@ Grammar files were `.peg` until v0.1.0-rc1; they are `.hpeg` now, and the langua
 ## Documents
 
 - [docs/syntax.en.md](docs/syntax.en.md): the `.hpeg` notation, with examples
-- [docs/specifications.md](docs/specifications.md): the specification of the product (in Japanese)
+- [docs/specifications.md](docs/specifications.md): the specification of the product
 - [docs/adr/](docs/adr/): the records of design decisions (ADRs), in Japanese. Each item of the specification can be traced to its decision.
 - [CONTRIBUTING.md](CONTRIBUTING.md): the development environment, tests, regenerating generated files, ADRs, commits and the release procedure
 - `CHANGELOG.md` of each package: the changes of each version

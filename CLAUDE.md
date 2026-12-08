@@ -4,7 +4,8 @@ peg-hs は PEG 定義から Haskell のパーサーを生成するツールチ�
 
 ## ディレクトリ構成
 
-- **docs/specifications.md** 製品仕様書。実装の詳細はここに書かない
+- **docs/specifications.md** 製品仕様書の英語版で、正の版。実装の詳細はここに書かない
+- **docs/specifications.ja.md** 製品仕様書の日本語版。英語版と食い違うときは、英語版に合わせて直す。仕様書を変えるときは、同じプルリクエストで二つの版を変える
 - **docs/syntax.md**、**docs/syntax.en.md** .hpeg 記法の利用者向け解説とサンプルの日本語版と英語版。採択済みの ADR の内容だけを反映する。記法に関わる ADR のステータスを採択にしたときは、同じコミットで両方の文書を更新し、両方の冒頭の「反映している ADR」の一覧も更新する
 - **docs/adr/** リポジトリ全体の ADR を配置する。ADR のファイル名は連番+何を実装するか。ADR には実装すること、実装しないこと、テスト設計、あればトレードオフを含める。ADR は連番の通りに /goal で自動実装される。ADR はコミット後、変更不可。変更が必要な場合は新たな ADR を作成する
 - **packages/** cabal パッケージ（peg-runtime, peg-grammar, peg-codegen, peg-cli）を配置する
@@ -20,7 +21,8 @@ peg-hs は PEG 定義から Haskell のパーサーを生成するツールチ�
 ## 言語
 
 - Haddock（公開モジュールの API 文書）は英語で書く
-- ADR と仕様書は日本語で書く
+- ADR は日本語で書く
+- 仕様書は英語版の `docs/specifications.md` を正とし、日本語版の `docs/specifications.ja.md` を置く
 - 記法の解説は、日本語版の syntax.md と英語版の syntax.en.md の両方を置く
 
 ## 関連リポジトリ
