@@ -8,6 +8,7 @@ commands:
   lsp     run the language server on standard input and output
   parse   parse an input with a grammar and show its AST and CST
   test    parse the examples of grammars and compare the results
+  ffi     write the sources of a C library that parses with a grammar
   help    show the commands, or the help of a command
 
 options:
