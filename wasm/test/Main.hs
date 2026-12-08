@@ -14,12 +14,16 @@ import Peg.Grammar
 import Peg.Grammar.Format (formatGrammar)
 import Peg.Grammar.Parser (parseGrammar)
 import Peg.Lsp.Json
-import Peg.Wasm (analyzeJson, formatJson, parseInputJson)
+import Peg.Runtime.Cbor (renderCbor)
+import qualified Peg.Runtime.Json as RJ
+import Peg.Wasm (Format (..), analyzeJson, errorJson, errorResponse, formatJson, parseInput, parseInputJson, requestFormat)
 import System.Directory (createDirectoryIfMissing, doesDirectoryExist, doesFileExist, listDirectory)
 import System.Exit (ExitCode (..))
 import System.FilePath (takeBaseName, takeDirectory, takeExtension, (</>))
+import System.IO (IOMode (..), withBinaryFile)
 import System.IO.Temp (withSystemTempDirectory)
-import System.Process (CreateProcess (..), proc, readCreateProcessWithExitCode)
+import System.Process (CreateProcess (..), StdStream (..), createProcess, proc, readCreateProcessWithExitCode, waitForProcess)
+import Text.Read (readMaybe)
 import Test.Tasty
 import Test.Tasty.Golden (goldenVsString)
 import Test.Tasty.HUnit
@@ -39,6 +43,7 @@ main = do
       , formatTests conformance
       , requestTests
       , parseTests
+      , outputFormatTests
       , auditFixTests
       ]
 
@@ -552,3 +557,192 @@ auditFixTests =
             Object [("error", String e)] -> e @?= "the request is not JSON"
             v -> assertFailure (T.unpack (renderJson v))
     ]
+
+-- The output formats of parse (ADR 0112) ------------------------------------------
+
+-- A request of parse without its format: the grammar, the input, the entry
+-- and the libraries by path.
+data ParseRequest = ParseRequest
+  { prGrammar :: Text
+  , prInput :: Text
+  , prEntry :: Maybe Text
+  , prImports :: [(Text, Text)]
+  }
+
+simpleRequest :: Text -> Text -> ParseRequest
+simpleRequest g i = ParseRequest g i Nothing []
+
+-- The request with a format, or without one for Nothing.
+withFormat :: Maybe Value -> ParseRequest -> Text
+withFormat fmt r =
+  renderJson . object $
+    maybe [] (\f -> [("format", f)]) fmt
+      ++ [("grammar", String (prGrammar r)), ("input", String (prInput r))]
+      ++ maybe [] (\e -> [("entry", String e)]) (prEntry r)
+      ++ [("imports", object [(p, String t) | (p, t) <- prImports r]) | not (null (prImports r))]
+
+formatted :: Text -> ParseRequest -> BS.ByteString
+formatted f = parseInput . withFormat (Just (String f))
+
+-- Run peg-hs parse --interpret with a format on the request put in files:
+-- the exit code, the standard output and the standard error, as bytes.
+runInterpret :: Text -> ParseRequest -> IO (ExitCode, BS.ByteString, BS.ByteString)
+runInterpret fmt r = withSystemTempDirectory "peg-wasm-test" $ \dir -> do
+  BS.writeFile (dir </> "G.hpeg") (utf8 (prGrammar r))
+  BS.writeFile (dir </> "input.txt") (utf8 (prInput r))
+  forM_ (prImports r) $ \(p, t) -> do
+    createDirectoryIfMissing True (takeDirectory (dir </> T.unpack p))
+    BS.writeFile (dir </> T.unpack p) (utf8 t)
+  let args = ["parse", "--interpret", "--format", T.unpack fmt] ++ maybe [] (\e -> ["--entry", T.unpack e]) (prEntry r) ++ ["G.hpeg", "input.txt"]
+  code <-
+    withBinaryFile (dir </> "stdout") WriteMode $ \out ->
+      withBinaryFile (dir </> "stderr") WriteMode $ \err -> do
+        (_, _, _, ph) <- createProcess (proc "peg-hs" args) {cwd = Just dir, std_out = UseHandle out, std_err = UseHandle err}
+        waitForProcess ph
+  (,,) code <$> BS.readFile (dir </> "stdout") <*> BS.readFile (dir </> "stderr")
+
+-- The bytes without a last newline.
+chomp :: BS.ByteString -> BS.ByteString
+chomp b = fromMaybe b (BS.stripSuffix "\n" b)
+
+utf8 :: Text -> BS.ByteString
+utf8 = TE.encodeUtf8
+
+cborText :: Text -> BS.ByteString
+cborText = renderCbor . RJ.JString
+
+-- A value of Peg.Lsp.Json as one of Peg.Runtime.Json, as ADR 0112 maps the
+-- diagnostics.
+toRuntimeJson :: Value -> RJ.Json
+toRuntimeJson = \case
+  Null -> RJ.JNull
+  Bool b -> RJ.JBool b
+  Number n -> maybe RJ.JNull RJ.JNumber (readMaybe (T.unpack n))
+  String s -> RJ.JString s
+  Array vs -> RJ.JArray (map toRuntimeJson vs)
+  Object kvs -> RJ.JObject [(k, toRuntimeJson v) | (k, v) <- kvs]
+
+-- The grammars and inputs of the tests.
+acceptedRequest, rejectedRequest, emptyRequest, twoErrorsRequest, entryRequest, importsRequest, nonAsciiRequest :: ParseRequest
+acceptedRequest = simpleRequest entryGrammar "ab"
+rejectedRequest = simpleRequest entryGrammar "ac"
+emptyRequest = simpleRequest "%module M\nS <- 'a'*\n" ""
+twoErrorsRequest =
+  simpleRequest
+    (T.unlines ["%module M", "%recover semi SkipSemi", "S <- Item*", "Item <- '(' Word (';' ^semi) ')' / Word ';'", "Word <- $[ab]+ ' '?", "SkipSemi <- (!';' .)* ';'?"])
+    "(a b;)(b a;)"
+entryRequest = (simpleRequest entryGrammar "a") {prEntry = Just "A"}
+importsRequest = ParseRequest importingGrammar "a=b" Nothing [("lex/Ident.hpeg", identLibrary)]
+nonAsciiRequest = simpleRequest "%module M\nS <- 'あ' 'い'\n" "あい"
+
+-- Requests whose tree response has diagnostics.
+undefinedRuleRequest, notEntryRequest :: ParseRequest
+undefinedRuleRequest = simpleRequest "%module M\nS <- T\n" "a"
+notEntryRequest = (simpleRequest entryGrammar "ab") {prEntry = Just "S"}
+
+entryGrammar :: Text
+entryGrammar = "%module M\n%entry A\nS <- x:A 'b'\nA <- 'a'\n"
+
+outputFormatTests :: TestTree
+outputFormatTests =
+  testGroup
+    "output formats of parse (ADR 0112)"
+    [ testGroup "ADR 0112 I1: no format, null and tree give the same bytes" $
+        [ testCase ("ADR 0112 I1: " <> name) $ do
+            let without = parseInput (renderJson request)
+                with f = parseInput (renderJson (withMember request f))
+            with Null @?= without
+            with (String "tree") @?= without
+            without @?= utf8 (parseInputJson (renderJson request))
+        | (name, request) <- [(n, q) | (n, q, _) <- parseCases] ++ [("a request without grammar", object [("input", String "a")])]
+        ]
+    , testGroup "ADR 0112 I2: json embeds the output of peg-hs parse --format json" $
+        [ testCase ("ADR 0112 I2: " <> name) $ do
+            (_, out, _) <- runInterpret "json" r
+            assertBool "the CLI writes a result" (not (BS.null out))
+            check out
+            formatted "json" r @?= "{\"diagnostics\":[],\"result\":" <> chomp out <> "}"
+        | (name, r, check) <-
+            [ ("an empty input", emptyRequest, const (pure ()))
+            , ("an input with two syntax errors", twoErrorsRequest, \out -> (fmap length . asArray =<< member "errors" =<< parseJson (TE.decodeUtf8 out)) @?= Just 2)
+            , ("a request with entry", entryRequest, const (pure ()))
+            , ("a request with imports", importsRequest, const (pure ()))
+            ]
+        ]
+    , testGroup "ADR 0112 I3: cbor ends with the output of peg-hs parse --format cbor" $
+        [ testCase ("ADR 0112 I3: " <> name) $ do
+            (_, out, _) <- runInterpret "cbor" r
+            assertBool "the CLI writes a result" (not (BS.null out))
+            formatted "cbor" r @?= BS.concat [BS.singleton 0xA2, cborText "diagnostics", BS.singleton 0x80, cborText "result", out]
+        | (name, r) <- [("an accepted input", acceptedRequest), ("an input with a syntax error", rejectedRequest), ("a request with imports", importsRequest)]
+        ]
+    , testGroup "ADR 0112 I4: cst has the output or the message of peg-hs parse --format cst" $
+        [ testCase ("ADR 0112 I4: " <> name) $ do
+            (code, out, err) <- runInterpret "cst" r
+            code @?= expectedCode
+            let expected = case code of
+                  ExitSuccess -> object [("diagnostics", Array []), ("output", String (TE.decodeUtf8 out)), ("message", Null)]
+                  _ -> object [("diagnostics", Array []), ("output", Null), ("message", String (TE.decodeUtf8 (chomp err)))]
+            formatted "cst" r @?= utf8 (renderJson expected)
+        | (name, r, expectedCode) <-
+            [ ("an accepted input", acceptedRequest, ExitSuccess)
+            , ("a rejected input", rejectedRequest, ExitFailure 1)
+            , ("an input outside ASCII", nonAsciiRequest, ExitSuccess)
+            ]
+        ]
+    , testCase "ADR 0112 I4: the output outside ASCII is not escaped" $
+        case parseJson (TE.decodeUtf8 (formatted "cst" nonAsciiRequest)) >>= member "output" >>= asText of
+          Just o -> assertBool (T.unpack o) ("あい" `T.isInfixOf` o)
+          Nothing -> assertFailure "no output"
+    , testGroup "ADR 0112 I5: with diagnostics, the formats have the diagnostics of tree and no result" $
+        [ testCase ("ADR 0112 I5: " <> name) $ do
+            let tree = response (TE.decodeUtf8 (formatted "tree" r))
+                ds = field "diagnostics" tree
+            assertBool "diagnostics" (not (null (diagnostics tree)))
+            formatted "json" r @?= utf8 ("{\"diagnostics\":" <> renderJson ds <> ",\"result\":null}")
+            formatted "cst" r @?= utf8 ("{\"diagnostics\":" <> renderJson ds <> ",\"output\":null,\"message\":null}")
+            formatted "cbor" r @?= BS.concat [BS.singleton 0xA2, cborText "diagnostics", renderCbor (toRuntimeJson ds), cborText "result", BS.singleton 0xF6]
+        | (name, r) <- [("a grammar that calls an undefined rule", undefinedRuleRequest), ("an entry that is not in %entry", notEntryRequest)]
+        ]
+    , testGroup "ADR 0112 I6: a format that is not one of the four is a JSON error" $
+        [ testCase ("ADR 0112 I6: " <> name) $
+            parseInput request @?= "{\"error\":\"format is not one of tree, cst, json or cbor\"}"
+        | (name, request) <-
+            [ ("yaml", withFormat (Just (String "yaml")) acceptedRequest)
+            , ("a number", withFormat (Just (Number "1")) acceptedRequest)
+            , ("yaml without grammar", renderJson (object [("format", String "yaml"), ("input", String "a")]))
+            ]
+        ]
+    , testGroup "ADR 0112 I7: an error of a cbor request is a CBOR map" $
+        [ testCase ("ADR 0112 I7: " <> name) $ do
+            let json = response (TE.decodeUtf8 (parseInput (renderJson (object (("format", String "json") : members)))))
+            m <- maybe (assertFailure "no error") pure (member "error" json >>= asText)
+            parseInput (renderJson (object (("format", String "cbor") : members))) @?= BS.concat [BS.singleton 0xA1, cborText "error", cborText m]
+        | (name, members) <-
+            [ ("no input", [("grammar", String "%module A\nS <- 'a'\n")])
+            , ("no grammar", [("input", String "a")])
+            , ("a grammar that is not a string", [("grammar", Number "1"), ("input", String "a")])
+            , ("an input that is not a string", [("grammar", String "%module A\nS <- 'a'\n"), ("input", Bool True)])
+            ]
+        ]
+    , testCase "ADR 0112 I7: a cbor request without input gets the error of no input" $
+        parseInput (renderJson (object [("format", String "cbor"), ("grammar", String "%module A\nS <- 'a'\n")]))
+          @?= BS.concat [BS.singleton 0xA1, cborText "error", cborText "the request has no input"]
+    , testCase "ADR 0112 I8: the first byte tells CBOR from JSON" $ do
+        let cbor = [formatted "cbor" r | r <- [acceptedRequest, rejectedRequest, undefinedRuleRequest, notEntryRequest]] ++ [parseInput "{\"format\": \"cbor\"}"]
+            json =
+              [formatted f r | f <- ["tree", "cst", "json"], r <- [acceptedRequest, rejectedRequest, undefinedRuleRequest]]
+                ++ map parseInput ["{\"format\": \"yaml\"}", "{\"format\": 1}", "not json", "{\"format\": \"json\"}", "{}"]
+        forM_ cbor $ \b -> assertBool (show b) (BS.take 1 b `elem` [BS.singleton 0xA1, BS.singleton 0xA2])
+        forM_ json $ \b -> BS.take 1 b @?= "{"
+    , testCase "ADR 0112 I8: requestFormat reads only the format" $
+        map requestFormat ["{\"format\": \"cbor\"}", "{\"format\": \"json\"}", "{\"format\": \"cst\"}", "{\"format\": \"tree\"}", "{}", "{\"format\": \"yaml\"}", "not json", "{\"format\": null}"]
+          @?= [Cbor, Json, Cst, Tree, Tree, Tree, Tree, Tree]
+    , testCase "ADR 0112 I8: an exception is CBOR only when the format is cbor" $ do
+        errorResponse Cbor "internal error: boom" @?= BS.concat [BS.singleton 0xA1, cborText "error", cborText "internal error: boom"]
+        forM_ [Tree, Cst, Json] $ \f -> errorResponse f "internal error: boom" @?= utf8 (errorJson "internal error: boom")
+    ]
+  where
+    withMember v f = case v of
+      Object kvs -> Object (kvs ++ [("format", f)])
+      _ -> v

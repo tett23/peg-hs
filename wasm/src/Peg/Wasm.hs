@@ -1,41 +1,56 @@
+{-# LANGUAGE OverloadedStrings #-}
+
 -- | The functions that the wasm reactor @peg-hs-wasm@ exports (ADR 0078):
--- each takes a request in JSON and returns a response in JSON.
+-- each takes a request in JSON and returns a response in JSON, except
+-- 'parseInput' for the format @cbor@, which returns CBOR (ADR 0112).
 --
 -- 'analyzeJson' reads a grammar and generates its module in the steps of
 -- @peg-hs gen@, and returns the diagnostics, the syntax tree of the
 -- grammar as written, the generated types and the module. 'formatJson'
--- formats a grammar as @peg-hs fmt@ does. 'parseInputJson' parses an input
--- with the interpreter of peg-grammar, without GHC (ADR 0090). A request
--- that is not JSON, has no @grammar@ or has a member of another type gets
--- only @{\"error\": MESSAGE}@.
+-- formats a grammar as @peg-hs fmt@ does. 'parseInput' parses an input
+-- with the interpreter of peg-grammar, without GHC (ADR 0090), and returns
+-- the response in one of four formats; 'parseInputJson' is its response
+-- of the format @tree@. A request that is not JSON, has no @grammar@ or
+-- has a member of another type gets only @{\"error\": MESSAGE}@, as a
+-- CBOR map for a request of parse whose format is @cbor@.
 module Peg.Wasm
   ( analyzeJson
   , formatJson
+  , Format (..)
+  , requestFormat
+  , parseInput
   , parseInputJson
   , errorJson
+  , errorResponse
   ) where
 
+import qualified Data.ByteString as BS
 import Data.Char (isSpace)
 import Data.List (sortOn)
 import Data.Maybe (fromMaybe, maybeToList)
 import Data.Text (Text)
 import qualified Data.Text as T
+import qualified Data.Text.Encoding as TE
 import Peg.Codegen (Options (..), generate)
 import Peg.Grammar
 import Peg.Grammar.Assemble (Top (..), advanceLoc)
 import Peg.Grammar.Check (check)
 import Peg.Grammar.Format (formatGrammar)
 import Peg.Grammar.Import (resolveImports)
-import Peg.Grammar.Interpret (interpret, interpreter, interpreterKindName)
+import Peg.Grammar.Interpret (Interpreter, interpret, interpretValueRecover, interpreter, interpreterKindName)
 import Peg.Grammar.Labels (labelWarnings)
 import Peg.Grammar.Parser (parseGrammar, parseTops)
 import Peg.Grammar.Templates (expandTemplates, templateNotes)
 import Peg.Grammar.Types (Classification (..), classify, dataTypeText)
 import Peg.Lsp.Json
 import Peg.Runtime (Expected (..), ParseError (..), Pos (..), renderParseError)
-import Peg.Runtime.Syntax (SyntaxElement (..), SyntaxKind, SyntaxNode, syntaxChildrenWithTokens, syntaxKind, syntaxLabel, syntaxRange, tokenKind, tokenLabel, tokenRange, tokenText)
+import Peg.Runtime.Cbor (renderCbor)
+import qualified Peg.Runtime.Json as RJ
+import Peg.Runtime.Syntax (SyntaxElement (..), SyntaxKind, SyntaxNode, debugTree, syntaxChildrenWithTokens, syntaxKind, syntaxLabel, syntaxRange, tokenKind, tokenLabel, tokenRange, tokenText)
 import qualified Data.Set as S
+import qualified Pretty
 import System.FilePath (replaceExtension)
+import Text.Read (readMaybe)
 
 -- | Analyse a grammar. The request is
 -- @{\"grammar\": TEXT, \"sourceName\": NAME, \"outputName\": NAME, \"debugEntry\": BOOL, \"imports\": {PATH: TEXT}}@,
@@ -85,18 +100,130 @@ formatJson = respond $ \req -> do
 -- @{\"kind\", \"start\", \"end\", \"label\", \"text\", \"children\"}@, with
 -- byte offsets; a token has its text and no children, and a node has
 -- @null@ for its text.
+--
+-- This is the response of 'parseInput' for the format @tree@: a request
+-- whose @format@ is not one of the four gets the error of 'parseInput'.
 parseInputJson :: Text -> Text
-parseInputJson = respond $ \req -> do
+parseInputJson = respond treeResponse
+
+-- The response of the format tree to a request, or its error.
+treeResponse :: Value -> Either Text Value
+treeResponse req = do
+  _ <- formatOf req
+  (libraries, grammar, input, entry) <- parseRequest req
+  pure $ case interpreted libraries grammar entry of
+    Left ds -> object [("diagnostics", Array ds), ("accepted", Null), ("parseError", Null), ("tree", Null)]
+    Right ip -> case interpret ip entry input of
+      Left err -> result (Bool False) (parseErrorValue err) Null
+      Right tree -> result (Bool True) Null (treeValue (interpreterKindName ip) tree)
+  where
+    result accepted err tree = object [("diagnostics", Array []), ("accepted", accepted), ("parseError", err), ("tree", tree)]
+
+-- | The format of the response of 'parseInput' (ADR 0112), the member
+-- @format@ of its request.
+data Format
+  = -- | @\"tree\"@, the default: the response of 'parseInputJson'.
+    Tree
+  | -- | @\"cst\"@: @{\"diagnostics\": [...], \"output\": TEXT, \"message\": TEXT}@,
+    -- the tree that @peg-hs parse --interpret --format cst@ writes to the
+    -- standard output for an accepted input, or the line it writes to the
+    -- standard error, without the newline, for a rejected one.
+    Cst
+  | -- | @\"json\"@: @{\"diagnostics\":[...],\"result\":R}@, where @R@ is what
+    -- @peg-hs parse --interpret --format json@ writes, without its newline.
+    Json
+  | -- | @\"cbor\"@: the CBOR map @{\"diagnostics\": [...], \"result\": R}@,
+    -- where @R@ is what @peg-hs parse --interpret --format cbor@ writes.
+    Cbor
+  deriving (Eq, Show)
+
+-- | The format of a request of 'parseInput'. A request that is not JSON or
+-- whose @format@ is not one of the four is 'Tree', as its error is JSON.
+requestFormat :: Text -> Format
+requestFormat t = maybe Tree (either (const Tree) id . formatOf) (parseJson t)
+
+-- | Parse an input with the interpreter, as 'parseInputJson', and answer
+-- in the format of the request (ADR 0112). The request is that of
+-- 'parseInputJson' with @format@, one of @\"tree\"@, @\"cst\"@, @\"json\"@
+-- and @\"cbor\"@, which may be left out or @null@ for @\"tree\"@. The
+-- response of @\"tree\"@ is 'parseInputJson' in UTF-8; the other formats
+-- are those of 'Format'. Their diagnostics are those of @\"tree\"@, and
+-- with diagnostics, their output, message and result are @null@. The
+-- response is JSON in UTF-8, except for @\"cbor\"@, whose response and
+-- errors are CBOR. A request that is not JSON or whose @format@ is not one
+-- of the four gets a JSON error: its first byte is @{@, and that of a
+-- response of @\"cbor\"@ is 0xA1 (an error) or 0xA2.
+parseInput :: Text -> BS.ByteString
+parseInput t = case parseJson t of
+  Nothing -> TE.encodeUtf8 (errorJson "the request is not JSON")
+  Just req -> case formatOf req of
+    Left e -> TE.encodeUtf8 (errorJson e)
+    Right Tree -> TE.encodeUtf8 (either errorJson renderJson (treeResponse req))
+    Right f -> either (errorResponse f) id (answer f <$> parseRequest req)
+  where
+    answer f (libraries, grammar, input, entry) =
+      let prepared = interpreted libraries grammar entry
+       in case f of
+            Cbor -> renderCbor (RJ.JObject [("diagnostics", RJ.JArray (either (map runtimeJson) (const []) prepared)), ("result", either (const RJ.JNull) (\ip -> parseResult ip entry input) prepared)])
+            Json ->
+              TE.encodeUtf8 $
+                "{\"diagnostics\":" <> renderJson (Array (either id (const []) prepared)) <> ",\"result\":" <> either (const "null") (\ip -> RJ.renderJson (parseResult ip entry input)) prepared <> "}"
+            _ -> TE.encodeUtf8 . renderJson $ case prepared of
+              Left ds -> cst ds Null Null
+              Right ip -> case interpret ip entry input of
+                Left err -> cst [] Null (String (renderParseError err))
+                Right tree -> cst [] (String (T.pack (Pretty.readable (T.unpack (debugTree (interpreterKindName ip) tree))))) Null
+    cst ds output message = object [("diagnostics", Array ds), ("output", output), ("message", message)]
+    -- What peg-hs parse --interpret --format json and cbor write.
+    parseResult ip entry input =
+      let (tree, errs, ast) = interpretValueRecover ip entry input
+       in RJ.parseResultJson (interpreterKindName ip) tree errs ast
+
+-- | The response @{\"error\": MESSAGE}@ in a format: a CBOR map for 'Cbor',
+-- and 'errorJson' in UTF-8 for the others.
+errorResponse :: Format -> Text -> BS.ByteString
+errorResponse Cbor m = renderCbor (RJ.JObject [("error", RJ.JString m)])
+errorResponse _ m = TE.encodeUtf8 (errorJson m)
+
+-- The format of a request, or the error of one that is not of the four.
+formatOf :: Value -> Either Text Format
+formatOf req = case member "format" req of
+  Nothing -> Right Tree
+  Just Null -> Right Tree
+  Just (String "tree") -> Right Tree
+  Just (String "cst") -> Right Cst
+  Just (String "json") -> Right Json
+  Just (String "cbor") -> Right Cbor
+  Just _ -> Left "format is not one of tree, cst, json or cbor"
+
+-- The libraries, the grammar, the input and the entry of a request of
+-- parse, read in the order grammar, input, entry and imports.
+parseRequest :: Value -> Either Text ([(FilePath, Text)], Text, Text, Maybe Text)
+parseRequest req = do
   grammar <- grammarOf req
   input <- case member "input" req of
     Nothing -> Left "the request has no input"
     Just v -> maybe (Left "input is not a string") Right (asText v)
   entry <- optional "entry" (\v -> case v of Null -> Just Nothing; _ -> Just <$> asText v) "a string or null" Nothing req
   libraries <- importsOf req
-  pure (interpreted libraries grammar input entry)
+  pure (libraries, grammar, input, entry)
 
-interpreted :: [(FilePath, Text)] -> Text -> Text -> Maybe Text -> Value
-interpreted libraries src input entry = case parseGrammar src of
+-- A value of JSON as one of peg-runtime, for CBOR (ADR 0112). The members
+-- keep their order. A number that is not an integer, which no diagnostic
+-- has, is null.
+runtimeJson :: Value -> RJ.Json
+runtimeJson = \case
+  Null -> RJ.JNull
+  Bool b -> RJ.JBool b
+  Number n -> maybe RJ.JNull RJ.JNumber (readMaybe (T.unpack n))
+  String s -> RJ.JString s
+  Array vs -> RJ.JArray (map runtimeJson vs)
+  Object kvs -> RJ.JObject [(k, runtimeJson v) | (k, v) <- kvs]
+
+-- The interpreter of a grammar for an entry, or the diagnostics of the
+-- grammar, of the interpreter and of an entry that is not in %entry.
+interpreted :: [(FilePath, Text)] -> Text -> Maybe Text -> Either [Value] Interpreter
+interpreted libraries src entry = case parseGrammar src of
   Left ds -> failed [] ds
   Right root -> case resolveImports root libraries of
     Left ds -> failed (grammarImports root) ds
@@ -104,14 +231,9 @@ interpreted libraries src input entry = case parseGrammar src of
       Left ds -> failed (grammarImports g0) (templateNotes g0 ds)
       Right (g, an)
         | Just e <- entry, e `notElem` map unLoc (grammarEntries g) -> failed [] [Diagnostic (Loc 0 1 1) (e <> " is not a rule of %entry")]
-        | otherwise -> case interpreter g an of
-            Left ds -> failed (grammarImports g0) (templateNotes g0 ds)
-            Right ip -> case interpret ip entry input of
-              Left err -> result (Bool False) (parseErrorValue err) Null
-              Right tree -> result (Bool True) Null (treeValue (interpreterKindName ip) tree)
+        | otherwise -> either (failed (grammarImports g0) . templateNotes g0) Right (interpreter g an)
   where
-    failed imports ds = object [("diagnostics", Array (map (diagnostic imports "error") ds)), ("accepted", Null), ("parseError", Null), ("tree", Null)]
-    result accepted err tree = object [("diagnostics", Array []), ("accepted", accepted), ("parseError", err), ("tree", tree)]
+    failed imports ds = Left (map (diagnostic imports "error") ds)
 
 parseErrorValue :: ParseError -> Value
 parseErrorValue e =
