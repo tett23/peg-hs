@@ -576,7 +576,7 @@ theorem parse_tops (s : Inputs T) (input : List Char) :
 
 -- The text of each rule's type annotation, which classify reads.
 def typeOf (g : Grammar) (n : String) : String :=
-  ((g.rules.find? (·.name == n)).map (·.type)).getD ""
+  ((g.rules.find? (·.name == n)).map (·.type.2)).getD ""
 
 /-- The oracle of CheckGroupsModel computed by the translation of
 Peg.Grammar.Check (`classify`, `codeVariables`, `isUpper`, `toUpper`). With it,
