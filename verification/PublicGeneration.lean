@@ -13,6 +13,7 @@ import CheckGroupsTheorems
 import CheckTranslatedProof
 import InnerGeneration
 import RenderFinalize
+import DiagnosticText
 
 /-!
 The public entries of peg-codegen, `generateWithWarnings` and `generate`
@@ -94,14 +95,16 @@ Premises (the fields of `Inputs` and `Premises`, not proved here):
   rendered. TemplateExpansionWholeProbe compares the two on parsed grammars.
   The fields of `Grammar` that the view drops are not constrained.
 - Unmodelled functions, taken as parameters: the diagnostic texts
-  (`Inputs.failure`, `Inputs.diag`, `Inputs.templateDiag`,
-  `Inputs.diagText`), the view of the grammar that the translated `assemble`
-  builds (`Inputs.grammar`), the Haskell `Top` items of the parsed items
-  (`Inputs.items`), the functions of resolveImports that ImportResolution takes as
-  inputs, `classify` of the template expansion (`classify`), `undefinedExports` (`missing`),
-  `render` and the value of each top item (`value`). Pipeline models
-  `[Diagnostic]` as a list of strings, so the stage models' diagnostics are
-  rendered by `diag`, `templateDiag` and `diagText`. public-hypotheses.allow lists each
+  (`Inputs.failure`, `Inputs.diag`, `Inputs.templateDiag`), the Haskell
+  `Top` items of the parsed items (`Inputs.items`), the functions of
+  resolveImports that ImportResolution takes as inputs, `classify` of the template
+  expansion (`classify`), `undefinedExports` (`missing`), `render` and the value of each
+  top item (`value`). Pipeline models `[Diagnostic]` as a list of strings, so
+  the stage models' diagnostics are rendered by `diag` and `templateDiag`,
+  and the diagnostics of the translated `assemble` by `DiagnosticText.text`,
+  from which `locationLE` reads the location back
+  (`DiagnosticText.loc_text`). The grammar that the translated `assemble`
+  returns is read field by field (`ofAssemble`). public-hypotheses.allow lists each
   with the reason that permits it; PublicHypotheses.lean reads them from the
   types of the public theorems.
 - The premises of the stage modules that these theorems use. The premises of
@@ -253,6 +256,91 @@ def toTemplate (g : Grammar) : TemplateExpansionWhole.Grammar where
   expects := g.expects.map (fun p => located p.1)
   syntaxMode := g.syntaxLoc.isSome
 
+/-! ## The grammar that the translated `assemble` builds -/
+
+-- `Grammar` is the Haskell `Grammar` with the expressions of LabelCheckModel
+-- and its locations as natural numbers. `ofAssemble` reads it from the
+-- value that the translated `assemble` returns (AssembleTranslated), field
+-- by field, as LabelsTranslatedProof.pGrammar reads the label check's view.
+section OfAssemble
+open AssembleTranslated (Located)
+
+def aLoc : AssembleTranslated.Loc → Loc
+  | .Loc f l c => ⟨f.toNat, l.toNat, c.toNat⟩
+
+def aLocated {α : Type} : Located α → Loc × α
+  | .Located l x => (aLoc l, x)
+
+def aChar (c : HsChar) : LabelCheck.HChar :=
+  ⟨c.val, by have := c.isLt; simp [LabelCheck.maxCode]; omega⟩
+
+mutual
+def aExpr : AssembleTranslated.Expr → Expr
+  | .ELit t w => .lit t w
+  | .EClass rs w => .cls (rs.map fun p => (aChar p.1, aChar p.2)) w
+  | .EAny => .any
+  | .ERef l n as => .ref (aLoc l) n (as.map aLocated)
+  | .EGroup alts => .group (aAlts alts)
+  | .EStar x => .star (aExpr x)
+  | .EPlus x => .plus (aExpr x)
+  | .EOpt x => .opt (aExpr x)
+  | .EAnd x => .and (aExpr x)
+  | .ENot x => .not (aExpr x)
+  | .ECapture x => .capture (aExpr x)
+  | .ELabel l x n => .label (aLoc l) (aExpr x) n
+  | .EPred b c => .pred b (aLocated c)
+  | .ETemplate l n as vs => .template (aLoc l) n (aList as) (vs.map aLocated)
+  | .EDiscard x => .discard (aExpr x)
+def aItems : List AssembleTranslated.Item → List Item
+  | [] => []
+  | .Item l b e :: is => (aLoc l, b, aExpr e) :: aItems is
+def aAlts : List (List AssembleTranslated.Item) → List (List Item)
+  | [] => []
+  | a :: as => aItems a :: aAlts as
+def aList : List AssembleTranslated.Expr → List Expr
+  | [] => []
+  | e :: es => aExpr e :: aList es
+end
+
+def aAlt : AssembleTranslated.Alt → Alt
+  | .Alt l is a c => ⟨aLoc l, aItems is, a.map aLocated, c.map aLocated⟩
+
+def aRule : AssembleTranslated.Rule → Rule
+  | .Rule n l ps tps ty ann alts =>
+    ⟨n, aLoc l, ps.map (fun | .Param x t => (x, aLocated t)),
+      tps.map (fun | .TemplateParam x d => (x, d)), aLocated ty, ann.map aLoc, alts.map aAlt⟩
+
+def aPair (p : Located String × Located String) : (Loc × String) × (Loc × String) :=
+  (aLocated p.1, aLocated p.2)
+
+/-- The grammar that the translated `assemble` returns, as `Grammar`. -/
+def ofAssemble : AssembleTranslated.Grammar → Grammar
+  | .Grammar m imps lib st ents exps env tab noMemo langs syn toks triv inl recs safe expects msgs
+      derivs verb rules =>
+    { module := aLocated m
+      imports := imps.map fun | .Located l p => (aLoc l, HsText.pack p)
+      library := lib.map aLoc
+      start := st.map aLocated
+      entries := ents.map aLocated
+      exports := exps.map aLocated
+      env := env.map aLocated
+      tabstop := tab.map aLocated
+      noMemo := noMemo.map aLocated
+      languages := langs.map aLocated
+      syntaxLoc := syn.map aLoc
+      tokens := toks.map aLocated
+      trivia := triv.map aLocated
+      inline := inl.map aLocated
+      recovers := recs.map aPair
+      safe := safe.map aLocated
+      expects := expects.map aPair
+      messages := msgs.map aPair
+      derivingClasses := derivs.map fun | .Located l cs => (aLoc l, cs.map aLocated)
+      verbatim := verb.map aLocated
+      rules := rules.map aRule }
+
+end OfAssemble
+
 /-! ## stripLabelsAs on the grammar -/
 
 def stripAs (m : String) (g : Grammar) : Grammar :=
@@ -272,22 +360,12 @@ theorem toLabel_stripAs (m : String) (g : Grammar) :
 
 /-! ## The inputs of the stages -/
 
--- The order of `diagLoc`: the derived `Ord` of `Loc` (file, line, column).
-def locGt (a b : Loc) : Bool :=
-  decide (a.file > b.file ∨ (a.file = b.file ∧ (a.line > b.line ∨
-    (a.line = b.line ∧ a.col > b.col))))
-
 structure Inputs (T : Type) where
   -- parseTops: the value of each top item and the text of a failure.
   value : FileTops.Kind → Nat → T
   failure : PublicParsing.Failure → String
-  -- assemble (translated): the Haskell `Top` items of the parsed items, the
-  -- text of a diagnostic, the view of the grammar it builds, and the
-  -- location of a diagnostic text (resolveImports sorts by it).
+  -- assemble (translated): the Haskell `Top` items of the parsed items.
   items : List T → List AssembleTranslated.Top
-  diagText : AssembleTranslated.Diagnostic → String
-  grammar : AssembleTranslated.Grammar → Grammar
-  diagLoc : String → Loc
   -- resolveImports (ImportResolution's inputs). A library is read by
   -- `lookupLibrary` below from its text, `lookup p texts`.
   libraryRoot : String
@@ -325,8 +403,8 @@ variable {T : Type}
 -- assemble on the parsed items: the translation of `Assemble.hs`.
 def assembleTops (s : Inputs T) (t : List T) : Except Diagnostics Grammar :=
   match AssembleTranslated.assemble (s.items t) with
-  | .ok g => .ok (s.grammar g)
-  | .error ds => .error (ds.map s.diagText)
+  | .ok g => .ok (ofAssemble g)
+  | .error ds => .error (ds.map DiagnosticText.text)
 
 noncomputable def parse (s : Inputs T) (input : List Char) : Except Diagnostics Grammar :=
   PublicParsing.translatedGrammar input.utf8Encode.size
@@ -336,9 +414,10 @@ noncomputable def parse (s : Inputs T) (input : List Char) : Except Diagnostics 
 def view (s : Inputs T) (ts : List T) : List AssembleValidation.Top :=
   AssembleTranslatedProof.view (s.items ts)
 
--- `(<=)` on `diagLoc`, the order of resolveImports' `sortOn diagLoc`, with the derived
--- order of `Loc` (check-public-generation.sh fixes it).
-def locationLE (s : Inputs T) (a b : String) : Bool := !locGt (s.diagLoc a) (s.diagLoc b)
+-- `(<=)` on `diagLoc`, the order of resolveImports' `sortOn diagLoc`: the
+-- derived `Ord` of `Loc` (rule H11; check-public-generation.sh fixes the
+-- declaration) on the locations that DiagnosticText reads from the texts.
+def locationLE (a b : String) : Bool := compare (DiagnosticText.loc a) (DiagnosticText.loc b) != .gt
 
 -- parseTops and assemble, the two halves of `parse`
 -- (`parse s input = (tops s input).bind (assembleTops s)`, `parse_tops`).
@@ -347,7 +426,7 @@ noncomputable def tops (s : Inputs T) (input : List Char) : Except Diagnostics (
     (SelfHostedRuntime.runtimeStart s.value input))
 
 theorem assembleTops_ok_iff (s : Inputs T) (t : List T) (g : Grammar) :
-    assembleTops s t = .ok g ↔ ∃ tg, AssembleTranslated.assemble (s.items t) = .ok tg ∧ s.grammar tg = g := by
+    assembleTops s t = .ok g ↔ ∃ tg, AssembleTranslated.assemble (s.items t) = .ok tg ∧ ofAssemble tg = g := by
   unfold assembleTops
   split <;> simp_all
 
@@ -398,7 +477,7 @@ noncomputable def lookupLibrary (s : Inputs T) (p : String) : ImportResolution.L
 
 noncomputable def resolve (s : Inputs T) (g : Grammar) : Except Diagnostics Grammar :=
   match ImportResolution.resolve g.library.isSome s.libraryRoot g.rules (s.directiveNames g)
-      g.imports (lookupLibrary s) s.inFile s.relocate s.noSuchFile s.notALibrary (locationLE s)
+      g.imports (lookupLibrary s) s.inFile s.relocate s.noSuchFile s.notALibrary locationLE
       Rule.name (fun r => r.loc.file) s.refs s.duplicate with
   | .error ds => .error ds
   | .ok rs => .ok { g with rules := rs }
@@ -683,7 +762,7 @@ theorem invariant2_undefined_reference_public (s : Inputs T) (input : List Char)
 theorem invariant1_parse_iff (s : Inputs T) (input : List Char) (g : Grammar) :
     parse s input = .ok g ↔
       ∃ ts tg, FileTops.ParsesTo s.value input ts ∧
-        AssembleTranslated.assemble (s.items ts) = .ok tg ∧ s.grammar tg = g := by
+        AssembleTranslated.assemble (s.items ts) = .ok tg ∧ ofAssemble tg = g := by
   unfold parse
   rw [SelfHostedRuntime.invariant1_runtimeStart_eq, PublicParsing.invariant1_translated_grammar]
   simp only [assembleTops_ok_iff]

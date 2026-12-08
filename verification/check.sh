@@ -223,7 +223,8 @@ GHC_LEXER_X=${GHC_LEXER_X:-"$work/Lexer.x"} verification/check-render-module-ope
 
 # The public entries with the concrete stages (ADR 0097 invariants 1 to 3).
 # They import FileTops and RenderFinalizeModule, compiled above.
-(cd verification && lean -DwarningAsError=true -o "$work/PublicGeneration.olean" PublicGeneration.lean &&
+(cd verification && lean -DwarningAsError=true -o "$work/DiagnosticText.olean" DiagnosticText.lean &&
+  lean -DwarningAsError=true -o "$work/PublicGeneration.olean" PublicGeneration.lean &&
   lean -DwarningAsError=true -o "$work/PublicGenerationGHC.olean" PublicGenerationGHC.lean &&
   lean -DwarningAsError=true -o "$work/PublicPremises.olean" PublicPremises.lean &&
   LEAN_PATH="$work/item-certificates:$work" lean -DwarningAsError=true \
