@@ -1,6 +1,6 @@
 # ADR 0097: Lean で hpeg の構文解析と生成した Haskell の構文を検証する
 
-Status: accepted-pending
+Status: superseded-pending [{"part":"テスト設計（再検査の時機）","by":["docs/adr/0109-run-the-lean-proofs-nightly.md"],"kind":"replace"}]
 
 ## 文脈
 
