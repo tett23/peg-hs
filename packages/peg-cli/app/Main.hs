@@ -1,6 +1,7 @@
 -- | @peg-hs@: the command line tool of peg-hs (ADR 0037).
 module Main (main) where
 
+import Command.Ffi (ffiCommand)
 import Command.Fmt (fmtCommand)
 import Command.Gen (genCommand)
 import Command.Label (labelCommand)
@@ -19,7 +20,7 @@ import System.Exit (ExitCode (..), exitWith)
 import System.IO (hPutStr, hPutStrLn, stderr)
 
 commands :: [Command]
-commands = [genCommand, fmtCommand, lintCommand, labelCommand, lspCommand, parseCommand, testCommand]
+commands = [genCommand, fmtCommand, lintCommand, labelCommand, lspCommand, parseCommand, testCommand, ffiCommand]
 
 overview :: String
 overview =

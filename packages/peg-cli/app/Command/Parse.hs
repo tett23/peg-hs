@@ -16,6 +16,7 @@ module Command.Parse
   , cacheBase
   , compiledParser
   , ParserKind (..)
+  , hasAstModule
   ) where
 
 import Control.Monad (forM_, unless, when)
@@ -180,7 +181,7 @@ parseText grammarFile input format entry ghcArgs src =
       Json -> "json"
       Cbor -> "cbor"
 
--- Whether the JSON of a rule needs the module of the grammar as written
+-- | Whether the JSON of a rule needs the module of the grammar as written
 -- (ADR 0105): not with @%syntax@, nor for a rule with a type annotation or
 -- actions, whose values only Haskell computes.
 hasAstModule :: Grammar -> T.Text -> Bool

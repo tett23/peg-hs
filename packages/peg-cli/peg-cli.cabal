@@ -32,6 +32,7 @@ executable peg-hs
   main-is:          Main.hs
   hs-source-dirs:   app
   other-modules:
+    Command.Ffi
     Command.Fmt
     Command.Gen
     Command.Label
