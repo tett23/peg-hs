@@ -64,6 +64,7 @@ test-suite peg-codegen-test
   other-modules:
     Agreement
     Differential
+    JsonFixtures
     Fixture.Arith
     Fixture.Calc
     Fixture.Differential
@@ -77,6 +78,10 @@ test-suite peg-codegen-test
     Fixture.GeneratedPlain
     Fixture.Imports
     Fixture.Indent
+    Fixture.Json.Generated
+    Fixture.Json.GeneratedNames
+    Fixture.Json.GeneratedPlain
+    Fixture.Json.RecoverVoid
     Fixture.Link
     Fixture.Located
     Fixture.Misc

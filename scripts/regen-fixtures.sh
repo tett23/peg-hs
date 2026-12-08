@@ -58,6 +58,13 @@ peg=$("$cabal" list-bin exe:peg-hs)
   sed 's/^%module Fixture.RecoverInsert$/%module Fixture.RecoverInsertLabeled/' test/fixtures/RecoverInsert.hpeg > test/derived/RecoverInsertLabeled.hpeg
   "$peg" label --write test/derived/RecoverInsertLabeled.hpeg >/dev/null
   "$peg" gen test/derived/RecoverInsertLabeled.hpeg -o test/generated/Fixture/RecoverInsertLabeled.hs >/dev/null
+  # The modules of the grammars as written that peg-hs parse --format json
+  # builds, with the recovering entry points without labels and the JSON of
+  # the values (ADR 0105), for the agreement tests. peg-hs gen does not
+  # generate them: test/JsonFixtures.hs does, with the library.
+  "$cabal" build lib:peg-codegen >/dev/null
+  mkdir -p test/generated/Fixture/Json
+  "$cabal" exec -v0 -- ghc -v0 -itest -e JsonFixtures.writeJsonFixtures test/JsonFixtures.hs
 )
 # The notation's grammar without its labels, for the label safety tests (ADR 0028).
 (

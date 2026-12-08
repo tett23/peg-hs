@@ -166,6 +166,12 @@ Since v0.1.0-rc6:
   how a rule is memoised and which elements label their children in the
   syntax tree, decisions that the generator and the interpreter share
   ([ADR 0090](https://github.com/tett23/peg-hs/blob/main/docs/adr/0090-grammar-interpreter-without-ghc.md)).
+- `interpretValueRecover` of `Peg.Grammar.Interpret`: the recovered tree
+  and errors with the value of the rule as JSON, for the rules without type
+  annotations and actions, and `null` for the values that only Haskell
+  computes. `Peg.Grammar.JsonShape` decides how each value is written, for
+  the interpreter and the generator alike
+  ([ADR 0105](https://github.com/tett23/peg-hs/blob/main/docs/adr/0105-json-output-of-the-parse-command.md)).
 
 ### Changed
 

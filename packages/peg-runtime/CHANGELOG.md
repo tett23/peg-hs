@@ -60,6 +60,12 @@ Since v0.1.0-rc6:
   `renderUtf8Error` renders it as `line:column: invalid UTF-8`.
   peg-runtime now depends on bytestring and on text 2.0.2 or later
   ([ADR 0093](https://github.com/tett23/peg-hs/blob/main/docs/adr/0093-utf8-bytestring-input.md)).
+- `Peg.Runtime.Json`: a JSON value to write (`Json`), `renderJson`, which
+  writes it on one line, and the JSON of a lossless syntax tree and of the
+  syntax errors (`parseResultJson`, `syntaxJson`, `syntaxErrorJson`), with
+  positions in UTF-8 bytes, lines and columns. `peg-hs parse --format json`
+  writes its JSON with them, compiled and interpreted alike
+  ([ADR 0105](https://github.com/tett23/peg-hs/blob/main/docs/adr/0105-json-output-of-the-parse-command.md)).
 
 ### Changed
 

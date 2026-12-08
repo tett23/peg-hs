@@ -25,7 +25,7 @@ module Command.Test
   , expectationText
   ) where
 
-import Command.Parse (Ghc, cacheBase, compiledParser, findGhc)
+import Command.Parse (Ghc, ParserKind (..), cacheBase, compiledParser, findGhc)
 import Control.Exception (IOException, try)
 import Control.Monad (forM, unless, when)
 import Data.List (nub, sort)
@@ -112,7 +112,7 @@ interpretedWay = Interpreted
 -- imports (ADR 0092), as 'Command.Parse.compiledParser' takes them.
 compiledWay :: Ghc -> FilePath -> FilePath -> Grammar -> Text -> [(FilePath, Text)] -> [String] -> [Maybe Text] -> IO (Maybe Way)
 compiledWay ghc base grammarFile g src libraries ghcArgs entries = do
-  exes <- forM (nub entries) $ \e -> fmap ((,) e) <$> compiledParser ghc base grammarFile g src libraries False (T.unpack <$> e) ghcArgs
+  exes <- forM (nub entries) $ \e -> fmap ((,) e) <$> compiledParser ghc base grammarFile g src libraries CstParser (T.unpack <$> e) ghcArgs
   pure (Compiled <$> sequence exes)
 
 -- | Parse an input, the text of the file given, with an entry; or the

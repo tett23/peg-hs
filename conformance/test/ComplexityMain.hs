@@ -30,7 +30,7 @@ main =
       [ testCase "the committed benchmark parser is up to date" $ do
           src <- TIO.readFile "bench/Pathological.hpeg"
           committed <- B.readFile "bench/Conformance/Bench/Pathological.hs"
-          let opts = Options {optSourceName = "bench/Pathological.hpeg", optOutputName = "bench/Conformance/Bench/Pathological.hs", optDebugEntry = True, optExports = Nothing}
+          let opts = Options {optSourceName = "bench/Pathological.hpeg", optOutputName = "bench/Conformance/Bench/Pathological.hs", optDebugEntry = True, optExports = Nothing, optRecoverEntries = False, optJsonValues = False}
           case generateFromSource opts src of
             Left ds -> assertFailure (show ds)
             Right code -> assertBool "regenerate with scripts/regen-fixtures.sh" (TE.encodeUtf8 code == committed)
@@ -48,7 +48,7 @@ main =
                     out = "bench/Conformance/Bench/NestedLR" <> show n <> ".hs"
                 grammar <- TIO.readFile src
                 committed <- B.readFile out
-                case generateFromSource (Options src out True Nothing) grammar of
+                case generateFromSource (Options src out True Nothing False False) grammar of
                   Left ds -> assertFailure (show ds)
                   Right code -> assertBool ("regenerate " <> out) (TE.encodeUtf8 code == committed)
             )
@@ -68,7 +68,7 @@ main =
       , testCase "the counted parser of the notation is up to date" $ do
           src <- TIO.readFile "bench/PegCounted.txt"
           committed <- B.readFile "bench/Conformance/Bench/PegCounted.hs"
-          case generateFromSource (Options "bench/PegCounted.txt" "bench/Conformance/Bench/PegCounted.hs" True Nothing) src of
+          case generateFromSource (Options "bench/PegCounted.txt" "bench/Conformance/Bench/PegCounted.hs" True Nothing False False) src of
             Left ds -> assertFailure (show ds)
             Right code -> assertBool "regenerate with scripts/regen-fixtures.sh" (TE.encodeUtf8 code == committed)
       , testCase "a nesting of 100,000 levels is rejected in evaluations linear in its length (ADR 0080)" $ do

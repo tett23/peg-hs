@@ -24,6 +24,7 @@ cat > "$scratch/RenderModuleSource.expected" <<'SOURCE'
         ++ ["import qualified Prelude as PegPrelude" | usesPegPrelude]
         ++ [ "import qualified Peg.Runtime.Internal as PegRt"
            ]
+        ++ ["import qualified Peg.Runtime.Json as PegJson" | optJsonValues opts]
         ++ ["import Prelude" | not (importsPrelude g)]
         ++ [""]
         ++ map verbatimBlock (grammarVerbatim g)

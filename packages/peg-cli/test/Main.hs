@@ -6,6 +6,7 @@ module Main (main) where
 
 import Control.Monad (forM, when)
 import qualified Data.ByteString.Char8 as BC
+import qualified Peg.Lsp.Json as L
 import Data.Char (isDigit)
 import Data.List (nub, sort, stripPrefix)
 import qualified Data.Text as T
@@ -374,7 +375,7 @@ main = do
           ]
       , testGroup
           "the details of the command line (ADR 0046)"
-          [ goldenVsString "peg-hs help parse" "test/golden/help-parse.txt" (stdoutOf ["help", "parse"])
+          [ goldenVsString "ADR 0105 A1: peg-hs help parse" "test/golden/help-parse.txt" (stdoutOf ["help", "parse"])
           , goldenVsString "peg-hs help lsp" "test/golden/help-lsp.txt" (stdoutOf ["help", "lsp"])
           , testCase "the help lists --version and --help" $ do
               out <- BL.unpack <$> stdoutOf ["help"]
@@ -689,6 +690,7 @@ main = do
               code' @?= ExitFailure 1
               assertBool err' ("does not support grammars with %env" `isInfixOf` err')
           ]
+      , jsonTests
       , testGroup
           "parse (ADR 0036)"
           [ goldenVsString "the AST by default" "test/golden/parse-ast.txt" (parseOut "ast" [])
@@ -1521,4 +1523,209 @@ grammarTestTests =
         (code, _, err) <- pegHsIn dir ["test"]
         code @?= ExitFailure 1
         assertBool err ("G.hpeg:2:6: error: undefined rule Missing" `elem` lines err)
+    ]
+
+-- The JSON of peg-hs parse (ADR 0105) -------------------------------------------
+
+-- Run peg-hs parse on a grammar and the bytes of an input in a fresh
+-- directory, with the ghc and the cache of parseEnv, and take the output as
+-- bytes.
+parseJsonRun :: String -> String -> BS.ByteString -> [String] -> IO (ExitCode, BS.ByteString, BS.ByteString)
+parseJsonRun name grammar input flags = do
+  dir <- treeWith ("json-" <> name) [("G.hpeg", grammar)]
+  BS.writeFile (dir </> "in.txt") input
+  (_, e) <- parseEnv (takeFileName dir)
+  pegHsBytes dir e (["parse", "G.hpeg", "in.txt"] ++ flags)
+
+-- The grammar of packages/peg-codegen/test/fixtures/Generated.hpeg (ADR
+-- 0075): Expr and Atom have generated types, and Num and Paren inferred
+-- ones.
+generatedGrammar :: String
+generatedGrammar =
+  unlines
+    [ "%module Fixture.Generated"
+    , "%entry Atom"
+    , "%entry Paren"
+    , ""
+    , "Expr <- Expr '+' Sp Atom"
+    , "     / Atom"
+    , ""
+    , "Sp <- ' '*"
+    , ""
+    , "Num <- $[0-9]+ Sp"
+    , ""
+    , "Paren <- '(' Sp Expr ')' Sp"
+    , ""
+    , "Atom <- Num"
+    , "     / Paren"
+    ]
+
+-- The inputs of the table of ADR 0105: a name, the grammar, the input, the
+-- options, and what the JSON must be besides the invariants.
+jsonCases :: [(String, String, BS.ByteString, [String], L.Value -> Assertion)]
+jsonCases =
+  [ ( "the empty input"
+    , "%module M\nS <- 'a'*\n"
+    , BC.pack ""
+    , []
+    , \v -> do
+        path' ["cst", "children"] v @?= Just (L.Array [])
+        (path' ["cst", "range", "start", "offset"] v, path' ["cst", "range", "end", "offset"] v) @?= (Just (L.int 0), Just (L.int 0))
+        member' "errors" v @?= Just (L.Array [])
+    )
+  , ("a grammar with type annotations", exprGrammar, BC.pack "1 + 22 + 333", [], \v -> member' "ast" v @?= Just L.Null)
+  , ("Generated.hpeg", generatedGrammar, BC.pack "1+(2 + 3)", [], \v -> path' ["ast", "constructor"] v @?= Just (str "Expr1"))
+  , ("Generated.hpeg, an entry with an inferred type", generatedGrammar, BC.pack "( 4 )", ["--entry", "Paren"], \v -> path' ["ast", "constructor"] v @?= Just (str "Expr2"))
+  , ( "a character that the grammar does not read, in the middle"
+    , exprGrammar
+    , BC.pack "1 + 2x2"
+    , []
+    , \v -> do
+        path' ["cst", "kind"] v @?= Just (str "Expr")
+        fmap (map (member' "type")) (path' ["cst", "children"] v >>= L.asArray) @?= Just [Just (str "rule"), Just (str "error")]
+        fmap length (member' "errors" v >>= L.asArray) @?= Just 1
+        member' "ast" v @?= Just L.Null
+    )
+  , ( "a start rule that fails"
+    , exprGrammar
+    , BC.pack "x1 + 2"
+    , []
+    , \v -> do
+        (path' ["cst", "type"] v, path' ["cst", "kind"] v, path' ["cst", "range", "end", "offset"] v) @?= (Just (str "error"), Just (str "ERROR"), Just (L.int 6))
+        fmap length (member' "errors" v >>= L.asArray) @?= Just 1
+    )
+  , ( "a label with a recovery rule"
+    , unlines ["%module M", "%recover semi SkipSemi", "S <- Item*", "Item <- '(' Word (';' ^semi) ')' / Word ';'", "Word <- $[ab]+ ' '?", "SkipSemi <- (!';' .)* ';'?"]
+    , BC.pack "(a b;)"
+    , []
+    , \v -> do
+        path' ["cst", "kind"] v @?= Just (str "S")
+        (member' "errors" v >>= L.asArray >>= mapM (member' "label")) @?= Just [str "semi"]
+        member' "ast" v @?= Just L.Null
+    )
+  , ("a start rule with an action", "%module M\nS :: Int\nS <- 'a' { 1 }\n", BC.pack "a", [], \v -> (member' "ast" v, path' ["cst", "kind"] v) @?= (Just L.Null, Just (str "S")))
+  , ( "a generated type with values of a rule with a type annotation"
+    , "%module M\nS <- N ',' N* ',' $'x'\nN :: Int\nN <- 'n' { 1 }\n"
+    , BC.pack "n,nn,x"
+    , []
+    , \v -> path' ["ast", "fields"] v @?= Just (L.Array [L.Null, L.Array [L.Null, L.Null], str "x"])
+    )
+  , ( "the values of ? and *"
+    , "%module M\nS <- A? ',' B*\nA <- $'a'\nB <- $'b'\n"
+    , BC.pack "a,bb"
+    , []
+    , \v -> path' ["ast", "fields"] v @?= Just (L.Array [str "a", L.Array [str "b", str "b"]])
+    )
+  , ("Nothing and the empty list", "%module M\nS <- A? ',' B*\nA <- $'a'\nB <- $'b'\n", BC.pack ",", [], \v -> path' ["ast", "fields"] v @?= Just (L.Array [L.Null, L.Array []]))
+  , ("a grammar with %syntax", "%module M\n%syntax\nS <- A ',' $'x'\nA <- $'a'\n", BC.pack "a,x", [], \v -> (member' "ast" v, path' ["cst", "kind"] v) @?= (Just L.Null, Just (str "S")))
+  , ( "a character of three bytes, a tab and a newline, with %tabstop 4"
+    , "%module M\n%tabstop 4\nS <- C*\nC <- .\n"
+    , TE.encodeUtf8 (T.pack "\12354\tb\nc")
+    , []
+    , \v -> do
+        let start k = path' ["cst", "children"] v >>= L.asArray >>= \cs -> lookup k (zip [0 :: Int ..] cs) >>= path' ["range", "start"]
+        start 2 @?= Just (obj [("offset", L.int 4), ("line", L.int 1), ("column", L.int 3)])
+        start 4 @?= Just (obj [("offset", L.int 6), ("line", L.int 2), ("column", L.int 1)])
+    )
+  , ( "a rule of %token"
+    , "%module M\n%syntax\n%token W\nS <- W (' ' W)*\nW <- [a-z]+\n"
+    , BC.pack "ab cd"
+    , []
+    , \v -> (path' ["cst", "children"] v >>= L.asArray >>= mapM (\c -> (,) <$> member' "type" c <*> member' "kind" c))
+        @?= Just [(str "token", str "W"), (str "token", str "TEXT"), (str "token", str "W")]
+    )
+  , ( "an input with a byte order mark"
+    , "%module M\nS <- 'a' 'b'\n"
+    , BS.pack [0xEF, 0xBB, 0xBF, 0x61, 0x62]
+    , []
+    , \v -> (path' ["cst", "range", "end", "offset"] v, fmap (map (member' "text")) (path' ["cst", "children"] v >>= L.asArray)) @?= (Just (L.int 2), Just [Just (str "ab")])
+    )
+  ]
+
+-- What is wrong with the output of --format json, by the invariants: I6,
+-- one line of JSON; I5, the exit status is 0 exactly without errors, and
+-- the AST is null with errors; I3, the ranges of the tree.
+jsonProblem :: ExitCode -> BS.ByteString -> BS.ByteString -> Either String L.Value
+jsonProblem code out err
+  | not (BS.null err) = Left ("I5: standard error: " <> show err)
+  | BC.count '\n' out /= 1 || not (BC.pack "\n" `BS.isSuffixOf` out) = Left "I6: not one line"
+  | otherwise = case L.parseJson (TE.decodeUtf8 (BS.init out)) of
+      Nothing -> Left "I6: not JSON"
+      Just v -> case (member' "errors" v >>= L.asArray, member' "ast" v, member' "cst" v) of
+        (Just errs, Just ast, Just cst)
+          | null errs /= (code == ExitSuccess) -> Left "I5: the exit status and the errors"
+          | not (null errs) && ast /= L.Null -> Left "I5: an AST with errors"
+          | code `notElem` [ExitSuccess, ExitFailure 1] -> Left "I5: the exit status"
+          | not (rangesOk cst) -> Left "I3: the ranges of the tree"
+          | otherwise -> Right v
+        _ -> Left "the members of the object"
+  where
+    rangesOk e = case (member' "type" e >>= L.asText, offsets e) of
+      (Just tok, Just (s, end)) | tok == T.pack "token" -> s <= end && fmap (BS.length . TE.encodeUtf8) (member' "text" e >>= L.asText) == Just (end - s)
+      (Just _, Just (s, end)) -> case member' "children" e >>= L.asArray of
+        Just kids -> s <= end && chain s end kids && all rangesOk kids
+        Nothing -> False
+      _ -> False
+    chain s end [] = s == end
+    chain s end (k : ks) = case offsets k of
+      Just (ks', ke) -> ks' == s && chain ke end ks
+      Nothing -> False
+    offsets e = (,) <$> (path' ["range", "start", "offset"] e >>= L.asInt) <*> (path' ["range", "end", "offset"] e >>= L.asInt)
+
+-- The CST of the JSON in the form of debugTree, as --format cst writes it.
+cstText :: L.Value -> String
+cstText = unlines . go 0
+  where
+    go :: Int -> L.Value -> [String]
+    go depth e =
+      readable
+        ( replicate (2 * depth) ' '
+            <> maybe "" (\l -> T.unpack l <> ": ") (member' "label" e >>= L.asText)
+            <> maybe "" T.unpack (member' "kind" e >>= L.asText)
+            <> "@"
+            <> maybe "" show (path' ["range", "start", "offset"] e >>= L.asInt)
+            <> ".."
+            <> maybe "" show (path' ["range", "end", "offset"] e >>= L.asInt)
+            <> maybe "" (\t -> " " <> show (T.unpack t)) (member' "text" e >>= L.asText)
+        )
+        : concatMap (go (depth + 1)) (maybe [] id (member' "children" e >>= L.asArray))
+
+-- Members of the JSON by their names, without OverloadedStrings.
+path' :: [String] -> L.Value -> Maybe L.Value
+path' = L.path . map T.pack
+
+member' :: String -> L.Value -> Maybe L.Value
+member' = L.member . T.pack
+
+str :: String -> L.Value
+str = L.String . T.pack
+
+obj :: [(String, L.Value)] -> L.Value
+obj ms = L.object [(T.pack k, v) | (k, v) <- ms]
+
+jsonTests :: TestTree
+jsonTests =
+  testGroup
+    "parse --format json (ADR 0105)"
+    [ goldenVsString "ADR 0105 I2, I4: a grammar with type annotations" "test/golden/parse-json.txt" (parseOut "json" ["--format", "json"])
+    , goldenVsString "ADR 0105 I2, I4: Generated.hpeg" "test/golden/parse-json-generated.txt" $
+        (\(_, out, err) -> BL.fromStrict (out <> err)) <$> parseJsonRun "generated" generatedGrammar (BC.pack "1+(2 + 3)") ["--format", "json"]
+    , testCase "ADR 0105 I2: the CST of the JSON is the tree of --format cst" $ do
+        (_, out, _) <- parseJsonRun "cst" exprGrammar (BC.pack "1 + 22 + 333") ["--format", "json"]
+        expected <- readFile "test/golden/parse-cst.txt"
+        fmap cstText (path' ["cst"] =<< L.parseJson (TE.decodeUtf8 out)) @?= Just expected
+    , testGroup
+        "the inputs of the table, with and without --interpret"
+        [ testCase ("ADR 0105 I1, I3, I5, I6: " <> name) $ do
+            compiled@(code, out, err) <- parseJsonRun ("table-" <> show k) grammar input (["--format", "json"] ++ flags)
+            interpreted <- parseJsonRun ("table-" <> show k) grammar input (["--format", "json", "--interpret"] ++ flags)
+            interpreted @?= compiled
+            either assertFailure expect (jsonProblem code out err)
+        | (k, (name, grammar, input, flags, expect)) <- zip [1 :: Int ..] jsonCases
+        ]
+    , testCase "ADR 0105 I6: an input that is not UTF-8 writes no JSON" $
+        forM_ [[], ["--interpret"]] $ \flags -> do
+          (code, out, err) <- parseJsonRun "utf8" "%module M\nS <- .*\n" (BS.pack [0x61, 0xFF, 0x62]) (["--format", "json"] ++ flags)
+          (flags, code, out) @?= (flags, ExitFailure 1, BS.empty)
+          assertBool (show err) (BC.pack "not UTF-8 (at byte 2)" `BS.isInfixOf` err)
     ]
