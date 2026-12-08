@@ -96,9 +96,27 @@ import ImportResolution
 import LabelPropagation
 import LabelCheckTheorems
 import HsPrelude
+import InfiniteHeadProof
+import TemplateFreshProof
+import TemplateStateProof
+import MonadMethodsProof
+import TemplatesTranslatedProof
+import TemplateCollectionsProof
+import TemplateProjectionProof
+import PublicGrammarFieldsProof
+import TemplateSubstitutionBridge
+import TemplateIdentifiersProof
+import CodeLexerProof
+import TemplateBindingsProof
+import TemplateGuardProof
+import TemplateSizeProof
 import LabelsTranslated
 import LabelsTranslatedProof
+import LabelsBridge
+import LabelsBridgeSim
+import LabelsBridgeCheck
 import GeneralCategory
+import UpperCase
 import AssembleTranslated
 import AssembleTextProof
 import AssembleExportProof
@@ -154,6 +172,11 @@ import TraceChunks
 import Verbatim47Data
 import TranslatedRuntimeCore
 import RuntimeCoreProof
+import PositionTranslated
+import TranslatedRuntimeForms
+import HsPegRuntime
+import SelfHostedTranslated
+import SelfHostedTranslatedProof
 import VerbatimChunks
 import VerbatimItem47
 import VerbatimValue
@@ -283,7 +306,24 @@ def auditedModules : List Lean.Name := [
   `Guard,
   `HaskellDerivation,
   `Header,
+  `HsPegRuntime,
   `HsPrelude,
+  `InfiniteHeadProof,
+  `TemplateFreshProof,
+  `TemplateStateProof,
+  `MonadMethodsProof,
+  `TemplatesTranslated,
+  `TemplatesTranslatedProof,
+  `TemplateCollectionsProof,
+  `TemplateProjectionProof,
+  `TemplateLocation,
+  `PublicGrammarFieldsProof,
+  `TemplateSubstitutionBridge,
+  `TemplateIdentifiersProof,
+  `CodeLexerProof,
+  `TemplateBindingsProof,
+  `TemplateGuardProof,
+  `TemplateSizeProof,
   `ImportResolution,
   `InitialWhitespace,
   `InitialWhitespaceCall,
@@ -296,9 +336,13 @@ def auditedModules : List Lean.Name := [
   `LabelCheckTermination,
   `LabelCheckTheorems,
   `LabelPropagation,
+  `LabelsBridge,
+  `LabelsBridgeCheck,
+  `LabelsBridgeSim,
   `LabelsTranslated,
   `LabelsTranslatedProof,
   `GeneralCategory,
+  `UpperCase,
   `AssembleTranslated,
   `AssembleTextProof,
   `AssembleExportProof,
@@ -326,6 +370,7 @@ def auditedModules : List Lean.Name := [
   `ParameterPredicates,
   `Parsing,
   `Pipeline,
+  `PositionTranslated,
   `Pragmas,
   `PredicateBindings,
   `PrefixReplay,
@@ -365,6 +410,8 @@ def auditedModules : List Lean.Name := [
   `SelfHostedFileProof,
   `SelfHostedMemo,
   `SelfHostedRuntime,
+  `SelfHostedTranslated,
+  `SelfHostedTranslatedProof,
   `SemanticPredicates,
   `Signatures,
   `SimpleEscapeProof,
@@ -392,6 +439,7 @@ def auditedModules : List Lean.Name := [
   `TranslatedArity,
   `TranslatedEscapes,
   `TranslatedRuntimeCore,
+  `TranslatedRuntimeForms,
   `TranslatedTabstop,
   `Utf8Terminals,
   `Verbatim47Data,
@@ -416,7 +464,7 @@ run_cmd do
     owners := owners.insert idx.toNat moduleName
     counts := counts.insert moduleName 0
   let generated := [`TranslatedEscapes, `TranslatedArity, `TranslatedTabstop, `TranslatedRuntimeCore, `LabelsTranslated,
-    `AssembleTranslated]
+    `AssembleTranslated, `PositionTranslated, `TranslatedRuntimeForms, `SelfHostedTranslated]
   let mut own := 0
   for (name, info) in env.constants.toList do
     -- Declarations of this file have no module index.

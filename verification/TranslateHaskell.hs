@@ -33,8 +33,9 @@
 --   GHC's fixities), sections, lambda, \case, case, if, multi-way if, let,
 --   tuples, lists, list comprehensions, do-blocks (the bind of the block's
 --   monad, by its type), record construction, update and field selection,
---   literals, type signatures, `zip [n ..] xs` (the only infinite list) and
---   `[a .. b]`.
+--   literals, type signatures, `zip [n ..] xs` and `[a .. b]`. A filtered
+--   infinite Integer enumeration can be consumed by a head-only case
+--   (`c : _`, then `[]`), using fuel; no other infinite list is translated.
 -- - Data and newtype declarations of the module and of the modules it
 --   imports from the same source directory, as Lean inductive types, when a
 --   translated function's types reach them. A type that derives Eq gets
@@ -42,6 +43,8 @@
 -- - Instances of Functor, Applicative and Monad declared in the module: each
 --   method is a definition; a use of the method at that type, and a do-block
 --   in that monad, call the definitions (with base's default methods).
+--   The three list traversals (Traversable.mapM, Base.mapM, Foldable.mapM_)
+--   use their respective GHC definitions and the actual instance methods.
 -- - Recursion: Lean must prove every recursive group terminating, possibly
 --   with a termination_by/decreasing_by text from the hints file (Lean checks
 --   it), or the group is in the hints file's fuel list. The hint
@@ -57,9 +60,19 @@
 --   a function of HsPrelude.lean. That each pair computes the same value is
 --   an evaluation rule (HsPrelude.lean lists them); a name outside the table
 --   is rejected.
+-- - The runtime of generated parsers, Peg.Runtime.Internal: each name of the
+--   table `runtimeFunctions` is the definition of the same name of
+--   HsPegRuntime.lean (rule H16), and its types `P`, `Table`, `ArgTable` and
+--   `Span` those of the translated runtime; any other name of the module is
+--   rejected. A do-block in `P` binds with its (>>=), also for (>>).
+-- - Hints: "extern MODULE:NAMESPACE" takes the types and functions of MODULE
+--   from an earlier translation in NAMESPACE; "import MODULE" imports a Lean
+--   module; "noncomputable section" wraps the translation in one.
 --
 -- Usage: TranslateHaskell LIBDIR SRCDIRS MODULE NAMESPACE HINTS ROOT...
 -- (SRCDIRS: source directories separated by colons)
+-- A ROOT may be OUTER.LOCAL: only that lifted local function and its
+-- dependencies are translated, with its captured environment as arguments.
 module Main (main) where
 
 import Control.Exception (SomeException, evaluate, try)
@@ -82,7 +95,7 @@ import GHC.Core.TyCon (isTupleTyCon, tyConName)
 import GHC.Core.Unify (tcMatchTy)
 import GHC.Core.TyCo.Subst (Subst, substTy)
 import GHC.Core.TyCo.Compare (eqType)
-import GHC.Core.Type (expandTypeSynonyms, getTyVar_maybe, splitFunTy_maybe, splitTyConApp_maybe, tyCoVarsOfType)
+import GHC.Core.Type (coreView, expandTypeSynonyms, getTyVar_maybe, splitFunTy_maybe, splitTyConApp_maybe, tyCoVarsOfType)
 import GHC.Data.Bag (bagToList)
 import GHC.Data.FastString (unpackFS)
 import GHC.Driver.Session (lang_set)
@@ -210,6 +223,7 @@ data G = G
   , gEquations :: S.Set String -- definitions whose pattern bindings keep their equation
   , gEquationHere :: Bool -- the definition being translated is one of them
   , gBefore :: M.Map String String -- Lean name without the line -> lemmas before the definition
+  , gExtern :: M.Map String String -- module -> namespace of its earlier translation
   }
 
 qual :: Name -> String
@@ -224,9 +238,15 @@ fresh g = io $ do
 -- Types ------------------------------------------------------------------------------
 
 leanType :: G -> Type -> X String
-leanType g ty0 = go (expandTypeSynonyms ty0)
+leanType g ty0 = go ty0
   where
     go ty
+      -- The types of the runtime, before their synonyms are expanded (rule H14).
+      | TyConApp tc args <- ty, modOf (tyConName tc) == runtimeModule = do
+          as' <- mapM go args
+          let n = occ (tyConName tc)
+          maybe (badN ("the runtime type " ++ n ++ " outside the table")) pure (runtimeType n as')
+      | TyConApp tc _ <- ty, isTypeSynonymTyCon tc, Just ty' <- coreView ty = go ty'
       | (tvs@(_ : _), body) <- splitForAllTyCoVars ty = do
           b <- go body
           pure ("(" ++ concat ["{" ++ tyVarLean (tyVarName tv) ++ " : Type} → " | tv <- tvs] ++ b ++ ")")
@@ -256,6 +276,12 @@ leanType g ty0 = go (expandTypeSynonyms ty0)
             ("Data.Set.Internal", "Set", [a]) -> pure (appT "HsSet" [a])
             ("Data.Graph", "SCC", [a]) -> pure (appT "HsSCC" [a])
             (_, _, xs) | isTupleTyCon tc, length xs >= 2 -> pure ("(" ++ intercalate " × " xs ++ ")")
+            ("GHC.ST", "ST", [s, a]) -> pure (appT "PegHs.RuntimeCore.ST" [s, a])
+            ("Data.Array.Base", "UArray", [i, a]) | i == "Int" -> pure (appT "HsUArray" [a])
+            ("Data.Text.Unsafe", "Iter", []) -> pure "HsTextU.Iter"
+            (m, o, xs) | Just ns <- M.lookup m (gExtern g) -> do
+              io (modifyIORef (gTyCons g) (M.insert (qual n) tc))
+              pure (appT (ns ++ "." ++ sanitize o) xs)
             (m, o, xs) | S.member m (gProject g) -> do
               io (modifyIORef (gTyCons g) (M.insert (qual n) tc))
               pure (appT (gNamespace g ++ "." ++ sanitize o) xs)
@@ -352,13 +378,19 @@ library g m o mty = case o of
   "null" | base, a0 == tList -> Just "HsList.null"
   "length" | base, a0 == tList -> Just "HsList.length"
   "foldr" | base, a2 == tList -> Just "HsList.foldr"
+  "dropWhile" | base, a1 == tList -> Just "List.dropWhile"
+  "mapMaybe" | m == "Data.Maybe", a1 == tList -> Just "List.filterMap"
+  "nub" | base, eqArg 0 -> Just "List.eraseDups"
+  "scanl" | base -> Just "List.scanl"
+  "sum" | base, a0 == tList, maybe False ((== tInteger) . resHead 1) mty -> Just "HsList.sumInteger"
+  "maximum" | base, a0 == tList, maybe False ((== tInt) . resHead 1) mty -> Just "HsList.maximum"
   "sortOn" | base, ordArg -> Just "HsList.sortOn"
   -- Rule H11: a key of a project type that derives Ord.
   "sortOn" | base, derivedOrdArg -> Just "HsList.sortOnOrd"
   "fromEnum" | base, a0 == tChar -> Just "HsChar.fromEnum"
   "max" | base, a0 == tInt -> Just "HsInt.max"
   "min" | base, a0 == tInt -> Just "HsInt.min"
-  "show" | base, a0 == tInt -> Just "HsInt.«show»"
+  "show" | base, integral a0 -> Just "HsInt.«show»"
   -- Rule H7: show at another type is only compared for equality (the key of
   -- a set); it becomes Lean's Repr, and both are injective.
   "show" | base, eqArg 0 -> Just "HsShow.viaRepr"
@@ -370,6 +402,7 @@ library g m o mty = case o of
   ">=" | base, integral a0 -> Just "HsInt.ge"
   "<=" | base, a0 == tChar -> Just "HsChar.le"
   "<" | base, a0 == tChar -> Just "HsChar.lt"
+  ">" | base, a0 == tChar -> Just "HsChar.gt"
   "*" | base, integral a0 -> Just "HsInt.mul"
   "div" | base, integral a0 -> Just "HsInt.div"
   "toInteger" | base, a0 == tInt -> Just "HsInt.toInteger"
@@ -382,22 +415,16 @@ library g m o mty = case o of
   "foldl" | base, a2 == tList -> Just "HsList.foldl"
   "foldM" | base, a2 == tList, r3 == tMaybe -> Just "HsMaybe.foldM"
   "isJust" | base -> Just "HsMaybe.isJust"
-  -- Rule H14 (Peg.Grammar.Check and Peg.Grammar.Types).
   "isNothing" | base -> Just "HsMaybe.isNothing"
+  -- Rule H17 (Peg.Grammar.Check and Peg.Grammar.Types).
   "fromMaybe" | base -> Just "HsMaybe.fromMaybe"
-  "mapMaybe" | base, a1 == tList -> Just "HsList.mapMaybe"
-  "dropWhile" | base, a1 == tList -> Just "HsList.dropWhile"
-  "toUpper" | m == "GHC.Unicode" -> Just "HsChar.toUpper"
-  ">" | base, a0 == tChar -> Just "HsChar.gt"
   ">=" | base, a0 == tChar -> Just "HsChar.ge"
-  f | m == "GHC.Unicode", f `elem` ["isSymbol", "isPunctuation"] -> Just ("HsChar." ++ f)
-  "scanl" | base, a2 == tList -> Just "HsList.scanl"
-  "either" | base -> Just "HsEither.either"
   "pure" | base, r0' == tList -> Just "HsList.pure"
   "pure" | base, r0' == tEither -> Just "HsEither.pure"
   ">>=" | base, a0 == tEither -> Just "HsEither.bind"
   "<$>" | base, a1 == tEither -> Just "HsEither.fmap"
   "fmap" | base, a1 == tEither -> Just "HsEither.fmap"
+  "either" | base -> Just "HsEither.either"
   "chr" | base -> Just "HsChar.chr"
   "digitToInt" | base -> Just "HsChar.digitToInt"
   f | m == "GHC.Unicode", f `elem` ["isSpace", "isUpper", "isDigit", "isHexDigit", "isAscii", "isAsciiUpper", "generalCategory"] -> Just ("HsChar." ++ f)
@@ -417,6 +444,9 @@ library g m o mty = case o of
   "strip" | text -> Just "HsText.strip"
   "split" | text -> Just "HsText.split"
   "pack" | text -> Just "HsText.pack"
+  "cons" | text -> Just "HsText.cons"
+  "filter" | text -> Just "HsText.filter"
+  "head" | text -> Just "HsText.head"
   "length" | text -> Just "HsText.length"
   "take" | text -> Just "HsText.take"
   "drop" | text -> Just "HsText.drop"
@@ -425,21 +455,34 @@ library g m o mty = case o of
   "all" | text -> Just "HsText.all"
   "isInfixOf" | text -> Just "HsText.isInfixOf"
   "concat" | text -> Just "HsText.concat"
+  "empty" | text -> Just "HsText.empty"
   f | text, f `elem` textFunctions -> Just ("HsText." ++ sanitize f)
-  f | m `elem` ["Data.Map.Internal", "Data.Map.Strict.Internal"], f `elem` ["fromList", "lookup", "member", "findWithDefault", "keysSet", "fromListWith", "toList", "elems"] -> Just ("HsMap." ++ f)
-  f | m == "Data.Set.Internal", f `elem` ["fromList", "member", "insert", "union", "difference", "singleton", "empty", "toList"] -> Just ("HsSet." ++ f)
-  -- Rule H14.
-  f | m `elem` ["Data.Map.Internal", "Data.Map.Strict.Internal"], f `elem` ["insertWith", "insert", "empty"] -> Just ("HsMap." ++ f)
-  f | m == "Data.Set.Internal", f `elem` ["intersection", "null", "notMember"] -> Just ("HsSet." ++ f)
-  f | text, f `elem` ["filter", "cons", "lines", "head", "isPrefixOf"] -> Just ("HsText." ++ sanitize f)
+  f | m `elem` ["Data.Map.Internal", "Data.Map.Strict.Internal"], f `elem` ["fromList", "lookup", "member", "findWithDefault", "keysSet", "fromListWith", "toList", "elems", "insert", "union", "map", "empty", "null"] -> Just ("HsMap." ++ f)
+  f | m == "Data.Set.Internal", f `elem` ["fromList", "member", "insert", "union", "difference", "intersection", "singleton", "empty", "toList", "null"] -> Just ("HsSet." ++ f)
+  "toAscList" | m == "Data.Set.Internal" -> Just "HsSet.toList"
+  -- Rule H17.
+  "insertWith" | m `elem` ["Data.Map.Internal", "Data.Map.Strict.Internal"] -> Just "HsMap.insertWith"
+  "notMember" | m == "Data.Set.Internal" -> Just "HsSet.notMember"
+  f | text, f `elem` ["lines", "isPrefixOf"] -> Just ("HsText." ++ f)
   "stronglyConnComp" | m == "Data.Graph" -> Just "HsGraph.stronglyConnComp"
+  "toUpper" | m == "GHC.Unicode" -> Just "HsChar.toUpper"
+  "isSymbol" | m == "GHC.Unicode" -> Just "HsChar.isSymbol"
+  "isPunctuation" | m == "GHC.Unicode" -> Just "HsChar.isPunctuation"
   "isAlpha" | m == "GHC.Unicode" -> Just "HsChar.isAlpha"
   "isAlphaNum" | m == "GHC.Unicode" -> Just "HsChar.isAlphaNum"
+  -- Rule H14: an unboxed array of Int indexed from its lower bound.
+  "listArray" | array, a1 == tList -> Just "HsUArray.listArray"
+  "bounds" | array -> Just "HsUArray.bounds"
+  "!" | array -> Just "HsUArray.index"
+  -- Rule H15: the UTF-8 bytes of a Text.
+  f | m == "Data.Text.Unsafe", f `elem` ["lengthWord8", "iter", "takeWord8", "dropWord8"] -> Just ("HsTextU." ++ f)
   _ -> Nothing
   where
     base = any (`isPrefixOf` m) ["GHC.Prim", "GHC.Base", "GHC.List", "GHC.Classes", "GHC.Num", "GHC.Show", "GHC.Enum", "Data.Foldable", "Data.Maybe", "Data.OldList", "Data.Tuple", "Data.Function", "Data.Traversable", "Data.Functor", "GHC.Maybe", "GHC.Types", "GHC.Real", "GHC.Char", "Data.Char", "Data.Either", "GHC.Control.Monad", "Control.Monad"]
     text = m `elem` ["Data.Text", "Data.Text.Show", "Data.Text.Internal"]
-    known = base || text || m `elem` ["Data.Map.Internal", "Data.Map.Strict.Internal", "Data.Set.Internal", "Data.Graph", "GHC.Unicode"]
+    known = base || text || array || m `elem` ["Data.Map.Internal", "Data.Map.Strict.Internal", "Data.Set.Internal", "Data.Graph", "GHC.Unicode", "Data.Text.Unsafe"]
+    -- At UArray Int Int only.
+    array = m == "Data.Array.Base" && maybe False (elem "Data.Array.Base.UArray" . tyConsOf) mty
     integral a = a `elem` [tInt, tInteger]
     r3 = maybe "?" (resHead 3) mty
     -- sortOn's key of a project type that derives Ord.
@@ -463,11 +506,55 @@ library g m o mty = case o of
         Nothing -> False
       _ -> False
 
+-- The runtime ----------------------------------------------------------------------
+
+-- Peg.Runtime.Internal, which generated parsers import as PegRt. Its
+-- functions and types are not translated from the source: each name of the
+-- table is a definition of HsPegRuntime.lean, over the runtime that
+-- ExtractRuntimeCore.hs translates (rule H14); any other name of the module
+-- is rejected.
+runtimeModule :: String
+runtimeModule = "Peg.Runtime.Internal"
+
+runtimeType :: String -> [String] -> Maybe String
+runtimeType n as = case (n, as) of
+  ("P", [r, s, a]) -> Just (appT "PegHs.RuntimeCore.P" [r, s, a])
+  ("Table", [s, a]) -> Just (appT "PegHs.RuntimeCore.Table" [s, a])
+  ("ArgTable", [s, k, a]) -> Just (appT "PegHs.RuntimeCore.ArgTable" [s, k, a])
+  ("Span", []) -> Just "PegHs.GeneratedRuntimeForms.Span"
+  _ -> Nothing
+  where
+    appT f xs = "(" ++ unwords (f : xs) ++ ")"
+
+runtimeFunctions :: [String]
+runtimeFunctions =
+  [ "choice", "lit", "cls", "anyChar", "many", "skipMany", "optional", "skipOptional", "andP", "notP"
+  , "labeled", "labeledMessage", "memo", "memoArg", "capture", "predicate", "withCol", "getOffset", "spanFrom"
+  ]
+
+runtimeName :: String -> Maybe String
+runtimeName o
+  | o `elem` runtimeFunctions = Just ("HsPegRt." ++ o)
+  | o `elem` ["spanStart", "spanEnd"] = Just ("PegHs.GeneratedRuntimeForms.Span." ++ o)
+  | o == "Span" = Just "PegHs.GeneratedRuntimeForms.Span.Span"
+  | otherwise = Nothing
+
+-- The monad of the runtime: its methods. Its (>>) is base's default for a
+-- Monad, m >>= \_ -> k.
+runtimeMonad :: String
+runtimeMonad = runtimeModule ++ ".P"
+
+runtimeInstances :: [((String, String), String)]
+runtimeInstances =
+  [ ((runtimeMonad, ">>="), "HsPegRt.bind"), ((runtimeMonad, "fmap"), "HsPegRt.fmap")
+  , ((runtimeMonad, "<*>"), "HsPegRt.ap"), ((runtimeMonad, "pure"), "HsPegRt.pure")
+  ]
+
 -- The functions of Data.Text translated as HsText.NAME (rule H3, H12).
 textFunctions :: [String]
 textFunctions =
   [ "foldl'", "breakOn", "takeWhile", "stripStart", "stripEnd", "splitAt", "unpack", "singleton", "any", "words"
-  , "splitOn", "isSuffixOf", "takeWhileEnd", "breakOnEnd", "dropEnd"
+  , "splitOn", "isSuffixOf", "takeWhileEnd", "breakOnEnd", "dropEnd", "foldr"
   ]
 
 -- Literals ---------------------------------------------------------------------------
@@ -484,8 +571,8 @@ stringLit s = "\"" ++ concatMap esc s ++ "\""
     esc ch
       | ch == '"' = "\\\""
       | ch == '\\' = "\\\\"
-      | ord ch >= 0x20 && ord ch < 0x7f = [ch]
-      | otherwise = "\\u{" ++ hex (ord ch) ++ "}"
+      | ord ch >= 0x20 && ord ch /= 0x7f = [ch]
+      | otherwise = "\\x" ++ replicate (2 - length (hex (ord ch))) '0' ++ hex (ord ch)
     hex n = if n < 16 then [digit n] else hex (n `div` 16) ++ [digit (n `mod` 16)]
     digit k = "0123456789abcdef" !! k
 
@@ -531,7 +618,7 @@ expr g sc (L l e) = case e of
             xs' <- expr g sc xs
             io (modifyIORef (gLibraryUsed g) (S.insert "HsList.zipFrom"))
             pure (app "HsList.zipFrom" [n', xs'])
-      -- zipWith f [n ..] xs (rule H14).
+      -- zipWith f [n ..] xs (rule H17).
       (L _ (HsVar _ (L _ z)), [h, L _ (ArithSeq _ Nothing (From n)), xs])
         | occ z == "zipWith" && "GHC." `isPrefixOf` modOf z -> do
             h' <- expr g sc h
@@ -607,10 +694,26 @@ expr g sc (L l e) = case e of
             body <- matchGroup g sc [v] mg "hsUndefined"
             pure ("(let " ++ v ++ " := " ++ s ++ "; " ++ body ++ ")")
   HsCase _ scrut mg -> do
-    s <- expr g sc scrut
-    v <- fresh g
-    body <- matchGroup g sc [v] mg "hsUndefined"
-    pure ("(let " ++ v ++ " := " ++ s ++ "; " ++ body ++ ")")
+    case infiniteHead scrut of
+      Just (p, start, rest) -> do
+        unless (headOnlyCase mg) (bad (locA l) "an infinite enumeration whose tail is inspected")
+        unless (maybe False ((== tInteger) . headOf) (typeAt g (locA (getLoc start))))
+          (bad (locA l) "an infinite enumeration at a type other than Integer")
+        fuel <- maybe (bad (locA l) "an infinite head search without a fuel hint") pure (sFuel sc)
+        start' <- expr g sc start
+        p' <- pat g p
+        step <- listComp g sc rest
+        value <- fresh g
+        body <- matchGroup g sc ["[" ++ value ++ "]"] mg "hsUndefined"
+        io (modifyIORef (gLibraryUsed g) (S.insert "HsList.firstFrom"))
+        pure (app "HsList.firstFrom"
+          [fuel, start', "(fun " ++ pText p' ++ " => " ++ step ++ ")",
+           "(fun " ++ value ++ " => " ++ body ++ ")"])
+      Nothing -> do
+        s <- expr g sc scrut
+        v <- fresh g
+        body <- matchGroup g sc [v] mg "hsUndefined"
+        pure ("(let " ++ v ++ " := " ++ s ++ "; " ++ body ++ ")")
   HsIf _ c t f -> do
     c' <- expr g sc c
     t' <- expr g sc t
@@ -718,10 +821,13 @@ overLit g sp ol = case ol_val ol of
 litE :: SrcSpan -> HsLit GhcRn -> X String
 litE sp = \case
   HsChar _ ch -> pure (charLit ch)
+  -- A String: the list of its characters.
+  HsString _ s -> pure ("[" ++ intercalate ", " (map charLit (unpackFS s)) ++ "]")
   l -> bad sp ("the literal " ++ showPprUnsafe l)
 
 field :: G -> SrcSpan -> String -> X String
 field g sp f = case M.lookup f (gFields g) of
+  _ | f `elem` ["spanStart", "spanEnd"], Just r <- runtimeName f -> pure r
   Just (ci, i) -> pure (ciType ci ++ "." ++ sanitize f) <* pure i
   Nothing -> bad sp ("the field " ++ f)
 
@@ -763,13 +869,22 @@ saturate' g f n as = do
 -- lambda that Lean's termination checker can attach membership to.
 higherOrder :: [(String, Int)]
 higherOrder =
-  [ ("List.map", 2), ("List.filter", 2), ("HsList.concatMap", 2), ("HsList.any", 2), ("HsList.all", 2)
-  , ("HsList.foldr", 3), ("HsMaybe.mapM", 2), ("HsBase.comp", 3), ("HsBase.maybe", 3)
+  [ ("List.map", 2), ("List.filter", 2), ("List.filterMap", 2), ("List.dropWhile", 2), ("HsList.concatMap", 2), ("HsList.any", 2), ("HsList.all", 2)
+  , ("List.scanl", 3), ("HsList.foldr", 3), ("HsMaybe.mapM", 2), ("HsBase.comp", 3), ("HsBase.maybe", 3)
   ]
 
 -- A variable, constructor, field or library function.
 var :: G -> Scope -> SrcSpan -> Name -> X String
 var g sc sp n
+  | modOf n == runtimeModule = case runtimeName (occ n) of
+      Just f -> pure f
+      Nothing
+        | Just f <- instanceMethod g (occ n) (typeAt g sp) -> pure f
+        | otherwise -> bad sp ("the name " ++ qual n ++ " outside the runtime table")
+  | Just ns <- M.lookup (modOf n) (gExtern g)
+  , Nothing <- M.lookup (qual n) (gCons g)
+  , not (M.member (occ n) (gFields g)) =
+      pure (ns ++ "." ++ sanitize (occ n))
   | Just d <- M.lookup (nkey n) (gDefs g), not (dInstance d) = do
       let callee = M.lookup (nkey n) (gFuel g)
       sizedFuel <- case (callee, M.lookup (nkey n) (gFuelSize g)) of
@@ -818,6 +933,7 @@ var g sc sp n
       (m, o)
         | Just ci <- M.lookup (qual n) (gCons g) -> pure (ciLean ci)
         | M.member o (gFields g), S.member m (gProject g) -> field g sp o
+        | Just f <- projectTraverse g m o (typeAt g sp) -> pure f
         | Just f <- instanceMethod g o (typeAt g sp) -> pure f
         | Just f <- library g m o (typeAt g sp) -> do
             io (modifyIORef (gLibraryUsed g) (S.insert f))
@@ -825,8 +941,8 @@ var g sc sp n
         | otherwise -> bad sp ("the name " ++ m ++ "." ++ o ++ maybe "" ((" at " ++) . showPprUnsafe) (typeAt g sp))
 
 -- A method of Functor, Applicative or Monad at a type whose instance the
--- module declares; (>>) is base's default, (*>), whose default is
--- (id <$ a) <*> b, and (<$) is fmap . const.
+-- module declares. GHC 9.10.3's default (>>) is bind with a discarded
+-- value, independently of the Applicative operations. An override wins.
 instanceMethod :: G -> String -> Maybe Type -> Maybe String
 instanceMethod g o mty = do
   ty <- mty
@@ -834,14 +950,59 @@ instanceMethod g o mty = do
   case o of
     ">>=" -> at (argHead 0 ty) ">>="
     "pure" -> at (resHead 1 ty) "pure"
+    "return" -> case at (resHead 1 ty) "return" of
+      Just f -> Just f
+      Nothing -> at (resHead 1 ty) "pure"
     "fmap" -> at (argHead 1 ty) "fmap"
     "<$>" -> at (argHead 1 ty) "fmap"
     "<*>" -> at (argHead 0 ty) "<*>"
-    ">>" -> do
-      f <- at (argHead 0 ty) "fmap"
-      a <- at (argHead 0 ty) "<*>"
-      pure ("(fun a b => " ++ a ++ " (" ++ f ++ " (HsBase.const HsBase.id) a) b)")
+    "liftA2" -> instanceLiftA2 g (argHead 1 ty)
+    ">>" -> instanceThen g (argHead 0 ty)
     _ -> Nothing
+
+instanceThen :: G -> String -> Maybe String
+instanceThen g monad = case M.lookup (monad, ">>") (gInstances g) of
+  Just f -> Just f
+  Nothing -> do
+    bindF <- M.lookup (monad, ">>=") (gInstances g)
+    pure ("(fun a b => " ++ bindF ++ " a (fun _ => b))")
+
+instanceLiftA2 :: G -> String -> Maybe String
+instanceLiftA2 g monad = case M.lookup (monad, "liftA2") (gInstances g) of
+  Just f -> Just f
+  Nothing -> do
+    fmapF <- M.lookup (monad, "fmap") (gInstances g)
+    apF <- M.lookup (monad, "<*>") (gInstances g)
+    pure ("(fun f a b => " ++ app apF [app fmapF ["f", "a"], "b"] ++ ")")
+
+-- Traversable.mapM uses list traverse (pure/liftA2), Base.mapM uses
+-- bind/return, and Foldable.mapM_ uses (>>)/return. Specialise each to
+-- lists and the module's actual methods, without assuming the Monad laws.
+projectTraverse :: G -> String -> String -> Maybe Type -> Maybe String
+projectTraverse g modul name mty
+  | (modul, name) `elem` [("GHC.Base", "mapM"), ("Data.Traversable", "mapM"), ("Data.Foldable", "mapM_")] = do
+      ty <- mty
+      if argHead 1 ty /= tList then Nothing else do
+        let monad = resHead 2 ty
+            at method = M.lookup (monad, method) (gInstances g)
+        if modul == "Data.Traversable" then do
+          pureF <- at "pure"
+          liftF <- instanceLiftA2 g monad
+          pure ("(fun f xs => List.foldr (fun x ys => " ++ app liftF ["List.cons", "(f x)", "ys"]
+            ++ ") " ++ app pureF ["[]"] ++ " xs)")
+        else do
+          bindF <- at ">>="
+          returnF <- case at "return" of
+            Just f -> Just f
+            Nothing -> at "pure"
+          if name == "mapM_" then do
+            thenF <- instanceThen g monad
+            pure ("(fun f xs => List.foldr (fun x k => " ++ app thenF ["(f x)", "k"] ++ ") "
+              ++ app returnF ["Unit.unit"] ++ " xs)")
+          else pure ("(fun f xs => List.foldr (fun a r => " ++ app bindF
+            ["(f a)", "(fun x => " ++ app bindF ["r", "(fun ys => " ++ app returnF ["(x :: ys)"] ++ ")"] ++ ")"]
+            ++ ") " ++ app returnF ["[]"] ++ " xs)")
+  | otherwise = Nothing
 
 -- Patterns ---------------------------------------------------------------------------
 
@@ -907,6 +1068,7 @@ pat g (L l p) = case p of
       ("GHC.Types", "[]") -> pure ("List.nil", listSig, [])
       ("Data.Graph", "AcyclicSCC") -> pure ("HsSCC.AcyclicSCC", sccSig, [])
       ("Data.Graph", "CyclicSCC") -> pure ("HsSCC.CyclicSCC", sccSig, [])
+      ("Data.Text.Unsafe", "Iter") -> pure ("HsTextU.Iter.Iter", [("HsTextU.Iter.Iter", 2)], [])
       _ -> do
         ci <- conInfo g (locA l) n
         pure (ciLean ci, ciSiblings ci, ciFields ci)
@@ -1059,10 +1221,13 @@ stmtsChain g sc stmts0 body next = go stmts0
         let rest' = case pGuards p' of
               [] -> rest
               gs -> "(if " ++ intercalate " && " gs ++ " then " ++ rest ++ " else " ++ next ++ ")"
+        disc <- if gEquationHere g
+          then fmap (\h -> "h" ++ h ++ " : " ++ e') (fresh g)
+          else pure e'
         pure $
           if not (exhaustive [[pTree p']] 1)
-            then "(match " ++ e' ++ " with\n  | " ++ pText p' ++ " => " ++ rest' ++ "\n  | _ => " ++ next ++ ")"
-            else "(match " ++ e' ++ " with\n  | " ++ pText p' ++ " => " ++ rest' ++ ")"
+            then "(match " ++ disc ++ " with\n  | " ++ pText p' ++ " => " ++ rest' ++ "\n  | _ => " ++ next ++ ")"
+            else "(match " ++ disc ++ " with\n  | " ++ pText p' ++ " => " ++ rest' ++ ")"
       LetStmt _ binds -> localBinds g sc binds (go ss)
       _ -> bad (locA l) "this guard"
 
@@ -1101,6 +1266,32 @@ localBinds g sc binds body = case binds of
 
 -- List comprehensions ---------------------------------------------------------------
 
+-- Only the head is demanded. The first generator is an unbounded Integer
+-- enumeration; subsequent statements may only bind values or filter it.
+-- A tail binding, another generator, or another consumer fails closed.
+infiniteHead :: LHsExpr GhcRn -> Maybe (LPat GhcRn, LHsExpr GhcRn, [ExprLStmt GhcRn])
+infiniteHead (L _ e) = case e of
+  HsPar _ inner -> infiniteHead inner
+  HsDo _ ListComp (L _ (L _ (BindStmt _ p@(L _ VarPat {}) (L _ (ArithSeq _ Nothing (From start)))) : rest))
+    | all finiteStatement rest -> Just (p, start, rest)
+  _ -> Nothing
+  where
+    finiteStatement (L _ s) = case s of
+      LetStmt {} -> True
+      BodyStmt {} -> True
+      LastStmt {} -> True
+      _ -> False
+
+headOnlyCase :: MatchGroup GhcRn (LHsExpr GhcRn) -> Bool
+headOnlyCase mg = case map (m_pats . unLoc) (unLoc (mg_alts mg)) of
+  [[L _ (ConPat _ (L _ n) (InfixCon (L _ VarPat {}) (L _ WildPat {})))],
+   [L _ nil]] -> modOf n == "GHC.Types" && occ n == ":" && nilPattern nil
+  _ -> False
+  where
+    nilPattern (ListPat _ []) = True
+    nilPattern (ConPat _ (L _ n) (PrefixCon [] [])) = modOf n == "GHC.Types" && occ n == "[]"
+    nilPattern _ = False
+
 listComp :: G -> Scope -> [ExprLStmt GhcRn] -> X String
 listComp g sc = go
   where
@@ -1135,8 +1326,10 @@ doBlock g sc sp monad stmts = do
   (bindF, thenF) <- case monad of
     m | m == tMaybe -> pure ("HsMaybe.bind", Nothing)
     m | m == tEither -> pure ("HsEither.bind", Nothing)
-    m -> case (M.lookup (m, ">>=") (gInstances g), M.lookup (m, "fmap") (gInstances g), M.lookup (m, "<*>") (gInstances g)) of
-      (Just b, Just f, Just a) -> pure (b, Just (f, a))
+    -- base's default (>>) of a Monad: m >>= \_ -> k.
+    m | Just b <- lookup (m, ">>=") runtimeInstances -> pure (b, Nothing)
+    m -> case M.lookup (m, ">>=") (gInstances g) of
+      Just b -> pure (b, M.lookup (m, ">>") (gInstances g))
       _ -> bad sp ("a do-block in the monad " ++ m)
   let go [] = bad sp "an empty do-block"
       go [L _ (LastStmt _ e _ _)] = expr g sc e
@@ -1157,10 +1350,9 @@ doBlock g sc sp monad stmts = do
         _ -> bad (locA l) "this statement of a do-block"
   go stmts
   where
-    -- base's default (>>) is (*>), whose default is (id <$ a) <*> b, and
-    -- (<$) is fmap . const.
+    -- GHC 9.10.3's default (>>) discards the bound value.
     thenE bindF Nothing a b = app bindF [a, "(fun _ => " ++ b ++ ")"]
-    thenE _ (Just (f, ap)) a b = app ap [app f ["(HsBase.const HsBase.id)", a], b]
+    thenE _ (Just override) a b = app override [a, b]
 
 -- Collecting definitions ----------------------------------------------------------
 
@@ -1247,7 +1439,7 @@ emitTypes g = do
             forM_' new $ \tc -> forM_' (tyConDataCons tc) $ \dc -> mapM_ (leanType g . scaledThing) (dataConOrigArgTys dc)
             loop (S.union seen (S.fromList [qual (tyConName tc) | tc <- new]))
   _ <- loop S.empty
-  tcs <- io (readIORef (gTyCons g))
+  tcs <- M.filter (\tc -> not (M.member (modOf (tyConName tc)) (gExtern g))) <$> io (readIORef (gTyCons g))
   -- Dependency order: mutual groups.
   let deps tc = nub [k | dc <- tyConDataCons tc, t <- map scaledThing (dataConOrigArgTys dc), k <- tyConsOf t, M.member k tcs]
       sccs = stronglyConnComp [(tc, qual (tyConName tc), deps tc) | tc <- M.elems tcs]
@@ -1410,6 +1602,13 @@ run libdir srcdir file namespace hintsFile roots = do
       -- the group passes, from the arguments ($1, $2, ...) of NAME, so that
       -- the callers take no fuel.
       fuelSizes = M.fromList [(w, t) | ("fuel", w, t) <- blocks, not (null t)]
+      -- "extern MODULE:NAMESPACE": the types and functions of MODULE are
+      -- those of its earlier translation in NAMESPACE.
+      externs = M.fromList [(m, drop 1 ns) | ("extern", w, _) <- blocks, let (m, ns) = break (== ':') w]
+      -- "import MODULE": a Lean module that the translation imports.
+      imports = [w | ("import", w, _) <- blocks]
+      -- "noncomputable section": the translation calls noncomputable definitions.
+      noncomputableSection = not (null [() | ("noncomputable", "section", _) <- blocks])
   (renamed, others, (tcBinds, tcAll), modName, projectMods, (eqTypes, ordTypes)) <- runGhc (Just libdir) $ do
     df <- getSessionDynFlags
     _ <- setSessionDynFlags (lang_set df {importPaths = splitColons srcdir, backend = noBackend, ghcLink = NoLink} (Just GHC2021))
@@ -1482,7 +1681,13 @@ run libdir srcdir file namespace hintsFile roots = do
       topBinds = [(n, b, locA l) | (_, bs) <- topGroups, L l b@FunBind {fun_id = L _ n} <- bagToList bs]
       topByOcc = M.fromList [(occ n, x) | x@(n, _, _) <- topBinds]
       -- The functions of the other project modules that the roots reach.
-      otherBinds = [(n, b, locA l) | (_, bs) <- others, L l b@FunBind {fun_id = L _ n} <- bagToList bs]
+      otherBinds =
+        [ (n, b, locA l)
+        | (_, bs) <- others
+        , L l b@FunBind {fun_id = L _ n} <- bagToList bs
+        , modOf n /= runtimeModule
+        , not (M.member (modOf n) externs)
+        ]
       -- Instances of the module: methods by (tycon, method).
       instBinds =
         [ (cls, tyc, n, b, locA l)
@@ -1493,7 +1698,7 @@ run libdir srcdir file namespace hintsFile roots = do
         , L l b@FunBind {fun_id = L _ n} <- bagToList bs
         ]
   -- Reachable top-level functions from the roots, and instance methods.
-  rootBinds <- forM roots $ \r -> maybe (die ("no top-level function " ++ r)) pure (M.lookup r topByOcc)
+  rootBinds <- forM roots $ \r -> maybe (die ("no top-level function " ++ r)) pure (M.lookup (takeWhile (/= '.') r) topByOcc)
   let topKeys = M.fromList [(nkey n, x) | x@(n, _, _) <- topBinds ++ otherBinds]
       reach seen [] = seen
       reach seen ((n, b, sp) : rest)
@@ -1502,7 +1707,7 @@ run libdir srcdir file namespace hintsFile roots = do
             let next = [x | m <- namesIn b, Just x <- [M.lookup (nkey m) topKeys]]
              in reach (M.insert (nkey n) (n, b, sp) seen) (next ++ rest)
       reached0 = reach M.empty rootBinds
-      usesInstances = any (\(_, b, _) -> hasDo b) (M.elems reached0)
+      usesInstances = any (\(_, b, _) -> usesInstanceSyntax b) (M.elems reached0)
       reached = if usesInstances then reach reached0 [(n, b, sp) | (_, _, n, b, sp) <- instBinds] else reached0
   -- Lift local functions.
   let topDefs = M.elems reached
@@ -1543,7 +1748,7 @@ run libdir srcdir file namespace hintsFile roots = do
         '*' -> "star"
         '$' -> "dollar"
         _ -> [c]
-      defs =
+      allDefs =
         M.fromList
           [ ( nkey n
             , Def
@@ -1562,6 +1767,24 @@ run libdir srcdir file namespace hintsFile roots = do
             )
           | (n, b, sp, outer) <- allBinds
           ]
+      selected r d = if '.' `elem` r
+        then any (\(n, _, _, outer) -> nkey n == nkey (dName d) &&
+          maybe False (\owner -> occ owner ++ "." ++ occ n == r) outer) allBinds
+        else occ (dName d) == r
+      selectedKeys = [nkey (dName d) | d <- M.elems allDefs, any (`selected` d) roots]
+      rootClosure seen [] = seen
+      rootClosure seen (k : ks)
+        | S.member k seen = rootClosure seen ks
+        | otherwise = case M.lookup k allDefs of
+            Nothing -> rootClosure seen ks
+            Just d -> rootClosure (S.insert k seen)
+              ([nkey n | n <- namesIn (dBind d), M.member (nkey n) allDefs]
+                ++ [nkey n | usesInstanceSyntax (dBind d), (_, _, n, _, _) <- instBinds]
+                ++ ks)
+      wanted = rootClosure S.empty selectedKeys
+      defs = if any (elem '.') roots
+        then M.filterWithKey (\k _ -> S.member k wanted) allDefs
+        else allDefs
       -- Instance methods by (tycon head, method).
       instances =
         M.fromList
@@ -1569,7 +1792,9 @@ run libdir srcdir file namespace hintsFile roots = do
           | (_, tyc, n, _, _) <- instBinds
           ]
       -- Call graph and SCCs over all definitions.
-      callsOf b = nub [nkey m | m <- namesIn b, M.member (nkey m) defs]
+      callsOf b = nub ([nkey m | m <- namesIn b, M.member (nkey m) defs]
+        ++ [nkey n | usesInstanceSyntax b, (_, _, n, _, _) <- instBinds,
+              M.member (nkey n) defs])
       sccs = stronglyConnComp [(d, nkey (dName d), callsOf (dBind d)) | d <- M.elems defs]
       groupOf = M.fromList [(nkey (dName d), i) | (i, scc) <- zip [0 :: Int ..] sccs, d <- flattenSCC' scc]
       fuelGroups = S.fromList [groupOf M.! nkey (dName d) | d <- M.elems defs, hintKeyOf (dLean d) `elem` fuelNames]
@@ -1591,6 +1816,11 @@ run libdir srcdir file namespace hintsFile roots = do
   -- group share the substitution of the group's type variables, a use outside
   -- the group calls the copy of its type, and a use inside the group calls
   -- the copy being translated.
+  unless (all (\r -> any (selected r) (M.elems allDefs)) roots)
+    (die "no matching function root")
+  forM_ [r | r <- roots, '.' `elem` r] $ \r ->
+    unless (length (filter (selected r) (M.elems allDefs)) == 1)
+      (die ("ambiguous local function root " ++ r))
   types <- pure (foldr (\(_, _, n, _, _) m -> case instMethodType n of
                     Just (Just t) -> M.insert (nkey n) t m
                     _ -> M.delete (nkey n) m) types0 instBinds)
@@ -1676,7 +1906,7 @@ run libdir srcdir file namespace hintsFile roots = do
           , gDefs = defsTyped
           , gFuel = fuel
           , gFuelSize = fuelSize
-          , gInstances = instances
+          , gInstances = M.union instances (M.fromList runtimeInstances)
           , gProject = projectMods
           , gEqTypes = eqTypes
           , gOrdTypes = ordUsed
@@ -1691,6 +1921,7 @@ run libdir srcdir file namespace hintsFile roots = do
           , gEquations = S.fromList equationNames
           , gEquationHere = False
           , gBefore = before
+          , gExtern = externs
           }
   -- Types: collect the type constructors of every definition's type first,
   -- so that constructors and fields are known while translating bodies.
@@ -1712,12 +1943,12 @@ run libdir srcdir file namespace hintsFile roots = do
         M.fromList
           [ ( qual (dataConName dc)
             , ConInfo
-                { ciLean = sanitize (occ (tyConName tc)) ++ "." ++ sanitize (occ (dataConName dc))
-                , ciType = sanitize (occ (tyConName tc))
+                { ciLean = tyName tc ++ "." ++ sanitize (occ (dataConName dc))
+                , ciType = tyName tc
                 , ciArity = length (dataConOrigArgTys dc)
                 , ciFields = map (occ . flSelector) (dataConFieldLabels dc)
                 , ciAlone = length (tyConDataCons tc) == 1
-                , ciSiblings = [(sanitize (occ (tyConName tc)) ++ "." ++ sanitize (occ (dataConName d)), length (dataConOrigArgTys d)) | d <- tyConDataCons tc]
+                , ciSiblings = [(tyName tc ++ "." ++ sanitize (occ (dataConName d)), length (dataConOrigArgTys d)) | d <- tyConDataCons tc]
                 }
             )
           | tc <- M.elems tcs
@@ -1725,6 +1956,8 @@ run libdir srcdir file namespace hintsFile roots = do
           ]
       fields = M.fromList [(f, (ci, i)) | ci <- M.elems cons, (i, f) <- zip [0 ..] (ciFields ci)]
       g' = g {gCons = cons, gFields = fields}
+      -- A type of an extern module by the namespace of its translation.
+      tyName tc = maybe "" (++ ".") (M.lookup (modOf (tyConName tc)) externs) ++ sanitize (occ (tyConName tc))
   -- Definitions in dependency order, mutual groups together.
   out <- forM (zip [0 ..] sccs) $ \(grp, scc) -> do
     let ds = flattenSCC' scc
@@ -1740,11 +1973,16 @@ run libdir srcdir file namespace hintsFile roots = do
       [ "-- Generated by verification/TranslateHaskell.hs from " ++ modName ++ ". Do not edit."
       , "-- Library functions used: " ++ unwords (S.toList used)
       , "import HsPrelude"
-      , ""
+      ]
+  mapM_ (putStrLn . ("import " ++)) imports
+  putStr $
+    unlines
+      [ ""
       , "set_option linter.unusedVariables false"
       , "namespace " ++ namespace
-      , ""
       ]
+  when noncomputableSection (putStrLn "noncomputable section")
+  putStrLn ""
   mapM_ putStrLn typeDecls
   -- Lean's termination checker may use the field lemmas.
   let lemmas = [takeWhile (/= ' ') (drop 8 l) | d <- typeDecls, l <- lines d, "theorem " `isPrefixOf` l]
@@ -1754,6 +1992,7 @@ run libdir srcdir file namespace hintsFile roots = do
     putStrLn ("macro_rules | `(tactic| decreasing_trivial) => `(tactic| (hs_sizes [" ++ intercalate ", " lemmas ++ "]; omega))")
     putStrLn ""
   mapM_ putStrLn out
+  when noncomputableSection (putStrLn "end")
   putStrLn ("end " ++ namespace)
 
 -- The number of visible arguments of a type.
@@ -1836,6 +2075,21 @@ collectNamed :: Data a => a -> [(String, Int, Type)]
 collectNamed x = case cast x of
   Just (v :: Var) -> [(occ (varName v), nkey (varName v), varType v)]
   Nothing -> concat (gmapQ collectNamed x)
+
+-- Defaults and list traversals can use dictionary methods not named in
+-- the source tree. Keep those definitions as dependencies too.
+usesInstanceSyntax :: Data a => a -> Bool
+usesInstanceSyntax x = hasDo x || any method (expressionVars x)
+  where
+    method n = "GHC." `isPrefixOf` modOf n &&
+      occ n `elem` ["fmap", "<$>", "<*>", "liftA2", "pure", "return", ">>=", ">>"] ||
+      modOf n `elem` ["GHC.Base", "Data.Foldable", "Data.Traversable"] &&
+        occ n `elem` ["mapM", "mapM_"]
+
+expressionVars :: Data a => a -> [Name]
+expressionVars x = case cast x of
+  Just (HsVar _ (L _ n) :: HsExpr GhcRn) -> [n]
+  _ -> concat (gmapQ expressionVars x)
 
 hintKeyOf :: String -> String
 hintKeyOf l = if '.' `elem` l then reverse (drop 1 (dropWhile (/= '_') (reverse l))) else l

@@ -1,7 +1,7 @@
 import Lean
 import AssembleChars
 import GeneralCategory
-import ToUpper
+import UpperCase
 
 /-!
 The Haskell library functions that TranslateHaskell.hs maps to Lean.
@@ -51,7 +51,10 @@ added for Peg.Grammar.Assemble:
   GHC 9.10.3 by check-assemble-predicates.sh and
   check-translate-assemble.sh), `isSpace` the table `spaceRanges`;
   `isDigit`, `isHexDigit`, `isAscii`, `isAsciiUpper`, `digitToInt` and
-  `chr` are base's definitions on code points.
+  `chr` are base's definitions on code points. `toUpper` is the table of
+  UpperCase.lean; `isSymbol` and `isPunctuation` test general categories.
+  check-uppercase.sh compares every uppercase mapping and tests category
+  boundaries and mutations against GHC.
 - H11 `compare` on a type that derives `Ord` is Lean's derived `Ord`: both
   compare the constructors in their order, then the fields from left to
   right. `sortOn` with such a key is a stable sort by `compare`.
@@ -63,15 +66,10 @@ added for Peg.Grammar.Assemble:
 
 The rule added for Peg.Grammar.Check and Peg.Grammar.Types:
 
-- H14 The functions of the section "Rule H14" compute what base 4.20,
-  containers 0.7 and text-2.1 compute on finite values: `isNothing`,
-  `fromMaybe`, `mapMaybe`, `dropWhile`, `scanl`, `zipWith f [n ..]`,
-  `either`, `>` and `>=` on `Char`, `M.empty`, `M.insert`, `M.insertWith`,
-  `S.intersection`, `S.null`, `S.notMember`, and `T.filter`, `T.cons`,
-  `T.lines`, `T.head` (on a nonempty text) and `T.isPrefixOf`.
-  `Data.Char.toUpper` is the table of ToUpper.lean (rebuilt from GHC 9.10.3
-  by check-translate-check.sh), and `isSymbol` and `isPunctuation` are
-  base's definitions by `generalCategory` (rule H10).
+- H17 The functions of the section "Rule H17" compute what base 4.20,
+  containers 0.7 and text-2.1 compute on finite values: `fromMaybe`,
+  `zipWith f [n ..]`, `>=` on `Char`, `S.notMember`, `T.isPrefixOf` and
+  `T.lines`.
 -/
 
 /-! ## Characters -/
@@ -99,6 +97,7 @@ def HsChar.le (a b : HsChar) : Bool := decide (a.val ≤ b.val)
 def HsChar.fromEnum (c : HsChar) : Int := Int.ofNat c.val
 
 def HsChar.lt (a b : HsChar) : Bool := decide (a.val < b.val)
+def HsChar.gt (a b : HsChar) : Bool := HsChar.lt b a
 
 -- Data.Char.isSpace of GHC 9.10.3, as ranges of code points.
 def spaceRanges : List (Nat × Nat) := [
@@ -122,10 +121,42 @@ def isSpaceChar (c : Char) : Bool := inRangesNat spaceRanges c.toNat
 def HsChar.isAlpha (c : HsChar) : Bool := inRangesNat PegHs.AssembleChars.alphaRanges c.val
 def HsChar.isAlphaNum (c : HsChar) : Bool := inRangesNat PegHs.AssembleChars.alphaNumRanges c.val
 
+theorem inRangesNat_mono (xs ys : List (Nat × Nat))
+    (covers : xs.all (fun r => ys.any (fun t => decide (t.1 ≤ r.1 ∧ r.2 ≤ t.2))) = true)
+    (n : Nat) (member : inRangesNat xs n = true) : inRangesNat ys n = true := by
+  simp only [inRangesNat, List.any_eq_true, decide_eq_true_eq] at member ⊢
+  obtain ⟨r, hr, lower, upper⟩ := member
+  have cover := (List.all_eq_true.mp covers) r hr
+  simp only [List.any_eq_true, decide_eq_true_eq] at cover
+  obtain ⟨t, ht, left, right⟩ := cover
+  exact ⟨t, ht, by omega, by omega⟩
+
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 1000000 in
+private theorem alphaRanges_covered :
+    PegHs.AssembleChars.alphaRanges.all (fun r =>
+      PegHs.AssembleChars.alphaNumRanges.any (fun t => decide (t.1 ≤ r.1 ∧ r.2 ≤ t.2))) = true := by
+  decide
+
+theorem HsChar.alpha_isAlphaNum (c : HsChar) (alpha : c.isAlpha = true) :
+    c.isAlphaNum = true :=
+  inRangesNat_mono _ _ alphaRanges_covered c.val alpha
+
 -- Rule H10: Data.Char's classifications.
 def HsChar.isSpace (c : HsChar) : Bool := inRangesNat spaceRanges c.val
+def HsChar.toUpper (c : HsChar) : HsChar :=
+  ⟨PegHs.UpperCase.ofCode c.val, PegHs.UpperCase.ofCode_bounded c.val c.isLt⟩
+
 def HsChar.isUpper (c : HsChar) : Bool := inRangesNat PegHs.AssembleChars.upperRanges c.val
 def HsChar.generalCategory (c : HsChar) : HsGeneralCategory := HsGeneralCategory.ofCode c.val
+def HsChar.isSymbol (c : HsChar) : Bool :=
+  decide (c.generalCategory = .MathSymbol ∨ c.generalCategory = .CurrencySymbol ∨
+    c.generalCategory = .ModifierSymbol ∨ c.generalCategory = .OtherSymbol)
+def HsChar.isPunctuation (c : HsChar) : Bool :=
+  decide (c.generalCategory = .ConnectorPunctuation ∨ c.generalCategory = .DashPunctuation ∨
+    c.generalCategory = .OpenPunctuation ∨ c.generalCategory = .ClosePunctuation ∨
+    c.generalCategory = .InitialQuote ∨ c.generalCategory = .FinalQuote ∨
+    c.generalCategory = .OtherPunctuation)
 def HsChar.isDigit (c : HsChar) : Bool := decide (48 ≤ c.val ∧ c.val ≤ 57)
 def HsChar.isHexDigit (c : HsChar) : Bool :=
   c.isDigit || decide (65 ≤ c.val ∧ c.val ≤ 70) || decide (97 ≤ c.val ∧ c.val ≤ 102)
@@ -180,6 +211,14 @@ def uncurry {α β γ : Type} (f : α → β → γ) (p : α × β) : γ := f p.
 def maybe {α β : Type} (d : β) (f : α → β) : Option α → β
   | none => d
   | some a => f a
+def maybeAttach {α β : Type} (d : β) :
+    (o : Option α) → ((a : α) → o = some a → β) → β
+  | none, _ => d
+  | some a, f => f a rfl
+@[wf_preprocess] theorem maybe_eq_maybeAttach {α β : Type} (d : β)
+    (f : α → β) (o : Option α) :
+    maybe d f o = maybeAttach d o (fun a _ => f a) := by
+  cases o <;> rfl
 def seq {α β : Type} (_ : α) (b : β) : β := b
 end HsBase
 
@@ -196,6 +235,46 @@ def all {α : Type} (p : α → Bool) (xs : List α) : Bool := xs.all p
 def and (xs : List Bool) : Bool := xs.all (·)
 def concat {α : Type} (xss : List (List α)) : List α := xss.flatten
 def concatMap {α β : Type} (f : α → List β) (xs : List α) : List β := xs.flatMap f
+-- Consume only the head of a filtered infinite Integer enumeration. Running
+-- out of evaluation fuel is undefined, not the source's empty-list branch.
+def firstFrom {α β : Type} [Inhabited β] :
+    Nat → Int → (Int → List α) → (α → β) → β
+  | 0, _, _, _ => hsUndefined
+  | fuel + 1, start, step, result =>
+    match step start with
+    | [] => firstFrom fuel (start + 1) step result
+    | value :: _ => result value
+
+theorem firstFrom_hit {α β : Type} [Inhabited β]
+    (step : Int → List α) (result : α → β) (offset : Nat) :
+    ∀ (start : Int) (fuel : Nat) (value : α) (tail : List α),
+      offset < fuel →
+      (∀ i : Nat, i < offset → step (start + i) = []) →
+      step (start + offset) = value :: tail →
+      firstFrom fuel start step result = result value := by
+  induction offset with
+  | zero =>
+    intro start fuel value tail enough _ hit
+    cases fuel with
+    | zero => omega
+    | succ fuel =>
+      have hit' : step start = value :: tail := by simpa using hit
+      simp only [firstFrom, hit']
+  | succ offset ih =>
+    intro start fuel value tail enough earlier hit
+    cases fuel with
+    | zero => omega
+    | succ fuel =>
+      have empty := earlier 0 (by omega)
+      simp only [Int.natCast_zero, Int.add_zero] at empty
+      rw [firstFrom, empty]
+      apply ih (start + 1) fuel value tail (by omega)
+      · intro i before
+        have h := earlier (i + 1) (by omega)
+        simpa only [Int.natCast_add, Int.natCast_one, Int.add_assoc,
+          Int.add_left_comm, Int.add_comm] using h
+      · simpa only [Int.natCast_add, Int.natCast_one, Int.add_assoc,
+          Int.add_left_comm, Int.add_comm] using hit
 def foldr {α β : Type} (f : α → β → β) (z : β) (xs : List α) : β := xs.foldr f z
 def catMaybes {α : Type} (xs : List (Option α)) : List α := xs.filterMap (·)
 -- A stable insertion sort by an integer key.
@@ -246,6 +325,15 @@ theorem break_cons_snd_length {α : Type} {p : α → Bool} {x : α} {xs a b : L
   rw [← h.2]
   exact this
 def foldl {α β : Type} (f : β → α → β) (z : β) (xs : List α) : β := xs.foldl f z
+def sumInteger (xs : List Int) : Int := xs.foldl (· + ·) 0
+
+theorem sumInteger_eq_sum (xs : List Int) : sumInteger xs = xs.sum := by
+  have fold (values : List Int) (acc : Int) : values.foldl (· + ·) acc = acc + values.sum := by
+    induction values generalizing acc with
+    | nil => simp
+    | cons x rest ih => simp [List.foldl, ih, Int.add_assoc]
+  simpa [sumInteger] using fold xs 0
+
 def pure {α : Type} (a : α) : List α := [a]
 -- Rule H11: a stable insertion sort by a key with a derived Ord.
 def insertOnOrd {α β : Type} [Ord β] (key : α → β) (x : α) : List α → List α
@@ -310,6 +398,8 @@ def foldM {α β : Type} (f : β → α → Option β) (z : β) : List α → Op
   | x :: xs => match f z x with
     | none => none
     | some z' => foldM f z' xs
+def isNothing {α : Type} (value : Option α) : Bool := value.isNone
+
 def isJust {α : Type} : Option α → Bool
   | some _ => true
   | none => false
@@ -347,13 +437,42 @@ def drop (n : Int) (s : String) : String := String.ofList (s.toList.drop n.toNat
 -- T.pack replaces a surrogate code point with U+FFFD.
 def toChar (c : HsChar) : Char :=
   if c.val.isValidChar then Char.ofNat c.val else '\uFFFD'
+def head (text : String) : HsChar :=
+  match text.toList with
+  | [] => hsUndefined
+  | c :: _ => HsChar.ofChar c
+
 def pack (cs : List HsChar) : String := String.ofList (cs.map toChar)
+def filter (predicate : HsChar → Bool) (text : String) : String := String.ofList (text.toList.filter (fun c => predicate (HsChar.ofChar c)))
 def all (p : HsChar → Bool) (s : String) : Bool := s.toList.all (fun c => p (HsChar.ofChar c))
 def span (p : HsChar → Bool) (s : String) : String × String :=
   (String.ofList (s.toList.takeWhile (fun c => p (HsChar.ofChar c))),
    String.ofList (s.toList.dropWhile (fun c => p (HsChar.ofChar c))))
 def «break» (p : HsChar → Bool) (s : String) : String × String :=
   span (fun c => !p c) s
+
+theorem span_append (p : HsChar → Bool) (s : String) :
+    (span p s).1 ++ (span p s).2 = s := by
+  simp only [span, ← String.ofList_append, List.takeWhile_append_dropWhile, String.ofList_toList]
+
+theorem span_shrinks (p : HsChar → Bool) (s : String)
+    (nonempty : null s = false) (first : p (head s) = true) :
+    (span p s).2.toList.length < s.toList.length := by
+  cases chars : s.toList with
+  | nil => simp [null, chars] at nonempty
+  | cons c cs =>
+    have le := HsList.span_snd_length_le (fun x => p (HsChar.ofChar x)) cs
+    simp only [HsList.span] at le
+    have hit : p (HsChar.ofChar c) = true := by simpa [head, chars] using first
+    simp only [span, chars, List.dropWhile_cons, hit, ite_true,
+      String.toList_ofList, List.length_cons]
+    omega
+
+theorem break_shrinks (p : HsChar → Bool) (s : String)
+    (nonempty : null s = false) (first : p (head s) = false) :
+    («break» p s).2.toList.length < s.toList.length := by
+  exact span_shrinks (fun c => !p c) s nonempty (by simp [first])
+
 def strip (s : String) : String :=
   String.ofList (((s.toList.dropWhile isSpaceChar).reverse.dropWhile isSpaceChar).reverse)
 def splitList (p : Char → Bool) : List Char → List (List Char)
@@ -374,6 +493,7 @@ def concat (ts : List String) : String := String.join ts
 -- Rule H12.
 def unpack (s : String) : List HsChar := s.toList.map HsChar.ofChar
 def singleton (c : HsChar) : String := String.singleton (toChar c)
+def cons (c : HsChar) (text : String) : String := singleton c ++ text
 def foldl' {α : Type} (f : α → HsChar → α) (z : α) (s : String) : α := (unpack s).foldl f z
 def any_ (p : HsChar → Bool) (s : String) : Bool := s.toList.any (fun c => p (HsChar.ofChar c))
 def takeWhile (p : HsChar → Bool) (s : String) : String := (span p s).1
@@ -433,6 +553,10 @@ structure HsSet (α : Type) where
   deriving Inhabited
 
 namespace HsMap
+def empty {κ ν : Type} : HsMap κ ν := ⟨[]⟩
+def null {κ ν : Type} (m : HsMap κ ν) : Bool := m.pairs.isEmpty
+def map {κ α β : Type} (f : α → β) (m : HsMap κ α) : HsMap κ β :=
+  ⟨m.pairs.map (fun p => (p.1, f p.2))⟩
 def lookup {κ ν : Type} [BEq κ] (k : κ) (m : HsMap κ ν) : Option ν :=
   (m.pairs.find? (·.1 == k)).map (·.2)
 def member {κ ν : Type} [BEq κ] (k : κ) (m : HsMap κ ν) : Bool := m.pairs.any (·.1 == k)
@@ -440,6 +564,11 @@ def insertWith {κ ν : Type} [BEq κ] (f : ν → ν → ν) (k : κ) (v : ν) 
   if member k m then ⟨m.pairs.map (fun p => if p.1 == k then (k, f v p.2) else p)⟩ else ⟨m.pairs ++ [(k, v)]⟩
 def insert {κ ν : Type} [BEq κ] (k : κ) (v : ν) (m : HsMap κ ν) : HsMap κ ν :=
   insertWith (fun new _ => new) k v m
+-- containers' union is left-biased. The right-hand map only supplies keys
+-- absent from the left; its colliding values never replace the left ones.
+def union {κ ν : Type} [BEq κ] (left right : HsMap κ ν) : HsMap κ ν :=
+  right.pairs.foldl (fun result p =>
+    if member p.1 result then result else insert p.1 p.2 result) left
 def fromList {κ ν : Type} [BEq κ] (xs : List (κ × ν)) : HsMap κ ν :=
   xs.foldl (fun m p => insert p.1 p.2 m) ⟨[]⟩
 def fromListWith {κ ν : Type} [BEq κ] (f : ν → ν → ν) (xs : List (κ × ν)) : HsMap κ ν :=
@@ -460,11 +589,13 @@ instance {κ ν : Type} [BEq κ] [BEq ν] : BEq (HsMap κ ν) := ⟨beq⟩
 end HsMap
 
 namespace HsSet
+def null {α : Type} (s : HsSet α) : Bool := s.elems.isEmpty
 def member {α : Type} [BEq α] (x : α) (s : HsSet α) : Bool := s.elems.any (· == x)
 def insert {α : Type} [BEq α] (x : α) (s : HsSet α) : HsSet α := if member x s then s else ⟨s.elems ++ [x]⟩
 def fromList {α : Type} [BEq α] (xs : List α) : HsSet α := xs.foldl (fun s x => insert x s) ⟨[]⟩
 def union {α : Type} [BEq α] (a b : HsSet α) : HsSet α := b.elems.foldl (fun s x => insert x s) a
 def difference {α : Type} [BEq α] (a b : HsSet α) : HsSet α := ⟨a.elems.filter (fun x => !member x b)⟩
+def intersection {α : Type} [BEq α] (a b : HsSet α) : HsSet α := ⟨a.elems.filter (member · b)⟩
 def singleton {α : Type} (x : α) : HsSet α := ⟨[x]⟩
 def empty {α : Type} : HsSet α := ⟨[]⟩
 def insertSorted (x : String) : List String → List String
@@ -477,74 +608,35 @@ def beq {α : Type} [BEq α] (a b : HsSet α) : Bool := a.elems.all (member · b
 instance {α : Type} [BEq α] : BEq (HsSet α) := ⟨beq⟩
 end HsSet
 
-/-! ## Rule H14: the functions added for Peg.Grammar.Check -/
+-- H7: equality of show results must respect the extensional map/set
+-- representation. Sort before Repr, as containers sorts before Show.
+instance {κ ν : Type} [Ord κ] [Repr κ] [Repr ν] : Repr (HsMap κ ν) where
+  reprPrec m prec := reprPrec (HsMap.toList m) prec
+instance : Repr (HsSet String) where
+  reprPrec s prec := reprPrec (HsSet.toList s) prec
 
-namespace HsMaybe
-def isNothing {α : Type} : Option α → Bool
-  | none => true
-  | some _ => false
-def fromMaybe {α : Type} (d : α) : Option α → α
+/-! ## Rule H17: the functions added for Peg.Grammar.Check -/
+
+def HsMaybe.fromMaybe {α : Type} (d : α) : Option α → α
   | none => d
   | some a => a
-end HsMaybe
 
-namespace HsList
-def mapMaybe {α β : Type} (f : α → Option β) (xs : List α) : List β := xs.filterMap f
-def dropWhile {α : Type} (p : α → Bool) (xs : List α) : List α := xs.dropWhile p
-def scanl {α β : Type} (f : β → α → β) (z : β) : List α → List β
-  | [] => [z]
-  | x :: xs => z :: scanl f (f z x) xs
 -- zipWith f [n ..] xs
-def zipWithFrom {α β : Type} (f : Int → α → β) (n : Int) : List α → List β
+def HsList.zipWithFrom {α β : Type} (f : Int → α → β) (n : Int) : List α → List β
   | [] => []
-  | x :: xs => f n x :: zipWithFrom f (n + 1) xs
-end HsList
+  | x :: xs => f n x :: HsList.zipWithFrom f (n + 1) xs
 
-namespace HsEither
-def either {ε α β : Type} (f : ε → β) (g : α → β) : Except ε α → β
-  | .error e => f e
-  | .ok a => g a
-end HsEither
-
-def HsChar.gt (a b : HsChar) : Bool := decide (a.val > b.val)
 def HsChar.ge (a b : HsChar) : Bool := decide (a.val ≥ b.val)
-def HsChar.toUpper (c : HsChar) : HsChar :=
-  match toUpperPairs.find? (·.1 == c.val) with
-  | some p => HsChar.ofNat p.2
-  | none => c
-def HsChar.isSymbol (c : HsChar) : Bool :=
-  [HsGeneralCategory.MathSymbol, .CurrencySymbol, .ModifierSymbol, .OtherSymbol].contains c.generalCategory
-def HsChar.isPunctuation (c : HsChar) : Bool :=
-  [HsGeneralCategory.ConnectorPunctuation, .DashPunctuation, .OpenPunctuation, .ClosePunctuation,
-    .InitialQuote, .FinalQuote, .OtherPunctuation].contains c.generalCategory
 
-def HsMap.empty {κ ν : Type} : HsMap κ ν := ⟨[]⟩
+def HsSet.notMember {α : Type} [BEq α] (x : α) (s : HsSet α) : Bool := !HsSet.member x s
 
--- The derived Show of a type with a map or a set field (rule H7).
-deriving instance Repr for HsMap, HsSet
+def HsText.isPrefixOf (a b : String) : Bool := a.toList.isPrefixOf b.toList
 
-namespace HsSet
-def intersection {α : Type} [BEq α] (a b : HsSet α) : HsSet α := ⟨a.elems.filter (member · b)⟩
-def null {α : Type} (s : HsSet α) : Bool := s.elems.isEmpty
-def notMember {α : Type} [BEq α] (x : α) (s : HsSet α) : Bool := !member x s
-end HsSet
-
-namespace HsText
-def filter_ (p : HsChar → Bool) (s : String) : String :=
-  String.ofList (s.toList.filter (fun c => p (HsChar.ofChar c)))
-def cons (c : HsChar) (s : String) : String := String.ofList (toChar c :: s.toList)
--- T.head fails on an empty text: the character 0 (H6).
-def head (s : String) : HsChar :=
-  match s.toList with
-  | c :: _ => HsChar.ofChar c
-  | [] => default
-def isPrefixOf (a b : String) : Bool := a.toList.isPrefixOf b.toList
 -- T.lines: the lines without their newlines; a last newline ends the last line.
-def linesList : List Char → List Char → List (List Char)
+def HsText.linesList : List Char → List Char → List (List Char)
   | [], acc => if acc.isEmpty then [] else [acc.reverse]
-  | c :: cs, acc => if c == '\n' then acc.reverse :: linesList cs [] else linesList cs (c :: acc)
-def lines (s : String) : List String := (linesList s.toList []).map String.ofList
-end HsText
+  | c :: cs, acc => if c == '\n' then acc.reverse :: HsText.linesList cs [] else HsText.linesList cs (c :: acc)
+def HsText.lines (s : String) : List String := (HsText.linesList s.toList []).map String.ofList
 
 /-! ## Termination of translated recursion -/
 
@@ -603,42 +695,10 @@ elab "hs_sizes" " [" lemmas:ident,* "]" : tactic => withMainContext do
       let (_, g'') ← g'.intro1P
       return [g'']
 
-/-- Membership for Lean's termination checker on lists that are not
-parameters (a local value): a translation's hints make these lemmas
-`wf_preprocess` locally, so that each element passed to the function
-argument carries its membership. The definitions are the same values. -/
-def HsList.concatMapMem {α β : Type} (xs : List α) (f : (x : α) → x ∈ xs → List β) : List β :=
-  xs.attach.flatMap (fun p => f p.1 p.2)
-theorem HsList.concatMap_mem {α β : Type} (f : α → List β) (xs : List α) :
-    HsList.concatMap f xs = HsList.concatMapMem xs (fun x _ => f x) := by
-  simp [HsList.concatMap, HsList.concatMapMem]
-theorem HsList.mem_concatMapMem {α β : Type} {xs : List α} {f : (x : α) → x ∈ xs → List β} {y : β}
-    (h : y ∈ HsList.concatMapMem xs f) : ∃ x, ∃ hx : x ∈ xs, y ∈ f x hx := by
-  simp only [HsList.concatMapMem, List.mem_flatMap, List.mem_attach, true_and] at h
-  obtain ⟨⟨x, hx⟩, hy⟩ := h
-  exact ⟨x, hx, hy⟩
--- An element kept by a filter written as `if p x then [x] else []` is in the list.
-theorem HsList.mem_concatMapMem_select {α : Type} {xs : List α} {p : (x : α) → x ∈ xs → Prop}
-    [∀ x h, Decidable (p x h)] {y : α}
-    (h : y ∈ HsList.concatMapMem xs (fun x hx => if p x hx then [x] else [])) : y ∈ xs := by
-  obtain ⟨x, hx, hy⟩ := HsList.mem_concatMapMem h
-  split at hy <;> simp_all
--- An element of a filter (each element gives itself or nothing) is in the list.
-theorem HsList.mem_concatMapMem_sub {α : Type} {xs : List α} {f : (x : α) → x ∈ xs → List α} {y : α}
-    (h : y ∈ HsList.concatMapMem xs f) (hf : ∀ x hx, ∀ z ∈ f x hx, z = x) : y ∈ xs := by
-  obtain ⟨x, hx, hy⟩ := HsList.mem_concatMapMem h
-  rw [hf x hx y hy]
-  exact hx
-def HsList.anyMem {α : Type} (xs : List α) (p : (x : α) → x ∈ xs → Bool) : Bool :=
-  xs.attach.any (fun q => p q.1 q.2)
-theorem HsList.any_mem {α : Type} (p : α → Bool) (xs : List α) :
-    HsList.any p xs = HsList.anyMem xs (fun x _ => p x) := by
-  simp [HsList.any, HsList.anyMem]
-def HsList.allMem {α : Type} (xs : List α) (p : (x : α) → x ∈ xs → Bool) : Bool :=
-  xs.attach.all (fun q => p q.1 q.2)
-theorem HsList.all_mem {α : Type} (p : α → Bool) (xs : List α) :
-    HsList.all p xs = HsList.allMem xs (fun x _ => p x) := by
-  simp [HsList.all, HsList.allMem]
+/-- Membership for Lean's termination checker on a list that is not a
+parameter: a translation's hints make `HsMaybe.mapM_mem` `wf_preprocess`
+locally, so that each element passed to the function carries its
+membership. The definition is the same value. -/
 def HsMaybe.mapMMem {α β : Type} (xs : List α) (f : (x : α) → x ∈ xs → Option β) : Option (List β) :=
   HsMaybe.mapM (fun q => f q.1 q.2) xs.attach
 theorem HsMaybe.mapM_map {α β γ : Type} (f : β → Option γ) (g : α → β) (xs : List α) :
@@ -653,7 +713,7 @@ theorem HsMaybe.mapM_mem {α β : Type} (f : α → Option β) (xs : List α) :
 
 /-! ## show compared for equality -/
 
--- Rule H7: `show` at a type other than Int is translated only where its
+-- Rule H7: `show` at a type other than Int or Integer is translated only where its
 -- results are compared with each other (the key of a set). Haskell's derived
 -- Show and Lean's derived Repr are both injective, so the comparisons agree.
 def HsShow.viaRepr {α : Type} [Repr α] (x : α) : List HsChar :=
@@ -741,3 +801,74 @@ def stronglyConnComp {α : Type} [Inhabited α] (edges0 : List (α × String × 
   (scc g).map decode
 
 end HsGraph
+
+/-! ## Data.Array.Unboxed and Data.Text.Unsafe
+
+Rules added for Peg.Runtime.Position (the positions of `here` in the
+generated Peg.Grammar.SelfHosted):
+
+- H14 `Data.Array.Unboxed`: a `UArray Int Int` is its lower bound and its
+  elements in order. `listArray (lo, hi) xs` takes the first `hi - lo + 1`
+  elements, `bounds` gives the bounds, and `arr ! i` the element at `i`.
+  The translated code builds an array from exactly as many elements as its
+  bounds hold and indexes it within them, where array's functions are
+  defined.
+- H15 `Data.Text.Unsafe`: a `Text` is the UTF-8 encoding of its scalar
+  values (as rule R3 of RuntimeCore.lean). `lengthWord8` is the byte length;
+  `iter t i` decodes the scalar that starts at the byte offset `i` and gives
+  its width in bytes; `takeWord8 k` and `dropWord8 k` keep the bytes before
+  and after the offset `k`. The translated code calls `iter` at a scalar
+  boundary below the length and cuts at scalar boundaries, where the
+  functions of text-2.1 are defined.
+-/
+
+structure HsUArray (α : Type) where
+  lo : Int
+  elems : List α
+  deriving Inhabited
+
+-- `maximum` at `[Int]` (rule H2), on a nonempty list.
+def HsList.maximum : List Int → Int
+  | [] => 0
+  | x :: xs => xs.foldl HsInt.max x
+
+-- `either` (rule H9).
+def HsEither.either {α β γ : Type} (f : α → γ) (g : β → γ) : Except α β → γ
+  | .error a => f a
+  | .ok b => g b
+
+-- `T.empty` (rule H12).
+def HsText.empty : String := ""
+
+-- `T.foldr` (rule H12).
+def HsText.foldr {α : Type} (f : HsChar → α → α) (z : α) (s : String) : α := (HsText.unpack s).foldr f z
+
+namespace HsUArray
+def listArray {α : Type} (b : Int × Int) (xs : List α) : HsUArray α := ⟨b.1, xs.take (b.2 - b.1 + 1).toNat⟩
+def bounds {α : Type} (a : HsUArray α) : Int × Int := (a.lo, a.lo + a.elems.length - 1)
+def index {α : Type} [Inhabited α] (a : HsUArray α) (i : Int) : α := a.elems.getD (i - a.lo).toNat default
+end HsUArray
+
+namespace HsTextU
+structure Iter where
+  Iter ::
+  c : HsChar
+  d : Int
+  deriving Inhabited
+
+def lengthWord8 (t : String) : Int := Int.ofNat t.utf8ByteSize
+def iter (t : String) (i : Int) : Iter :=
+  match t.toUTF8.utf8DecodeChar? i.toNat with
+  | some ch => ⟨HsChar.ofChar ch, Int.ofNat ch.utf8Size⟩
+  | none => ⟨default, 1⟩
+def takeWord8 (k : Int) (t : String) : String := (String.fromUTF8? (t.toUTF8.extract 0 k.toNat)).getD ""
+def dropWord8 (k : Int) (t : String) : String :=
+  (String.fromUTF8? (t.toUTF8.extract k.toNat t.utf8ByteSize)).getD ""
+
+/-- `iter` advances: the width is at least one byte. -/
+theorem iter_width {t : String} {i : Int} {c : HsChar} {d : Int} (h : iter t i = Iter.Iter c d) : 1 ≤ d := by
+  unfold iter at h
+  split at h <;> cases h
+  · next ch _ => have := Char.utf8Size_pos ch; simp only [Int.ofNat_eq_natCast]; omega
+  · omega
+end HsTextU
