@@ -43,7 +43,9 @@ The stages, in the order of Codegen's `generateWithWarnings`:
   `startTops` of FileTops for the derivation's reply;
 - `resolve`: ImportResolution.resolve, with `lookupLibrary` reading each
   library with the same `tops` and `assembleTops` as `parse` and with
-  `libraryErrors` (Import.libraryErrors);
+  `libraryErrors` (Import.libraryErrors), and with `Rule.refs`,
+  `Rule.relocate` and `directiveNames`, which PublicImportProof shows equal
+  to the translated `ruleRefs`, `relocateRule` and `directiveRules`;
 - `Inputs.expand`: `expandTemplates` (see the premises);
 - `checkStage`: CheckGroups.check;
 - `notes`: TemplateQueue.templateNotes;
@@ -93,8 +95,8 @@ Premises (the fields of `Inputs` and `Premises`, not proved here):
   (`Inputs.failure`, `Inputs.diag`, `Inputs.templateDiag`,
   `Inputs.diagText`), the view of the grammar that the translated `assemble`
   builds (`Inputs.grammar`), the Haskell `Top` items of the parsed items
-  (`Inputs.items`), the functions of resolveImports that ImportResolution takes as
-  inputs, `classify` (`oracle`, `classify`), `undefinedExports` (`missing`),
+  (`Inputs.items`), the diagnostics of resolveImports and the texts of the
+  libraries that ImportResolution takes as inputs, `classify` (`oracle`, `classify`), `undefinedExports` (`missing`),
   `render` and the value of each top item (`value`). Pipeline models
   `[Diagnostic]` as a list of strings, so the stage models' diagnostics are
   rendered by `diag`, `templateDiag` and `diagText`. public-hypotheses.allow lists each
@@ -266,6 +268,194 @@ theorem toLabel_stripAs (m : String) (g : Grammar) :
   simp [toLabel, stripAs, LabelCheck.stripLabelsAs, LabelCheck.stripLabels, Rule.toLabel,
     Alt.toLabel, Function.comp_def]
 
+/-! ## The view of the translated grammar
+
+`Assembled.grammar` writes a grammar of the translation of Peg.Grammar
+(AssembleTranslated, the type that the translated `assemble` builds) as a
+`Grammar`: each location is that of `Loc` (`Int.toNat` of each component),
+each character is the same code point, and each field is kept. -/
+
+namespace Assembled
+
+open AssembleTranslated (Located)
+
+def loc : AssembleTranslated.Loc → Loc
+  | .Loc f l c => ⟨f.toNat, l.toNat, c.toNat⟩
+
+def located {α : Type} : Located α → Loc × α
+  | .Located l x => (loc l, x)
+
+def char (c : HsChar) : LabelCheck.HChar := ⟨c.val, by have := c.isLt; simp [LabelCheck.maxCode]; omega⟩
+
+mutual
+def expr : AssembleTranslated.Expr → Expr
+  | .ELit t w => .lit t w
+  | .EClass rs w => .cls (rs.map fun p => (char p.1, char p.2)) w
+  | .EAny => .any
+  | .ERef l n args => .ref (loc l) n (args.map located)
+  | .EGroup alts => .group (alts' alts)
+  | .EStar x => .star (expr x)
+  | .EPlus x => .plus (expr x)
+  | .EOpt x => .opt (expr x)
+  | .EAnd x => .and (expr x)
+  | .ENot x => .not (expr x)
+  | .ECapture x => .capture (expr x)
+  | .ELabel l x n => .label (loc l) (expr x) n
+  | .EPred b c => .pred b (located c)
+  | .ETemplate l n as vs => .template (loc l) n (list as) (vs.map located)
+  | .EDiscard x => .discard (expr x)
+
+def item : AssembleTranslated.Item → Item
+  | .Item l b e => (loc l, b, expr e)
+
+def items : List AssembleTranslated.Item → List Item
+  | [] => []
+  | i :: is => item i :: items is
+
+def alts' : List (List AssembleTranslated.Item) → List (List Item)
+  | [] => []
+  | a :: as => items a :: alts' as
+
+def list : List AssembleTranslated.Expr → List Expr
+  | [] => []
+  | e :: es => expr e :: list es
+end
+
+def alt : AssembleTranslated.Alt → Alt
+  | .Alt l is a c => ⟨loc l, items is, a.map located, c.map located⟩
+
+def rule : AssembleTranslated.Rule → Rule
+  | .Rule n l ps tps ty ann as =>
+    { name := n
+      loc := loc l
+      params := ps.map fun | .Param p t => (p, located t)
+      templateParams := tps.map fun | .TemplateParam p t => (p, t)
+      type := located ty
+      annotation := ann.map loc
+      alts := as.map alt }
+
+def path (p : Located (List HsChar)) : Loc × String := (located p).map id fun cs => String.ofList (cs.map fun c => Char.ofNat c.val)
+
+def grammar : AssembleTranslated.Grammar → Grammar
+  | .Grammar m imports library start entries exports env tabstop noMemo languages syntaxLoc tokens
+      trivia inline recovers safe expects messages derivingClasses verbatim rules =>
+    { module := located m
+      library := library.map loc
+      imports := imports.map path
+      start := start.map located
+      entries := entries.map located
+      noMemo := noMemo.map located
+      languages := languages.map located
+      syntaxLoc := syntaxLoc.map loc
+      tokens := tokens.map located
+      trivia := trivia.map located
+      inline := inline.map located
+      recovers := recovers.map fun p => (located p.1, located p.2)
+      safe := safe.map located
+      expects := expects.map fun p => (located p.1, located p.2)
+      messages := messages.map fun p => (located p.1, located p.2)
+      verbatim := verbatim.map located
+      rules := rules.map rule
+      exports := exports.map located
+      env := env.map located
+      tabstop := tabstop.map located
+      derivingClasses := derivingClasses.map fun d => (located d).map id (·.map located) }
+
+end Assembled
+
+/-! ## The functions of resolveImports on the grammar
+
+`Rule.refs`, `Rule.relocate` and `directiveNames` are `ruleRefs`,
+`relocateRule` and `directiveRules` of Import.hs on `Grammar`:
+PublicImportProof shows that each agrees with the translation of the Haskell
+function (ImportTranslated) through the view `Assembled.rule` and
+`Assembled.grammar` of the translated grammar, on every rule and grammar. -/
+
+mutual
+def exprRefs : Expr → List String
+  | .ref _ n _ => [n]
+  | .template _ n as _ => n :: listRefs as
+  | .group alts => altsRefs alts
+  | .star x | .plus x | .opt x | .and x | .not x | .capture x | .label _ x _ | .discard x =>
+    exprRefs x
+  | .lit .. | .cls .. | .any | .pred .. => []
+
+def itemsRefs : List Item → List String
+  | [] => []
+  | (_, _, e) :: is => exprRefs e ++ itemsRefs is
+
+def altsRefs : List (List Item) → List String
+  | [] => []
+  | a :: as => itemsRefs a ++ altsRefs as
+
+def listRefs : List Expr → List String
+  | [] => []
+  | e :: es => exprRefs e ++ listRefs es
+end
+
+-- ruleRefs: the names of the rules and templates that a rule calls.
+def Rule.refs (r : Rule) : List String := r.alts.flatMap fun a => itemsRefs a.items
+
+def relocateLoc (i : Nat) (l : Loc) : Loc := { l with file := i }
+
+def relocateLocated {α : Type} (i : Nat) (p : Loc × α) : Loc × α := (relocateLoc i p.1, p.2)
+
+mutual
+def relocateExpr (i : Nat) : Expr → Expr
+  | .ref l n args => .ref (relocateLoc i l) n (args.map (relocateLocated i))
+  | .group alts => .group (relocateAlts i alts)
+  | .star x => .star (relocateExpr i x)
+  | .plus x => .plus (relocateExpr i x)
+  | .opt x => .opt (relocateExpr i x)
+  | .and x => .and (relocateExpr i x)
+  | .not x => .not (relocateExpr i x)
+  | .capture x => .capture (relocateExpr i x)
+  | .label l x n => .label (relocateLoc i l) (relocateExpr i x) n
+  | .pred b c => .pred b (relocateLocated i c)
+  | .template l n as vs => .template (relocateLoc i l) n (relocateList i as) (vs.map (relocateLocated i))
+  | .discard x => .discard (relocateExpr i x)
+  | e@(.lit ..) | e@(.cls ..) | e@.any => e
+
+def relocateItems (i : Nat) : List Item → List Item
+  | [] => []
+  | (l, b, e) :: is => (relocateLoc i l, b, relocateExpr i e) :: relocateItems i is
+
+def relocateAlts (i : Nat) : List (List Item) → List (List Item)
+  | [] => []
+  | a :: as => relocateItems i a :: relocateAlts i as
+
+def relocateList (i : Nat) : List Expr → List Expr
+  | [] => []
+  | e :: es => relocateExpr i e :: relocateList i es
+end
+
+-- relocateRule: every location of the rule in the file of number `i`.
+def Rule.relocate (i : Nat) (r : Rule) : Rule :=
+  { r with
+    loc := relocateLoc i r.loc
+    params := r.params.map fun p => (p.1, relocateLocated i p.2)
+    type := relocateLocated i r.type
+    annotation := r.annotation.map (relocateLoc i)
+    alts := r.alts.map fun a =>
+      { a with
+        loc := relocateLoc i a.loc
+        items := relocateItems i a.items
+        action := a.action.map (relocateLocated i)
+        constructor := a.constructor.map (relocateLocated i) } }
+
+-- directiveRules: the rules named by the directives of a grammar.
+def directiveNames (g : Grammar) : List String :=
+  g.start.toList.map (·.2)
+    ++ (g.entries ++ g.noMemo ++ g.tokens ++ g.trivia ++ g.inline).map (·.2)
+    ++ g.recovers.map (·.2.2)
+    ++ g.expects.map (·.1.2)
+
+-- `null [() | TDirective _ "library" _ _ <- tops]` of resolveImports, negated
+-- (check-import-resolution.sh fixes the line).
+def isLibraryDirective : AssembleTranslated.Top → Bool
+  | .TDirective _ "library" _ _ => true
+  | _ => false
+
 /-! ## The inputs of the stages -/
 
 -- The order of `diagLoc`: the derived `Ord` of `Loc` (file, line, column).
@@ -287,14 +477,10 @@ structure Inputs (T : Type) where
   -- resolveImports (ImportResolution's inputs). A library is read by
   -- `lookupLibrary` below from its text, `lookup p texts`.
   libraryRoot : String
-  directiveNames : Grammar → List String
   libraryText : String → Option (List Char)
-  hasLibraryDirective : List T → Bool
   inFile : Nat → String → String
-  relocate : Nat → Rule → Rule
   noSuchFile : Loc → String → String
   notALibrary : Loc → String → String
-  refs : Rule → List String
   duplicate : Rule → String
   -- expandTemplates and templateNotes.
   expand : Grammar → Except Diagnostics Grammar
@@ -375,16 +561,16 @@ noncomputable def lookupLibrary (s : Inputs T) (p : String) : ImportResolution.L
     match tops s text with
     | .error ds => .parseError ds
     | .ok ts =>
-      if s.hasLibraryDirective ts then
+      if (s.items ts).any isLibraryDirective then
         match assembleTops s ts with
         | .error ds => .assemblyError ds
         | .ok g => .assembled (libraryErrors s g) g.rules
       else .notLibrary
 
 noncomputable def resolve (s : Inputs T) (g : Grammar) : Except Diagnostics Grammar :=
-  match ImportResolution.resolve g.library.isSome s.libraryRoot g.rules (s.directiveNames g)
-      g.imports (lookupLibrary s) s.inFile s.relocate s.noSuchFile s.notALibrary (locationLE s)
-      Rule.name (fun r => r.loc.file) s.refs s.duplicate with
+  match ImportResolution.resolve g.library.isSome s.libraryRoot g.rules (directiveNames g)
+      g.imports (lookupLibrary s) s.inFile Rule.relocate s.noSuchFile s.notALibrary (locationLE s)
+      Rule.name (fun r => r.loc.file) Rule.refs s.duplicate with
   | .error ds => .error ds
   | .ok rs => .ok { g with rules := rs }
 

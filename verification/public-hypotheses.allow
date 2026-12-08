@@ -43,14 +43,10 @@ Inputs.diagText : AssembleTranslated.Diagnostic → String	UNRESOLVED 診断の�
 Inputs.grammar : AssembleTranslated.Grammar → PegHs.PublicGeneration.Grammar	UNRESOLVED 翻訳した assemble の文法から Grammar への写しを定義していない
 Inputs.diagLoc : String → PegHs.LabelCheck.Loc	UNRESOLVED 診断の位置を翻訳していない
 Inputs.libraryRoot : String	UNRESOLVED 診断の文面を定義していない
-Inputs.directiveNames : PegHs.PublicGeneration.Grammar → List String	UNRESOLVED directiveRules を翻訳していない
 Inputs.libraryText : String → Option (List Char)	ADR 0097:33 読み込み済みのライブラリの集合 (resolveImports の texts)
-Inputs.hasLibraryDirective : List T → Bool	UNRESOLVED %library の有無の判定を翻訳していない
 Inputs.inFile : Nat → String → String	UNRESOLVED 診断の書き換えを定義していない
-Inputs.relocate : Nat → PegHs.PublicGeneration.Rule → PegHs.PublicGeneration.Rule	UNRESOLVED relocateRule を翻訳していない
 Inputs.noSuchFile : PegHs.LabelCheck.Loc → String → String	UNRESOLVED 診断の文面を定義していない
 Inputs.notALibrary : PegHs.LabelCheck.Loc → String → String	UNRESOLVED 診断の文面を定義していない
-Inputs.refs : PegHs.PublicGeneration.Rule → List String	UNRESOLVED ruleRefs を翻訳していない
 Inputs.duplicate : PegHs.PublicGeneration.Rule → String	UNRESOLVED 診断の文面を定義していない
 Inputs.expand : PegHs.PublicGeneration.Grammar → Except PegHs.PublicGeneration.Diagnostics PegHs.PublicGeneration.Grammar	UNRESOLVED 翻訳した expandTemplates を公開段の Grammar 型へ接続していない (Premises.expandRefines でモデルに結ぶ)
 Inputs.env : PegHs.TemplateExpansionWhole.Env	UNRESOLVED テンプレート展開の環境を翻訳していない

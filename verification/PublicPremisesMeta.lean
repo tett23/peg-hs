@@ -54,14 +54,10 @@ def baseInputs : Inputs Unit where
   grammar _ := emptyGrammar (loc0, "M")
   diagLoc _ := loc0
   libraryRoot := ""
-  directiveNames _ := []
   libraryText _ := none
-  hasLibraryDirective _ := false
   inFile _ d := d
-  relocate _ r := r
   noSuchFile _ p := p
   notALibrary _ p := p
-  refs _ := []
   duplicate r := r.name
   expand g := .ok g
   env := ⟨fun _ => [], fun _ _ => ""⟩

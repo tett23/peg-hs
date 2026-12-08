@@ -415,6 +415,7 @@ library g m o mty = case o of
   "foldM" | base, a2 == tList, r3 == tMaybe -> Just "HsMaybe.foldM"
   "isJust" | base -> Just "HsMaybe.isJust"
   "isNothing" | base -> Just "HsMaybe.isNothing"
+  "maybeToList" | base -> Just "HsMaybe.maybeToList"
   "pure" | base, r0' == tList -> Just "HsList.pure"
   "pure" | base, r0' == tEither -> Just "HsEither.pure"
   ">>=" | base, a0 == tEither -> Just "HsEither.bind"

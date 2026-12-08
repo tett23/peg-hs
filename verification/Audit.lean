@@ -142,6 +142,7 @@ import RenderComposition
 import RenderFinalize
 import RenderFinalizeModule
 import PublicGeneration
+import PublicImportProof
 import SelfHostedRuntime
 import ScopedEnv
 import LoopBindings
@@ -376,6 +377,8 @@ def auditedModules : List Lean.Name := [
   `PrefixReplay,
   `PublicEntryProof,
   `PublicGeneration,
+  `ImportTranslated,
+  `PublicImportProof,
   `PublicGenerationGHC,
   `PublicPremises,
   `PublicPremisesMeta,
