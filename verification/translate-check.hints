@@ -1,0 +1,45 @@
+-- Hints for TranslateHaskell.hs on Peg.Grammar.Check, with the functions of
+-- Peg.Grammar.Types and Peg.Grammar that it calls. Lean checks every
+-- termination_by and decreasing_by; a fuel group is translated with fuel
+-- (HsPrelude.lean, rule H6).
+--
+-- The fixed points of nullableRulesWith and the reachability of checkRules
+-- take fuel; CheckTranslatedProof shows the fuel of `checkFuel` enough.
+fuel nullableRulesWith.go
+fuel checkRules.reach
+-- The values of an expression: the items of a group are smaller than the
+-- group, and isUnit of a group calls hasValue of the same group.
+before Peg_Grammar_Types_hasValue
+  attribute [local wf_preprocess] HsList.concatMap_mem HsList.any_mem HsList.all_mem HsMaybe.mapM_mem
+  -- A member of a filtered list (a local value) is a member of the list.
+  macro "chk_selected" : tactic => `(tactic| (try (have := HsList.mem_concatMapMem_sub (by assumption) (by intro _ _ _ hz; simp only at hz; split at hz <;> simp_all))))
+  macro "chk_lex" : tactic => `(tactic| (simp_wf; chk_selected; hs_sizes [Item.itemExpr_sizeOf]; first | (apply Prod.Lex.left; omega) | (apply Prod.Lex.right; omega)))
+-- The values of an expression: isUnit of a group asks for the values of the
+-- items that countedItems keeps, which Lean's termination checker cannot
+-- relate to the group. The group takes fuel, and a caller outside it gives
+-- twice the size of the argument (CheckTranslatedProof shows it enough).
+before Peg_Grammar_Types_hasValue
+  -- The size of an expression, for the fuel of its values.
+  mutual
+  def exprSize : Expr → Nat
+    | .EGroup alts => altsSize alts + 1
+    | .EStar x | .EPlus x | .EOpt x | .EAnd x | .ENot x | .ECapture x | .EDiscard x => exprSize x + 1
+    | .ELabel _ x _ => exprSize x + 1
+    | .ETemplate _ _ args _ => exprsSize args + 1
+    | _ => 1
+  def altsSize : List (List Item) → Nat
+    | [] => 1
+    | a :: as => itemsSize a + altsSize as + 1
+  def itemsSize : List Item → Nat
+    | [] => 1
+    | .Item _ _ e :: is => exprSize e + itemsSize is + 1
+  def exprsSize : List Expr → Nat
+    | [] => 1
+    | e :: es => exprSize e + exprsSize es + 1
+  end
+fuel Peg_Grammar_Types_hasValue
+  2 * exprSize $2 + 2
+fuel Peg_Grammar_Types_isUnit
+  2 * exprSize $2 + 2
+fuel Peg_Grammar_Types_countedItems
+  2 * itemsSize $2 + 2

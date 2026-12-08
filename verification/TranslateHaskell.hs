@@ -194,6 +194,7 @@ data G = G
   , gFields :: M.Map String (ConInfo, Int) -- Haskell field name -> constructor and index
   , gDefs :: M.Map Int Def -- translated functions, by name unique
   , gFuel :: M.Map Int String -- function -> fuel group id
+  , gFuelSize :: M.Map Int String -- function of a sized fuel group -> its fuel from its arguments
   , gInstances :: M.Map (String, String) String -- (tycon, method) -> Lean name
   , gProject :: S.Set String -- project modules
   , gEqTypes :: S.Set String -- project types deriving Eq (module.occ)
@@ -381,6 +382,17 @@ library g m o mty = case o of
   "foldl" | base, a2 == tList -> Just "HsList.foldl"
   "foldM" | base, a2 == tList, r3 == tMaybe -> Just "HsMaybe.foldM"
   "isJust" | base -> Just "HsMaybe.isJust"
+  -- Rule H14 (Peg.Grammar.Check and Peg.Grammar.Types).
+  "isNothing" | base -> Just "HsMaybe.isNothing"
+  "fromMaybe" | base -> Just "HsMaybe.fromMaybe"
+  "mapMaybe" | base, a1 == tList -> Just "HsList.mapMaybe"
+  "dropWhile" | base, a1 == tList -> Just "HsList.dropWhile"
+  "toUpper" | m == "GHC.Unicode" -> Just "HsChar.toUpper"
+  ">" | base, a0 == tChar -> Just "HsChar.gt"
+  ">=" | base, a0 == tChar -> Just "HsChar.ge"
+  f | m == "GHC.Unicode", f `elem` ["isSymbol", "isPunctuation"] -> Just ("HsChar." ++ f)
+  "scanl" | base, a2 == tList -> Just "HsList.scanl"
+  "either" | base -> Just "HsEither.either"
   "pure" | base, r0' == tList -> Just "HsList.pure"
   "pure" | base, r0' == tEither -> Just "HsEither.pure"
   ">>=" | base, a0 == tEither -> Just "HsEither.bind"
@@ -416,6 +428,10 @@ library g m o mty = case o of
   f | text, f `elem` textFunctions -> Just ("HsText." ++ sanitize f)
   f | m `elem` ["Data.Map.Internal", "Data.Map.Strict.Internal"], f `elem` ["fromList", "lookup", "member", "findWithDefault", "keysSet", "fromListWith", "toList", "elems"] -> Just ("HsMap." ++ f)
   f | m == "Data.Set.Internal", f `elem` ["fromList", "member", "insert", "union", "difference", "singleton", "empty", "toList"] -> Just ("HsSet." ++ f)
+  -- Rule H14.
+  f | m `elem` ["Data.Map.Internal", "Data.Map.Strict.Internal"], f `elem` ["insertWith", "insert", "empty"] -> Just ("HsMap." ++ f)
+  f | m == "Data.Set.Internal", f `elem` ["intersection", "null", "notMember"] -> Just ("HsSet." ++ f)
+  f | text, f `elem` ["filter", "cons", "lines", "head", "isPrefixOf"] -> Just ("HsText." ++ sanitize f)
   "stronglyConnComp" | m == "Data.Graph" -> Just "HsGraph.stronglyConnComp"
   "isAlpha" | m == "GHC.Unicode" -> Just "HsChar.isAlpha"
   "isAlphaNum" | m == "GHC.Unicode" -> Just "HsChar.isAlphaNum"
@@ -515,6 +531,14 @@ expr g sc (L l e) = case e of
             xs' <- expr g sc xs
             io (modifyIORef (gLibraryUsed g) (S.insert "HsList.zipFrom"))
             pure (app "HsList.zipFrom" [n', xs'])
+      -- zipWith f [n ..] xs (rule H14).
+      (L _ (HsVar _ (L _ z)), [h, L _ (ArithSeq _ Nothing (From n)), xs])
+        | occ z == "zipWith" && "GHC." `isPrefixOf` modOf z -> do
+            h' <- expr g sc h
+            n' <- expr g sc n
+            xs' <- expr g sc xs
+            io (modifyIORef (gLibraryUsed g) (S.insert "HsList.zipWithFrom"))
+            pure (app "HsList.zipWithFrom" [h', n', xs'])
       (L _ (HsVar _ (L nl n)), _) -> do
         as' <- mapM (expr g sc) as
         saturate g sc (locA nl) n as'
@@ -571,6 +595,17 @@ expr g sc (L l e) = case e of
     body <- matchGroup g sc [v] mg "hsUndefined"
     tyAnn <- lamArgs g (locA l) 1
     pure ("(fun " ++ binder v (head' tyAnn) ++ " => " ++ body ++ ")")
+  -- A case of a local variable matches the variable itself, so that Lean's
+  -- termination checker sees the patterns of an argument.
+  HsCase _ scrut@(L _ (HsVar _ (L _ n))) mg
+    | isInternalName n -> do
+        s <- expr g sc scrut
+        if all (\c -> isAlphaNum c || c == '_' || c == '\'') s
+          then matchGroup g sc [s] mg "hsUndefined"
+          else do
+            v <- fresh g
+            body <- matchGroup g sc [v] mg "hsUndefined"
+            pure ("(let " ++ v ++ " := " ++ s ++ "; " ++ body ++ ")")
   HsCase _ scrut mg -> do
     s <- expr g sc scrut
     v <- fresh g
@@ -737,10 +772,19 @@ var :: G -> Scope -> SrcSpan -> Name -> X String
 var g sc sp n
   | Just d <- M.lookup (nkey n) (gDefs g), not (dInstance d) = do
       let callee = M.lookup (nkey n) (gFuel g)
+      sizedFuel <- case (callee, M.lookup (nkey n) (gFuelSize g)) of
+        (Just grp, Just t) | sGroup sc /= Just grp -> do
+          vs <- mapM (const (fresh g)) [1 .. dArity d]
+          let subst ('$' : c : rest) | c >= '1' && c <= '9' = (vs !! (fromEnum c - fromEnum '1')) ++ subst rest
+              subst (c : rest) = c : subst rest
+              subst [] = []
+          pure (Just (vs, "(" ++ subst t ++ ")"))
+        _ -> pure Nothing
       fuelArg <- case callee of
         Nothing -> pure []
         Just grp
           | sGroup sc == Just grp -> pure ["fuel"]
+          | Just (_, f) <- sizedFuel -> pure [f]
           | otherwise -> maybe (bad sp ("a call of " ++ occ n ++ " from a function without fuel")) (pure . pure) (sFuel sc)
       name <- case M.lookup (nkey n) (gSpecial g) of
         Nothing -> pure (dLean d)
@@ -752,7 +796,10 @@ var g sc sp n
       -- A lifted function by its full name: inside its outer function, the
       -- outer name is the function being defined.
       let full = if '.' `elem` name then gNamespace g ++ "." ++ name else name
-      pure (app full (fuelArg ++ map (sanitize . occ) (dCaptured d)))
+      pure $ case sizedFuel of
+        -- A call from outside a sized fuel group: a function of the arguments.
+        Just (vs, _) -> "(fun " ++ unwords vs ++ " => " ++ app full (fuelArg ++ map (sanitize . occ) (dCaptured d) ++ vs) ++ ")"
+        Nothing -> app full (fuelArg ++ map (sanitize . occ) (dCaptured d))
   | isInternalName n = pure (sanitize (occ n))
   | otherwise = case (modOf n, occ n) of
       (_, "True") -> pure "true"
@@ -1359,6 +1406,10 @@ run libdir srcdir file namespace hintsFile roots = do
       liftNames = [w | ("lift", w, _) <- blocks]
       decreasing = M.fromList [(w, t) | ("decreasing", w, t) <- blocks]
       before = M.fromList [(w, t) | ("before", w, t) <- blocks]
+      -- "fuel NAME" with an indented line: the fuel that a caller outside
+      -- the group passes, from the arguments ($1, $2, ...) of NAME, so that
+      -- the callers take no fuel.
+      fuelSizes = M.fromList [(w, t) | ("fuel", w, t) <- blocks, not (null t)]
   (renamed, others, (tcBinds, tcAll), modName, projectMods, (eqTypes, ordTypes)) <- runGhc (Just libdir) $ do
     df <- getSessionDynFlags
     _ <- setSessionDynFlags (lang_set df {importPaths = splitColons srcdir, backend = noBackend, ghcLink = NoLink} (Just GHC2021))
@@ -1524,9 +1575,12 @@ run libdir srcdir file namespace hintsFile roots = do
       fuelGroups = S.fromList [groupOf M.! nkey (dName d) | d <- M.elems defs, hintKeyOf (dLean d) `elem` fuelNames]
       -- Functions with fuel: the fuel groups and everything that calls them.
       inFuel0 = S.fromList [nkey (dName d) | d <- M.elems defs, S.member (groupOf M.! nkey (dName d)) fuelGroups]
+      sizedGroups = S.fromList [groupOf M.! nkey (dName d) | d <- M.elems defs, M.member (hintKeyOf (dLean d)) fuelSizes]
+      fuelSize = M.fromList [(nkey (dName d), t) | d <- M.elems defs, Just t <- [M.lookup (hintKeyOf (dLean d)) fuelSizes]]
       callers = M.fromListWith (++) [(c, [nkey (dName d)]) | d <- M.elems defs, c <- callsOf (dBind d)]
       closeFuel s = let s' = S.union s (S.fromList (concat [M.findWithDefault [] k callers | k <- S.toList s])) in if s' == s then s else closeFuel s'
-      withFuel = closeFuel inFuel0
+      sized k = S.member (groupOf M.! k) sizedGroups
+      withFuel = S.union (S.filter sized inFuel0) (closeFuel (S.filter (not . sized) inFuel0))
       fuel =
         M.fromList
           [ (k, if S.member (groupOf M.! k) fuelGroups then "g" ++ show (groupOf M.! k) else "caller" ++ show k)
@@ -1547,26 +1601,45 @@ run libdir srcdir file namespace hintsFile roots = do
         _ -> Nothing
       constrainedGroups =
         M.fromListWith (++) [(groupOf M.! nkey (dName d), [(d, b)]) | d <- M.elems defs, Just b <- [constrainedBody d]]
-  special <- fmap (M.fromList . concat) $ forM (M.toList constrainedGroups) $ \(grpId, members) -> do
-    let inGroup sp = any (\(m, _) -> sp `isSubspanOf` dSpan m) members
-        external =
-          map snd $ sortOn fst
-            [ (r, (body, ty))
-            | (m, body) <- members
-            , d' <- M.elems defs
-            , sp@(RealSrcSpan r _) <- occurrences (dName m) (dBind d')
-            , not (inGroup sp)
-            , Just ty <- [M.lookup r exprTypes]
-            ]
-        defSpans = [dSpan m | (m, _) <- members]
-    substs <- forM external $ \(body, u) -> case tcMatchTy body u of
-      Just su -> pure su
-      Nothing -> die (showPprUnsafe defSpans ++ ": unsupported: a constrained local function used at the type " ++ showPprUnsafe u)
-    let copyTypes su = [substTy su body | (_, body) <- members]
-        same su su' = and (zipWith eqType (copyTypes su) (copyTypes su'))
-        distinct = foldl (\acc su -> if any (same su) acc then acc else acc ++ [su]) [] substs
-    when (null distinct) (die (showPprUnsafe defSpans ++ ": unsupported: a constrained local function without a use outside its group"))
-    pure [(nkey (dName m), (grpId, [(substTy su body, su) | su <- distinct])) | (m, body) <- members]
+  -- A use inside another constrained group is at a type of that group's
+  -- variables: it is taken at each copy of that group.
+  -- (Data.Map.Strict forces its values, so the copies are recomputed.)
+  let groupSubsts grpId = substsOf grpId (M.findWithDefault [] grpId constrainedGroups)
+      substsOf grpId members =
+        let inGroup sp = any (\(m, _) -> sp `isSubspanOf` dSpan m) members
+            -- Each use once, in the innermost definition around it.
+            uses0 =
+              [ (r, (body, ty, d'))
+              | (m, body) <- members
+              , d' <- M.elems defs
+              , sp@(RealSrcSpan r _) <- occurrences (dName m) (dBind d')
+              , not (inGroup sp)
+              , Just ty <- [M.lookup r exprTypes]
+              ]
+            innermost (r, (_, _, d')) = and [dSpan d' `isSubspanOf` dSpan d'' | (r', (_, _, d'')) <- uses0, r' == r]
+            external = map snd (sortOn fst (filter innermost uses0))
+            defSpans = [dSpan m | (m, _) <- members]
+            useTypes (body, u, d')
+              | let outer = groupOf M.! nkey (dName d')
+              , outer /= grpId
+              , M.member outer constrainedGroups =
+                  fmap (map (\su' -> (body, substTy su' u))) (groupSubsts outer)
+              | otherwise = Right [(body, u)]
+            matchUse (body, u) = case tcMatchTy body u of
+              Just su -> Right su
+              Nothing -> Left (showPprUnsafe defSpans ++ ": unsupported: a constrained local function used at the type " ++ showPprUnsafe u)
+            copyTypes su = [substTy su body | (_, body) <- members]
+            same su su' = and (zipWith eqType (copyTypes su) (copyTypes su'))
+         in do
+              uses <- concat <$> mapM useTypes external
+              substs <- mapM matchUse uses
+              let distinct = foldl (\acc su -> if any (same su) acc then acc else acc ++ [su]) [] substs
+              when (null distinct) (Left (showPprUnsafe defSpans ++ ": unsupported: a constrained local function without a use outside its group"))
+              pure distinct
+  special <- fmap (M.fromList . concat) $ forM (M.toList constrainedGroups) $ \(grpId, members) ->
+    case groupSubsts grpId of
+      Left err -> die err
+      Right distinct -> pure [(nkey (dName m), (grpId, [(substTy su body, su) | su <- distinct])) | (m, body) <- members]
   -- The project types whose derived Ord is used: the keys of sortOn, and
   -- the types of their fields that derive Ord.
   let sortKeys =
@@ -1602,6 +1675,7 @@ run libdir srcdir file namespace hintsFile roots = do
           , gFields = M.empty
           , gDefs = defsTyped
           , gFuel = fuel
+          , gFuelSize = fuelSize
           , gInstances = instances
           , gProject = projectMods
           , gEqTypes = eqTypes
