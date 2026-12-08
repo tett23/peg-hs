@@ -52,9 +52,7 @@ def baseInputs : Inputs Unit where
   items _ := baseItems
   libraryText _ := none
   expand g := .ok g
-  env := ⟨fun _ => [], fun _ _ => ""⟩
   classify _ := []
-  templateDiag _ := "template"
   note _ d := d
   oracle _ := ⟨⟨[], [], [], []⟩, fun _ _ => [], fun _ => false, id⟩
   diag d := d.msg

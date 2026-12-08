@@ -41,9 +41,7 @@ Inputs.failure : PegHs.PublicParsing.Failure → String	ADR 0097:44 translate-pu
 Inputs.items : List T → List AssembleTranslated.Top	UNRESOLVED 構文木の値 (Haskell のアクション) を翻訳していない
 Inputs.libraryText : String → Option (List Char)	ADR 0097:33 読み込み済みのライブラリの集合 (resolveImports の texts)
 Inputs.expand : PegHs.PublicGeneration.Grammar → Except PegHs.PublicGeneration.Diagnostics PegHs.PublicGeneration.Grammar	UNRESOLVED 翻訳した expandTemplates を公開段の Grammar 型へ接続していない (Premises.expandRefines でモデルに結ぶ)
-Inputs.env : PegHs.TemplateExpansionWhole.Env	UNRESOLVED テンプレート展開の環境を翻訳していない
 Inputs.classify : PegHs.TemplateExpansionWhole.Grammar → PegHs.TemplateExpansionWhole.Known	UNRESOLVED 翻訳した classify をモデルの Grammar 型へ接続していない
-Inputs.templateDiag : PegHs.TemplateSubstitution.Diagnostic → String	UNRESOLVED 診断の文面を定義していない
 Inputs.note : PegHs.PublicGeneration.Grammar → String → String	UNRESOLVED 診断の文面を定義していない
 Inputs.oracle : PegHs.PublicGeneration.Grammar → PegHs.CheckGroups.Oracle	UNRESOLVED check の分類と述語を翻訳していない
 Inputs.diag : PegHs.LabelCheck.Diagnostic → String	UNRESOLVED 診断の文面を定義していない
@@ -55,4 +53,4 @@ Inputs.alphaNum : Char → Bool	UNRESOLVED isAlphaNum を翻訳していない
 Inputs.missing : PegHs.PublicGeneration.Grammar → PegHs.CheckGroups.Analysis → List String	UNRESOLVED undefinedExports を翻訳していない
 Inputs.render : PegHs.PublicGeneration.Grammar → PegHs.CheckGroups.Analysis → String → String	UNRESOLVED render を翻訳していない (render の翻訳は別の課題)
 Inputs.shown : String	ADR 0097:33 生成オプション (LINE プラグマに書くファイルの名前)
-Premises.expandRefines : ∀ (g : PegHs.PublicGeneration.Grammar), ∃ r, PegHs.TemplateExpansionWhole.ExpandTemplates s.env s.classify (PegHs.PublicGeneration.toTemplate g) r ∧ PegHs.PublicGeneration.Refines s r (s.expand g)	UNRESOLVED 実装とモデルの対応の前提。プローブで比べるだけで証明していない
+Premises.expandRefines : ∀ (g : PegHs.PublicGeneration.Grammar), ∃ r, PegHs.TemplateExpansionWhole.ExpandTemplates PegHs.PublicGeneration.templateEnv s.classify (PegHs.PublicGeneration.toTemplate g) r ∧ PegHs.PublicGeneration.Refines r (s.expand g)	UNRESOLVED 実装とモデルの対応の前提。プローブで比べるだけで証明していない

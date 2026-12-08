@@ -6,6 +6,7 @@ import AssembleTranslatedProof
 import ImportResolution
 import TemplateExpansionWhole
 import TemplateQueue
+import TemplatesTranslated
 import LabelCheckTheorems
 import LabelsBridgeCheck
 import LabelsTranslatedProof
@@ -93,15 +94,13 @@ Premises (the fields of `Inputs` and `Premises`, not proved here):
   rendered. TemplateExpansionWholeProbe compares the two on parsed grammars.
   The fields of `Grammar` that the view drops are not constrained.
 - Unmodelled functions, taken as parameters: the diagnostic texts
-  (`Inputs.failure`, `Inputs.diag`, `Inputs.templateDiag`), the Haskell
-  `Top` items of the parsed items (`Inputs.items`), the functions of
-  resolveImports that build its diagnostics and the texts of the
-  libraries, which ImportResolution takes as inputs, `classify` (`oracle`,
-  `classify`), `undefinedExports` (`missing`), `render` and the value of each
-  top item (`value`). Pipeline models `[Diagnostic]` as a list of strings, so
-  the stage models' diagnostics are rendered by `diag` and `templateDiag`,
-  and the diagnostics of the translated `assemble` by `DiagnosticText.text`,
-  from which `locationLE` reads the location back
+  (`Inputs.failure`, `Inputs.diag`, `Inputs.note`), the Haskell `Top` items
+  of the parsed items (`Inputs.items`), `classify` (`oracle`, `classify`),
+  `undefinedExports` (`missing`), `render` and the value of each top item
+  (`value`). Pipeline models `[Diagnostic]` as a list of strings: the
+  diagnostics of the translated `assemble`, of resolveImports and of the
+  template expansion (`templateDiag`) are the Haskell `Diagnostic` written by
+  `DiagnosticText.text`, from which `locationLE` reads the location back
   (`DiagnosticText.loc_text`). The grammar that the translated `assemble`
   returns is read field by field (`ofAssemble`). public-hypotheses.allow lists each
   with the reason that permits it; PublicHypotheses.lean reads them from the
@@ -484,6 +483,29 @@ def inFile (i : Nat) (d : String) : String :=
   match DiagnosticText.loc d with
   | .Loc _ l c => diagnostic (.Loc i l c) (DiagnosticText.message d)
 
+/-! ## The environment of the template expansion
+
+`templateEnv` is the environment that Templates.hs gives `expandTemplates`:
+`haskellIdents` (the lexer `codeVariables`) and `instanceType`, both
+translated from GHC's syntax tree (TemplatesTranslated). `instanceType` reads
+only the type code and the template parameters of the rule
+(TemplateIdentifiersProof.root_adr0097_i2_instance_type_fields), which
+`instanceRule` carries over from the rule of the model. -/
+
+def instanceRule (r : TemplateExpansionWhole.Rule) : TemplatesTranslated.Rule :=
+  .Rule r.name (.Loc 0 0 0) [] (r.templateParams.map fun p => .TemplateParam p.1 p.2)
+    (.Located (.Loc 0 0 0) r.type) none []
+
+def templateEnv : TemplateExpansionWhole.Env where
+  idents := TemplatesTranslated.haskellIdents
+  instanceType r tys := TemplatesTranslated.instanceType (instanceRule r) tys
+
+-- The diagnostics of the template expansion: the Haskell `Diagnostic` of
+-- the location (file, line, column) and the message, written by
+-- `DiagnosticText.text` as those of resolveImports are.
+def templateDiag (d : TemplateSubstitution.Diagnostic) : String :=
+  diagnostic (.Loc d.1.file d.1.line d.1.col) d.2
+
 /-! ## The inputs of the stages -/
 
 structure Inputs (T : Type) where
@@ -497,9 +519,7 @@ structure Inputs (T : Type) where
   libraryText : String → Option (List Char)
   -- expandTemplates and templateNotes.
   expand : Grammar → Except Diagnostics Grammar
-  env : TemplateExpansionWhole.Env
   classify : TemplateExpansionWhole.Grammar → TemplateExpansionWhole.Known
-  templateDiag : TemplateSubstitution.Diagnostic → String
   note : Grammar → String → String
   -- check and labelWarnings.
   oracle : Grammar → CheckGroups.Oracle
@@ -626,16 +646,16 @@ noncomputable def generateFromSource (s : Inputs T) (input : List Char) : Except
 /-! ## Premises -/
 
 -- The relation of the model's result to the result on `Grammar`.
-def Refines (s : Inputs T) :
+def Refines :
     Except (List TemplateSubstitution.Diagnostic) TemplateExpansionWhole.Grammar →
       Except Diagnostics Grammar → Prop
-  | .error ds, .error es => es = ds.map s.templateDiag
+  | .error ds, .error es => es = ds.map templateDiag
   | .ok g', .ok h => toTemplate h = g'
   | _, _ => False
 
 structure Premises (s : Inputs T) : Prop where
-  expandRefines : ∀ g, ∃ r, TemplateExpansionWhole.ExpandTemplates s.env s.classify (toTemplate g) r ∧
-    Refines s r (s.expand g)
+  expandRefines : ∀ g, ∃ r, TemplateExpansionWhole.ExpandTemplates templateEnv s.classify (toTemplate g) r ∧
+    Refines r (s.expand g)
 
 /-! ## Each stage: a rejection carries a diagnostic -/
 
@@ -728,7 +748,7 @@ theorem expand_error_nonempty (s : Inputs T) (p : Premises s) (g : Grammar) (ds 
   rw [h] at hr
   cases r with
   | error tds =>
-    have nonempty := (TemplateExpansionWhole.expandTemplates_whole s.env s.classify (toTemplate g)).2.2.1
+    have nonempty := (TemplateExpansionWhole.expandTemplates_whole templateEnv s.classify (toTemplate g)).2.2.1
       tds hx
     simp only [Refines] at hr
     rw [hr]
@@ -737,7 +757,7 @@ theorem expand_error_nonempty (s : Inputs T) (p : Premises s) (g : Grammar) (ds 
 
 theorem expand_ok_accepted (s : Inputs T) (p : Premises s) (g h : Grammar)
     (ok : s.expand g = .ok h) :
-    TemplateExpansionWhole.ExpandTemplates s.env s.classify (toTemplate g) (.ok (toTemplate h)) ∧
+    TemplateExpansionWhole.ExpandTemplates templateEnv s.classify (toTemplate g) (.ok (toTemplate h)) ∧
       TemplateExpansionWhole.Accepted (toTemplate g) (toTemplate h) := by
   obtain ⟨r, hx, hr⟩ := p.expandRefines g
   rw [ok] at hr
@@ -746,7 +766,7 @@ theorem expand_ok_accepted (s : Inputs T) (p : Premises s) (g h : Grammar)
   | ok g' =>
     simp only [Refines] at hr
     rw [hr]
-    exact ⟨hx, (TemplateExpansionWhole.expandTemplates_whole s.env s.classify (toTemplate g)).2.2.2
+    exact ⟨hx, (TemplateExpansionWhole.expandTemplates_whole templateEnv s.classify (toTemplate g)).2.2.2
       g' hx⟩
 
 theorem check_error_nonempty (s : Inputs T) (g : Grammar) (ds : Diagnostics)
