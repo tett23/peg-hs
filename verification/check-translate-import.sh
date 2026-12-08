@@ -34,7 +34,7 @@ mkdir -p "$work/build"
 translate() {
   "$work/translate" "$libdir" "$1/peg-grammar/src:$1/peg-runtime/src" \
     "$1/peg-grammar/src/Peg/Grammar/Import.hs" ImportTranslated verification/translate-import.hints \
-    ruleRefs relocateRule directiveRules
+    ruleRefs relocateRule directiveRules inFile
 }
 
 mkdir -p "$work/src"

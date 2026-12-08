@@ -50,15 +50,7 @@ def baseInputs : Inputs Unit where
   value _ _ := ()
   failure _ := "parse error"
   items _ := baseItems
-  diagText _ := "assemble"
-  grammar _ := emptyGrammar (loc0, "M")
-  diagLoc _ := loc0
-  libraryRoot := ""
   libraryText _ := none
-  inFile _ d := d
-  noSuchFile _ p := p
-  notALibrary _ p := p
-  duplicate r := r.name
   expand g := .ok g
   env := ⟨fun _ => [], fun _ _ => ""⟩
   classify _ := []

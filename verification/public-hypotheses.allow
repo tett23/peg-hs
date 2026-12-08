@@ -39,15 +39,7 @@ PegHs.PublicGeneration.invariant2_group_error_public hd : d ∈ G	ADR 0097:57 �
 Inputs.value : PegHs.FileTops.Kind → Nat → T	UNRESOLVED 構文木の値 (Haskell のアクション) を翻訳していない
 Inputs.failure : PegHs.PublicParsing.Failure → String	ADR 0097:44 translate-public-entry.awk は parseTops の診断の文面を引数に抽象する
 Inputs.items : List T → List AssembleTranslated.Top	UNRESOLVED 構文木の値 (Haskell のアクション) を翻訳していない
-Inputs.diagText : AssembleTranslated.Diagnostic → String	UNRESOLVED 診断の文面を定義していない
-Inputs.grammar : AssembleTranslated.Grammar → PegHs.PublicGeneration.Grammar	UNRESOLVED 翻訳した assemble の文法から Grammar への写しを定義していない
-Inputs.diagLoc : String → PegHs.LabelCheck.Loc	UNRESOLVED 診断の位置を翻訳していない
-Inputs.libraryRoot : String	UNRESOLVED 診断の文面を定義していない
 Inputs.libraryText : String → Option (List Char)	ADR 0097:33 読み込み済みのライブラリの集合 (resolveImports の texts)
-Inputs.inFile : Nat → String → String	UNRESOLVED 診断の書き換えを定義していない
-Inputs.noSuchFile : PegHs.LabelCheck.Loc → String → String	UNRESOLVED 診断の文面を定義していない
-Inputs.notALibrary : PegHs.LabelCheck.Loc → String → String	UNRESOLVED 診断の文面を定義していない
-Inputs.duplicate : PegHs.PublicGeneration.Rule → String	UNRESOLVED 診断の文面を定義していない
 Inputs.expand : PegHs.PublicGeneration.Grammar → Except PegHs.PublicGeneration.Diagnostics PegHs.PublicGeneration.Grammar	UNRESOLVED 翻訳した expandTemplates を公開段の Grammar 型へ接続していない (Premises.expandRefines でモデルに結ぶ)
 Inputs.env : PegHs.TemplateExpansionWhole.Env	UNRESOLVED テンプレート展開の環境を翻訳していない
 Inputs.classify : PegHs.TemplateExpansionWhole.Grammar → PegHs.TemplateExpansionWhole.Known	UNRESOLVED 翻訳した classify をモデルの Grammar 型へ接続していない
