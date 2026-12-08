@@ -226,6 +226,9 @@ GHC_LEXER_X=${GHC_LEXER_X:-"$work/Lexer.x"} verification/check-render-module-ope
   lean -DwarningAsError=true -o "$work/PublicPremises.olean" PublicPremises.lean &&
   LEAN_PATH="$work/item-certificates:$work" lean -DwarningAsError=true \
     -o "$work/PublicPremisesMeta.olean" PublicPremisesMeta.lean)
+# ruleRefs, relocateRule and directiveRules of Import.hs, translated, against
+# the functions that PublicGeneration's resolve uses (PublicImportProof).
+verification/check-translate-import.sh "$work"
 verification/check-public-generation.sh
 verification/check-template-projection.sh "$work"
 verification/check-public-grammar-fields.sh "$work"

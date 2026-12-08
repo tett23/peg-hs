@@ -396,6 +396,9 @@ def isNothing {α : Type} (value : Option α) : Bool := value.isNone
 def isJust {α : Type} : Option α → Bool
   | some _ => true
   | none => false
+def maybeToList {α : Type} : Option α → List α
+  | some a => [a]
+  | none => []
 -- bind with the equation of the bound value, for Lean's termination checker.
 def bindAttach {α β : Type} : (o : Option α) → ((a : α) → o = some a → Option β) → Option β
   | none, _ => none

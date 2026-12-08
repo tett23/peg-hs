@@ -6,6 +6,7 @@ import AssembleTranslatedProof
 import ImportResolution
 import TemplateExpansionWhole
 import TemplateQueue
+import TemplatesTranslated
 import LabelCheckTheorems
 import LabelsBridgeCheck
 import LabelsTranslatedProof
@@ -44,7 +45,9 @@ The stages, in the order of Codegen's `generateWithWarnings`:
   `startTops` of FileTops for the derivation's reply;
 - `resolve`: ImportResolution.resolve, with `lookupLibrary` reading each
   library with the same `tops` and `assembleTops` as `parse` and with
-  `libraryErrors` (Import.libraryErrors);
+  `libraryErrors` (Import.libraryErrors), and with `Rule.refs`,
+  `Rule.relocate` and `directiveNames`, which PublicImportProof shows equal
+  to the translated `ruleRefs`, `relocateRule` and `directiveRules`;
 - `Inputs.expand`: `expandTemplates` (see the premises);
 - `checkStage`: CheckGroups.check;
 - `notes`: TemplateQueue.templateNotes;
@@ -91,14 +94,13 @@ Premises (the fields of `Inputs` and `Premises`, not proved here):
   rendered. TemplateExpansionWholeProbe compares the two on parsed grammars.
   The fields of `Grammar` that the view drops are not constrained.
 - Unmodelled functions, taken as parameters: the diagnostic texts
-  (`Inputs.failure`, `Inputs.diag`, `Inputs.templateDiag`), the Haskell
-  `Top` items of the parsed items (`Inputs.items`), the functions of
-  resolveImports that ImportResolution takes as inputs, `classify` (`oracle`,
-  `classify`), `undefinedExports` (`missing`), `render` and the value of each
-  top item (`value`). Pipeline models `[Diagnostic]` as a list of strings, so
-  the stage models' diagnostics are rendered by `diag` and `templateDiag`,
-  and the diagnostics of the translated `assemble` by `DiagnosticText.text`,
-  from which `locationLE` reads the location back
+  (`Inputs.failure`, `Inputs.diag`, `Inputs.note`), the Haskell `Top` items
+  of the parsed items (`Inputs.items`), `classify` (`oracle`, `classify`),
+  `undefinedExports` (`missing`), `render` and the value of each top item
+  (`value`). Pipeline models `[Diagnostic]` as a list of strings: the
+  diagnostics of the translated `assemble`, of resolveImports and of the
+  template expansion (`templateDiag`) are the Haskell `Diagnostic` written by
+  `DiagnosticText.text`, from which `locationLE` reads the location back
   (`DiagnosticText.loc_text`). The grammar that the translated `assemble`
   returns is read field by field (`ofAssemble`). public-hypotheses.allow lists each
   with the reason that permits it; PublicHypotheses.lean reads them from the
@@ -354,6 +356,156 @@ theorem toLabel_stripAs (m : String) (g : Grammar) :
   simp [toLabel, stripAs, LabelCheck.stripLabelsAs, LabelCheck.stripLabels, Rule.toLabel,
     Alt.toLabel, Function.comp_def]
 
+/-! ## The functions of resolveImports on the grammar
+
+`Rule.refs`, `Rule.relocate` and `directiveNames` are `ruleRefs`,
+`relocateRule` and `directiveRules` of Import.hs on `Grammar`:
+PublicImportProof shows that each agrees with the translation of the Haskell
+function (ImportTranslated) through `aRule` and `ofAssemble`, on every rule
+and grammar of the translated `assemble`. -/
+
+mutual
+def exprRefs : Expr → List String
+  | .ref _ n _ => [n]
+  | .template _ n as _ => n :: listRefs as
+  | .group alts => altsRefs alts
+  | .star x | .plus x | .opt x | .and x | .not x | .capture x | .label _ x _ | .discard x =>
+    exprRefs x
+  | .lit .. | .cls .. | .any | .pred .. => []
+
+def itemsRefs : List Item → List String
+  | [] => []
+  | (_, _, e) :: is => exprRefs e ++ itemsRefs is
+
+def altsRefs : List (List Item) → List String
+  | [] => []
+  | a :: as => itemsRefs a ++ altsRefs as
+
+def listRefs : List Expr → List String
+  | [] => []
+  | e :: es => exprRefs e ++ listRefs es
+end
+
+-- ruleRefs: the names of the rules and templates that a rule calls.
+def Rule.refs (r : Rule) : List String := r.alts.flatMap fun a => itemsRefs a.items
+
+def relocateLoc (i : Nat) (l : Loc) : Loc := { l with file := i }
+
+def relocateLocated {α : Type} (i : Nat) (p : Loc × α) : Loc × α := (relocateLoc i p.1, p.2)
+
+mutual
+def relocateExpr (i : Nat) : Expr → Expr
+  | .ref l n args => .ref (relocateLoc i l) n (args.map (relocateLocated i))
+  | .group alts => .group (relocateAlts i alts)
+  | .star x => .star (relocateExpr i x)
+  | .plus x => .plus (relocateExpr i x)
+  | .opt x => .opt (relocateExpr i x)
+  | .and x => .and (relocateExpr i x)
+  | .not x => .not (relocateExpr i x)
+  | .capture x => .capture (relocateExpr i x)
+  | .label l x n => .label (relocateLoc i l) (relocateExpr i x) n
+  | .pred b c => .pred b (relocateLocated i c)
+  | .template l n as vs => .template (relocateLoc i l) n (relocateList i as) (vs.map (relocateLocated i))
+  | .discard x => .discard (relocateExpr i x)
+  | e@(.lit ..) | e@(.cls ..) | e@.any => e
+
+def relocateItems (i : Nat) : List Item → List Item
+  | [] => []
+  | (l, b, e) :: is => (relocateLoc i l, b, relocateExpr i e) :: relocateItems i is
+
+def relocateAlts (i : Nat) : List (List Item) → List (List Item)
+  | [] => []
+  | a :: as => relocateItems i a :: relocateAlts i as
+
+def relocateList (i : Nat) : List Expr → List Expr
+  | [] => []
+  | e :: es => relocateExpr i e :: relocateList i es
+end
+
+-- relocateRule: every location of the rule in the file of number `i`.
+def Rule.relocate (i : Nat) (r : Rule) : Rule :=
+  { r with
+    loc := relocateLoc i r.loc
+    params := r.params.map fun p => (p.1, relocateLocated i p.2)
+    type := relocateLocated i r.type
+    annotation := r.annotation.map (relocateLoc i)
+    alts := r.alts.map fun a =>
+      { a with
+        loc := relocateLoc i a.loc
+        items := relocateItems i a.items
+        action := a.action.map (relocateLocated i)
+        constructor := a.constructor.map (relocateLocated i) } }
+
+-- directiveRules: the rules named by the directives of a grammar.
+def directiveNames (g : Grammar) : List String :=
+  g.start.toList.map (·.2)
+    ++ (g.entries ++ g.noMemo ++ g.tokens ++ g.trivia ++ g.inline).map (·.2)
+    ++ g.recovers.map (·.2.2)
+    ++ g.expects.map (·.1.2)
+
+-- `null [() | TDirective _ "library" _ _ <- tops]` of resolveImports, negated
+-- (check-import-resolution.sh fixes the line).
+def isLibraryDirective : AssembleTranslated.Top → Bool
+  | .TDirective _ "library" _ _ => true
+  | _ => false
+
+/-! ## The diagnostics of resolveImports
+
+Each is the Haskell `Diagnostic` that resolveImports builds, written by
+`DiagnosticText.text`, so that `locationLE` reads its location back as
+`sortOn diagLoc` does (check-import-resolution.sh fixes the source of the
+messages). `inFile` rewrites the file of the location that `DiagnosticText`
+reads; PublicImportProof shows that on a written diagnostic it is the
+translated `inFile`. -/
+
+def hLoc (l : Loc) : AssembleTranslated.Loc := .Loc l.file l.line l.col
+
+def diagnostic (l : AssembleTranslated.Loc) (m : String) : String :=
+  DiagnosticText.text (.Diagnostic l m)
+
+-- `Left [Diagnostic (Loc 0 1 1) "missing %module directive"]`
+def libraryRoot : String := diagnostic (.Loc 0 1 1) "missing %module directive"
+
+-- `Diagnostic l ("cannot import " <> T.pack p <> ": no such file")`
+def noSuchFile (l : Loc) (p : String) : String :=
+  diagnostic (hLoc l) ("cannot import " ++ p ++ ": no such file")
+
+-- `Diagnostic l (T.pack p <> " is not a library: it has no %library directive")`
+def notALibrary (l : Loc) (p : String) : String :=
+  diagnostic (hLoc l) (p ++ " is not a library: it has no %library directive")
+
+-- `Diagnostic (ruleLoc r) ("duplicate definition of " <> ruleName r)` of duplicates
+def duplicate (r : Rule) : String :=
+  diagnostic (hLoc r.loc) ("duplicate definition of " ++ r.name)
+
+-- `inFile i (Diagnostic l m) = Diagnostic (l {locFile = i}) m`
+def inFile (i : Nat) (d : String) : String :=
+  match DiagnosticText.loc d with
+  | .Loc _ l c => diagnostic (.Loc i l c) (DiagnosticText.message d)
+
+/-! ## The environment of the template expansion
+
+`templateEnv` is the environment that Templates.hs gives `expandTemplates`:
+`haskellIdents` (the lexer `codeVariables`) and `instanceType`, both
+translated from GHC's syntax tree (TemplatesTranslated). `instanceType` reads
+only the type code and the template parameters of the rule
+(TemplateIdentifiersProof.root_adr0097_i2_instance_type_fields), which
+`instanceRule` carries over from the rule of the model. -/
+
+def instanceRule (r : TemplateExpansionWhole.Rule) : TemplatesTranslated.Rule :=
+  .Rule r.name (.Loc 0 0 0) [] (r.templateParams.map fun p => .TemplateParam p.1 p.2)
+    (.Located (.Loc 0 0 0) r.type) none []
+
+def templateEnv : TemplateExpansionWhole.Env where
+  idents := TemplatesTranslated.haskellIdents
+  instanceType r tys := TemplatesTranslated.instanceType (instanceRule r) tys
+
+-- The diagnostics of the template expansion: the Haskell `Diagnostic` of
+-- the location (file, line, column) and the message, written by
+-- `DiagnosticText.text` as those of resolveImports are.
+def templateDiag (d : TemplateSubstitution.Diagnostic) : String :=
+  diagnostic (.Loc d.1.file d.1.line d.1.col) d.2
+
 /-! ## The inputs of the stages -/
 
 structure Inputs (T : Type) where
@@ -364,21 +516,10 @@ structure Inputs (T : Type) where
   items : List T → List AssembleTranslated.Top
   -- resolveImports (ImportResolution's inputs). A library is read by
   -- `lookupLibrary` below from its text, `lookup p texts`.
-  libraryRoot : String
-  directiveNames : Grammar → List String
   libraryText : String → Option (List Char)
-  hasLibraryDirective : List T → Bool
-  inFile : Nat → String → String
-  relocate : Nat → Rule → Rule
-  noSuchFile : Loc → String → String
-  notALibrary : Loc → String → String
-  refs : Rule → List String
-  duplicate : Rule → String
   -- expandTemplates and templateNotes.
   expand : Grammar → Except Diagnostics Grammar
-  env : TemplateExpansionWhole.Env
   classify : TemplateExpansionWhole.Grammar → TemplateExpansionWhole.Known
-  templateDiag : TemplateSubstitution.Diagnostic → String
   note : Grammar → String → String
   -- check and labelWarnings.
   oracle : Grammar → CheckGroups.Oracle
@@ -454,16 +595,16 @@ noncomputable def lookupLibrary (s : Inputs T) (p : String) : ImportResolution.L
     match tops s text with
     | .error ds => .parseError ds
     | .ok ts =>
-      if s.hasLibraryDirective ts then
+      if (s.items ts).any isLibraryDirective then
         match assembleTops s ts with
         | .error ds => .assemblyError ds
         | .ok g => .assembled (libraryErrors s g) g.rules
       else .notLibrary
 
 noncomputable def resolve (s : Inputs T) (g : Grammar) : Except Diagnostics Grammar :=
-  match ImportResolution.resolve g.library.isSome s.libraryRoot g.rules (s.directiveNames g)
-      g.imports (lookupLibrary s) s.inFile s.relocate s.noSuchFile s.notALibrary locationLE
-      Rule.name (fun r => r.loc.file) s.refs s.duplicate with
+  match ImportResolution.resolve g.library.isSome libraryRoot g.rules (directiveNames g)
+      g.imports (lookupLibrary s) inFile Rule.relocate noSuchFile notALibrary locationLE
+      Rule.name (fun r => r.loc.file) Rule.refs duplicate with
   | .error ds => .error ds
   | .ok rs => .ok { g with rules := rs }
 
@@ -505,16 +646,16 @@ noncomputable def generateFromSource (s : Inputs T) (input : List Char) : Except
 /-! ## Premises -/
 
 -- The relation of the model's result to the result on `Grammar`.
-def Refines (s : Inputs T) :
+def Refines :
     Except (List TemplateSubstitution.Diagnostic) TemplateExpansionWhole.Grammar →
       Except Diagnostics Grammar → Prop
-  | .error ds, .error es => es = ds.map s.templateDiag
+  | .error ds, .error es => es = ds.map templateDiag
   | .ok g', .ok h => toTemplate h = g'
   | _, _ => False
 
 structure Premises (s : Inputs T) : Prop where
-  expandRefines : ∀ g, ∃ r, TemplateExpansionWhole.ExpandTemplates s.env s.classify (toTemplate g) r ∧
-    Refines s r (s.expand g)
+  expandRefines : ∀ g, ∃ r, TemplateExpansionWhole.ExpandTemplates templateEnv s.classify (toTemplate g) r ∧
+    Refines r (s.expand g)
 
 /-! ## Each stage: a rejection carries a diagnostic -/
 
@@ -607,7 +748,7 @@ theorem expand_error_nonempty (s : Inputs T) (p : Premises s) (g : Grammar) (ds 
   rw [h] at hr
   cases r with
   | error tds =>
-    have nonempty := (TemplateExpansionWhole.expandTemplates_whole s.env s.classify (toTemplate g)).2.2.1
+    have nonempty := (TemplateExpansionWhole.expandTemplates_whole templateEnv s.classify (toTemplate g)).2.2.1
       tds hx
     simp only [Refines] at hr
     rw [hr]
@@ -616,7 +757,7 @@ theorem expand_error_nonempty (s : Inputs T) (p : Premises s) (g : Grammar) (ds 
 
 theorem expand_ok_accepted (s : Inputs T) (p : Premises s) (g h : Grammar)
     (ok : s.expand g = .ok h) :
-    TemplateExpansionWhole.ExpandTemplates s.env s.classify (toTemplate g) (.ok (toTemplate h)) ∧
+    TemplateExpansionWhole.ExpandTemplates templateEnv s.classify (toTemplate g) (.ok (toTemplate h)) ∧
       TemplateExpansionWhole.Accepted (toTemplate g) (toTemplate h) := by
   obtain ⟨r, hx, hr⟩ := p.expandRefines g
   rw [ok] at hr
@@ -625,7 +766,7 @@ theorem expand_ok_accepted (s : Inputs T) (p : Premises s) (g h : Grammar)
   | ok g' =>
     simp only [Refines] at hr
     rw [hr]
-    exact ⟨hx, (TemplateExpansionWhole.expandTemplates_whole s.env s.classify (toTemplate g)).2.2.2
+    exact ⟨hx, (TemplateExpansionWhole.expandTemplates_whole templateEnv s.classify (toTemplate g)).2.2.2
       g' hx⟩
 
 theorem check_error_nonempty (s : Inputs T) (g : Grammar) (ds : Diagnostics)

@@ -1,0 +1,5 @@
+-- Import.hs is translated with the types of the translation of Assemble.hs,
+-- so that the rules it relocates are those that assemble builds.
+import AssembleTranslated
+extern Peg.Grammar:AssembleTranslated
+extern Peg.Grammar.Assemble:AssembleTranslated

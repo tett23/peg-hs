@@ -50,20 +50,9 @@ def baseInputs : Inputs Unit where
   value _ _ := ()
   failure _ := "parse error"
   items _ := baseItems
-  libraryRoot := ""
-  directiveNames _ := []
   libraryText _ := none
-  hasLibraryDirective _ := false
-  inFile _ d := d
-  relocate _ r := r
-  noSuchFile _ p := p
-  notALibrary _ p := p
-  refs _ := []
-  duplicate r := r.name
   expand g := .ok g
-  env := ⟨fun _ => [], fun _ _ => ""⟩
   classify _ := []
-  templateDiag _ := "template"
   note _ d := d
   oracle _ := ⟨⟨[], [], [], []⟩, fun _ _ => [], fun _ => false, id⟩
   diag d := d.msg
