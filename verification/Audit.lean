@@ -141,6 +141,7 @@ import LayoutDerivation
 import RenderComposition
 import RenderFinalize
 import RenderFinalizeModule
+import DiagnosticText
 import PublicGeneration
 import SelfHostedRuntime
 import ScopedEnv
@@ -375,6 +376,7 @@ def auditedModules : List Lean.Name := [
   `PredicateBindings,
   `PrefixReplay,
   `PublicEntryProof,
+  `DiagnosticText,
   `PublicGeneration,
   `PublicGenerationGHC,
   `PublicPremises,

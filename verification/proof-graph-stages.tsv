@@ -109,6 +109,7 @@ HsPrelude	ラベルの検査	translated
 Pipeline	段のつなぎ	model
 InnerGeneration	段のつなぎ	model
 InnerUnicode	段のつなぎ	model
+DiagnosticText	段のつなぎ	model
 PublicGeneration	段のつなぎ	model
 PublicGenerationGHC	段のつなぎ	model
 Header	モジュールの先頭とリテラル	model
