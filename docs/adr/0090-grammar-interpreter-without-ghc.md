@@ -1,6 +1,6 @@
 # ADR 0090: GHC を使わずに文法を解釈して入力を解析する
 
-Status: superseded [{"by":["docs/adr/0105-json-output-of-the-parse-command.md"],"part":"インタプリタ（実装すること）"}]
+Status: superseded [{"by":["docs/adr/0105-json-output-of-the-parse-command.md"],"part":"インタプリタ（実装すること）"},{"part":"`peg-hs parse`（実装すること）","by":["docs/adr/0108-corrections-of-the-json-output-of-adr-0105.md"],"kind":"replace"}]
 
 ## 文脈
 

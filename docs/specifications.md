@@ -269,7 +269,7 @@ A byte order mark at the start of the input is skipped, and positions count the 
 
 The JSON is written on one line, with one line break at the end.
 The top level is an object with the members `cst`, `ast` and `errors`, in this order.
-`cst` is the root element: usually the node of the start rule, and an `ERROR` node that holds the whole input when the start rule fails as a whole.
+`cst` is the root element: usually the node of the start rule, and an `ERROR` node that holds the whole input when the start rule fails as a whole ([ADR 0108](adr/0108-corrections-of-the-json-output-of-adr-0105.md)).
 `ast` is the value of the start rule, and `null` when there are syntax errors.
 `errors` is the array of the syntax errors, in the order of the starts of the ranges recovered from, and empty when there are none.
 
@@ -321,7 +321,7 @@ The type of a value is decided by the table of expressions with values of [the n
 The last row is the values that only Haskell evaluation decides.
 When such a value appears in `fields` or in an array, only its position is `null`, and the other values are written.
 A list of a rule with a type annotation, `Foo*`, is an array of as many `null` as it has elements.
-In addition, the value of a rule whose type is inferred, or of a group, is `null` at the positions where the shapes of the values of its alternatives differ.
+In addition, the value of a rule whose type is inferred, or of a group, is `null` at the positions where the shapes of the values of its alternatives differ ([ADR 0108](adr/0108-corrections-of-the-json-output-of-adr-0105.md)).
 For example, the value of a rule whose alternatives are a text capture and a call of a rule annotated with `Text` is `null`, whichever alternative reads the input.
 This is so that the two paths write the same JSON: a compiled value does not tell which alternative made it, and the interpreter does not compute the values of rules with type annotations.
 The `type` of a value of the AST is the name of a Haskell type, and is not the `type` of an element of the CST (the sort of the element).

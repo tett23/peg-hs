@@ -123,6 +123,14 @@ Since v0.1.0-rc6:
   uses too. What it writes and its exit status do not change
   ([ADR 0085](https://github.com/tett23/peg-hs/blob/main/docs/adr/0085-generate-modules-in-the-build-with-setup-hooks.md)).
 
+Since v0.1.0-rc7:
+
+- The usage error of `peg-hs parse --interpret` with `--format ast` or
+  `--format all` says that `--format json` and `--format cbor` show the
+  AST with `--interpret`. It no longer says that `--interpret` shows only
+  the CST. The exit status stays 2
+  ([ADR 0108](https://github.com/tett23/peg-hs/blob/main/docs/adr/0108-corrections-of-the-json-output-of-adr-0105.md)).
+
 ### Fixed
 
 Since v0.1.0-rc6:

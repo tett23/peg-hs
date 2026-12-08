@@ -38,10 +38,10 @@ interpretJsonTests =
           let value t = let (_, _, ast) = interpretValueRecover ip Nothing t in ast
           value "nn,x" @?= Just (con "S" "S" [JArray [JNull, JNull], JString "x", JNull])
           value ",xmo" @?= Just (con "S" "S" [JArray [], JString "x", JString "o"])
-      , testCase "ADR 0105 I4: an inferred rule whose values may come from a rule with a type annotation is null" $ do
+      , testCase "ADR 0105 I4, ADR 0108 I1: an inferred rule whose values may come from a rule with a type annotation is null" $ do
           ip <- prepared (grammar ["S <- $'a' / B", "B :: Text", "B <- s:$'b' { s }"])
           [ast | t <- ["a", "b"], let (_, _, ast) = interpretValueRecover ip Nothing t] @?= [Just JNull, Just JNull]
-      , testCase "ADR 0105 I4: the value of an inferred rule of captures is a string" $ do
+      , testCase "ADR 0105 I4, ADR 0108 I1: the value of an inferred rule of captures is a string" $ do
           ip <- prepared (grammar ["S <- $'a' / '(' S ')'"])
           let (_, _, ast) = interpretValueRecover ip Nothing "((a))"
           ast @?= Just (JString "a")
@@ -56,7 +56,7 @@ interpretJsonTests =
           let (_, _, ok) = interpretValueRecover ip Nothing "a,x"
           ok @?= Just (con "S" "S" [JString "a", JString "x"])
       ]
-        ++ chunkedProperty "ADR 0105 I3, I5, I6: the JSON of the interpreter of random grammars" 1000 (\part ->
+        ++ chunkedProperty "ADR 0105 I3, I5, I6, ADR 0108 I2: the JSON of the interpreter of random grammars" 1000 (\part ->
           forAll (variant part ((,) <$> genGrammar <*> arbitrary)) $ \(src0, untyped) ->
             let src = if untyped then withoutTypes src0 else src0
              in case prepare src of
@@ -67,7 +67,7 @@ interpretJsonTests =
                           | t <- inputs
                           , let (tree, errs, ast) = interpretValueRecover ip Nothing (T.pack t)
                                 json = parseResultJson (interpreterKindName ip) tree errs ast
-                          , Just reason <- [problem json (null errs)]
+                          , Just reason <- [maybe (rootProblem (length t) json) Just (problem json (null errs))]
                           ]
                      in label (if untyped then "without types" else "with types") (counterexample (T.unpack src <> "\n" <> show (take 3 bad)) (null bad))
         )
@@ -97,6 +97,30 @@ problem json ok
       _ -> Just "the members of the object"
   where
     rendered = renderJson json
+
+-- What is wrong with the root of the CST of the start rule S, given the
+-- length of the input (ADR 0108 I2). The errors without a label are those
+-- of the input left over after the start rule, and of a start rule that
+-- fails as a whole: an error node at the root, which holds the whole
+-- input. Otherwise the root is the node of S, and the rest is in an error
+-- node, its last child.
+rootProblem :: Int -> Json -> Maybe String
+rootProblem len json = case (member "cst" json, member "errors" json) of
+  (Just cst, Just (JArray errs)) -> case (member "type" cst, member "kind" cst) of
+    (Just (JString "error"), Just (JString "ERROR"))
+      | range cst /= Just (0, len) -> Just "I2: the error node at the root does not hold the whole input"
+      | otherwise -> Nothing
+    (Just (JString "rule"), Just (JString "S")) -> case [range e | e <- errs, member "label" e == Just JNull] of
+      [] -> Nothing
+      [rest@(Just (_, end))]
+        | end == len && lastChild cst == Just ("ERROR", rest) -> Nothing
+      _ -> Just "I2: the rest is not in the last child of the root, an error node"
+    _ -> Just "I2: the root is neither the node of the start rule nor an error node"
+  _ -> Just "the members of the object"
+  where
+    lastChild e = case member "children" e of
+      Just (JArray kids@(_ : _)) | Just (JString k) <- member "kind" (last kids) -> Just (k, range (last kids))
+      _ -> Nothing
 
 -- I3: the range of every element, and the ranges of its children.
 rangesOk :: Json -> Bool
