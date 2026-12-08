@@ -1,6 +1,6 @@
 # ADR 0104: 増分の構文解析の引用符の規則を `HsChar` に合わせる
 
-Status: proposed
+Status: accepted-pending
 
 ## 文脈
 

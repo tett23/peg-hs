@@ -1,6 +1,6 @@
 # ADR 0105: `peg-hs parse` の CST と AST を JSON で出す
 
-Status: proposed
+Status: accepted-pending
 
 ## 文脈
 
