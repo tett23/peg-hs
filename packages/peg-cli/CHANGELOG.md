@@ -95,6 +95,11 @@ Since v0.1.0-rc6:
   one line of JSON, the same with or without `--interpret`. It parses with
   recovery and exits with 1 if there are syntax errors
   ([ADR 0105](https://github.com/tett23/peg-hs/blob/main/docs/adr/0105-json-output-of-the-parse-command.md)).
+- `peg-hs parse --format cbor`: the same value as `--format json`, written
+  as one CBOR data item (RFC 8949) without a newline, with the members of
+  maps in the order of the JSON. The paths, the exit status and the
+  standard error are those of `--format json`
+  ([ADR 0107](https://github.com/tett23/peg-hs/blob/main/docs/adr/0107-cbor-output-of-the-parse-command.md)).
 
 ### Changed
 

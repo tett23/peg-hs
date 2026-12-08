@@ -536,6 +536,8 @@ peg-hs parse --interpret grammar/Calc.hpeg input.txt
 
 `--format json` は、Haskell 以外の言語の道具から読めるよう、CST、AST、構文の誤りを一行の JSON にして書き、`--interpret` の有無によらず同じ JSON を書く（[ADR 0105](docs/adr/0105-json-output-of-the-parse-command.md)）。誤りから回復して解析し、構文の誤りがあれば終了状態 1 で終わる。AST は型注釈とアクションのない規則の値を持ち、Haskell を評価しないと決まらない値は `null` になる。
 
+`--format cbor` は、`--format json` と同じ値を、末尾に改行を付けずに一つの CBOR（RFC 8949）のデータ項目にして書く（[ADR 0107](docs/adr/0107-cbor-output-of-the-parse-command.md)）。写像の鍵は JSON のメンバと同じ順に並ぶ。整数と長さは最も短い形で書き、長さを後から決める形、タグ、浮動小数点数は使わない。終了状態と標準エラーは `--format json` と同じで、`--format json` が JSON を書かないときは、`--format cbor` も標準出力に何も書かない。
+
 ### test
 
 `test` は、文法の入力の例を解析して、結果を期待と比べる（[ADR 0091](docs/adr/0091-grammar-test-command.md)）。

@@ -517,6 +517,10 @@ peg-hs parse --interpret grammar/Calc.hpeg input.txt
 It parses with recovery from syntax errors, and exits with 1 if there are any.
 The AST has the values of the rules without type annotations and actions, and `null` for the values that only Haskell computes.
 
+`--format cbor` writes the same value as `--format json` as one CBOR data item (RFC 8949), without a newline, and keeps the order of the members of the JSON in its maps ([ADR 0107](docs/adr/0107-cbor-output-of-the-parse-command.md)).
+Integers and lengths are in their shortest forms, and there are no indefinite lengths, tags or floating-point numbers.
+The exit status and the standard error are those of `--format json`, and when `--format json` writes no JSON, `--format cbor` writes nothing to the standard output.
+
 ### test
 
 `test` parses the examples of a grammar and compares the results with the expected ones ([ADR 0091](docs/adr/0091-grammar-test-command.md)).

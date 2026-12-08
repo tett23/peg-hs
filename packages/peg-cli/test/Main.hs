@@ -51,6 +51,8 @@ import System.Process (terminateProcess)
 import System.Timeout (timeout)
 import WorkDir (createWorkDir, maxAttempts, withWorkDirIn)
 import Command.Parse (Ghc (..))
+import CborDecode (decodeCbor)
+import Peg.Runtime.Json (renderJson)
 import Command.Test (compiledWay, expectationText, interpretedWay, outcomeOf)
 import Control.Concurrent (threadDelay)
 import Peg.Grammar.Check (check)
@@ -375,7 +377,7 @@ main = do
           ]
       , testGroup
           "the details of the command line (ADR 0046)"
-          [ goldenVsString "ADR 0105 A1: peg-hs help parse" "test/golden/help-parse.txt" (stdoutOf ["help", "parse"])
+          [ goldenVsString "ADR 0105 A1, ADR 0107 A1: peg-hs help parse" "test/golden/help-parse.txt" (stdoutOf ["help", "parse"])
           , goldenVsString "peg-hs help lsp" "test/golden/help-lsp.txt" (stdoutOf ["help", "lsp"])
           , testCase "the help lists --version and --help" $ do
               out <- BL.unpack <$> stdoutOf ["help"]
@@ -691,6 +693,7 @@ main = do
               assertBool err' ("does not support grammars with %env" `isInfixOf` err')
           ]
       , jsonTests
+      , cborTests
       , testGroup
           "parse (ADR 0036)"
           [ goldenVsString "the AST by default" "test/golden/parse-ast.txt" (parseOut "ast" [])
@@ -1728,4 +1731,47 @@ jsonTests =
           (code, out, err) <- parseJsonRun "utf8" "%module M\nS <- .*\n" (BS.pack [0x61, 0xFF, 0x62]) (["--format", "json"] ++ flags)
           (flags, code, out) @?= (flags, ExitFailure 1, BS.empty)
           assertBool (show err) (BC.pack "not UTF-8 (at byte 2)" `BS.isInfixOf` err)
+    ]
+
+-- The CBOR of peg-hs parse (ADR 0107) -------------------------------------------
+
+-- The JSON of the CBOR written by --format cbor, as --format json writes
+-- it: read back by the decoder of the tests, written by renderJson, with a
+-- newline.
+cborAsJson :: BS.ByteString -> Either String BS.ByteString
+cborAsJson out = (\v -> TE.encodeUtf8 (renderJson v) <> BC.pack "\n") <$> decodeCbor out
+
+cborTests :: TestTree
+cborTests =
+  testGroup
+    "parse --format cbor (ADR 0107)"
+    [ testGroup
+        "the inputs of the table of ADR 0105, with --interpret"
+        [ testCase ("ADR 0107 I1: " <> name) $ do
+            (jsonCode, json, _) <- parseJsonRun ("cbor-" <> show k) grammar input (["--format", "json", "--interpret"] ++ flags)
+            (cborCode, cbor, _) <- parseJsonRun ("cbor-" <> show k) grammar input (["--format", "cbor", "--interpret"] ++ flags)
+            (cborCode, cborAsJson cbor) @?= (jsonCode, Right json)
+        | (k, (name, grammar, input, flags, _)) <- zip [1 :: Int ..] jsonCases
+        ]
+    , testGroup
+        "the inputs of the table of ADR 0105, compiled"
+        [ testCase ("ADR 0107 I1, I3: " <> name) $ do
+            (jsonCode, json, _) <- parseJsonRun ("cbor-" <> show k) grammar input (["--format", "json"] ++ flags)
+            (cborCode, cbor, cborErr) <- parseJsonRun ("cbor-" <> show k) grammar input (["--format", "cbor"] ++ flags)
+            interpreted <- parseJsonRun ("cbor-" <> show k) grammar input (["--format", "cbor", "--interpret"] ++ flags)
+            (cborCode, cborAsJson cbor) @?= (jsonCode, Right json)
+            interpreted @?= (cborCode, cbor, cborErr)
+        | (k, (name, grammar, input, flags, _)) <- zip [1 :: Int ..] jsonCases
+        ]
+    , testCase "ADR 0107 I4: an input that is not UTF-8 writes no CBOR" $ do
+        json@(_, _, err) <- parseJsonRun "cbor-utf8" "%module M\nS <- .*\n" (BS.pack [0x61, 0xFF, 0x62]) ["--format", "json", "--interpret"]
+        cbor <- parseJsonRun "cbor-utf8" "%module M\nS <- .*\n" (BS.pack [0x61, 0xFF, 0x62]) ["--format", "cbor", "--interpret"]
+        assertBool (show err) (BC.pack "not UTF-8 (at byte 2)" `BS.isInfixOf` err)
+        cbor @?= json
+    , testCase "ADR 0107 I4: a grammar with an error writes no CBOR" $ do
+        json@(code, out, err) <- parseJsonRun "cbor-grammar" "%module M\nS <- Missing\n" (BC.pack "a") ["--format", "json", "--interpret"]
+        cbor <- parseJsonRun "cbor-grammar" "%module M\nS <- Missing\n" (BC.pack "a") ["--format", "cbor", "--interpret"]
+        (code, out) @?= (ExitFailure 1, BS.empty)
+        assertBool (show err) (BC.pack "undefined rule Missing" `BS.isInfixOf` err)
+        cbor @?= json
     ]
