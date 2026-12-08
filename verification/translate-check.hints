@@ -5,6 +5,9 @@
 --
 -- The fixed points of nullableRulesWith and the reachability of checkRules
 -- take fuel; CheckTranslatedProof shows the fuel of `checkFuel` enough.
+-- A case of a local variable matches the variable, for the termination of
+-- the functions written `\e -> case e of`.
+case variables
 fuel nullableRulesWith.go
 fuel checkRules.reach
 -- The local values of checkRules are definitions of their own, for the proof.

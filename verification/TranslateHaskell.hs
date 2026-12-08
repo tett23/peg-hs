@@ -223,6 +223,7 @@ data G = G
   , gEquations :: S.Set String -- definitions whose pattern bindings keep their equation
   , gEquationHere :: Bool -- the definition being translated is one of them
   , gBefore :: M.Map String String -- Lean name without the line -> lemmas before the definition
+  , gCaseVariables :: Bool -- a case of a local variable matches the variable (hint "case variables")
   , gExtern :: M.Map String String -- module -> namespace of its earlier translation
   }
 
@@ -682,10 +683,11 @@ expr g sc (L l e) = case e of
     body <- matchGroup g sc [v] mg "hsUndefined"
     tyAnn <- lamArgs g (locA l) 1
     pure ("(fun " ++ binder v (head' tyAnn) ++ " => " ++ body ++ ")")
-  -- A case of a local variable matches the variable itself, so that Lean's
-  -- termination checker sees the patterns of an argument.
+  -- With the hint "case variables", a case of a local variable matches the
+  -- variable itself, so that Lean's termination checker sees the patterns of
+  -- an argument.
   HsCase _ scrut@(L _ (HsVar _ (L _ n))) mg
-    | isInternalName n -> do
+    | gCaseVariables g, isInternalName n -> do
         s <- expr g sc scrut
         if all (\c -> isAlphaNum c || c == '_' || c == '\'') s
           then matchGroup g sc [s] mg "hsUndefined"
@@ -1609,6 +1611,8 @@ run libdir srcdir file namespace hintsFile roots = do
       imports = [w | ("import", w, _) <- blocks]
       -- "noncomputable section": the translation calls noncomputable definitions.
       noncomputableSection = not (null [() | ("noncomputable", "section", _) <- blocks])
+      -- "case variables": a case of a local variable matches the variable itself.
+      caseVariables = not (null [() | ("case", "variables", _) <- blocks])
   (renamed, others, (tcBinds, tcAll), modName, projectMods, (eqTypes, ordTypes)) <- runGhc (Just libdir) $ do
     df <- getSessionDynFlags
     _ <- setSessionDynFlags (lang_set df {importPaths = splitColons srcdir, backend = noBackend, ghcLink = NoLink} (Just GHC2021))
@@ -1921,6 +1925,7 @@ run libdir srcdir file namespace hintsFile roots = do
           , gEquations = S.fromList equationNames
           , gEquationHere = False
           , gBefore = before
+          , gCaseVariables = caseVariables
           , gExtern = externs
           }
   -- Types: collect the type constructors of every definition's type first,
