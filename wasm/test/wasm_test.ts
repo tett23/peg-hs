@@ -63,6 +63,8 @@ type Name = "analyze" | "format" | "parse";
 
 type Reactor = {
   exports: Exports;
+  // The bytes of a response, and a response read as UTF-8 (ADR 0112).
+  callBytes: (name: Name, request: Uint8Array) => Uint8Array;
   call: (name: Name, request: Uint8Array) => string;
   // The milliseconds from reading the bytes to the end of hs_init.
   startup: number;
@@ -126,18 +128,19 @@ const load = (): Reactor => {
   exports._initialize();
   exports.hs_init(0, 0);
   const startup = performance.now() - t0;
-  const call = (name: Name, request: Uint8Array) => {
+  const callBytes = (name: Name, request: Uint8Array) => {
     const p = exports.malloc(request.length);
     new Uint8Array(exports.memory.buffer, p, request.length).set(request);
     const r = exports[name](p, request.length);
     // The request is copied before the function returns (ADR 0078).
     exports.free(p);
     const n = new DataView(exports.memory.buffer).getUint32(r, true);
-    const text = new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array(exports.memory.buffer, r + 4, n));
+    const bytes = new Uint8Array(exports.memory.buffer, r + 4, n).slice();
     exports.free(r);
-    return text;
+    return bytes;
   };
-  return { exports, call, startup };
+  const call = (name: Name, request: Uint8Array) => new TextDecoder("utf-8", { fatal: true }).decode(callBytes(name, request));
+  return { exports, callBytes, call, startup };
 };
 
 const reactor = load();
@@ -406,4 +409,110 @@ Deno.test("a grammar of 257 levels gets a diagnostic, and a request of 257 level
   for (const name of ["analyze", "format"] as const) {
     assertEquals(Object.keys(JSON.parse(reactor.call(name, deep))), ["error"]);
   }
+});
+
+// The output formats of parse (ADR 0112) ------------------------------------------
+
+type ParseRequest = { grammar: string; input: string; entry?: string };
+
+// Run the native peg-hs parse --interpret with a format on the request put
+// in files: the exit code, the standard output and the standard error.
+const interpretNative = async (format: string, r: ParseRequest) => {
+  const dir = await Deno.makeTempDir({ prefix: "peg-wasm-test" });
+  try {
+    await Deno.writeTextFile(`${dir}/G.hpeg`, r.grammar);
+    await Deno.writeTextFile(`${dir}/input.txt`, r.input);
+    const args = ["parse", "--interpret", "--format", format, ...(r.entry === undefined ? [] : ["--entry", r.entry]), "G.hpeg", "input.txt"];
+    const o = await new Deno.Command(env("PEG_HS"), { args, cwd: dir, stdout: "piped", stderr: "piped" }).output();
+    return { code: o.code, stdout: o.stdout, stderr: o.stderr };
+  } finally {
+    await Deno.remove(dir, { recursive: true });
+  }
+};
+
+const utf8 = (s: string) => new TextEncoder().encode(s);
+const concat = (...parts: Uint8Array[]) => {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let i = 0;
+  for (const p of parts) {
+    out.set(p, i);
+    i += p.length;
+  }
+  return out;
+};
+const chomp = (b: Uint8Array) => (b.length > 0 && b[b.length - 1] === 0x0a ? b.slice(0, -1) : b);
+const assertBytes = (actual: Uint8Array, expected: Uint8Array, message = "") =>
+  assertEquals(Array.from(actual), Array.from(expected), message);
+// The CBOR of "diagnostics" and "result" (ADR 0112).
+const cborDiagnostics = concat(new Uint8Array([0x6b]), utf8("diagnostics"));
+const cborResult = concat(new Uint8Array([0x66]), utf8("result"));
+
+const formatGrammar = "%module M\n%entry A\nS <- x:A 'b'\nA <- 'a'\n";
+const formatCases: [string, ParseRequest][] = [
+  ["an accepted input", { grammar: formatGrammar, input: "ab" }],
+  ["a rejected input", { grammar: formatGrammar, input: "ac" }],
+  ["a rule of %entry", { grammar: formatGrammar, input: "a", entry: "A" }],
+  ["an input outside ASCII", { grammar: "%module M\nS <- 'あ' 'い'\n", input: "あい" }],
+];
+
+for (const [name, r] of formatCases) {
+  Deno.test(`ADR 0112 I1: parse with no format, null and tree, ${name}`, () => {
+    const without = reactor.callBytes("parse", encode(r));
+    assertBytes(reactor.callBytes("parse", encode({ ...r, format: null })), without);
+    assertBytes(reactor.callBytes("parse", encode({ ...r, format: "tree" })), without);
+  });
+  Deno.test(`ADR 0112 I2: parse with json is peg-hs parse --format json, ${name}`, async () => {
+    const out = await interpretNative("json", r);
+    assertBytes(
+      reactor.callBytes("parse", encode({ ...r, format: "json" })),
+      concat(utf8('{"diagnostics":[],"result":'), chomp(out.stdout), utf8("}")),
+    );
+  });
+  Deno.test(`ADR 0112 I3: parse with cbor is peg-hs parse --format cbor, ${name}`, async () => {
+    const out = await interpretNative("cbor", r);
+    const bytes = reactor.callBytes("parse", encode({ ...r, format: "cbor" }));
+    assertEquals(bytes[0], 0xa2);
+    assertBytes(bytes, concat(new Uint8Array([0xa2]), cborDiagnostics, new Uint8Array([0x80]), cborResult, out.stdout));
+  });
+  Deno.test(`ADR 0112 I4: parse with cst is peg-hs parse --format cst, ${name}`, async () => {
+    const out = await interpretNative("cst", r);
+    const decode = (b: Uint8Array) => new TextDecoder("utf-8", { fatal: true }).decode(b);
+    const expected = out.code === 0
+      ? { diagnostics: [], output: decode(out.stdout), message: null }
+      : { diagnostics: [], output: null, message: decode(chomp(out.stderr)) };
+    assertEquals(JSON.parse(reactor.call("parse", encode({ ...r, format: "cst" }))), expected);
+  });
+}
+
+Deno.test("ADR 0112 I5: with diagnostics, the formats have the diagnostics of tree and no result", () => {
+  const r = { grammar: "%module M\nS <- T\n", input: "a" };
+  const tree = JSON.parse(reactor.call("parse", encode(r)));
+  assert(tree.diagnostics.length > 0);
+  assertEquals(JSON.parse(reactor.call("parse", encode({ ...r, format: "json" }))), { diagnostics: tree.diagnostics, result: null });
+  assertEquals(JSON.parse(reactor.call("parse", encode({ ...r, format: "cst" }))), {
+    diagnostics: tree.diagnostics,
+    output: null,
+    message: null,
+  });
+  const bytes = reactor.callBytes("parse", encode({ ...r, format: "cbor" }));
+  assertEquals(bytes[0], 0xa2);
+  assertEquals(bytes[bytes.length - 1], 0xf6);
+});
+
+Deno.test("ADR 0112 I6: a format that is not one of the four is a JSON error", () => {
+  for (const format of ["yaml", 1]) {
+    assertEquals(JSON.parse(reactor.call("parse", encode({ grammar: formatGrammar, input: "ab", format }))), {
+      error: "format is not one of tree, cst, json or cbor",
+    });
+  }
+});
+
+Deno.test("ADR 0112 I7, I8: an error of a cbor request is a CBOR map, and the wasm still works", () => {
+  const bytes = reactor.callBytes("parse", encode({ grammar: formatGrammar, format: "cbor" }));
+  const message = utf8("the request has no input");
+  // A text string of 24 to 255 bytes has the head 0x78 and its length.
+  assertEquals(message.length, 24);
+  assertBytes(bytes, concat(new Uint8Array([0xa1, 0x65]), utf8("error"), new Uint8Array([0x78, message.length]), message));
+  assertEquals(reactor.callBytes("parse", utf8("not json"))[0], 0x7b);
+  assertEquals(JSON.parse(reactor.call("parse", encode({ grammar: formatGrammar, input: "ab" }))).accepted, true);
 });

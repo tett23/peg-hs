@@ -1,6 +1,6 @@
 # ADR 0112: wasm の `parse` に、人の読む CST、JSON、CBOR の出力を足す
 
-Status: accepted-pending
+Status: accepted
 
 ## 文脈
 

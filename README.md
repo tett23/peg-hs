@@ -880,9 +880,9 @@ nix shell "gitlab:haskell-wasm/ghc-wasm-meta/8079eb96bbc63823d99ad8acaff07655326
 | `parse` | `(i32, i32) -> i32` | Parses an input with a grammar, without GHC |
 
 `analyze`, `format` and `parse` take the address and the length in bytes of a request: JSON in UTF-8.
-They return the address of a new block, whose first 4 bytes are the length in bytes of the response (an unsigned little-endian integer), followed by the response, JSON in UTF-8.
+They return the address of a new block, whose first 4 bytes are the length in bytes of the response (an unsigned little-endian integer), followed by the response, JSON in UTF-8, except for a `parse` request whose `format` is `"cbor"`, whose response is CBOR ([ADR 0112](docs/adr/0112-output-formats-of-the-wasm-parse.md)).
 The request is copied before the function returns, so it can be freed then; free the response after reading it.
-An exception in Haskell does not stop the wasm: the response is `{"error": "internal error: ..."}`.
+An exception in Haskell does not stop the wasm: the response is `{"error": "internal error: ..."}`, as a CBOR map for a `parse` request whose `format` is `"cbor"`.
 A length that is negative, or that reaches past the end of the linear memory from the address, is not read: the response is `{"error": "the request is outside the memory"}` ([ADR 0080](docs/adr/0080-fixes-of-the-security-audit-of-2026-11-07.md)).
 
 ```js
@@ -891,6 +891,7 @@ const ex = instance.exports;
 ex._initialize();
 ex.hs_init(0, 0);
 
+// The response as JSON; that of parse with "format": "cbor" is CBOR, not JSON.
 const call = (name, request) => {
   const bytes = new TextEncoder().encode(JSON.stringify(request));
   const p = ex.malloc(bytes.length);
@@ -954,7 +955,19 @@ It parses the input as `peg-hs parse --interpret` does, and its response is:
 - `parseError`: for an input the grammar rejects, `{"line", "column", "offset", "expected", "label", "message"}`. `line` and `column` start at 1 and the column counts code points; `offset` is in bytes of UTF-8. `expected` lists what was expected as `peg-hs parse` writes each one, `label` is the label that stopped the parse or `null`, and `message` is the whole message of `peg-hs parse`. Otherwise `null`.
 - `tree`: for an input the grammar accepts, its CST, otherwise `null`. Nodes and tokens are objects of the same shape: `kind` is the rule name, or `TEXT` and `ERROR`; `start` and `end` are in bytes of UTF-8; `label` is the name of the binding or `null`; `text` is the text of a token and `null` for a node; `children` is empty for a token.
 
+The request of `parse` may also have `format`, one of `"tree"`, `"cst"`, `"json"` and `"cbor"` ([ADR 0112](docs/adr/0112-output-formats-of-the-wasm-parse.md)).
+Left out or `null`, it is `"tree"`, whose response is the one above.
+The other three give what `peg-hs parse --interpret --format cst`, `json` and `cbor` write for the same grammar, input, `entry` and libraries; `diagnostics` is the same in all four.
+
+- `"cst"`: `{"diagnostics": [...], "output": "...", "message": null}`. `output` is the tree that `peg-hs parse --interpret --format cst` writes to the standard output when the grammar accepts the input, and `message` the line that it writes to the standard error (without the newline) when the grammar rejects it; the other is `null`, and both are `null` when there are errors in `diagnostics`. The tree is for people to read; read `"json"` or `"cbor"` in programs.
+- `"json"`: `{"diagnostics":[...],"result":R}`, where `R` is what `peg-hs parse --interpret --format json` writes, without its last newline: the CST, the AST and the syntax errors ([ADR 0105](docs/adr/0105-json-output-of-the-parse-command.md)). `R` is `null` when there are errors in `diagnostics`.
+- `"cbor"`: one CBOR data item, the map `{"diagnostics": [...], "result": R}`, where `R` is the bytes that `peg-hs parse --interpret --format cbor` writes ([ADR 0107](docs/adr/0107-cbor-output-of-the-parse-command.md)), or `null` when there are errors in `diagnostics`. Its bytes are `0xA2`, the string `"diagnostics"`, the array of the diagnostics, the string `"result"` and `R`.
+
 A request that is not JSON or not UTF-8, has no `grammar` (or no `input` for `parse`), or has a member of another type gets `{"error": "..."}` only.
+A `format` that is not one of the four gets `{"error": "format is not one of tree, cst, json or cbor"}`.
+`parse` reads `format` first: once it is `"cbor"`, the errors of the rest of the request and the exceptions are the CBOR map `{"error": "..."}`, whose first byte is `0xA1`.
+The errors read before `format` is known (a request that is not JSON or not UTF-8, or outside the memory, and a wrong `format`) are JSON.
+So the first byte of a response of `parse` tells the two apart: `{` (`0x7B`) for JSON, and `0xA1` or `0xA2` for CBOR.
 JSON whose arrays and objects nest deeper than 256 levels is not taken as JSON ([ADR 0080](docs/adr/0080-fixes-of-the-security-audit-of-2026-11-07.md)).
 
 ### The syntax tree

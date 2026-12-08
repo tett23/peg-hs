@@ -911,8 +911,10 @@ nix shell "gitlab:haskell-wasm/ghc-wasm-meta/8079eb96bbc63823d99ad8acaff07655326
 `analyze`、`format`、`parse` は、要求の JSON を UTF-8 で書いた領域の先頭と長さ（バイト）を受け取る。
 返すのは、新しく確保した領域の先頭である。
 その領域は、先頭の 4 バイトが応答の長さ（バイト、リトルエンディアンの符号なし整数）で、その後に応答の JSON が UTF-8 で続く。
+ただし、`format` が `"cbor"` の `parse` の要求には、JSON ではなく CBOR の応答が続く（[ADR 0112](docs/adr/0112-output-formats-of-the-wasm-parse.md)）。
 要求の領域は関数が戻る前に写し終えるので、戻った後に解放してよい。応答の領域は、読んだ後に `free` で解放する。
 Haskell の例外が起きても wasm は止まらず、`{"error": "internal error: ..."}` を返す。
+`format` が `"cbor"` の `parse` の要求では、これを CBOR の map で返す。
 長さが負のとき、または先頭から長さだけ進むと線形メモリの終わりを超えるときは、要求を読まずに `{"error": "the request is outside the memory"}` を返す（[ADR 0080](docs/adr/0080-fixes-of-the-security-audit-of-2026-11-07.md)）。
 
 ```js
@@ -921,6 +923,7 @@ const ex = instance.exports;
 ex._initialize();
 ex.hs_init(0, 0);
 
+// 応答を JSON として読む。"format": "cbor" の parse の応答は、JSON ではなく CBOR である。
 const call = (name, request) => {
   const bytes = new TextEncoder().encode(JSON.stringify(request));
   const p = ex.malloc(bytes.length);
@@ -986,7 +989,22 @@ call("analyze", { grammar: "%module Calc\n..." });
 - `parseError`：入力を拒否したときの `{"line", "column", "offset", "expected", "label", "message"}`。`line` と `column` は 1 から数え、`column` はコードポイントで数える。`offset` は UTF-8 のバイトの位置である。`expected` は期待したものを `peg-hs parse` の表示と同じ文字列で並べ、`label` は解析を止めたラベルか `null`、`message` は `peg-hs parse` の表示する文言全体である。拒否していなければ `null`。
 - `tree`：入力を受理したときの CST。受理していなければ `null`。ノードとトークンは同じ形のオブジェクトである。`kind` は規則の名前か `TEXT` と `ERROR`、`start` と `end` は UTF-8 のバイトの位置、`label` は束縛の名前か `null`、`text` はトークンの文字列でノードでは `null`、`children` はトークンでは空である。
 
+`parse` の要求には、`"tree"`、`"cst"`、`"json"`、`"cbor"` のどれかを `format` に書ける（[ADR 0112](docs/adr/0112-output-formats-of-the-wasm-parse.md)）。
+省くか `null` にすると `"tree"` になり、上の応答を返す。
+ほかの三つは、同じ文法、入力、`entry`、ライブラリで `peg-hs parse --interpret --format cst`、`json`、`cbor` が書くものを返す。
+`diagnostics` は四つとも同じである。
+
+- `"cst"`：`{"diagnostics": [...], "output": "...", "message": null}`。入力を受理したときは、`peg-hs parse --interpret --format cst` が標準出力に書く木を `output` に入れる。拒否したときは、標準エラーに書く行（改行を除く）を `message` に入れる。入れないほうは `null` で、`diagnostics` に誤りがあれば両方とも `null` である。この木は人が読むためのもので、プログラムで読むときは `"json"` か `"cbor"` を使う。
+- `"json"`：`{"diagnostics":[...],"result":R}`。`R` は、`peg-hs parse --interpret --format json` が書く CST、AST、構文エラー（[ADR 0105](docs/adr/0105-json-output-of-the-parse-command.md)）から最後の改行を除いたものである。`diagnostics` に誤りがあれば `R` は `null` である。
+- `"cbor"`：一つの CBOR のデータ項目で、map の `{"diagnostics": [...], "result": R}` である。`R` は `peg-hs parse --interpret --format cbor` が書くバイト列（[ADR 0107](docs/adr/0107-cbor-output-of-the-parse-command.md)）で、`diagnostics` に誤りがあれば `null` である。バイト列は、`0xA2`、文字列の `"diagnostics"`、診断の配列、文字列の `"result"`、`R` をこの順に並べたものである。
+
 要求が JSON でない、UTF-8 でない、`grammar`（`parse` では `input` も）がない、欄の型が違う、のどれかのときは、`{"error": "..."}` だけを返す。
+`format` が四つのどれでもなければ、`{"error": "format is not one of tree, cst, json or cbor"}` を返す。
+`parse` は `format` を最初に読む。
+`format` が `"cbor"` と読めた後の要求の誤りと例外は、CBOR の map の `{"error": "..."}` で返し、その最初のバイトは `0xA1` である。
+`format` が決まる前の誤り（JSON でない要求、UTF-8 でない要求、メモリの外の要求、誤った `format`）は JSON で返す。
+そのため、`parse` の応答は最初のバイトで見分けられる。
+JSON なら `{`（`0x7B`）で、CBOR なら `0xA1` か `0xA2` である。
 配列とオブジェクトの入れ子が 256 段より深い要求は、JSON でないものとして扱う（[ADR 0080](docs/adr/0080-fixes-of-the-security-audit-of-2026-11-07.md)）。
 
 ### 構文木

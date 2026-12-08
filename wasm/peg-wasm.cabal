@@ -4,9 +4,10 @@ version:            0.1.0.0
 synopsis:           The grammar analysis and generation of peg-hs for WebAssembly
 description:
   Not published. The analysis of a grammar (its diagnostics, its syntax
-  tree, the generated types and module) and its formatting as functions
-  from a JSON request to a JSON response, and a WASI reactor that exports
-  them (ADR 0078, ADR 0079).
+  tree, the generated types and module), its formatting and the parse of
+  an input as functions from a JSON request to a JSON response (or a CBOR
+  response for the format cbor of parse), and a WASI reactor that exports
+  them (ADR 0078, ADR 0079, ADR 0090, ADR 0112).
 license:            MIT
 license-file:       LICENSE
 author:             tett23
@@ -26,8 +27,13 @@ common warnings
 library
   import:           warnings
   exposed-modules:  Peg.Wasm
+  -- Pretty is the module of peg-cli that peg-hs parse --format cst uses;
+  -- it is read from peg-cli, not copied (ADR 0112). So peg-wasm, which is
+  -- not published, has no sdist.
+  other-modules:    Pretty
   build-depends:
     , base
+    , bytestring
     , containers
     , filepath
     , peg-codegen
@@ -35,9 +41,11 @@ library
     , peg-lsp
     , peg-runtime
     , text
-  hs-source-dirs:   src
+  hs-source-dirs:   src ../packages/peg-cli/app
   default-language: GHC2021
-  default-extensions: LambdaCase OverloadedStrings
+  -- Not OverloadedStrings, which Pretty is not written for: Peg.Wasm turns
+  -- it on itself.
+  default-extensions: LambdaCase
 
 executable peg-hs-wasm
   import:           warnings
@@ -76,6 +84,7 @@ test-suite peg-wasm-test
     , filepath
     , peg-grammar
     , peg-lsp
+    , peg-runtime
     , peg-wasm
     , process
     , tasty
