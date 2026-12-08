@@ -6,7 +6,8 @@
 -- cached. With @--interpret@, the interpreter of peg-grammar parses the
 -- input without GHC and shows the CST (ADR 0090). With @--format json@,
 -- either way writes the CST, the AST and the syntax errors as one JSON
--- value (ADR 0105).
+-- value (ADR 0105), and with @--format cbor@ the same value as CBOR (ADR
+-- 0107).
 module Command.Parse
   ( parseCommand
   , fnv1a
@@ -47,6 +48,7 @@ import System.Exit (ExitCode (..))
 import System.FilePath (takeDirectory, (</>))
 import System.IO (hPutStrLn, stderr, stdout)
 import Peg.Runtime (renderParseError)
+import Peg.Runtime.Cbor (renderCbor)
 import Peg.Runtime.Json (parseResultJson, renderJson)
 import Peg.Runtime.Syntax (debugTree)
 import qualified Pretty
@@ -74,19 +76,25 @@ parseCommand =
         , "grammar: the values of the rules without type annotations and actions (their inferred"
         , "and generated types), and null for the values that only Haskell computes."
         , ""
+        , "With --format cbor, the same value as with --format json is written as one CBOR data item"
+        , "(RFC 8949), without a newline. Maps keep the order of the members of the JSON, and"
+        , "integers and lengths are in their shortest forms. The exit status and the standard error"
+        , "are those of --format json."
+        , ""
         , "With --interpret, the input is parsed without compiling, by interpreting the grammar, and"
-        , "the CST is shown as with --format cst, or the JSON as with --format json; ghc is not"
-        , "needed. The interpreter does not run the actions, so it shows the AST only in the"
-        , "JSON. It evaluates predicates and the arguments of rules that predicates read only of"
-        , "these forms: True, False, or a comparison (==, /=, <, <=, >, >=) of two terms, a term"
-        , "being an atom, atom + atom or atom - atom, and an atom a decimal integer, a parameter of"
-        , "type Int or _col. It accepts grammars with %env whose predicates do not read _env."
+        , "the CST is shown as with --format cst, or the JSON or the CBOR as with --format json or"
+        , "--format cbor; ghc is not needed. The interpreter does not run the actions, so it shows"
+        , "the AST only in the JSON and the CBOR. It evaluates predicates and the arguments of rules"
+        , "that predicates read only of these forms: True, False, or a comparison (==, /=, <, <=, >,"
+        , ">=) of two terms, a term being an atom, atom + atom or atom - atom, and an atom a decimal"
+        , "integer, a parameter of type Int or _col. It accepts grammars with %env whose predicates"
+        , "do not read _env."
         ]
     , cmdOptions =
-        [ Opt "format" Nothing (Just "ast|cst|all|json") "what to show (default: ast, or cst with --interpret)"
+        [ Opt "format" Nothing (Just "ast|cst|all|json|cbor") "what to show (default: ast, or cst with --interpret)"
         , Opt "entry" Nothing (Just "RULE") "parse with a rule of %entry instead of the start rule"
         , Opt "ghc-arg" Nothing (Just "ARG") "pass ARG to ghc, such as -isrc (repeatable)"
-        , Opt "interpret" Nothing Nothing "parse by interpreting the grammar, without ghc, and show the CST or the JSON"
+        , Opt "interpret" Nothing Nothing "parse by interpreting the grammar, without ghc, and show the CST, the JSON or the CBOR"
         ]
     , cmdExamples =
         [ ("peg-hs parse Expr.hpeg input.txt", "show the value of the start rule for input.txt")
@@ -94,11 +102,12 @@ parseCommand =
         , ("cabal exec -- peg-hs parse --ghc-arg -isrc G.hpeg in.txt", "compile with the packages of the project and the modules under src")
         , ("peg-hs parse --interpret Expr.hpeg input.txt", "show the lossless syntax tree without compiling")
         , ("peg-hs parse --format json Expr.hpeg input.txt", "write the CST, the AST and the syntax errors as JSON")
+        , ("peg-hs parse --format cbor Expr.hpeg input.txt", "write the same value as --format json as CBOR")
         ]
     , cmdRun = run
     }
 
-data Format = Ast | Cst | All | Json
+data Format = Ast | Cst | All | Json | Cbor
   deriving (Eq)
 
 run :: Parsed -> IO ExitCode
@@ -107,8 +116,8 @@ run p = case (parsedArguments p, value "format" p) of
     | flag "interpret" p -> case fmt of
         _ | not (null [() | ("ghc-arg", _) <- parsedOptions p]) -> commandUsageError "parse" "--interpret does not compile, so it takes no --ghc-arg"
         Just f | f `elem` ["ast", "all"] -> commandUsageError "parse" "--interpret shows only the CST: the AST is the value of the actions, which the interpreter does not run; leave out --interpret to show it"
-        Just f | f `notElem` ["cst", "json"] -> commandUsageError "parse" formatError
-        _ -> interpretFile grammarFile input (fmt == Just "json") (value "entry" p)
+        Just f | f `notElem` ["cst", "json", "cbor"] -> commandUsageError "parse" formatError
+        _ -> interpretFile grammarFile input (fromMaybe Cst (fmt >>= formatOf)) (value "entry" p)
     | Just format <- maybe (Just Ast) formatOf fmt -> parseWith grammarFile input format (value "entry" p) [v | ("ghc-arg", v) <- parsedOptions p]
     | otherwise -> commandUsageError "parse" formatError
   ([_], _) -> commandUsageError "parse" "parse needs a grammar file and an input file"
@@ -120,8 +129,9 @@ run p = case (parsedArguments p, value "format" p) of
       "cst" -> Just Cst
       "all" -> Just All
       "json" -> Just Json
+      "cbor" -> Just Cbor
       _ -> Nothing
-    formatError = "--format takes ast, cst, all or json"
+    formatError = "--format takes ast, cst, all, json or cbor"
 
 parseWith :: FilePath -> FilePath -> Format -> Maybe String -> [String] -> IO ExitCode
 parseWith grammarFile input format entry ghcArgs =
@@ -152,6 +162,7 @@ parseText grammarFile input format entry ghcArgs src =
                   kind = case format of
                     Cst -> CstParser
                     Json -> JsonParser (hasAstModule g rule)
+                    Cbor -> JsonParser (hasAstModule g rule)
                     _ -> AstParser
               compiledParser ghc base grammarFile g src libraries kind entry ghcArgs >>= \case
                 Nothing -> pure (ExitFailure 1)
@@ -167,6 +178,7 @@ parseText grammarFile input format entry ghcArgs src =
       Cst -> "cst"
       All -> "all"
       Json -> "json"
+      Cbor -> "cbor"
 
 -- Whether the JSON of a rule needs the module of the grammar as written
 -- (ADR 0105): not with @%syntax@, nor for a rule with a type annotation or
@@ -177,9 +189,10 @@ hasAstModule g rule =
     && and [isNothing (ruleAnnotation r) && all (isNothing . altAction) (ruleAlts r) | r <- grammarRules g, ruleName r == rule]
 
 -- Parse with the interpreter (ADR 0090). The output is that of the
--- compiled parser with --format cst, or with --format json (ADR 0105).
-interpretFile :: FilePath -> FilePath -> Bool -> Maybe String -> IO ExitCode
-interpretFile grammarFile input json entry =
+-- compiled parser with the format given: --format cst, --format json (ADR
+-- 0105) or --format cbor (ADR 0107).
+interpretFile :: FilePath -> FilePath -> Format -> Maybe String -> IO ExitCode
+interpretFile grammarFile input format entry =
   readUtf8 directoryHint grammarFile >>= \case
     Left e -> reportFileError e >> pure (ExitFailure 1)
     Right src ->
@@ -194,9 +207,10 @@ interpretFile grammarFile input json entry =
                   reportErrors grammarFile (grammarImports g0) (templateNotes g0 diags)
                   failWith "the interpreter cannot parse with this grammar; leave out --interpret to compile the parser with ghc"
                 Right ip
-                  | json -> do
+                  | format `elem` [Json, Cbor] -> do
                       let (tree, errs, ast) = interpretValueRecover ip (T.pack <$> entry) text
-                      TIO.putStrLn (renderJson (parseResultJson (interpreterKindName ip) tree errs ast))
+                          v = parseResultJson (interpreterKindName ip) tree errs ast
+                      if format == Cbor then BS.hPut stdout (renderCbor v) else TIO.putStrLn (renderJson v)
                       pure (if null errs then ExitSuccess else ExitFailure 1)
                   | otherwise -> case interpret ip (T.pack <$> entry) text of
                       Left err -> TIO.hPutStrLn stderr (renderParseError err) >> pure (ExitFailure 1)
@@ -235,17 +249,18 @@ cacheBase = do
   pure (base </> "peg-hs" </> "parse")
 
 -- | What an executable of a parser shows: the AST (@ast@ and @all@), only
--- the CST (@cst@), or the JSON (@json@, ADR 0105), with or without the
--- module of the grammar as written for the AST.
+-- the CST (@cst@), or the JSON (@json@, ADR 0105) and the CBOR (@cbor@,
+-- ADR 0107), with or without the module of the grammar as written for the
+-- AST.
 data ParserKind = AstParser | CstParser | JsonParser Bool
   deriving (Eq)
 
 -- | The executable of the parser of a checked grammar, from the cache under
 -- the directory given, or compiled now with @ghc@ and kept in the cache.
--- It takes the mode (@ast@, @cst@, @all@ or @json@) and the input file,
--- writes what it shows to standard output and the parse error to standard
--- error, and exits with 1 on a parse error, or on syntax errors with
--- @json@. Nothing after reporting the errors of the build. Only an
+-- It takes the mode (@ast@, @cst@, @all@, @json@ or @cbor@) and the input
+-- file, writes what it shows to standard output and the parse error to
+-- standard error, and exits with 1 on a parse error, or on syntax errors
+-- with @json@ and @cbor@. Nothing after reporting the errors of the build. Only an
 -- executable of the AST needs a Show instance.
 --
 -- The grammar is given with its text and the texts of the libraries it
@@ -269,8 +284,8 @@ cacheDir base src libraries entry ghcArgs v =
   let key = intercalate "\0" [src, intercalate "\1" [p <> "\2" <> T.unpack t | (p, t) <- libraries], fromMaybe "" entry, intercalate "\1" ghcArgs, showVersion version, v, mainVersion]
    in base </> fnv1a key
 
--- An executable that shows the AST, the CST or both, or the JSON; one
--- without the AST needs no Show instance.
+-- An executable that shows the AST, the CST or both, or the JSON and the
+-- CBOR; one without the AST needs no Show instance.
 parserPath :: FilePath -> ParserKind -> FilePath
 parserPath dir = \case
   AstParser -> dir </> "parse-ast"
@@ -335,13 +350,14 @@ writeUtf8String path = BS.writeFile path . TE.encodeUtf8 . T.pack
 -- The version of the main module below, in the key of the cache: a parser
 -- built with an older main module is built again.
 mainVersion :: String
-mainVersion = "3"
+mainVersion = "4"
 
 -- The main module of the parser. It reads the input as UTF-8 without a byte
 -- order mark, and writes UTF-8, whatever the locale (ADR 0045). The JSON
 -- (ADR 0105) takes the tree and the errors from the module with @%syntax@,
 -- and the AST, when there are no errors, from the module of the grammar as
--- written, named by the second argument.
+-- written, named by the second argument. The CBOR (ADR 0107) is the same
+-- value, written as bytes without the encoding of the handle.
 mainSource :: String -> String -> ParserKind -> Maybe String -> String
 mainSource moduleName astName kind entry =
   unlines $
@@ -355,6 +371,7 @@ mainSource moduleName astName kind entry =
     ]
       ++ ["import qualified " <> astName <> " as A" | kind == JsonParser True]
       ++ [ "import Peg.Runtime (renderParseError)"
+         , "import Peg.Runtime.Cbor (renderCbor)"
          , "import Peg.Runtime.Json (parseResultJson, renderJson)"
          , "import Peg.Runtime.Syntax (debugTree)"
          , "import Pretty (pretty, readable)"
@@ -375,19 +392,24 @@ mainSource moduleName astName kind entry =
          , "      let failed e = TIO.hPutStrLn stderr (renderParseError e) >> exitWith (ExitFailure 1)"
          , "          ast = " <> (if kind == AstParser then "either failed (putStr . pretty . readable . show) (G.parse" <> e <> " input)" else "pure ()")
          , "          cst = either failed (putStr . readable . T.unpack . debugTree G.nameOfSyntaxKind) (G.parseSyntax" <> e <> " input)"
-         , "          json = " <> jsonCode
+         , "          result = " <> resultCode
+         , "          json = result (TIO.putStrLn . renderJson)"
+         , "          cbor = result (BS.hPut stdout . renderCbor)"
          , "      case mode of"
          , "        \"ast\" -> ast"
          , "        \"cst\" -> cst"
          , "        \"json\" -> json"
+         , "        \"cbor\" -> cbor"
          , "        _ -> putStrLn \"== AST\" >> ast >> putStrLn \"== CST\" >> cst"
          , "    _ -> exitWith (ExitFailure 2)"
          ]
   where
     e = fromMaybe "" entry
-    jsonCode = case kind of
+    -- Write the value of the JSON with the function given, and exit with 1
+    -- on syntax errors.
+    resultCode = case kind of
       JsonParser withAst ->
-        "let (tree, errs) = G.parseSyntaxRecover" <> e <> " input"
+        "\\write -> let (tree, errs) = G.parseSyntaxRecover" <> e <> " input"
           <> (if withAst then "; value = if null errs then fmap A.peg'jsonValue" <> e <> " (fst (A.parseRecover" <> e <> " input)) else Nothing" else "; value = Nothing")
-          <> " in TIO.putStrLn (renderJson (parseResultJson G.nameOfSyntaxKind tree errs value)) >> (if null errs then pure () else exitWith (ExitFailure 1))"
-      _ -> "pure ()"
+          <> " in write (parseResultJson G.nameOfSyntaxKind tree errs value) >> (if null errs then pure () else exitWith (ExitFailure 1))"
+      _ -> "\\_ -> pure ()"

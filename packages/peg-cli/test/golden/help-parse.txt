@@ -14,19 +14,25 @@ syntax errors, and the exit status is 1 if there are any. The AST is computed fr
 grammar: the values of the rules without type annotations and actions (their inferred
 and generated types), and null for the values that only Haskell computes.
 
+With --format cbor, the same value as with --format json is written as one CBOR data item
+(RFC 8949), without a newline. Maps keep the order of the members of the JSON, and
+integers and lengths are in their shortest forms. The exit status and the standard error
+are those of --format json.
+
 With --interpret, the input is parsed without compiling, by interpreting the grammar, and
-the CST is shown as with --format cst, or the JSON as with --format json; ghc is not
-needed. The interpreter does not run the actions, so it shows the AST only in the
-JSON. It evaluates predicates and the arguments of rules that predicates read only of
-these forms: True, False, or a comparison (==, /=, <, <=, >, >=) of two terms, a term
-being an atom, atom + atom or atom - atom, and an atom a decimal integer, a parameter of
-type Int or _col. It accepts grammars with %env whose predicates do not read _env.
+the CST is shown as with --format cst, or the JSON or the CBOR as with --format json or
+--format cbor; ghc is not needed. The interpreter does not run the actions, so it shows
+the AST only in the JSON and the CBOR. It evaluates predicates and the arguments of rules
+that predicates read only of these forms: True, False, or a comparison (==, /=, <, <=, >,
+>=) of two terms, a term being an atom, atom + atom or atom - atom, and an atom a decimal
+integer, a parameter of type Int or _col. It accepts grammars with %env whose predicates
+do not read _env.
 
 options:
-  --format ast|cst|all|json what to show (default: ast, or cst with --interpret)
+  --format ast|cst|all|json|cbor what to show (default: ast, or cst with --interpret)
   --entry RULE              parse with a rule of %entry instead of the start rule
   --ghc-arg ARG             pass ARG to ghc, such as -isrc (repeatable)
-  --interpret               parse by interpreting the grammar, without ghc, and show the CST or the JSON
+  --interpret               parse by interpreting the grammar, without ghc, and show the CST, the JSON or the CBOR
   -h, --help                show this help
 
 examples:
@@ -40,3 +46,5 @@ examples:
       show the lossless syntax tree without compiling
   peg-hs parse --format json Expr.hpeg input.txt
       write the CST, the AST and the syntax errors as JSON
+  peg-hs parse --format cbor Expr.hpeg input.txt
+      write the same value as --format json as CBOR

@@ -11,6 +11,7 @@ import qualified Data.Text.Encoding as TE
 import Data.Word (Word8)
 import Peg.Runtime (Utf8Error (..), decodeInput, renderUtf8Error)
 import Peg.Runtime.Internal
+import CborTests (cborTests)
 import Test.Tasty
 import Test.Tasty.HUnit
 import Test.Tasty.QuickCheck
@@ -30,6 +31,7 @@ main =
       , expectingTests
       , messageTests
       , inputTests
+      , cborTests
       ]
 
 -- A store with no tables, for parsers that do not use rules.

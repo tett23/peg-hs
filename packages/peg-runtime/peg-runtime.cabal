@@ -31,6 +31,7 @@ library
   import:           warnings
   exposed-modules:
     Peg.Runtime
+    Peg.Runtime.Cbor
     Peg.Runtime.Internal
     Peg.Runtime.Json
     Peg.Runtime.Syntax
@@ -50,6 +51,9 @@ test-suite peg-runtime-test
   import:           warnings
   type:             exitcode-stdio-1.0
   main-is:          Main.hs
+  other-modules:
+    CborDecode
+    CborTests
   -- The tests run in parallel (ADR 0039).
   ghc-options:      -threaded -rtsopts "-with-rtsopts=-N"
   hs-source-dirs:   test

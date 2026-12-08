@@ -66,6 +66,12 @@ Since v0.1.0-rc6:
   positions in UTF-8 bytes, lines and columns. `peg-hs parse --format json`
   writes its JSON with them, compiled and interpreted alike
   ([ADR 0105](https://github.com/tett23/peg-hs/blob/main/docs/adr/0105-json-output-of-the-parse-command.md)).
+- `Peg.Runtime.Cbor`: `renderCbor :: Json -> ByteString` writes a `Json`
+  value as one CBOR data item (RFC 8949): maps and arrays of definite
+  length, the members of maps in their order, integers and lengths in their
+  shortest forms, and no tags or floating-point numbers.
+  `peg-hs parse --format cbor` writes its CBOR with it
+  ([ADR 0107](https://github.com/tett23/peg-hs/blob/main/docs/adr/0107-cbor-output-of-the-parse-command.md)).
 
 ### Changed
 
