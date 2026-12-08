@@ -510,7 +510,9 @@ Deno.test("ADR 0112 I6: a format that is not one of the four is a JSON error", (
 Deno.test("ADR 0112 I7, I8: an error of a cbor request is a CBOR map, and the wasm still works", () => {
   const bytes = reactor.callBytes("parse", encode({ grammar: formatGrammar, format: "cbor" }));
   const message = utf8("the request has no input");
-  assertBytes(bytes, concat(new Uint8Array([0xa1, 0x65]), utf8("error"), new Uint8Array([0x60 + message.length]), message));
+  // A text string of 24 to 255 bytes has the head 0x78 and its length.
+  assertEquals(message.length, 24);
+  assertBytes(bytes, concat(new Uint8Array([0xa1, 0x65]), utf8("error"), new Uint8Array([0x78, message.length]), message));
   assertEquals(reactor.callBytes("parse", utf8("not json"))[0], 0x7b);
   assertEquals(JSON.parse(reactor.call("parse", encode({ grammar: formatGrammar, input: "ab" }))).accepted, true);
 });
