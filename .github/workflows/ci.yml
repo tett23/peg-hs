@@ -343,6 +343,62 @@ jobs:
       - name: Build and test the example
         run: examples/hooks/test.sh "$RUNNER_TEMP/hooks"
 
+  # The C library of a grammar, written by peg-hs ffi and linked into Rust
+  # on Linux (ADR 0111). The libraries that the link needs on Linux are
+  # those of examples/ffi-rust/build.rs, also in the README.
+  ffi:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@v6
+        with:
+          path: /home/runner/toolchain/.ghcup
+          key: ghcup-${{ runner.os }}-${{ env.GHC_VERSION }}-${{ env.CABAL_VERSION }}
+      - name: Install GHC and cabal
+        id: toolchain
+        run: |
+          mkdir -p "$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin"
+          ghcup install ghc "$GHC_VERSION" --set
+          ghcup install cabal "$CABAL_VERSION" --set
+          echo "$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin" >> "$GITHUB_PATH"
+          # Without a config file, cabal also prints a note before the path.
+          echo "store=$("$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin/cabal" path --store-dir | tail -n 1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v6
+        with:
+          path: dist-newstyle
+          key: dist-${{ runner.os }}-${{ env.GHC_VERSION }}-${{ hashFiles('cabal.project', '**/*.cabal', '**/*.hs', '**/*.hpeg') }}
+          restore-keys: dist-${{ runner.os }}-${{ env.GHC_VERSION }}-
+      - name: Resolve dependencies
+        run: |
+          cabal update
+          cabal build all --dry-run
+      - uses: actions/cache/restore@v6
+        with:
+          path: ${{ steps.toolchain.outputs.store }}
+          key: cabal-${{ runner.os }}-${{ hashFiles('dist-newstyle/cache/plan.json') }}
+          restore-keys: cabal-${{ runner.os }}-
+      - name: Build peg-hs
+        run: cabal build exe:peg-hs
+      # The runner has Rust; the step installs it on a runner without.
+      - name: Install Rust
+        run: |
+          if ! command -v cargo > /dev/null; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          fi
+      - name: Show the libraries of the runtime of GHC
+        run: |
+          ghc-pkg-"$GHC_VERSION" field rts extra-libraries
+          ghc-pkg-"$GHC_VERSION" field ghc-bignum extra-libraries
+          ghc-pkg-"$GHC_VERSION" field base extra-libraries
+          ghc-pkg-"$GHC_VERSION" field ghc-internal extra-libraries
+      - name: Build and test the example
+        run: PEG_HS=$(cabal list-bin exe:peg-hs) examples/ffi-rust/test.sh
+
   # The editor grammars (ADR 0034).
   editors:
     needs: changes
@@ -519,7 +575,7 @@ jobs:
   # skipped because the change needs no build (ADR 0101) or no check of the
   # proofs (ADR 0109). A new job goes to needs.
   ci:
-    needs: [changes, haskell, test, haddock, sdist, hooks, editors, wasm, lsp-latency, proofs]
+    needs: [changes, haskell, test, haddock, sdist, hooks, ffi, editors, wasm, lsp-latency, proofs]
     if: always()
     runs-on: ubuntu-latest
     steps:

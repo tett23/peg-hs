@@ -1,0 +1,7 @@
+%module Calc.Parser
+
+Sum <- Sp Num ("+" Sp Num)*
+
+Num <- $[0-9]+ Sp
+
+Sp <- " "*
