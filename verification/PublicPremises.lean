@@ -185,7 +185,7 @@ noncomputable def modelExpand (env : TemplateExpansionWhole.Env)
   | .ok t => .ok (lift g t)
 
 noncomputable def modelInputs {T : Type} (s : Inputs T) : Inputs T :=
-  { s with expand := modelExpand s.env s.classify s.templateDiag }
+  { s with expand := modelExpand templateEnv s.classify templateDiag }
 
 theorem modelExpand_refines (env : TemplateExpansionWhole.Env)
     (classify : TemplateExpansionWhole.Grammar → TemplateExpansionWhole.Known)
@@ -206,28 +206,23 @@ theorem modelExpand_refines (env : TemplateExpansionWhole.Env)
   | ok t => exact toTemplate_lift g t (expandTemplates_start spec)
 
 theorem modelInputs_expand {T : Type} (s : Inputs T) :
-    (modelInputs s).expand = modelExpand s.env s.classify s.templateDiag := by
+    (modelInputs s).expand = modelExpand templateEnv s.classify templateDiag := by
   simp only [modelInputs]
 
-theorem modelInputs_env {T : Type} (s : Inputs T) : (modelInputs s).env = s.env := by
-  simp only [modelInputs]
 theorem modelInputs_classify {T : Type} (s : Inputs T) : (modelInputs s).classify = s.classify := by
-  simp only [modelInputs]
-theorem modelInputs_templateDiag {T : Type} (s : Inputs T) :
-    (modelInputs s).templateDiag = s.templateDiag := by
   simp only [modelInputs]
 
 theorem modelInputs_premises {T : Type} (s : Inputs T) : Premises (modelInputs s) := by
   constructor
   · intro g
-    obtain ⟨r, hx, hr⟩ := modelExpand_refines s.env s.classify s.templateDiag g
-    rw [modelInputs_env, modelInputs_classify]
+    obtain ⟨r, hx, hr⟩ := modelExpand_refines templateEnv s.classify templateDiag g
+    rw [modelInputs_classify]
     refine ⟨r, hx, ?_⟩
     rw [modelInputs_expand]
     revert hr
-    generalize modelExpand s.env s.classify s.templateDiag g = e
+    generalize modelExpand templateEnv s.classify templateDiag g = e
     intro hr
-    cases r <;> cases e <;> simp only [Refines, modelInputs_templateDiag] at hr ⊢ <;> exact hr
+    cases r <;> cases e <;> simp only [Refines] at hr ⊢ <;> exact hr
 
 end PegHs.PublicGeneration
 

@@ -19,6 +19,7 @@ import GeneratedTypes (generatedTypeTests)
 import Imports (importTests)
 import Incremental (incrementalTests)
 import Interpret (interpretTests)
+import InterpretJson (interpretJsonTests)
 import Labels (labelTests)
 import LabelInsertion (labelInsertionTests)
 import Lint (lintTests)
@@ -68,6 +69,7 @@ main = do
       , expectMessageTests
       , labelTests files
       , interpretTests
+      , interpretJsonTests
       , recoverLeftRecursionTests
       , labelInsertionTests files
       , testGroup

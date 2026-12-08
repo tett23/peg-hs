@@ -1,6 +1,6 @@
 # ADR 0107: `peg-hs parse` の CST と AST を CBOR でも出す
 
-Status: proposed
+Status: accepted-pending
 
 ## 文脈
 

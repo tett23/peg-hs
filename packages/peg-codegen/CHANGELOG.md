@@ -84,6 +84,12 @@ Since v0.1.0-rc6:
   `PegRt.labeledMessage` (`PegRt.labeledMessageS` with `%syntax`). The
   code of grammars without them does not change
   ([ADR 0089](https://github.com/tett23/peg-hs/blob/main/docs/adr/0089-rule-names-and-label-messages-in-errors.md)).
+- `optRecoverEntries` and `optJsonValues` of `Options`: the recovering
+  entry points for grammars without labels, and the functions that write
+  the values of the rules and of the generated types as JSON. `peg-hs parse
+  --format json` builds its parser with them; the output of `peg-hs gen`
+  does not change
+  ([ADR 0105](https://github.com/tett23/peg-hs/blob/main/docs/adr/0105-json-output-of-the-parse-command.md)).
 
 ### Changed
 

@@ -70,6 +70,20 @@ incrementalTests files =
         map show (outlineSyntaxErrors (parsedOutline (parseFragments noFragments src))) @?= map show (outlineSyntaxErrors (outline src))
     , testCase "a quote inside an identifier does not start a character literal (ADR 0094)" $
         open "x' ( y'" @?= True
+    , testCase "ADR 0104 I1: the edits shrunk from the seed of the property test: every version is the same as its whole parse" $ do
+        let edits = [Insert 9 "'", Insert 55 " / ", Delete 80 1, Insert 188 ")", Delete 58 13, Delete 68 15, Insert 48 " ", Insert 100 "'", Delete 116 6]
+            versions = scanl (flip applyEdit) (editBases !! 0) edits
+            tables = scanl (\table v -> parsedFragments (parseFragments table v)) noFragments versions
+            failing = [(k, d) | (k, v, table) <- zip3 [0 :: Int ..] versions tables, let d = differences v (parseFragments table v), not (null d)]
+        assertBool (concat ["version " <> show k <> ":\n" <> unlines d | (k, d) <- take 1 failing]) (null failing)
+    , testCase "ADR 0104 I2: a quote that is not of the form 'x' is a quote alone, and the brackets after it are counted" $
+        open "'read (x '" @?= True
+    , testCase "ADR 0104 I3: a character literal of one character is skipped, even a bracket" $ do
+        open "{ 'a' }" @?= False
+        open "{ '(' }" @?= False
+    , testCase "ADR 0104 I3: a character literal with an escape and a quote inside an identifier follow ADR 0094" $ do
+        open "'\\t' (" @?= True
+        open "x' ( y'" @?= True
     , testCase "a line that continues the previous rule is parsed with it" $ do
         let src = "%module M\nA <- 'a'\nB\nC <- 'c' (\nD <- 'd'\n"
         assertBool "same" (sameAsWhole src (parseFragments noFragments src))

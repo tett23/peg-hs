@@ -13,11 +13,14 @@
 -- syntax tree as the generated @parseSyntax@ of the grammar with
 -- @%syntax@.
 --
--- It does not compute the values of the actions (the AST), which are
--- Haskell code: it reads neither the actions nor the verbatim blocks. A
--- grammar without @%syntax@ is interpreted as if it had @%syntax@, as
+-- It does not compute the values of the actions, which are Haskell code:
+-- it reads neither the actions nor the verbatim blocks. A grammar without
+-- @%syntax@ is interpreted as if it had @%syntax@, as
 -- @peg-hs parse --format cst@ does; @%token@, @%trivia@ and @%inline@ are
--- taken as written.
+-- taken as written. 'interpretValueRecover' also computes the value of the
+-- start rule as JSON (ADR 0105): the values of the rules whose types are
+-- inferred or generated (ADR 0075), and @null@ for the values that only
+-- Haskell computes.
 --
 -- Semantic predicates and the arguments of rules are Haskell code too.
 -- The interpreter evaluates a small set of expressions:
@@ -45,6 +48,7 @@ module Peg.Grammar.Interpret
   , interpreter
   , interpret
   , interpretRecover
+  , interpretValueRecover
   , interpreterKindName
   , interpretWith
   ) where
@@ -52,6 +56,7 @@ module Peg.Grammar.Interpret
 import Data.Char (isAlpha, isAlphaNum, isDigit, isSpace)
 import qualified Data.Map as ML
 import qualified Data.Map.Strict as M
+import Data.List (elemIndex)
 import Data.Maybe (fromMaybe, isJust, listToMaybe)
 import Data.Set (Set)
 import qualified Data.Set as S
@@ -59,7 +64,8 @@ import Data.Text (Text)
 import qualified Data.Text as T
 import Peg.Grammar
 import Peg.Grammar.Check (Analysis (..), Memoisation (..), childLabel, ruleMemoisation)
-import Peg.Grammar.Types (unitRules)
+import Peg.Grammar.JsonShape (Shape (..), Shapes (..), shapes)
+import Peg.Grammar.Types (Classification (..), Constructor (..), DataType (..), RuleType (..), countedItems, hasValue, isUnit, unitRules)
 import Peg.Runtime.Internal
   ( ArgTable
   , Config (..)
@@ -96,12 +102,13 @@ import Peg.Runtime.Internal
   , plain
   , predicate
   , runParser
+  , runParserRecover
   , runSyntaxRecover
   , syntaxRoot
   , token
-  , voidS
   , withCol
   )
+import Peg.Runtime.Json (Json (..), constructorJson)
 import Peg.Runtime.Syntax (Child, textKind)
 
 -- | A grammar prepared for interpretation.
@@ -110,6 +117,7 @@ data Interpreter = Interpreter
   , ipStart :: Text
   , ipKinds :: M.Map Int Text
   , ipTabstop :: Int
+  , ipShapes :: Shapes
   }
 
 -- How a rule is run: the function of "Peg.Runtime.Internal" that
@@ -121,8 +129,14 @@ data Plan = Plan
   , planArity :: Int
   , planExpect :: Maybe Text
   , planTree :: Tree
-  , planAlts :: [[Step]]
+  , planAlts :: [([Step], AltValue)]
   }
+
+-- The value of an alternative, from the values of its steps (ADR 0105):
+-- none, the value of a step (a rule whose type is inferred), or a
+-- constructor of a generated type with the steps of its fields and their
+-- shapes.
+data AltValue = AltNone | AltPass Int | AltCon Text Text [(Int, Shape)]
 
 data Tree = TreeNode SyntaxKind | TreeToken SyntaxKind | TreeInline
 
@@ -136,7 +150,9 @@ data Op
   | OAny
   | -- | A call, with the arguments of the parameters that are read.
     ORef Text [Term]
-  | OGroup [[Step]]
+  | -- | The alternatives, each with the step whose value is the value of
+    -- the group, if the group has one.
+    OGroup [([Step], Maybe Int)]
   | OStar Op
   | OPlus Op
   | OOpt Op
@@ -225,7 +241,25 @@ interpreter g an = case M.elems (M.fromList (map keyed errors)) of
         , ipStart = analysisStart an
         , ipKinds = M.fromList [(k, n) | (n, k) <- kinds]
         , ipTabstop = maybe 0 unLoc (grammarTabstop g)
+        , ipShapes = shapesOf
         }
+    -- The values are those of the grammar as written (ADR 0105).
+    shapesOf = shapes g (analysisTypes an)
+    valueUnits = analysisUnit an
+    altValue r a =
+      let items = altItems a
+          fields = [k | (k, i) <- zip [0 ..] items, hasValue valueUnits (itemExpr i), not (isUnit valueUnits (itemExpr i))]
+       in case M.lookup (ruleName r) (classRules (analysisTypes an)) of
+            Just (Generated d) ->
+              AltCon
+                (dataName d)
+                (maybe (dataName d) conName (listToMaybe [c | c <- dataConstructors d, conAltLoc c == altLoc a]))
+                [(k, exprShape shapesOf (itemExpr (items !! k))) | k <- fields]
+            Just (Inferred _) -> maybe AltNone AltPass (listToMaybe fields)
+            _ -> AltNone
+    groupValue alts is
+      | hasValue valueUnits (EGroup alts), [i] <- countedItems valueUnits is = elemIndex i is
+      | otherwise = Nothing
     plan r =
       Plan
         { planName = ruleName r
@@ -237,7 +271,7 @@ interpreter g an = case M.elems (M.fromList (map keyed errors)) of
             Just k
               | S.member (ruleName r) tokens -> TreeToken (SyntaxKind k)
               | otherwise -> TreeNode (SyntaxKind k)
-        , planAlts = map (altSteps r) (ruleAlts r)
+        , planAlts = [(altSteps r a, altValue r a) | a <- ruleAlts r]
         }
     altSteps r a =
       [ Step (childLabel units i) (op (scopeOf r visible) (itemExpr i))
@@ -250,7 +284,7 @@ interpreter g an = case M.elems (M.fromList (map keyed errors)) of
       ERef _ n args ->
         let params = maybe [] ruleParams (M.lookup n ruleMap)
          in ORef n [term scope (unLoc a) | (p, a) <- zip params args, S.member (paramName p) (readOf n)]
-      EGroup alts -> OGroup [[Step Nothing (op scope (itemExpr i)) | i <- is] | is <- alts]
+      EGroup alts -> OGroup [([Step Nothing (op scope (itemExpr i)) | i <- is], groupValue alts is) | is <- alts]
       EStar x -> OStar (op scope x)
       EPlus x -> OPlus (op scope x)
       EOpt x -> OOpt (op scope x)
@@ -393,8 +427,22 @@ evalTerm args col = \case
 
 -- Running -----------------------------------------------------------------------
 
--- The value of every parser: no value, and the children in the tree.
-type R = ((), [Child])
+-- The value of every parser and the children in the tree.
+type R = (V, [Child])
+
+-- A value (ADR 0105): none (a value that is not written), the text of a
+-- capture, a list, an option, or the value of a constructor of a generated
+-- type, already written.
+data V = VNone | VText Text | VList [V] | VMaybe (Maybe V) | VJson Json
+
+-- The JSON of a value of a shape.
+toJson :: Shape -> V -> Json
+toJson s v = case (s, v) of
+  (ShapeText, VText t) -> JString t
+  (ShapeList e, VList vs) -> JArray (map (toJson e) vs)
+  (ShapeMaybe e, VMaybe m) -> maybe JNull (toJson e) m
+  (ShapeData _, VJson j) -> j
+  _ -> JNull
 
 -- The memo tables of the rules, by name.
 data Store s = Store
@@ -409,9 +457,10 @@ newStore ip =
     <*> traverse (const newArgTable) (M.filter ((== MemoisedWithArguments) . planMemo) (ipPlans ip))
 
 -- The parsers of the rules, given the values of their parameters read.
--- The table refers to itself: it is lazy.
-parsers :: Interpreter -> ML.Map Text ([Int] -> P (Store s) s R)
-parsers ip = table
+-- The table refers to itself: it is lazy. Without values, every value is
+-- 'VNone'.
+parsers :: Bool -> Interpreter -> ML.Map Text ([Int] -> P (Store s) s R)
+parsers values ip = table
   where
     table = ML.map rule (ipPlans ip)
     rule pl =
@@ -431,29 +480,34 @@ parsers ip = table
       TreeNode k -> node k
       TreeToken k -> token k
       TreeInline -> id
-    sequenceOf args steps = (\rs -> ((), concatMap snd rs)) <$> traverse (step args) steps
+    sequenceOf args (steps, value) = (\rs -> (if values then valueOf value (map fst rs) else VNone, concatMap snd rs)) <$> traverse (step args) steps
+    valueOf value vs = case value of
+      AltNone -> VNone
+      AltPass k -> vs !! k
+      AltCon ty con fields -> VJson (constructorJson (T.unpack ty) (T.unpack con) [toJson sh (vs !! k) | (k, sh) <- fields])
+    none = fmap (\(_, kids) -> (VNone, kids))
     step args (Step l o) = maybe id (label . T.unpack) l (parserOf args o)
     call n = table ML.! n
     parserOf args = \case
-      OLit t o -> plain (lit t o)
-      OCls rs o -> plain (cls rs o)
-      OAny -> plain anyChar
+      OLit t o -> none (plain (lit t o))
+      OCls rs o -> none (plain (cls rs o))
+      OAny -> none (plain anyChar)
       ORef n [] -> call n []
       ORef n terms -> withCol (\col -> call n (map (evalTerm args col) terms))
-      OGroup alts -> choice (map (sequenceOf args) alts)
-      OStar x -> voidS (manyS (parserOf args x))
-      OPlus x -> voidS (many1S (parserOf args x))
-      OOpt x -> voidS (optionalS (parserOf args x))
-      OAnd x -> plain (andP (parserOf args x))
-      ONot x -> plain (notP (parserOf args x))
-      OCapture x -> voidS (captureS (parserOf args x))
+      OGroup alts -> choice (map (sequenceOf args . fmap (maybe AltNone AltPass)) alts)
+      OStar x -> (\(vs, kids) -> (VList vs, kids)) <$> manyS (parserOf args x)
+      OPlus x -> (\(vs, kids) -> (VList vs, kids)) <$> many1S (parserOf args x)
+      OOpt x -> (\(v, kids) -> (VMaybe v, kids)) <$> optionalS (parserOf args x)
+      OAnd x -> none (plain (andP (parserOf args x)))
+      ONot x -> none (plain (notP (parserOf args x)))
+      OCapture x -> (\(t, kids) -> (VText t, kids)) <$> captureS (parserOf args x)
       OLabel l msg rec x ->
-        let recovery = fmap (\r -> voidS (call r [])) rec
+        let recovery = fmap (\r -> none (call r [])) rec
          in case msg of
               Just m -> labeledMessageS (T.unpack l) (T.unpack m) recovery (parserOf args x)
               Nothing -> labeledS (T.unpack l) recovery (parserOf args x)
-      OPred b c -> plain (predicate (\col -> evalCond args col c == b))
-      ODiscard x -> voidS (parserOf args x)
+      OPred b c -> none (plain (predicate (\col -> evalCond args col c == b)))
+      ODiscard x -> none (parserOf args x)
 
 -- The rule to start from, and the kind of the root of the tree.
 startOf :: Interpreter -> Maybe Text -> (Text, SyntaxKind)
@@ -481,8 +535,22 @@ interpret ip entry = fst . interpretWith defaultConfig ip entry
 interpretRecover :: Interpreter -> Maybe Text -> Text -> (SyntaxNode, [SyntaxError])
 interpretRecover ip entry input =
   let (name, k) = startOf ip entry
-      (tree, errs, _) = runSyntaxRecover (config ip defaultConfig) (newStore ip) ((parsers ip ML.! name) []) k input
+      (tree, errs, _) = runSyntaxRecover (config ip defaultConfig) (newStore ip) ((parsers False ip ML.! name) []) k input
    in (tree, errs)
+
+-- | 'interpretRecover', with the value of the rule as JSON (ADR 0105):
+-- 'Nothing' when there are syntax errors. The value is that of the
+-- grammar as written: a rule whose type is generated (ADR 0075) is an
+-- object of @type@, @constructor@ and @fields@, a capture a string, a list
+-- an array, and @Maybe@ @null@ or the value. The values of rules with
+-- type annotations or actions, of the rules of a grammar with @%syntax@,
+-- and @()@, are @null@ (see "Peg.Grammar.JsonShape").
+interpretValueRecover :: Interpreter -> Maybe Text -> Text -> (SyntaxNode, [SyntaxError], Maybe Json)
+interpretValueRecover ip entry input =
+  let (tree, errs) = interpretRecover ip entry input
+      (name, _) = startOf ip entry
+      (value, _, _) = runParserRecover (config ip defaultConfig) (newStore ip) ((parsers True ip ML.! name) []) input
+   in (tree, errs, if null errs then toJson (ruleShape (ipShapes ip) name) . fst <$> value else Nothing)
 
 -- | The name of a syntax kind: the rule name, or that of the text and error
 -- kinds, as the generated @nameOfSyntaxKind@ of the grammar with
@@ -501,7 +569,7 @@ interpreterKindName ip (SyntaxKind k) = case k of
 interpretWith :: Config -> Interpreter -> Maybe Text -> Text -> (Either ParseError SyntaxNode, Stats)
 interpretWith cfg ip entry input =
   let (name, k) = startOf ip entry
-      (r, st) = runParser (config ip cfg) (newStore ip) ((parsers ip ML.! name) []) input
+      (r, st) = runParser (config ip cfg) (newStore ip) ((parsers False ip ML.! name) []) input
    in (fmap (syntaxRoot input k . snd) r, st)
 
 config :: Interpreter -> Config -> Config

@@ -32,6 +32,7 @@ library
   exposed-modules:
     Peg.Runtime
     Peg.Runtime.Internal
+    Peg.Runtime.Json
     Peg.Runtime.Syntax
   other-modules:
     Peg.Runtime.Input

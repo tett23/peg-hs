@@ -61,6 +61,7 @@ import Peg.Grammar.Check
 import Peg.Grammar.Labels (labelWarnings, stripLabelsAs)
 import Peg.Grammar.Types (Classification (..), Constructor (..), DataType (..), RuleType (..), ValueType (..), defaultDeriving, fieldItems, typeAtom, typeCode)
 import Peg.Grammar.Import (resolveImports)
+import Peg.Grammar.JsonShape (Shape (..), Shapes (..), shapes)
 import Peg.Grammar.Parser (parseGrammar)
 import Peg.Grammar.Templates (expandTemplates, templateNotes)
 
@@ -92,14 +93,30 @@ data Options = Options
   -- to a declaration that is left out, GHC reports the name as not in
   -- scope, and the name must be exported. 'Nothing', the default, exports
   -- every name (ADR 0061).
+  , optRecoverEntries :: Bool
+  -- ^ Also generate the recovering entry points (@parseRecover@,
+  -- @parseSyntaxRecover@ with @%syntax@, and their @%entry@ variants) when
+  -- the grammar has no labels. Its recovery makes the failure of the rule
+  -- and the input left over syntax errors, as with labels that have no
+  -- recovery rule (ADR 0021). @peg-hs parse --format json@ builds its
+  -- parser with it (ADR 0105); @peg-hs gen@ does not.
+  , optJsonValues :: Bool
+  -- ^ Also generate and export the JSON of the values (ADR 0105):
+  -- @peg'jsonValue@ for the start rule and @peg'jsonValueName@ for each
+  -- rule @Name@ in @%entry@, of type @T -> Peg.Runtime.Json.Json@ for the
+  -- type @T@ of the rule, and @peg'jsonType'Expr@ for each generated type
+  -- @Expr@ (ADR 0075). The shapes are those of "Peg.Grammar.JsonShape":
+  -- the values that only Haskell computes are @null@. @peg-hs parse
+  -- --format json@ builds its parser with it; @peg-hs gen@ does not.
   }
   deriving (Eq, Show)
 
 -- | Options for a grammar named @Grammar.hpeg@ generated into @Grammar.hs@,
 -- without the debugging entry points, exporting every name. Override the file names with record
--- update syntax.
+-- update syntax. The entry points of @peg-hs parse --format json@ are
+-- off.
 defaultOptions :: Options
-defaultOptions = Options "Grammar.hpeg" "Grammar.hs" False Nothing
+defaultOptions = Options "Grammar.hpeg" "Grammar.hs" False Nothing False False
 
 -- | Parse, check and generate: 'Peg.Grammar.Parser.parseGrammar' followed
 -- by 'generate'. The diagnostics are errors, located in the grammar.
@@ -321,6 +338,7 @@ render opts g an marker =
         ++ ["import qualified Prelude as PegPrelude" | usesPegPrelude]
         ++ [ "import qualified Peg.Runtime.Internal as PegRt"
            ]
+        ++ ["import qualified Peg.Runtime.Json as PegJson" | optJsonValues opts]
         ++ ["import Prelude" | not (importsPrelude g)]
         ++ [""]
         ++ map verbatimBlock (grammarVerbatim g)
@@ -353,6 +371,7 @@ render opts g an marker =
         ++ (if keep "peg'config" then [configDecl] else [])
         ++ (if keep "peg'newStore" then [storeDecl, newStoreDecl] else [])
         ++ [ruleDecl env r | r <- grammarRules g, keep (ruleVar (ruleName r))]
+        ++ jsonDecls
     -- Without the entry points and rules, the declarations may not use the
     -- qualified Prelude, whose import would then be redundant.
     usesPegPrelude = isNothing kept || any ("PegPrelude." `T.isInfixOf`) decls
@@ -361,7 +380,41 @@ render opts g an marker =
         ++ [dataName d <> "(..)" | d <- classDataTypes (analysisTypes an), S.member (dataName d) exportedTypes]
         ++ map unLoc (grammarExports g)
         ++ debugNames opts g
-    recovering = isRecovering g
+        ++ ["parseRecover" <> maybe "" id k | optRecoverEntries opts, not (isRecovering g), (k, _) <- entries]
+        ++ ["parseSyntaxRecover" <> maybe "" id k | optRecoverEntries opts, not (isRecovering g), syntax, (k, _) <- entries]
+        ++ jsonNames
+    recovering = isRecovering g || optRecoverEntries opts
+    -- The JSON of the values (ADR 0105).
+    shapesOf = shapes g (analysisTypes an)
+    jsonNames
+      | optJsonValues opts = ["peg'jsonValue" <> maybe "" id k | (k, _) <- entries] ++ [jsonTypeName d | d <- dataTypes, S.member (dataName d) declaredTypes]
+      | otherwise = []
+    jsonDecls
+      | optJsonValues opts =
+          concat
+            [ [ "-- | The value of the rule @" <> n <> "@ as JSON."
+              , "peg'jsonValue" <> maybe "" id k <> " :: (" <> resultType n <> ") -> PegJson.Json"
+              , "peg'jsonValue" <> maybe "" id k <> " = " <> shapeCode (ruleShape shapesOf n)
+              , ""
+              ]
+            | (k, n) <- entries
+            ]
+            ++ [jsonTypeDecl d | d <- dataTypes, S.member (dataName d) declaredTypes]
+      | otherwise = []
+    -- The JSON of a generated type: each constructor with the JSON of its
+    -- fields, by the shapes of the elements of its alternative.
+    jsonTypeDecl d =
+      T.intercalate "\n" $
+        [ "-- | The value of the type @" <> dataName d <> "@ as JSON."
+        , jsonTypeName d <> " :: " <> dataName d <> " -> PegJson.Json"
+        , jsonTypeName d <> " peg'x = case peg'x of"
+        ]
+          ++ [ "  " <> T.unwords (conName c : vars) <> " -> PegJson.constructorJson " <> hsString (dataName d) <> " " <> hsString (conName c) <> " [" <> T.intercalate ", " [shapeCode sh <> " " <> v | (sh, v) <- zip fieldShapes vars] <> "]"
+             | c <- dataConstructors d
+             , let fieldShapes = [exprShape shapesOf (itemExpr i) | a <- maybe [] ruleAlts (M.lookup (dataRule d) (envRules env)), altLoc a == conAltLoc c, i <- fieldItems (analysisUnit an) (altItems a)]
+                   vars = ["peg'f" <> showT k | k <- [0 .. length (conFields c) - 1]]
+             ]
+          ++ [""]
     -- The generated types (ADR 0075): those that the generated rules use,
     -- and of them, those reachable from the types of the entry points
     -- exported.
@@ -579,6 +632,19 @@ dataDecl d =
     -- The default classes are those of the qualified Prelude; the classes
     -- of %deriving are written as given.
     derived c = if dataDeriving d == defaultDeriving then "PegPrelude." <> c else c
+
+-- The name of the JSON of a generated type (ADR 0105).
+jsonTypeName :: DataType -> Text
+jsonTypeName d = "peg'jsonType'" <> dataName d
+
+-- The code of a function from a value of a shape to its JSON (ADR 0105).
+shapeCode :: Shape -> Text
+shapeCode = \case
+  ShapeNull -> "PegJson.nullJson"
+  ShapeText -> "PegJson.JString"
+  ShapeList s -> "(PegJson.arrayJson " <> shapeCode s <> ")"
+  ShapeMaybe s -> "(PegJson.maybeJson " <> shapeCode s <> ")"
+  ShapeData t -> "peg'jsonType'" <> t
 
 -- The generated types that the types of the given rules refer to.
 typesFrom :: Analysis -> [Text] -> Set Text

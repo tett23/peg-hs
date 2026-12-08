@@ -534,6 +534,8 @@ peg-hs parse --interpret grammar/Calc.hpeg input.txt
 - ほかの形の述語を含む文法と、述語の読む引数にほかの形の実引数を渡す文法は、その述語と実引数ごとに位置つきの誤りになる。`--interpret` を外せば、コンパイルして解析できる。インタプリタは、そうした述語を成功とも失敗ともみなさない
 - `%env` の文法は、述語が `_env` を読まなければ `--interpret` で扱える
 
+`--format json` は、Haskell 以外の言語の道具から読めるよう、CST、AST、構文の誤りを一行の JSON にして書き、`--interpret` の有無によらず同じ JSON を書く（[ADR 0105](docs/adr/0105-json-output-of-the-parse-command.md)）。誤りから回復して解析し、構文の誤りがあれば終了状態 1 で終わる。AST は型注釈とアクションのない規則の値を持ち、Haskell を評価しないと決まらない値は `null` になる。
+
 ### test
 
 `test` は、文法の入力の例を解析して、結果を期待と比べる（[ADR 0091](docs/adr/0091-grammar-test-command.md)）。

@@ -88,6 +88,8 @@ TranslatedEscapes	指示の引数	translated
 TranslatedTabstop	指示の引数	translated
 TranslatedArity	指示の引数	translated
 TranslatedDirectiveComment	指示の引数	translated
+ImportTranslated	import の解決	translated
+PublicImportProof	import の解決	translated
 ImportResolution	import の解決	model
 Template*	テンプレートの展開	model
 CheckTranslated*	規則の検査	translated

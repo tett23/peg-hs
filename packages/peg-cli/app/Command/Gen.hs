@@ -54,7 +54,7 @@ run :: Parsed -> IO ExitCode
 run p = case parsedArguments p of
   [input] -> do
     let out = maybe (replaceExtension input "hs") id (value "output" p)
-        opts = Options {optSourceName = input, optOutputName = out, optDebugEntry = flag "debug-entry" p, optExports = exports}
+        opts = Options {optSourceName = input, optOutputName = out, optDebugEntry = flag "debug-entry" p, optExports = exports, optRecoverEntries = False, optJsonValues = False}
         exports = case [T.pack x | ("export", x) <- parsedOptions p] of
           [] -> Nothing
           xs -> Just xs
