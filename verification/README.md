@@ -727,7 +727,7 @@ PublicGeneration.lean は、この二つのモジュールが抽象の引数に�
 
 翻訳した `assemble` の値は、引数を介さずに定義で段の型へ移す。
 `ofAssemble`（PublicGeneration.lean）は、`assemble` が返す Haskell の `Grammar` を、欄ごとに `Grammar` へ写す。
-写し方は LabelsTranslatedProof.lean の `pGrammar` と同じで、`Int` の位置は自然数に、`Char` は Lean の文字の範囲に移す。
+写し方は LabelsTranslatedProof.lean の `pGrammar` と同じで、`Int` の位置は自然数に、`Char` は LabelCheckModel の `HChar` に移す。
 診断は、[DiagnosticText.lean](DiagnosticText.lean) の `text` が、位置の三つの `Int` を十進で書いて `:` で区切り、その後に本文を続けた文字列にする。
 `loc` はその文字列から位置を読み戻し、`loc_text` は読み戻した位置が元の位置に等しいことを、`text_injective` は文字列が元の診断を一つに決めることを示す。
 `resolveImports` の `sortOn diagLoc` に当たる `locationLE` は、`loc` で読んだ位置を、翻訳した `Loc` の導出した順序（規則 H11）で比べる。
