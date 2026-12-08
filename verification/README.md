@@ -141,10 +141,10 @@ Lean は、`partial def` と `partial_fixpoint` を使わない定義に停止�
 - 構文解析: `recognizeFile`（TotalFile.lean:23）は、`invariant1_file_result` が返答の存在を示すので、燃料の探索が終わる。
 - テンプレート展開: `expandTemplates_whole`（TemplateExpansionWhole.lean:1298）は、`drain` の再帰を写した関係 `Drain` と型の反復を写した関係 `Go` に、導出が存在して一つに決まることを示す。`invariant2_drain_terminates`（TemplateQueue.lean:65）と `invariant2_pass_count`（TemplateQueue.lean:97）は、待ち行列と外側の反復の上限を示す。
 - ラベルの検査: `run_terminates`（LabelCheckTermination.lean:753）は、燃料 `keyUniverse.length + 1` で判定が出ることを示す。`run_mono`（LabelCheckTermination.lean:910）は、それより多い燃料でも結果が変わらないことを示す。
-- 規則の検査: CheckGroupsModel.lean の `reach` は、減る量を持つ全域の関数である。`mem_reach_iff` などの性質は CheckGroupsReach.lean が示す。
+- 規則の検査: CheckGroupsModel.lean の `reach` は、減る量を持つ全域の関数である。`mem_reach_iff` などの性質は CheckGroupsReach.lean が示す。翻訳した `check` は、`check_translated`（CheckTranslatedProof.lean:609）が十分な燃料でモデルと一致することを示す。
 
 Haskell の実装が停止することは、モデルとの対応を通してだけ言える。
-したがって、この連なりには、前提 A1、A5、構文解析の段の前提（M、R の各前提）、ほかの段の前提（T、L、C、I の各前提）、X1、X2、H1〜H13 が残る。
+したがって、この連なりには、前提 A1、A5、構文解析の段の前提（M、R の各前提）、ほかの段の前提（T、L、I の各前提）、X1、X2、H1〜H13 が残る。
 
 ### 不変条件 3
 
@@ -192,7 +192,7 @@ GHCGrammar.lean は検査のときに生成し、リポジトリには置かな�
 | 指示の引数 | SimpleEscapeProof、TabstopProof、DirectiveArityProof、DirectiveCommentProof、DirectiveDecode | 検査付きの翻訳（ExtractSimpleEscapes.hs、ExtractTabstop.hs、ExtractDirectiveArity.hs、ExtractDirectiveComment.hs） | 翻訳を検証済み | check.sh、check-strict-file.sh、check-directive-comment.sh |
 | import の解決 | ImportResolution | 固定ソースの diff とプローブ | モデルを検証済み | check-import-resolution.sh |
 | テンプレートの展開 | TemplateExpansionWhole、TemplateSubstitution、TemplateQueue、TemplateExpansionFresh、TemplateSubstitutionBridge | 固定ソースの diff とプローブ。置換は GHC の構文木からの翻訳との一致を証明 | モデルを検証済み（置換は翻訳を検証済み） | check-template-expansion-whole.sh、check-template-queue.sh、check-template-expansion-fresh.sh、check-template-substitution.sh、check-translate-templates.sh |
-| 規則の検査 | CheckGroupsModel、CheckGroupsReach、CheckGroupsTheorems、RuleRejection、Nullable、Reachable、Signatures、Guard | 固定ソースの diff とプローブ。署名は ExtractSignatures.hs、ファイル名の検査は check-guard.sh が翻訳する | モデルを検証済み（署名とファイル名の検査は翻訳を検証済み） | check-check-groups.sh、check-rule-rejection.sh、check-rule-rejection-nullable.sh、check-nullable.sh、check-reachable.sh、check-guard.sh |
+| 規則の検査 | CheckGroupsModel、CheckGroupsReach、CheckGroupsTheorems、CheckTranslated（生成）、CheckBridge、CheckBridgeValues、CheckBridgeFix、CheckBridgeGroups、CheckTranslatedProof、HsGraphProof、RuleRejection、Nullable、Reachable、Signatures、Guard | `check` と `checkLibrary` は GHC の構文木からの検査付きの翻訳（TranslateHaskell.hs）。モデルの検査（固定ソースの diff とプローブ）も残す。署名は ExtractSignatures.hs、ファイル名の検査は check-guard.sh が翻訳する | 翻訳を検証済み | check-translate-check.sh、check-check-groups.sh、check-rule-rejection.sh、check-rule-rejection-nullable.sh、check-nullable.sh、check-reachable.sh、check-guard.sh |
 | ラベルの検査 | LabelCheckModel、LabelCheckCharSet、LabelCheckTermination、LabelCheckTheorems、HsPrelude、LabelsTranslated（生成）、LabelsTranslatedProof、LabelsBridge、LabelsBridgeSim、LabelsBridgeCheck | GHC の構文木からの検査付きの翻訳（TranslateHaskell.hs）。固定ソースの diff とプローブは翻訳器の差分テストとして残す | 翻訳を検証済み（`stripLabels`、`stripLabelsAs`、`labelWarnings`、`matchesEmpty`） | check-translate-labels.sh、check-label-check.sh |
 | 段のつなぎ | Pipeline、InnerGeneration、PublicGeneration、PublicGenerationGHC | 固定ソースの diff（Pipeline は実装だけの検査 PipelineProbe.hs も） | モデルを検証済み | check-pipeline.sh、check-inner-generation.sh、check-public-generation.sh |
 | `render` の合成 | RenderComposition、RenderModuleGHC、RenderDeclarationsGHC、RenderRuleBodyGHC、RenderExpressionGHC、RenderPrimitiveChoice、RenderPrimitiveDo、RenderPrimitiveDoGHC、RenderPrimitiveStatement、RenderModuleNames、RenderDeclarationBinders、RenderExpression、RenderExpressionBoundary | 固定ソースの diff とプローブ（生成したモジュールを GHC でトレースするか検査する） | モデルを検証済み | check-render-composition.sh ほか check-render-*.sh |
@@ -563,7 +563,33 @@ check.sh は、未定義参照を加えた負例の証明を Lean が拒否す�
 `check_error_ne_nil`（CheckGroupsTheorems.lean:68）は、拒否の診断が一件以上あることを示す。
 `generation_rejects`（CheckGroupsTheorems.lean:124）は、`generate` と `generateWithWarnings` の `Left` に診断が一件以上あり、生成テキストがないことを示す。
 
-[check-check-groups.sh](check-check-groups.sh) がモデルを実装に結びつける。
+`Check.hs` は、行の辞書や固定の写しではなく、GHC の構文木から Lean へ翻訳する（「GHC の構文木からの翻訳」の節）。
+TranslateHaskell.hs は、`check` と `checkLibrary` を、それらが呼ぶ `Peg.Grammar.Types` の `classify`、`hasValue`、`countedItems`、`isUnit` と、`Peg.Grammar` の `codeVariables`、`syntaxTypeName` とともに CheckTranslated へ翻訳する。
+停止性は Lean が確かめ、[translate-check.hints](translate-check.hints) がその減る量と補題を与える。
+燃料を取るのは三つの組である。
+`nullableRulesWith` の不動点の反復と `checkRules` の `reach` は、呼び出し側から燃料を受け取る。
+`hasValue`、`isUnit`、`countedItems` の組は、組の外の呼び出しが引数の大きさから燃料を渡すので、呼び出し側は燃料を取らない。
+`classify` の四つの反復（`unknownFix`、`unitFix`、`resolve`、`go`）と `codeVariables` の字句の走査は燃料を取らず、Lean がヒントの減る量で停止を確かめる。
+
+翻訳とモデルの一致は、規則名が重ならないどの文法についても証明で示す。
+[CheckBridge.lean](CheckBridge.lean) は、モデルの文法を翻訳の型へ埋め込む `eGrammar` と、翻訳がモデルに渡す oracle の `oracleE` を定める。
+`oracleE` の分類は翻訳した `classify`、コードの変数は翻訳した `codeVariables`、`isUpper` と `toUpper` は HsPrelude.lean の表である。
+そのため、モデルの `Oracle` は、プローブが文法ごとに与える表ではなくなった。
+`check_translated`（CheckTranslatedProof.lean:609）は、規則名が重ならない文法では、十分な燃料で、翻訳した `check` の診断がモデルの `check` の診断を `eDiag` で埋め込んだものに等しいことを示す。
+`checkLibrary_translated`（CheckTranslatedProof.lean:625）は、`checkLibrary` について同じことを示す。
+規則名が重ならないことは、規則 H8 が置く前提である（`assemble` と `resolveImports` は同じ名前の規則を拒み、`expandTemplates` はインスタンスにどの規則とも異なる名前を付ける）。
+各グループの一致は、CheckBridgeValues（`altErrors_eq`、CheckBridgeValues.lean:823）、CheckBridgeFix（`nullableRulesWith_e`、CheckBridgeFix.lean:355、`leftRecursiveRules_e`、CheckBridgeFix.lean:525、`reachable_e`、CheckBridgeFix.lean:869）、CheckBridgeGroups（`bindingReferenceErrors_e`、CheckBridgeGroups.lean:1340、`constructorErrors_classify`、CheckBridgeGroups.lean:921、`hygieneErrors_e`、CheckBridgeGroups.lean:217）が示す。
+左再帰の一致は、[HsGraphProof.lean](HsGraphProof.lean) の `stronglyConnComp_cyclic`（HsGraphProof.lean:850）に拠る。
+この定理は、`HsGraph.stronglyConnComp` が閉路に入る名前をちょうど返すこと、すなわち Kosaraju の手順の正しさを、燃料が足りることを含めて示す。
+位置で整列する段は、`sortOnOrd_eDiag`（CheckTranslatedProof.lean:118）が、導出した `Ord` による安定な整列とモデルの `List.mergeSort` の一致を示す。
+PublicGeneration.lean の `checkStage` は、この oracle（`oracleOf`）でモデルの `check` を呼び、`Inputs` から `oracle` の欄を外した。
+
+[check-translate-check.sh](check-translate-check.sh) は、翻訳器を作り、`Check.hs` を翻訳し、翻訳と証明を Lean で検査する。
+変異は三種である。
+タプルの部分適用と表にないライブラリ関数（`init`）を足した二つの変更は、翻訳で拒否される。
+`exprRefs` から `EStar` の場合を消した変更は、翻訳と型検査を通るが、CheckBridgeValues の証明で拒否される。
+
+[check-check-groups.sh](check-check-groups.sh) は、翻訳器の誤りを見つける差分の検査として残す。
 このスクリプトは、`Check.hs` 全体を [check-groups.source](check-groups.source) と照合し、`Types.hs`、`Grammar.hs`、`Templates.hs` の写した範囲と `Codegen.hs` の行を、`git hash-object` と `grep` で固定する。
 さらに、リポジトリのすべての `.hpeg`、そこから最初の規則を除いた文法、各診断を出すように書いた文法を [CheckGroupsProbe.hs](CheckGroupsProbe.hs) で読む。
 そのうえで、実際の `check` と `checkLibrary`、モジュール内の関数（`repetitionErrors`、`altErrors`、`bindingReferenceErrors`、`constructorErrors`、`syntaxNameErrors`、`hygieneErrors`、`leftRecursiveRules`、`nullableRulesWith`）の結果を、モデルの結果と比べる。
@@ -611,7 +637,7 @@ check.sh は、未定義参照を加えた負例の証明を Lean が拒否す�
 型は、型検査の結果から取る（束縛の型と、ライブラリ関数を使う箇所の型）。
 型クラスの制約を持つローカル関数は、使う箇所の型ごとに一つずつ翻訳する。
 扱う構文の部分集合の外の構文と、ライブラリの表にない関数は、位置を付けて翻訳を止める。
-翻訳の規則は TranslateHaskell.hs の先頭の注釈に、ライブラリ関数の写しとその評価規則は [HsPrelude.lean](HsPrelude.lean) に書く（「残る前提」の X2、H1〜H16）。
+翻訳の規則は TranslateHaskell.hs の先頭の注釈に、ライブラリ関数の写しとその評価規則は [HsPrelude.lean](HsPrelude.lean) に書く（「残る前提」の X2、H1〜H17）。
 
 そのため、翻訳を信頼するときの基礎は、構文の種類ごとの規則とライブラリの表だけになる。
 行の辞書（ExtractRuntimeCore.hs）では辞書の項目ごとに人が対応を書くが、この翻訳器では関数を足しても人が書く対応は増えない。
@@ -907,10 +933,10 @@ GHC のパーサーとの一致を検証していない規則は、前提 G3〜G
 | --- | --- | --- | --- |
 | A1 | `Premises` の `expandRefines`: Haskell の `expandTemplates` が、射影 `toTemplate` の上でモデル `ExpandTemplates` の結果を実現する。拒否の診断はモデルの診断を `templateDiag` で文字列にしたものである。射影が落とす欄は制約しない。 | PublicGeneration.lean:426 | check-template-expansion-whole.sh（11 個の文法で、規則の型を除いて比べる） |
 | A4 | `renderShape`（不変条件 3 の GHC の導出だけ）: `check` を通り、export を定義した文法の `render` の出力は、選んだマーカーで `ModuleShape` を満たす。`ModuleShape` は、G1 の lexer の前提、E1 の埋め込みコードの前提、生成した宣言の部品 `GeneratedParts` の存在（規則の型と本体の導出を含む）からなる。 | PublicGenerationGHC.lean:69 | check-render-finalize.sh、check-render-composition.sh、check-render-printing.sh |
-| A5 | 引数のまま残る関数: 診断の文（`Inputs.failure`、`Inputs.diag`、`Inputs.templateDiag`、`Inputs.diagText`）、翻訳した `assemble` が組み立てる文法の射影（`Inputs.grammar`）、ImportResolution が引数に取る `resolveImports` の関数（`relocate`、`refs`、`directiveNames` など）と `%library` の有無の判定（`hasLibraryDirective`）、`classify`（`oracle`、`classify`）、`undefinedExports`（`missing`）、`render`、各項目の値（`value`）とその Haskell の `Top`（`items`）。Pipeline は `[Diagnostic]` を文字列の列で表すので、段のモデルの診断は `diag`、`templateDiag`、`diagText` で文字列にする。 | PublicGeneration.lean:265 | 段ごとのプローブ |
+| A5 | 引数のまま残る関数: 診断の文（`Inputs.failure`、`Inputs.diag`、`Inputs.templateDiag`、`Inputs.diagText`）、翻訳した `assemble` が組み立てる文法の射影（`Inputs.grammar`）、ImportResolution が引数に取る `resolveImports` の関数（`relocate`、`refs`、`directiveNames` など）と `%library` の有無の判定（`hasLibraryDirective`）、テンプレート展開の `classify`（`classify`）、`undefinedExports`（`missing`）、`render`、各項目の値（`value`）とその Haskell の `Top`（`items`）。Pipeline は `[Diagnostic]` を文字列の列で表すので、段のモデルの診断は `diag`、`templateDiag`、`diagText` で文字列にする。 | PublicGeneration.lean:265 | 段ごとのプローブ |
 | A6 | 段のモデルの前提。下の各表の前提である。 | 各モジュール | 各表のとおり |
 | X1 | ソースの抽出と照合のスクリプトと、そこで使う Haskell の構文の読み取り方を信頼する。 | 全体 | 抽出器ごとの変異の検査（check-runtime-core.sh、check-strict-file.sh、check-public-parsing.sh） |
-| X2 | TranslateHaskell.hs の構文の規則を信頼する。等式の上から順の照合と落ちる先、ガードとパターンガード、where の束縛の持ち上げ、レコードの構築と更新と選択、リストの内包表記、do ブロック、ほかのモジュールの関数、制約付きのローカル関数の型ごとの写し、`extern` で指したモジュールの型と関数を先の翻訳の名前で呼ぶこと、ランタイムの表の名前を HsPegRuntime.lean の定義で呼ぶことを、Haskell と同じ値を返す Lean の項に写す。 | LabelsTranslated、AssembleTranslated、PositionTranslated、SelfHostedTranslated（いずれも生成） | check-translate-labels.sh、check-translate-assemble.sh、check-translate-selfhosted.sh（未対応の構文と表にない関数を足した変異を拒否する） |
+| X2 | TranslateHaskell.hs の構文の規則を信頼する。等式の上から順の照合と落ちる先、ガードとパターンガード、where の束縛の持ち上げ、レコードの構築と更新と選択、リストの内包表記、do ブロック、ほかのモジュールの関数、制約付きのローカル関数の型ごとの写し、`extern` で指したモジュールの型と関数を先の翻訳の名前で呼ぶこと、ランタイムの表の名前を HsPegRuntime.lean の定義で呼ぶことを、Haskell と同じ値を返す Lean の項に写す。 | LabelsTranslated、AssembleTranslated、PositionTranslated、SelfHostedTranslated、CheckTranslated（いずれも生成） | check-translate-labels.sh、check-translate-assemble.sh、check-translate-selfhosted.sh、check-translate-check.sh（未対応の構文と表にない関数を足した変異を拒否する） |
 | H1 | `Int` は Lean の `Int`、`Char` は 0x110000 未満のコードポイント、`Text` は `String` で写す。翻訳した関数は 64 ビットの `Int` の範囲を出ない。 | HsPrelude.lean | |
 | H2 | base のリスト、`Maybe`、組、真偽値、整数の関数は、HsPrelude.lean の同名の関数と同じ値を返す。`sortOn` は安定な整列である。`isSpace`、`isAlpha`、`isAlphaNum` は GHC 9.10.3 の表と一致する。 | HsPrelude.lean | check-translate-labels.sh（`isSpace` の表）、check-assemble-predicates.sh（`isAlpha` と `isAlphaNum` の表） |
 | H3 | `Data.Text` の関数は、テキストのスカラー値の列の上で HsPrelude.lean の関数と同じ値を返す。 | HsPrelude.lean | |
@@ -927,6 +953,7 @@ GHC のパーサーとの一致を検証していない規則は、前提 G3〜G
 | H14 | `UArray Int Int` は下限と要素の列で写す。`listArray`、`bounds`、`!` は、境界の中で array の定義と同じ値を返す。 | HsPrelude.lean | |
 | H15 | `Data.Text.Unsafe` の `lengthWord8`、`iter`、`takeWord8`、`dropWord8` は、テキストの UTF-8 のバイト列の上で text-2.1 と同じ値を返す。`iter` はスカラー値の境界で、切り出しはスカラー値の境界で呼ばれる。 | HsPrelude.lean | |
 | H16 | 生成コードが呼ぶ `PegRt` の関数は、ExtractRuntimeCore.hs が翻訳したランタイムの同名の関数である。`String` の引数は `HsText.pack` した文字列で、オフセットの `Int` は `Nat` のオフセットに等しい。`P` の `(>>)` は base の `Monad` の既定の `m >>= \_ -> k` である。 | HsPegRuntime.lean | check-translate-selfhosted.sh（表にないランタイムの関数を拒否する） |
+| H17 | `fromMaybe`、`zipWith f [n ..]`、`Char` の `>=`、`S.notMember`、`T.isPrefixOf`、`T.lines` は、有限の値の上で base 4.20、containers 0.7、text-2.1 と同じ値を返す。`Peg.Grammar.Check` の翻訳が使う。 | HsPrelude.lean | |
 
 ### 構文解析とランタイムの前提
 
@@ -947,9 +974,6 @@ GHC のパーサーとの一致を検証していない規則は、前提 G3〜G
 
 | 番号 | 前提 | 仮定する場所 | 見張る検査 |
 | --- | --- | --- | --- |
-| C1 | `classify` の結果、`codeVariables`、`Data.Char.isUpper` と `toUpper` は、プローブが文法ごとに表として与える。 | CheckGroupsModel.lean | check-check-groups.sh |
-| C2 | `stronglyConnComp` の強連結成分から得る規則の集合は、規則名が重ならない文法では、左端の呼び出しで自分に戻れる規則の集合に一致する。 | CheckGroupsModel.lean | check-check-groups.sh（`leftRecursiveRules` を比べる） |
-| C3 | `Data.List.sortOn` と `List.mergeSort` は、同じ順序による安定な整列なので、同じ列を返す。位置、長さ、数は自然数で写す。 | CheckGroupsModel.lean | check-check-groups.sh |
 | L4 | `labelWarnings` と `stripLabelsAs` が受け取る文法は `expandTemplates` の後なので、テンプレートの呼び出しを含まない。`stripLabels` がテンプレートの引数に入らないことは、前提ではなく `stripLabels_template_args`（LabelsTranslatedProof.lean:286）が翻訳について示す。 | LabelCheckTheorems.lean | check-pipeline.sh（呼び出しの順を固定する） |
 | T1 | `haskellIdents`（`codeVariables`）、インスタンスの型を作る `instanceType`、型の分類 `classifiedTypes . classify` は任意の関数として扱う。プローブは型を比べない。 | TemplateExpansionWhole.lean | |
 | T2 | メモ表のキーは位置を除いた引数の `show` であり、導出された `Show` が単射である。モデルは引数を構造で比べる。 | TemplateExpansionWhole.lean | check-template-expansion-whole.sh（インスタンスの共有を比べる） |
@@ -972,7 +996,7 @@ GHC のパーサーとの一致を検証していない規則は、前提 G3〜G
 | G9 | RenderDeclarationsGHC.lean と RenderDeclarationBinders.lean では、子の型と式の導出、文字列から GHC のトークンへの対応、Haskell の遅延評価、任意の hpeg の構文木から名前の一覧を取り出す処理を前提に置く。 | RenderDeclarationsGHC.lean、RenderDeclarationBinders.lean | check-render-declarations-ghc.sh、check-render-declaration-binders.sh |
 | E1 | 埋め込みコードの前提（任意の文法）: `verbatim_split`、`verbatim_imports_ok`、`verbatim_decls_ok`、export の項目の `user_ok`、生成した宣言の `decls_ok`、`GeneratedParts` の中の規則本体の導出。埋め込みブロックのトークンは import 宣言の並びとトップレベル宣言の並びをこの順に連ねたものであり、アクション、意味述語、引数のコード、型は挿入箇所の構文カテゴリから導出できる。本文に含まれるコメントやレイアウトが周囲に及ぼす影響もここに含まれる。 | RenderComposition.lean、RenderFinalizeModule.lean | なし。利用者が書く Haskell 全体を形式化しない限り、検査では置き換えられない。二つのメタ文法と Extensions.hpeg では、証明書がこの前提に置き換わる。ほかの fixture は、GHC で検査するパッケージのテストに任せる。 |
 
-前提の数は、公開の入口と全体が 6、構文解析とランタイムが 10、規則の検査とラベルとテンプレートと import が 10、生成した Haskell と GHC が 10 で、合わせて 36 である。
+前提の数は、公開の入口と全体が 6、構文解析とランタイムが 10、規則の検査とラベルとテンプレートと import が 7、生成した Haskell と GHC が 10 で、合わせて 33 である。
 
 前提のほかに、証明書が覆わない範囲がある。
 `packages/peg-lsp` は、生成した `Peg.Lsp.JsonParser` を `default-extensions: LambdaCase OverloadedStrings` の下でコンパイルする。
