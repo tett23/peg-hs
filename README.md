@@ -487,7 +487,7 @@ fn main() {
 ```
 
 The Rust program declares the functions of the header in an `extern "C"` block, and reads the CBOR with a crate of its choice.
-[examples/ffi-rust](examples/ffi-rust) is such a crate, and its `test.sh` checks that it writes the same CBOR as `peg-hs parse --format cbor`:
+[examples/ffi-rust](examples/ffi-rust) is such a crate; its `build.rs` also takes `peg-hs` from the variable `PEG_HS` and `ghc` from `GHC`, and its `test.sh` checks that it writes the same CBOR as `peg-hs parse --format cbor`:
 
 ```sh
 PEG_HS=$(cabal list-bin exe:peg-hs) examples/ffi-rust/test.sh
@@ -517,7 +517,7 @@ Files are read and written as UTF-8, whatever the locale ([ADR 0045](docs/adr/00
 | `peg-hs ffi GRAMMAR.hpeg -o DIR [--prefix NAME]` | write the sources of a C library of a grammar ([Using a grammar from C and Rust](#using-a-grammar-from-c-and-rust)) |
 
 The exit status is 0 on success and 2 for a mistake in the use of a command, such as `ffi` without `-o` or with a `--prefix` that is not of `[a-z_][a-z0-9_]*`.
-It is 1 for an error in a grammar, a file that cannot be read or written, a warning of `lint`, an unformatted file found by `fmt --check`, a warning with `gen --Werror`, an example that `test` finds failing, and a grammar that `ffi` does not support (with `%env`, with a `%module` of `PegHsFfi` or `Peg.Runtime`, or with a default prefix that is not such a name).
+It is 1 for an error in a grammar, a file that cannot be read or written, a warning of `lint`, an unformatted file found by `fmt --check`, a warning with `gen --Werror`, an example that `test` finds failing, and a grammar that `ffi` does not support (with `%env`, with a `%module` of `PegHsFfi` or `Peg.Runtime`, or with a default prefix that is not of `[a-z_][a-z0-9_]*`).
 
 ### gen
 

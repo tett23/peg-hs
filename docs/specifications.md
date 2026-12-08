@@ -384,7 +384,7 @@ The grammar is fixed when the library is built, and the library does not read th
 The command checks and generates the grammar as `peg-hs gen` does, and writes the following files.
 
 - `DIR/src/<the path of %module>.hs`: the module generated from the grammar with `%syntax` added, with the entries with recovery. It is the first module of the compiled path of `peg-hs parse --format cbor`.
-- `DIR/src/PegHsFfi/Ast.hs` (the module `PegHsFfi.Ast`): the module generated from the grammar as written, with the entries with recovery and the values of the JSON. It is written only when the AST comes from the grammar: without `%syntax`, and when the start rule has no type annotation and no action.
+- `DIR/src/PegHsFfi/Ast.hs` (the module `PegHsFfi.Ast`): the module generated from the grammar as written, with the entries with recovery and the values of the JSON (`peg'jsonValue`). It is written only when the AST comes from the grammar: without `%syntax`, and when the start rule has no type annotation and no action.
 - `DIR/src/PegHsFfi/Export.hs` (the module `PegHsFfi.Export`): the C entry points, as `foreign export ccall`s.
 - The sources of peg-runtime: `DIR/src/Peg/Runtime.hs` and the files under `DIR/src/Peg/Runtime/`.
 - `DIR/<prefix>.h`: the C header.
@@ -412,7 +412,7 @@ void <prefix>_free(uint8_t *p);
 | Value | Meaning |
 | --- | --- |
 | 0 | `*out` is the CBOR of `*out_len` bytes, the same bytes as `peg-hs parse --format cbor` writes for the same input. Syntax errors return 0 too, in the member `errors` of the CBOR |
-| 1 | The input is not UTF-8. `*error_offset` is the byte offset of the first invalid byte, from 0, counted after a byte order mark at the start: the offset of the position of `decodeInput` of peg-runtime ([ADR 0093](adr/0093-utf8-bytestring-input.md)) |
+| 1 | The input is not UTF-8. `*error_offset` is the byte offset of the first invalid byte, from 0, counted after a byte order mark at the start: `posOffset` of the position of the error that `decodeInput` of peg-runtime returns ([ADR 0093](adr/0093-utf8-bytestring-input.md)) |
 | 2 | An invalid argument: `input` is NULL and `len` is greater than 0, or `out`, `out_len` or `error_offset` is NULL. Nothing else is done |
 | 3 | The parse raised a synchronous Haskell exception, caught from the parse to the copy of the result |
 
@@ -456,7 +456,7 @@ The search silently skips symbolic links, both to files and to directories, with
 Every command follows these conventions ([ADR 0037](adr/0037-cli-subcommands.md), [ADR 0045](adr/0045-fixes-before-v0-1-0.md), [ADR 0046](adr/0046-docs-cli-and-ci-before-v0-1-0.md)).
 
 - **Destination of output**: results are written to the standard output, and errors and warnings to the standard error output. Errors of grammars are written in the form `file:line:column: error: message`, and warnings in the form `file:line:column: warning: message`
-- **Exit status**: success is 0; when a check finds a problem (an error in a grammar, a lint warning, a difference of `fmt --check`, a failure of the parse of `parse`, a failing example of `test`, a failure to read or write a file, a grammar that `ffi` does not support) it is 1; a usage error (an unknown command or option, missing arguments, an option value of a wrong form such as a `--prefix` of `ffi`) is 2
+- **Exit status**: success is 0; when a check finds a problem (an error in a grammar, a lint warning, a difference of `fmt --check`, a failure of the parse of `parse`, a failing example of `test`, a failure to read or write a file, a grammar that `ffi` does not support, a default prefix of `ffi` that is not of `[a-z_][a-z0-9_]*`) it is 1; a usage error (an unknown command or option, missing arguments, an option value of a wrong form such as a `--prefix` of `ffi`) is 2
 - **Character encoding**: files of grammars, inputs, and generated modules are read and written in UTF-8, regardless of the locale. A leading byte order mark (BOM) is skipped. Grammars and generated modules are source code, so there is no option to choose the character encoding
 - **File errors**: a file that cannot be read or written is reported in one line, such as `peg-hs: cannot read FILE: no such file`, saying which file failed, whether in reading or in writing, and why, with a hint on how to fix it. `fmt` and `lint` report a file that cannot be read and continue with the remaining files
 - **Options**: an option that takes a value accepts both the forms `--name value` and `--name=value`

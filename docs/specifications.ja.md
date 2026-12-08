@@ -385,7 +385,7 @@ CBOR のライブラリを使わずに peg-runtime に書いてあり、peg-hs �
 このコマンドは、文法を `peg-hs gen` と同じく検査して生成し、次のファイルを書く。
 
 - `DIR/src/<%module のパス>.hs`：`%syntax` を足した文法から、回復つきの入口を持たせて生成したモジュール。`peg-hs parse --format cbor` のコンパイルの経路の一つ目のモジュールと同じである。
-- `DIR/src/PegHsFfi/Ast.hs`（モジュール `PegHsFfi.Ast`）：書かれたままの文法から、回復つきの入口と JSON の値を持たせて生成したモジュール。AST を文法から決められるとき、つまり `%syntax` が無く、開始規則に型注釈もアクションも無いときだけ書く。
+- `DIR/src/PegHsFfi/Ast.hs`（モジュール `PegHsFfi.Ast`）：書かれたままの文法から、回復つきの入口と JSON の値（`peg'jsonValue`）を持たせて生成したモジュール。AST を文法から決められるとき、つまり `%syntax` が無く、開始規則に型注釈もアクションも無いときだけ書く。
 - `DIR/src/PegHsFfi/Export.hs`（モジュール `PegHsFfi.Export`）：C の入口を `foreign export ccall` で出すモジュール。
 - peg-runtime のソース：`DIR/src/Peg/Runtime.hs` と `DIR/src/Peg/Runtime/` の下のファイル。
 - `DIR/<prefix>.h`：C のヘッダー。
@@ -413,7 +413,7 @@ void <prefix>_free(uint8_t *p);
 | 値 | 意味 |
 | --- | --- |
 | 0 | `*out` は `*out_len` バイトの CBOR で、同じ入力に `peg-hs parse --format cbor` が書くバイト列と同じである。構文エラーがあっても 0 を返し、エラーは CBOR の `errors` にある |
-| 1 | 入力が UTF-8 でない。`*error_offset` は、最初の不正なバイトの位置で、先頭のバイト順マークの後から 0 で数える。peg-runtime の `decodeInput` の位置の offset である（[ADR 0093](adr/0093-utf8-bytestring-input.md)） |
+| 1 | 入力が UTF-8 でない。`*error_offset` は、最初の不正なバイトの位置で、先頭のバイト順マークの後から 0 で数える。peg-runtime の `decodeInput` が返す誤りの位置の `posOffset` である（[ADR 0093](adr/0093-utf8-bytestring-input.md)） |
 | 2 | 引数が誤っている。`input` が NULL で `len` が 0 より大きいか、`out`、`out_len`、`error_offset` のどれかが NULL である。ほかには何もしない |
 | 3 | 解析で、同期の Haskell の例外が起きた。解析から結果の写しまでの例外を捕まえる |
 
@@ -457,7 +457,7 @@ CI は Linux で、いくつかの入力について、そのプログラムが 
 すべてのコマンドは、次の約束に従う（[ADR 0037](adr/0037-cli-subcommands.md)、[ADR 0045](adr/0045-fixes-before-v0-1-0.md)、[ADR 0046](adr/0046-docs-cli-and-ci-before-v0-1-0.md)）。
 
 - **出力の先**：結果は標準出力に、誤りと警告は標準エラー出力に書く。文法の誤りは `ファイル:行:桁: error: 文言` の形で、警告は `ファイル:行:桁: warning: 文言` の形で書く
-- **終了状態**：成功は 0、検査で問題が見つかった場合（文法の誤り、lint の警告、`fmt --check` の差、`parse` の解析の失敗、`test` の通らない例、ファイルの読み書きの失敗、`ffi` が扱わない文法）は 1、使い方の誤り（未知のコマンドとオプション、引数の不足、`ffi` の `--prefix` のような形の誤ったオプションの値）は 2 とする
+- **終了状態**：成功は 0、検査で問題が見つかった場合（文法の誤り、lint の警告、`fmt --check` の差、`parse` の解析の失敗、`test` の通らない例、ファイルの読み書きの失敗、`ffi` が扱わない文法、`[a-z_][a-z0-9_]*` に合わない `ffi` の既定の prefix）は 1、使い方の誤り（未知のコマンドとオプション、引数の不足、`ffi` の `--prefix` のような形の誤ったオプションの値）は 2 とする
 - **文字コード**：文法、入力、生成モジュールのファイルは、ロケールによらず UTF-8 で読み書きする。先頭のバイト順マーク（BOM）は読み飛ばす。文法と生成モジュールはソースコードなので、文字コードを選ぶオプションは持たない
 - **ファイルの誤り**：読めない、書けないファイルは、`peg-hs: cannot read FILE: no such file` のように、どのファイルの読み込みと書き込みのどちらが、なぜ失敗したかを一行で報告し、直し方の手がかりを添える。`fmt` と `lint` は、読めないファイルを報告して残りのファイルを続ける
 - **オプション**：値を取るオプションは `--name value` と `--name=value` の両方の形を受け付ける

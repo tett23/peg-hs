@@ -502,7 +502,7 @@ fn main() {
 ```
 
 Rust のプログラムは、ヘッダーの関数を `extern "C"` のブロックで宣言し、CBOR は好きなクレートで読む。
-[examples/ffi-rust](examples/ffi-rust) はそのようなクレートで、`test.sh` は、それが `peg-hs parse --format cbor` と同じ CBOR を書くことを確かめる。
+[examples/ffi-rust](examples/ffi-rust) はそのようなクレートである。その `build.rs` は、`peg-hs` を変数 `PEG_HS` から、`ghc` を `GHC` から取ることもできる。`test.sh` は、それが `peg-hs parse --format cbor` と同じ CBOR を書くことを確かめる。
 
 ```sh
 PEG_HS=$(cabal list-bin exe:peg-hs) examples/ffi-rust/test.sh
@@ -532,7 +532,7 @@ AST は `peg-hs parse --format json` のものと同じで、型注釈とアク�
 | `peg-hs ffi GRAMMAR.hpeg -o DIR [--prefix NAME]` | 文法の C のライブラリのソースを書く（[C と Rust から文法を使う](#c-と-rust-から文法を使う)） |
 
 終了状態は、成功で 0、コマンドの使い方の誤りで 2 である。`-o` の無い `ffi` や、`[a-z_][a-z0-9_]*` に合わない `--prefix` も、使い方の誤りである。
-文法の誤り、読み書きできないファイル、`lint` の警告、`fmt --check` で見つかった整形されていないファイル、`gen --Werror` での警告、`test` で通らない例、`ffi` が扱わない文法（`%env` を持つもの、`%module` が `PegHsFfi` か `Peg.Runtime` のもの、既定の prefix がその形に合わないもの）では 1 になる。
+文法の誤り、読み書きできないファイル、`lint` の警告、`fmt --check` で見つかった整形されていないファイル、`gen --Werror` での警告、`test` で通らない例、`ffi` が扱わない文法（`%env` を持つもの、`%module` が `PegHsFfi` か `Peg.Runtime` のもの、既定の prefix が `[a-z_][a-z0-9_]*` に合わないもの）では 1 になる。
 
 ### gen
 
