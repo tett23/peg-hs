@@ -160,7 +160,7 @@ Status: proposed
 - Once adopted, commit it with `Status: proposed` first, and change its status to `accepted` in a later commit. adr-guard rejects a new ADR committed with any other status ([ADR 0100](docs/adr/0100-adr-guard-v0.13.1.md))
 - An ADR that is adopted but not yet implemented (for example, when its implementation is split into several pull requests) gets the status `accepted-pending`, and its status is changed to `accepted` when the implementation is done. `adr-guard unimplemented` lists the ADRs whose status is `accepted-pending` ([ADR 0060](docs/adr/0060-adr-guard-v0.8.3.md), [ADR 0100](docs/adr/0100-adr-guard-v0.13.1.md))
 - When adopting an ADR that changes the notation, update both `docs/syntax.md` and `docs/syntax.en.md` in the same commit, and add the ADR to the lists of reflected ADRs at their tops
-- When an ADR changes the specification, update `docs/specifications.md` and the README (both the English and the Japanese version) at the same time. These three must always be up to date on main
+- When an ADR changes the specification, update the specification (both the English version `docs/specifications.md` and the Japanese version `docs/specifications.ja.md`) and the README (both the English and the Japanese version) at the same time, in the same pull request. These four must always be up to date on main ([ADR 0106](docs/adr/0106-english-specification-with-a-japanese-translation.md))
 - When the way of development changes, update this document (both the Japanese and the English version) at the same time
 
 ### Committed ADRs do not change
@@ -170,7 +170,7 @@ Status: proposed
 - The status line has the form `Status: <token>`, where the token is `proposed`, `accepted`, `accepted-pending`, `rejected`, `discarded`, `deprecated`, or `superseded [<JSON array of changes>]`. A change is written as `{"by":[<paths of the amending ADRs from the repository root>],"part":<name of the changed part or null>}` ([ADR 0100](docs/adr/0100-adr-guard-v0.13.1.md))
 - The pre-commit hook and the `adr` job of CI check the state transitions of status lines (from `proposed` to `accepted`, from `accepted` to `superseded`, and so on). `--allow-status`, `ADR_GUARD_ALLOW` and the commit trailer do not exempt a change from this check ([ADR 0100](docs/adr/0100-adr-guard-v0.13.1.md))
 - To change a decision, write a new ADR with the change. Rewrite the status line of the original ADR as `Status: superseded [{"by":["docs/adr/NNNN-....md"],"part":"<the changed part>"}]`
-- To discard an ADR, set its status to `discarded` and write the reason in `docs/specifications.md`
+- To discard an ADR, set its status to `discarded` and write the reason in both versions of the specification (`docs/specifications.md` and `docs/specifications.ja.md`)
 - When an implementation could not follow its ADR, or took a different form, write an ADR that records it (for example [ADR 0015](docs/adr/0015-implementation-deviations.md), [ADR 0025](docs/adr/0025-lua-toml-implementation-deviations.md), [ADR 0029](docs/adr/0029-label-safety-implementation-deviations.md))
 
 ### Links to ADRs
@@ -227,7 +227,8 @@ Record the version and the source in `SOURCE`, and the license in `LICENSE`.
 
 ### Languages of the documents
 
-- ADRs and the specification (`docs/specifications.md`) are written in Japanese
+- ADRs are written in Japanese
+- The specification has an English version (`docs/specifications.md`) and a Japanese version (`docs/specifications.ja.md`). The English version is authoritative: when the two disagree, the Japanese version is fixed to match it. Links from ADRs to the specification point at the English version ([ADR 0106](docs/adr/0106-english-specification-with-a-japanese-translation.md))
 - The notation guide has a Japanese version (`docs/syntax.md`) and an English version (`docs/syntax.en.md`)
 - Haddock of public modules is written in English
 - The `CHANGELOG.md` of each package and the release notes are written in English
@@ -287,6 +288,7 @@ This gives each suite all the cores of the runner ([ADR 0041](docs/adr/0041-spli
 A new test suite goes to the job that keeps the jobs about the same length, from the latest CI timings in `docs/benchmarks/`.
 
 The **adr** job of `.github/workflows/adr.yml` runs on every change, documents included, and checks the ADRs, the benchmark records and duplicate ADR numbers with adr-guard ([ADR 0076](docs/adr/0076-adr-guard-v0.10.0.md)).
+After adr-guard, it runs the tests of `scripts/check-specification-translation.sh` and the script itself, which checks that the two versions of the specification have the same ADR links and the same heading levels outside fences, and that the change from the merge base (or, on a push to main, from the previous commit) does not change only one of them ([ADR 0106](docs/adr/0106-english-specification-with-a-japanese-translation.md)).
 
 `.github/workflows/lsp-latency.yml` runs on pushes to main that affect the measurement (`shouldMeasure`), and measures the edit latency of the language server with `scripts/lsp-measure.sh`.
 It gathers the cases whose median is above 16 ms into one issue.

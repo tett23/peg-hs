@@ -161,7 +161,7 @@ Status: proposed
 - 採択されたら、まず `Status: proposed` のままコミットし、後のコミットでステータスを `accepted` にする。新しい ADR をほかのステータスでコミットすると、adr-guard が拒否する（[ADR 0100](docs/adr/0100-adr-guard-v0.13.1.md)）
 - 採択したがまだ実装していない ADR（実装を複数の pull request に分けるときなど）は、ステータスを `accepted-pending` にし、実装を終えたら `accepted` に変える。`adr-guard unimplemented` で、ステータスが `accepted-pending` の ADR を一覧できる（[ADR 0060](docs/adr/0060-adr-guard-v0.8.3.md)、[ADR 0100](docs/adr/0100-adr-guard-v0.13.1.md)）
 - 記法を変える ADR を採択するときは、同じコミットで `docs/syntax.md` と `docs/syntax.en.md` の両方を更新し、両方の冒頭の「反映している ADR」の一覧に加える
-- ADR で仕様が変わったら、`docs/specifications.md` と README（英語版と日本語版）も同時に更新する。この三つは main で常に最新でなければならない
+- ADR で仕様が変わったら、仕様書（英語版の `docs/specifications.md` と日本語版の `docs/specifications.ja.md`）と README（英語版と日本語版）も、同じプルリクエストで同時に更新する。この四つは main で常に最新でなければならない（[ADR 0106](docs/adr/0106-english-specification-with-a-japanese-translation.md)）
 - 開発の進め方が変わったら、この文書（日本語版と英語版）も同時に更新する
 
 ### コミットした ADR は変えない
@@ -171,7 +171,7 @@ Status: proposed
 - ステータスの行は `Status: <トークン>` の形で書く。トークンは `proposed`、`accepted`、`accepted-pending`、`rejected`、`discarded`、`deprecated`、または `superseded [<変更の JSON 配列>]` である。変更は `{"by":[<修正した ADR のリポジトリのルートからのパス>],"part":<変更した部分の名前か null>}` の形で書く（[ADR 0100](docs/adr/0100-adr-guard-v0.13.1.md)）
 - pre-commit のフックと CI の `adr` のジョブは、ステータスの行の状態遷移（`proposed` から `accepted` へ、`accepted` から `superseded` へ、など）を検査する。この検査は `--allow-status`、`ADR_GUARD_ALLOW`、コミットのトレーラーでは免除されない（[ADR 0100](docs/adr/0100-adr-guard-v0.13.1.md)）
 - 決定を変えたいときは、変更する内容の新しい ADR を書く。元の ADR のステータスの行を `Status: superseded [{"by":["docs/adr/NNNN-....md"],"part":"（変更した部分）"}]` のように書き換える
-- ADR を破棄するときは、ステータスを `discarded` にし、理由を `docs/specifications.md` に書く
+- ADR を破棄するときは、ステータスを `discarded` にし、理由を仕様書の二つの版（`docs/specifications.md` と `docs/specifications.ja.md`）の両方に書く
 - 実装の過程で ADR のとおりにできなかった点や、ADR と違う形にした点は、それを記録する ADR を書く（例：[ADR 0015](docs/adr/0015-implementation-deviations.md)、[ADR 0025](docs/adr/0025-lua-toml-implementation-deviations.md)、[ADR 0029](docs/adr/0029-label-safety-implementation-deviations.md)）
 
 ### ADR へのリンク
@@ -228,7 +228,8 @@ peg-codegen のテストは、この範囲が `peg-codegen.cabal` の peg-runtim
 
 ### 文書の言語
 
-- ADR と仕様書（`docs/specifications.md`）は日本語で書く
+- ADR は日本語で書く
+- 仕様書は、英語版（`docs/specifications.md`）と日本語版（`docs/specifications.ja.md`）の両方を置く。英語版を正とし、二つの版が食い違うときは日本語版を英語版に合わせて直す。ADR から仕様書へのリンクは英語版を指す（[ADR 0106](docs/adr/0106-english-specification-with-a-japanese-translation.md)）
 - 記法の解説は、日本語版（`docs/syntax.md`）と英語版（`docs/syntax.en.md`）の両方を置く
 - 公開するモジュールの Haddock は英語で書く
 - 各パッケージの `CHANGELOG.md` とリリースノートは英語で書く
@@ -288,6 +289,7 @@ pull request ではマージベースからヘッドまでの差分を、main �
 新しいテストスイートは、`docs/benchmarks/` の最新の CI の時間をもとに、ジョブの時間がそろうジョブに加える。
 
 `.github/workflows/adr.yml` の **adr** のジョブは、文書だけの変更も含むすべての変更で動き、adr-guard で ADR とベンチマークの記録、ADR の番号の重複を検査する（[ADR 0076](docs/adr/0076-adr-guard-v0.10.0.md)）。
+adr-guard の後に、`scripts/check-specification-translation.sh` のテストとスクリプトを動かす。スクリプトは、仕様書の二つの版が同じ ADR へのリンクと、フェンスの外の同じ見出しの段を持つこと、マージの基点から（main への push では前のコミットから）の変更が二つの版の一方だけを変えないことを確かめる（[ADR 0106](docs/adr/0106-english-specification-with-a-japanese-translation.md)）。
 
 `.github/workflows/lsp-latency.yml` は、main への push のうち計測に影響する変更（`shouldMeasure`）を含むもので、`scripts/lsp-measure.sh` により言語サーバーの編集応答時間を測る。
 中央値が 16 ms を超えたケースを、一つの issue にまとめる。

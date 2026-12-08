@@ -966,7 +966,7 @@ GHC のランタイムと C ライブラリは、ほかにファイルとポー�
 ## 文書
 
 - [docs/syntax.md](docs/syntax.md)：`.hpeg` 記法の解説とサンプル
-- [docs/specifications.md](docs/specifications.md)：製品の仕様
+- [docs/specifications.ja.md](docs/specifications.ja.md)：製品の仕様
 - [docs/adr/](docs/adr/)：設計の決定の記録（ADR）。仕様の各項目がどの決定によるかをたどれる
 - [CONTRIBUTING.ja.md](CONTRIBUTING.ja.md)：開発の環境、テスト、生成物の再生成、ADR の書き方、コミット、リリースの手順
 - 各パッケージの `CHANGELOG.md`：版ごとの変更
