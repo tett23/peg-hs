@@ -491,14 +491,15 @@ Hackage に一度公開した版は取り消せないためである。
 入力のテキストは、GHC を使わない文法のインタプリタで解析する（[ADR 0090](adr/0090-grammar-interpreter-without-ghc.md)）。
 
 - **エクスポート**：`memory`、`_initialize`、`hs_init`、`malloc`、`free`、`analyze`、`format`、`parse`。呼ぶ側は `_initialize`、`hs_init(0, 0)` の順に一度ずつ呼んでから、`analyze`、`format`、`parse` を呼ぶ。
-- **受け渡し**：要求は JSON を UTF-8 で書いた領域の先頭と長さで渡す。応答は新しく確保した領域で、先頭の 4 バイトが長さ（リトルエンディアン）、その後に JSON が続く。呼んだ側が `free` で解放する。Haskell の例外は捕まえて `{"error": ...}` で返す。長さが負のとき、または先頭と長さの和が線形メモリの大きさを超えるときは、要求を写さずに `{"error": "the request is outside the memory"}` を返す。要求の JSON の、文字列の外の `[` と `{` の入れ子が 256 段を超えるときは、JSON でない要求と同じく `{"error": ...}` を返す（[ADR 0080](adr/0080-fixes-of-the-security-audit-of-2026-11-07.md)）。
+- **受け渡し**：要求は JSON を UTF-8 で書いた領域の先頭と長さで渡す。応答は新しく確保した領域で、先頭の 4 バイトが長さ（リトルエンディアン）、その後に JSON（`format` が `"cbor"` の `parse` の要求では CBOR）が続く。呼んだ側が `free` で解放する。Haskell の例外は捕まえて `{"error": ...}`（`format` が `"cbor"` の `parse` の要求では CBOR の map）で返す。長さが負のとき、または先頭と長さの和が線形メモリの大きさを超えるときは、要求を写さずに `{"error": "the request is outside the memory"}` を返す。要求の JSON の、文字列の外の `[` と `{` の入れ子が 256 段を超えるときは、JSON でない要求と同じく `{"error": ...}` を返す（[ADR 0080](adr/0080-fixes-of-the-security-audit-of-2026-11-07.md)）。
 - **`analyze`**：誤りと警告、書いたとおりの文法の構文木、生成した型の宣言、生成したモジュールを返す。モジュールは同じ要求の `peg-hs gen` が書くファイルとバイト単位で一致する。文法が取り込むライブラリは、要求の `"imports"` にパスからテキストへの対応として渡す。省略は空の対応で、対応にないパスは `cannot import P: no such file` の誤りになる。wasm はファイルを読まない。ライブラリの中の誤りと警告は、`"file"` に `%import` のパスを持つ（[ADR 0092](adr/0092-import-rules-from-other-grammars.md)）。構文木のノードは、種類、位置、短い文字列、子の並びを持つ同じ形のオブジェクトである。
 - **`format`**：`peg-hs fmt` と同じ整形の結果を返す。
-- **`parse`**：文法と入力のテキストと、省略できる `%entry` の規則の名前を受け取り、インタプリタで解析する。応答は、文法とインタプリタの誤り（`analyze` の誤りと同じ形）、受理したか、拒否したときの誤り（行、コードポイントで数えた桁、UTF-8 のバイトの位置、期待したもの、送出されたラベル、`renderParseError` の文言）、受理したときの CST である。CST のノードとトークンは、種類の名前、バイトの位置の範囲、束縛の名前、トークンの文字列、子の並びを持つ同じ形のオブジェクトである。回復するモードは出さない（[ADR 0090](adr/0090-grammar-interpreter-without-ghc.md)）。ライブラリは `analyze` と同じく `"imports"` で渡す（[ADR 0092](adr/0092-import-rules-from-other-grammars.md)）。
+- **`parse`**：文法と入力のテキストと、省略できる `%entry` の規則の名前を受け取り、インタプリタで解析する。応答は、文法とインタプリタの誤り（`analyze` の誤りと同じ形）、受理したか、拒否したときの誤り（行、コードポイントで数えた桁、UTF-8 のバイトの位置、期待したもの、送出されたラベル、`renderParseError` の文言）、受理したときの CST である。CST のノードとトークンは、種類の名前、バイトの位置の範囲、束縛の名前、トークンの文字列、子の並びを持つ同じ形のオブジェクトである。この形の応答は、構文エラーから回復しない（[ADR 0090](adr/0090-grammar-interpreter-without-ghc.md)）。ライブラリは `analyze` と同じく `"imports"` で渡す（[ADR 0092](adr/0092-import-rules-from-other-grammars.md)）。
+- **`parse` の形**：要求には `"format"` に `"tree"`、`"cst"`、`"json"`、`"cbor"` のどれかを書ける。省くか `null` なら `"tree"` で、上の応答を変えずに返す。ほかの三つは、`"tree"` と同じ文法の誤りを持ち、同じ文法、入力、entry、ライブラリで `peg-hs parse --interpret --format cst`、`json`、`cbor` が書くものを返す。`"cst"` は、`diagnostics`、`output`（標準出力の木を文字のまま）、`message`（標準エラーの行）の JSON の object である。`"json"` は `{"diagnostics":D,"result":R}` で、`R` は `--format json` の JSON から最後の改行を除いたものである。`"cbor"` は `diagnostics` と `result` の CBOR の map で、`result` の値は `--format cbor` のバイト列である。文法に誤りがあれば、result、output、message は `null` である。`format` が四つのどれでもなければ、JSON の `{"error": "format is not one of tree, cst, json or cbor"}` を返す。`format` は最初に読み、`"cbor"` と読めた後の要求の誤りと例外は CBOR の map の `{"error": ...}` で返す。応答の最初のバイトで、JSON（`{`、0x7B）と CBOR（0xA1 か 0xA2）を見分けられる（[ADR 0112](adr/0112-output-formats-of-the-wasm-parse.md)）。
 - **import**：`wasi_snapshot_preview1` の `args_get`、`args_sizes_get`、`environ_get`、`environ_sizes_get`、`clock_time_get`、`clock_res_get`、`random_get`、`fd_write`（標準出力と標準エラーだけ）、`proc_exit` だけを import してよい。GHC のランタイムと C ライブラリが import する、この一覧の外の 13 個の関数（ファイルとポーリング）は、ビルドの後に wasm の中の関数で置きかえる。置きかえた関数は引数を読まずに誤りの番号を返す。`fd_prestat_get` は `EBADF`（8）、ほかは `ENOSYS`（52）である（[ADR 0079](adr/0079-stub-wasi-imports-outside-the-contract.md)）。
 
 wasm は非公開のパッケージ `peg-wasm`（`wasm/`）から、コミットを固定した ghc-wasm-meta のツールチェーンで `scripts/build-wasm.sh` がビルドする。
-要求と応答の JSON の形は、README の WebAssembly の節に書く。
+要求と応答の形は、README の WebAssembly の節に書く。
 
 ## 意図的に採用しなかったもの
 
@@ -585,7 +586,7 @@ peg-conformance は公開パッケージ群とは分けて置き、Hackage に�
 
 ```
 wasm/
-  peg-wasm  -- 文法の解析と生成を JSON で受け渡す関数と、それをエクスポートする wasm の reactor（非公開）
+  peg-wasm  -- 文法の解析と生成の要求を JSON で受け取り、結果を JSON（parse の `cbor` の形では CBOR）で返す関数と、それをエクスポートする wasm の reactor（非公開）
 ```
 
 peg-wasm も Hackage には公開しない（[ADR 0078](adr/0078-grammar-analysis-in-wasm.md)）。
