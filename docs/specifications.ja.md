@@ -212,7 +212,7 @@ lint や formatter のように、空白とコメントを扱う用途のため�
 規則がいくらか読んだ後の失敗は置き換えない。
 表示名は期待集合の中で終端より先に並び、受理する言語と最遠到達位置を変えない。
 `renderParseError` は、失敗を `行:桁: expected A, B or C` の形の文に直す（[ADR 0014](adr/0014-generated-module-api.md)）。
-失敗を止めたラベルに `%message` の**文言**があれば、`行:桁: 文言` の形にする（[ADR 0089](adr/0089-rule-names-and-label-messages-in-errors.md)）。
+解析がラベルの送出で失敗し、送出されたラベルに `%message` の**文言**があれば、`行:桁: expected A, B or C` の代わりに `行:桁: 文言` の形にする（[ADR 0089](adr/0089-rule-names-and-label-messages-in-errors.md)）。
 
 ### 構文エラーからの回復
 
@@ -274,7 +274,7 @@ lint や formatter のように、空白とコメントを扱う用途のため�
 
 すべてのコマンドは、次の約束に従う（[ADR 0037](adr/0037-cli-subcommands.md)、[ADR 0045](adr/0045-fixes-before-v0-1-0.md)、[ADR 0046](adr/0046-docs-cli-and-ci-before-v0-1-0.md)）。
 
-- **出力の先**：結果は標準出力に、誤りと警告は標準エラー出力に書く。文法の誤りと警告は `ファイル:行:桁: error: 文言` の形で書く
+- **出力の先**：結果は標準出力に、誤りと警告は標準エラー出力に書く。文法の誤りは `ファイル:行:桁: error: 文言` の形で、警告は `ファイル:行:桁: warning: 文言` の形で書く
 - **終了状態**：成功は 0、検査で問題が見つかった場合（文法の誤り、lint の警告、`fmt --check` の差、`parse` の解析の失敗、`test` の通らない例、ファイルの読み書きの失敗）は 1、使い方の誤り（未知のコマンドとオプション、引数の不足）は 2 とする
 - **文字コード**：文法、入力、生成モジュールのファイルは、ロケールによらず UTF-8 で読み書きする。先頭のバイト順マーク（BOM）は読み飛ばす。文法と生成モジュールはソースコードなので、文字コードを選ぶオプションは持たない
 - **ファイルの誤り**：読めない、書けないファイルは、`peg-hs: cannot read FILE: no such file` のように、どのファイルの読み込みと書き込みのどちらが、なぜ失敗したかを一行で報告し、直し方の手がかりを添える。`fmt` と `lint` は、読めないファイルを報告して残りのファイルを続ける
@@ -322,7 +322,7 @@ Term <- ds:$[0-9]+ { read (unpack ds) }
 アクションでは暗黙の予約束縛 `_span` で選択肢の消費範囲を参照できる（[ADR 0008](adr/0008-source-positions.md)）。
 アクションを省略した選択肢は、値を持つ要素がちょうど一つのときその値をそのまま返す。
 型注釈が `()` の規則では、`()` 以外の値を持つ要素が一つもない選択肢もアクションを省略でき、値は常に `()` になる（[ADR 0063](adr/0063-omit-unit-actions.md)、[ADR 0064](adr/0064-unit-rules-always-return-unit.md)）。
-要素のない選択肢は省略できない。
+要素のない選択肢（`S <- 'a' /` の後ろの空の選択肢）は、型注釈が `()` の規則でもアクションを省略できず、`{ () }` のようにアクションを書く。
 型注釈は省ける。値を持たない、型注釈のない規則の型は `()` で、型注釈 `()` の規則と同じに扱う。引数付き規則と雛形は、引数を宣言する場所が型注釈しかないので、型注釈を省けない（[ADR 0066](adr/0066-omit-unit-type-annotations.md)）。
 `%syntax` の文法では、型注釈のない規則の、アクションを省略した選択肢は、値を持つ要素の数と型によらず値を `()` とする（[ADR 0068](adr/0068-untyped-rules-in-syntax-grammars.md)）。
 `%syntax` のない文法で、型注釈もアクションもない規則は、値から型を推論するか、型と構築子を生成する。構築子の名前は選択肢の末尾の `@名前` で、生成する型の導出するクラスは `%deriving` で指定する（[ADR 0075](adr/0075-generated-types-for-rules-without-actions.md)）。
@@ -356,8 +356,8 @@ PVP の版は rc を表せないためである。
 
 Hackage への公開は、Release の内容を確かめた後に人が行う。
 Hackage の資格情報を CI に置かないためである。
-プレリリースは Hackage に上げない。候補も上げない（[ADR 0058](adr/0058-no-hackage-candidates-for-pre-releases.md)）。
-正式な版を公開する前に、候補として上げて表示を確かめる。
+プレリリースでは、Hackage に候補を含めて何も上げない（[ADR 0058](adr/0058-no-hackage-candidates-for-pre-releases.md)）。
+正式な版では、公開する前にまず候補として上げて表示を確かめ、その後に公開する。
 Hackage に一度公開した版は取り消せないためである。
 
 ### wasm
@@ -432,7 +432,7 @@ packages/
   peg-grammar   -- .hpeg 記法のパーサー（自己記述）、文法 AST、静的検査、整形と lint、文法のインタプリタ
   peg-codegen   -- 文法 AST から Haskell ソースへの純関数変換
   peg-lsp       -- 言語サーバー
-  peg-cli       -- コマンド peg-hs（gen、fmt、lint、parse、lsp、help）
+  peg-cli       -- コマンド peg-hs（gen、fmt、lint、label、lsp、parse、test、help）
   peg-hooks     -- 利用者のパッケージのビルドの中で生成する SetupHooks
 ```
 
@@ -487,7 +487,7 @@ peg-runtime → peg-grammar → peg-codegen（左再帰なし）→ JSON の適�
 エラーからの回復（[ADR 0021](adr/0021-error-recovery.md)）の後に、Lua（[ADR 0022](adr/0022-lua-conformance.md)）と TOML（[ADR 0023](adr/0023-toml-conformance.md)）の適合性テストを行う。二つは互いに独立である。Lua の前に、入れ子の左再帰の評価の回数の修正（[ADR 0024](adr/0024-discard-seed-dependents-only.md)）を行う。
 自己記述のパーサーへの切り替えは、手書きのパーサーと同じ結果を返すことを確かめ、CommonMark の全件適合を含むすべての検査に合格した後に行った（[ADR 0015](adr/0015-implementation-deviations.md)、[ADR 0027](adr/0027-switch-to-self-hosted-parser.md)）。
 その後に、単位の値（[ADR 0030](adr/0030-unit-values-are-not-counted.md)）、規則の雛形（[ADR 0031](adr/0031-rule-templates.md)）、サブコマンドへの分割（[ADR 0037](adr/0037-cli-subcommands.md)）、整形（[ADR 0032](adr/0032-grammar-formatter.md)）、lint（[ADR 0033](adr/0033-grammar-linter.md)）、シンタックスハイライト（[ADR 0034](adr/0034-syntax-highlighting.md)）、言語サーバー（[ADR 0035](adr/0035-language-server.md)）、解析の表示（[ADR 0036](adr/0036-parse-command.md)）の順に実装する。
-最初のリリース `v0.1.0-rc1` は、リリースの範囲と手順（[ADR 0044](adr/0044-release-v0-1-0.md)）、使い勝手と移植性の修正（[ADR 0045](adr/0045-fixes-before-v0-1-0.md)）、文書と CLI の細部の修正（[ADR 0046](adr/0046-docs-cli-and-ci-before-v0-1-0.md)）を実装した後に打つ。
+最初のリリース `v0.1.0-rc1` は、リリースの範囲と手順（[ADR 0044](adr/0044-release-v0-1-0.md)）、使い勝手と移植性の修正（[ADR 0045](adr/0045-fixes-before-v0-1-0.md)）、文書と CLI の細部の修正（[ADR 0046](adr/0046-docs-cli-and-ci-before-v0-1-0.md)）を実装した後に打った。
 ADR の連番は決定の順であり、実装の順ではない。
 
 左再帰を後置するのは、非左再帰のパックラットパーサーが先に実働していれば、成長ループの追加が「メモ表の初期値と更新規則の変更」として局所化できるためである。
