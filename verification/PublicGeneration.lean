@@ -10,6 +10,7 @@ import LabelCheckTheorems
 import LabelsBridgeCheck
 import LabelsTranslatedProof
 import CheckGroupsTheorems
+import CheckTranslatedProof
 import InnerGeneration
 import RenderFinalize
 
@@ -45,7 +46,10 @@ The stages, in the order of Codegen's `generateWithWarnings`:
   library with the same `tops` and `assembleTops` as `parse` and with
   `libraryErrors` (Import.libraryErrors);
 - `Inputs.expand`: `expandTemplates` (see the premises);
-- `checkStage`: CheckGroups.check;
+- `checkStage`: CheckGroups.check with the oracle `oracleOf` that the
+  translation of Peg.Grammar.Check computes;
+  CheckTranslatedProof.check_translated shows the translated `check`
+  returning the same diagnostics;
 - `notes`: TemplateQueue.templateNotes;
 - `stripAs` and `warningFor`: LabelCheck.stripLabelsAs and labelWarnings,
   with the keys of the translated visited set (`labelWarningsBy tKeyOf`).
@@ -94,7 +98,7 @@ Premises (the fields of `Inputs` and `Premises`, not proved here):
   `Inputs.diagText`), the view of the grammar that the translated `assemble`
   builds (`Inputs.grammar`), the Haskell `Top` items of the parsed items
   (`Inputs.items`), the functions of resolveImports that ImportResolution takes as
-  inputs, `classify` (`oracle`, `classify`), `undefinedExports` (`missing`),
+  inputs, `classify` of the template expansion (`classify`), `undefinedExports` (`missing`),
   `render` and the value of each top item (`value`). Pipeline models
   `[Diagnostic]` as a list of strings, so the stage models' diagnostics are
   rendered by `diag`, `templateDiag` and `diagText`. public-hypotheses.allow lists each
@@ -303,7 +307,6 @@ structure Inputs (T : Type) where
   templateDiag : TemplateSubstitution.Diagnostic → String
   note : Grammar → String → String
   -- check and labelWarnings.
-  oracle : Grammar → CheckGroups.Oracle
   diag : LabelCheck.Diagnostic → String
   -- The options of generate and the functions after check.
   strip : Option String
@@ -351,8 +354,20 @@ theorem assembleTops_ok_iff (s : Inputs T) (t : List T) (g : Grammar) :
 theorem parse_tops (s : Inputs T) (input : List Char) :
     parse s input = (tops s input).bind (assembleTops s) := rfl
 
+-- The text of each rule's type annotation, which classify reads.
+def typeOf (g : Grammar) (n : String) : String :=
+  ((g.rules.find? (·.name == n)).map (·.type)).getD ""
+
+/-- The oracle of CheckGroupsModel computed by the translation of
+Peg.Grammar.Check (`classify`, `codeVariables`, `isUpper`, `toUpper`). With it,
+the model's `check` returns the diagnostics of the translated `check` at
+every fuel from some bound on (`CheckTranslatedProof.check_translated`, on
+`CheckBridge.eGrammar (toCheck g) (typeOf g)`, when the rule names are
+distinct, rule H8). -/
+def oracleOf (g : Grammar) : CheckGroups.Oracle := CheckBridge.oracleE (toCheck g) (typeOf g)
+
 def checkStage (s : Inputs T) (g : Grammar) : Except Diagnostics CheckGroups.Analysis :=
-  match CheckGroups.check (toCheck g) (s.oracle g) with
+  match CheckGroups.check (toCheck g) (oracleOf g) with
   | .error ds => .error (ds.map s.diag)
   | .ok a => .ok a
 
@@ -363,7 +378,7 @@ def notes (s : Inputs T) (g0 : Grammar) : Diagnostics → Diagnostics :=
 def libraryErrors (s : Inputs T) (g : Grammar) : Diagnostics :=
   notes s g (match s.expand g with
     | .error ds => ds
-    | .ok h => (CheckGroups.checkLibrary (toCheck h) (s.oracle h)).map s.diag)
+    | .ok h => (CheckGroups.checkLibrary (toCheck h) (oracleOf h)).map s.diag)
 
 -- The local `library i (Located l p)` of resolveImports before it relocates
 -- anything: `lookup p texts`, parseTops, the `%library` check, assemble and
@@ -559,9 +574,9 @@ theorem check_error_nonempty (s : Inputs T) (g : Grammar) (ds : Diagnostics)
   · cases h
 
 theorem check_ok_iff (s : Inputs T) (g : Grammar) :
-    (∃ a, checkStage s g = .ok a) ↔ ∃ a, CheckGroups.check (toCheck g) (s.oracle g) = .ok a := by
+    (∃ a, checkStage s g = .ok a) ↔ ∃ a, CheckGroups.check (toCheck g) (oracleOf g) = .ok a := by
   unfold checkStage
-  cases CheckGroups.check (toCheck g) (s.oracle g) <;> simp
+  cases CheckGroups.check (toCheck g) (oracleOf g) <;> simp
 
 theorem notes_nonempty (s : Inputs T) (g : Grammar) (ds : Diagnostics) (h : ds ≠ []) :
     notes s g ds ≠ [] :=
@@ -614,7 +629,7 @@ theorem invariant2_generateFromSource (s : Inputs T) (p : Premises s) (input : L
 -- least one diagnostic and no module text.
 theorem invariant2_check_rejects_public (s : Inputs T) (input : List Char) (parsed g0 g : Grammar)
     (es : List LabelCheck.Diagnostic) (hp : parse s input = .ok parsed) (hr : resolve s parsed = .ok g0)
-    (he : s.expand g0 = .ok g) (hc : CheckGroups.check (toCheck g) (s.oracle g) = .error es) :
+    (he : s.expand g0 = .ok g) (hc : CheckGroups.check (toCheck g) (oracleOf g) = .error es) :
     ∃ ds, ds ≠ [] ∧ publicModule s input = .error ds ∧ ¬ ∃ code, publicModule s input = .ok code := by
   have hcs : (fun g => (checkStage s g).map (fun _ => ())) g = .error (es.map s.diag) := by
     simp [checkStage, hc, Except.map]
@@ -637,9 +652,9 @@ theorem invariant2_group_error_public (s : Inputs T) (input : List Char) (parsed
     (hp : parse s input = .ok parsed) (hr : resolve s parsed = .ok g0) (he : s.expand g0 = .ok g)
     {fr : CheckGroups.Rule} {rs : List CheckGroups.Rule} (hl : (toCheck g).library = none)
     (hrules : (toCheck g).rules = fr :: rs) {G : List LabelCheck.Diagnostic}
-    (hG : G ∈ CheckGroups.groups (toCheck g) fr (s.oracle g)) {d : LabelCheck.Diagnostic} (hd : d ∈ G) :
+    (hG : G ∈ CheckGroups.groups (toCheck g) fr (oracleOf g)) {d : LabelCheck.Diagnostic} (hd : d ∈ G) :
     ∃ ds, ds ≠ [] ∧ publicModule s input = .error ds ∧ ¬ ∃ code, publicModule s input = .ok code := by
-  obtain ⟨es, hc, _⟩ := CheckGroups.check_rejects (toCheck g) (s.oracle g) hl hrules hG hd
+  obtain ⟨es, hc, _⟩ := CheckGroups.check_rejects (toCheck g) (oracleOf g) hl hrules hG hd
   exact invariant2_check_rejects_public s input parsed g0 g es hp hr he hc
 
 -- A reference to an undefined rule in the expanded grammar (the first group,
@@ -721,7 +736,7 @@ theorem invariant3_generateWithWarnings_text (s : Inputs T) (p : Premises s) (in
         (target s g).module.2 ∧
       s.expand (target s g) = .ok final ∧
       TemplateExpansionWhole.Accepted (toTemplate (target s g)) (toTemplate final) ∧
-      CheckGroups.check (toCheck final) (s.oracle final) = .ok a ∧
+      CheckGroups.check (toCheck final) (oracleOf final) = .ok a ∧
       s.missing final a = [] ∧
       code = RenderFinalize.finalize s.shown
         (Peg.Verification.selectMarker (s.render final a ""))
@@ -729,7 +744,7 @@ theorem invariant3_generateWithWarnings_text (s : Inputs T) (p : Premises s) (in
   unfold publicModule generateWithWarnings inner at success
   obtain ⟨pp, r, g, hp, hr, he, hc, bad, valid, final, a, hf, hca, hm, hcode⟩ :=
     (InnerGeneration.invariant3_public_render_iff ..).mp success
-  have hca' : CheckGroups.check (toCheck final) (s.oracle final) = .ok a := by
+  have hca' : CheckGroups.check (toCheck final) (oracleOf final) = .ok a := by
     unfold checkStage at hca
     split at hca
     · cases hca

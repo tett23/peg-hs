@@ -123,6 +123,13 @@ import AssembleExportProof
 import AssembleStringProof
 import AssembleDirectiveProof
 import AssembleTranslatedProof
+import HsGraphProof
+import CheckTranslated
+import CheckBridge
+import CheckBridgeValues
+import CheckBridgeFix
+import CheckBridgeGroups
+import CheckTranslatedProof
 import CheckGroupsTheorems
 import InnerGeneration
 import InnerUnicode
@@ -257,6 +264,13 @@ def auditedModules : List Lean.Name := [
   `CheckGroupsModel,
   `CheckGroupsReach,
   `CheckGroupsTheorems,
+  `HsGraphProof,
+  `CheckTranslated,
+  `CheckBridge,
+  `CheckBridgeValues,
+  `CheckBridgeFix,
+  `CheckBridgeGroups,
+  `CheckTranslatedProof,
   `BoundaryDerivations,
   `CommittedModuleDerivations,
   `ConcreteFileCertificates,

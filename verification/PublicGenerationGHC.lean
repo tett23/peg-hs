@@ -66,7 +66,7 @@ theorem finalized_module_derives (ghcLex : String → List Symbol) (shown marker
 open PegHs.PublicGeneration in
 theorem invariant3_generateWithWarnings_ghc {T : Type} (s : Inputs T) (p : Premises s)
     (input : List Char) (code : String) (ghcLex : String → List Symbol)
-    (renderShape : ∀ g a, CheckGroups.check (toCheck g) (s.oracle g) = .ok a → s.missing g a = [] →
+    (renderShape : ∀ g a, CheckGroups.check (toCheck g) (oracleOf g) = .ok a → s.missing g a = [] →
       ModuleShape ghcLex s.shown (Peg.Verification.selectMarker (s.render g a ""))
         (s.render g a (Peg.Verification.selectMarker (s.render g a ""))))
     (success : publicModule s input = .ok code) :

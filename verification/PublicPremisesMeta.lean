@@ -68,7 +68,6 @@ def baseInputs : Inputs Unit where
   classify _ := []
   templateDiag _ := "template"
   note _ d := d
-  oracle _ := ⟨⟨[], [], [], []⟩, fun _ _ => [], fun _ => false, id⟩
   diag d := d.msg
   strip := none
   source := []
