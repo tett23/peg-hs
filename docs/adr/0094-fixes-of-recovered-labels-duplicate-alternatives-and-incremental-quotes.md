@@ -1,6 +1,6 @@
 # ADR 0094: 回復する失敗ラベルの型、重複した選択肢へのラベルの挿入、増分の構文解析の引用符を直す
 
-Status: accepted
+Status: superseded [{"by":["docs/adr/0104-incremental-quotes-follow-hschar.md"],"part":"増分の構文解析の `open` を記法の文法の字句に合わせる"}]
 
 ## 文脈
 
