@@ -1,6 +1,6 @@
 # ADR 0106: 仕様書を英語を正として、日本語版と両方置く
 
-Status: proposed
+Status: accepted-pending
 
 ## 文脈
 
