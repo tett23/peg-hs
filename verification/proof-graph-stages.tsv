@@ -92,7 +92,10 @@ ImportTranslated	import の解決	translated
 PublicImportProof	import の解決	translated
 ImportResolution	import の解決	model
 Template*	テンプレートの展開	model
-CheckGroups*	規則の検査	model
+CheckTranslated*	規則の検査	translated
+CheckBridge*	規則の検査	translated
+HsGraphProof	規則の検査	translated
+CheckGroups*	規則の検査	translated
 RuleRejection*	規則の検査	model
 Nullable	規則の検査	model
 Reachable	規則の検査	model

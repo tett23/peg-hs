@@ -63,6 +63,13 @@ added for Peg.Grammar.Assemble:
   `breakOn`, `breakOnEnd` and `splitOn` are given a nonempty needle.
 - H13 `M.toList` and `M.elems` list a map in the ascending order of its
   keys, by the keys' `Ord`.
+
+The rule added for Peg.Grammar.Check and Peg.Grammar.Types:
+
+- H17 The functions of the section "Rule H17" compute what base 4.20,
+  containers 0.7 and text-2.1 compute on finite values: `fromMaybe`,
+  `zipWith f [n ..]`, `>=` on `Char`, `S.notMember`, `T.isPrefixOf` and
+  `T.lines`.
 -/
 
 /-! ## Characters -/
@@ -611,6 +618,29 @@ instance {κ ν : Type} [Ord κ] [Repr κ] [Repr ν] : Repr (HsMap κ ν) where
 instance : Repr (HsSet String) where
   reprPrec s prec := reprPrec (HsSet.toList s) prec
 
+/-! ## Rule H17: the functions added for Peg.Grammar.Check -/
+
+def HsMaybe.fromMaybe {α : Type} (d : α) : Option α → α
+  | none => d
+  | some a => a
+
+-- zipWith f [n ..] xs
+def HsList.zipWithFrom {α β : Type} (f : Int → α → β) (n : Int) : List α → List β
+  | [] => []
+  | x :: xs => f n x :: HsList.zipWithFrom f (n + 1) xs
+
+def HsChar.ge (a b : HsChar) : Bool := decide (a.val ≥ b.val)
+
+def HsSet.notMember {α : Type} [BEq α] (x : α) (s : HsSet α) : Bool := !HsSet.member x s
+
+def HsText.isPrefixOf (a b : String) : Bool := a.toList.isPrefixOf b.toList
+
+-- T.lines: the lines without their newlines; a last newline ends the last line.
+def HsText.linesList : List Char → List Char → List (List Char)
+  | [], acc => if acc.isEmpty then [] else [acc.reverse]
+  | c :: cs, acc => if c == '\n' then acc.reverse :: HsText.linesList cs [] else HsText.linesList cs (c :: acc)
+def HsText.lines (s : String) : List String := (HsText.linesList s.toList []).map String.ofList
+
 /-! ## Termination of translated recursion -/
 
 /-- Decreasing lengths of lists, for the hints: the equations of the
@@ -667,6 +697,22 @@ elab "hs_sizes" " [" lemmas:ident,* "]" : tactic => withMainContext do
       let g' ← g.assert `hsz ty pf
       let (_, g'') ← g'.intro1P
       return [g'']
+
+/-- Membership for Lean's termination checker on a list that is not a
+parameter: a translation's hints make `HsMaybe.mapM_mem` `wf_preprocess`
+locally, so that each element passed to the function carries its
+membership. The definition is the same value. -/
+def HsMaybe.mapMMem {α β : Type} (xs : List α) (f : (x : α) → x ∈ xs → Option β) : Option (List β) :=
+  HsMaybe.mapM (fun q => f q.1 q.2) xs.attach
+theorem HsMaybe.mapM_map {α β γ : Type} (f : β → Option γ) (g : α → β) (xs : List α) :
+    HsMaybe.mapM f (xs.map g) = HsMaybe.mapM (fun x => f (g x)) xs := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih => simp only [List.map_cons, HsMaybe.mapM, ih]
+theorem HsMaybe.mapM_mem {α β : Type} (f : α → Option β) (xs : List α) :
+    HsMaybe.mapM f xs = HsMaybe.mapMMem xs (fun x _ => f x) := by
+  unfold HsMaybe.mapMMem
+  rw [← HsMaybe.mapM_map f Subtype.val xs.attach, List.attach_map_subtype_val]
 
 /-! ## show compared for equality -/
 

@@ -54,7 +54,6 @@ def baseInputs : Inputs Unit where
   expand g := .ok g
   classify _ := []
   note _ d := d
-  oracle _ := ⟨⟨[], [], [], []⟩, fun _ _ => [], fun _ => false, id⟩
   diag d := d.msg
   strip := none
   source := []

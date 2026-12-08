@@ -12,7 +12,7 @@ PegHs.MetaExecution.invariant1_public_syntax diagnostic : PegHs.PublicParsing.Fa
 PegHs.PublicGeneration.invariant2_check_rejects_public hp : PegHs.PublicGeneration.parse s input = Except.ok parsed	ADR 0097:57 不変条件 2 の前件 (構文違反、検査の拒否条件)
 PegHs.PublicGeneration.invariant2_check_rejects_public hr : PegHs.PublicGeneration.resolve s parsed = Except.ok g0	ADR 0097:57 不変条件 2 の前件 (構文違反、検査の拒否条件)
 PegHs.PublicGeneration.invariant2_check_rejects_public he : s.expand g0 = Except.ok g	ADR 0097:57 不変条件 2 の前件 (構文違反、検査の拒否条件)
-PegHs.PublicGeneration.invariant2_check_rejects_public hc : PegHs.CheckGroups.check (PegHs.PublicGeneration.toCheck g) (s.oracle g) = Except.error es	ADR 0097:57 不変条件 2 の前件 (構文違反、検査の拒否条件)
+PegHs.PublicGeneration.invariant2_check_rejects_public hc : PegHs.CheckGroups.check (PegHs.PublicGeneration.toCheck g) (PegHs.PublicGeneration.oracleOf g) = Except.error es	ADR 0097:57 不変条件 2 の前件 (構文違反、検査の拒否条件)
 PegHs.PublicGeneration.invariant1_generateWithWarnings success : PegHs.PublicGeneration.publicModule s input = Except.ok code	ADR 0097:56 不変条件 1 の前件
 PegHs.PublicGeneration.invariant2_undefined_reference_public hp : PegHs.PublicGeneration.parse s input = Except.ok parsed	ADR 0097:57 不変条件 2 の前件 (構文違反、検査の拒否条件)
 PegHs.PublicGeneration.invariant2_undefined_reference_public hr : PegHs.PublicGeneration.resolve s parsed = Except.ok g0	ADR 0097:57 不変条件 2 の前件 (構文違反、検査の拒否条件)
@@ -22,7 +22,7 @@ PegHs.PublicGeneration.invariant2_undefined_reference_public hrules : g.rules �
 PegHs.PublicGeneration.invariant2_undefined_reference_public href : (l, n, k) ∈ PegHs.CheckGroups.refs (PegHs.PublicGeneration.toCheck g)	ADR 0097:57 不変条件 2 の前件 (構文違反、検査の拒否条件)
 PegHs.PublicGeneration.invariant2_undefined_reference_public hundefined : ¬n ∈ PegHs.CheckGroups.ruleNames (PegHs.PublicGeneration.toCheck g)	ADR 0097:57 不変条件 2 の前件 (構文違反、検査の拒否条件)
 PegHs.PublicGenerationGHC.invariant3_generateWithWarnings_ghc ghcLex : String → List PegHs.CFG.Symbol	ADR 0097:40 GHC の字句解析を Lean で定義していない (観測した字句列)
-PegHs.PublicGenerationGHC.invariant3_generateWithWarnings_ghc renderShape : ∀ (g : PegHs.PublicGeneration.Grammar) (a : PegHs.CheckGroups.Analysis), PegHs.CheckGroups.check (PegHs.PublicGeneration.toCheck g) (s.oracle g) = Except.ok a → s.missing g a = [] → PegHs.PublicGenerationGHC.ModuleShape ghcLex s.shown (Peg.Verification.selectMarker (s.render g a "")) (s.render g a (Peg.Verification.selectMarker (s.render g a "")))	UNRESOLVED render の出力の形の前提 (ADR に許可なし。render の翻訳は別の課題)
+PegHs.PublicGenerationGHC.invariant3_generateWithWarnings_ghc renderShape : ∀ (g : PegHs.PublicGeneration.Grammar) (a : PegHs.CheckGroups.Analysis), PegHs.CheckGroups.check (PegHs.PublicGeneration.toCheck g) (PegHs.PublicGeneration.oracleOf g) = Except.ok a → s.missing g a = [] → PegHs.PublicGenerationGHC.ModuleShape ghcLex s.shown (Peg.Verification.selectMarker (s.render g a "")) (s.render g a (Peg.Verification.selectMarker (s.render g a "")))	UNRESOLVED render の出力の形の前提 (ADR に許可なし。render の翻訳は別の課題)
 PegHs.PublicGenerationGHC.invariant3_generateWithWarnings_ghc success : PegHs.PublicGeneration.publicModule s input = Except.ok code	ADR 0097:58 不変条件 3 の前件 (生成の成功)
 PegHs.PublicGeneration.invariant3_generateWithWarnings_text success : PegHs.PublicGeneration.publicModule s input = Except.ok code	ADR 0097:58 不変条件 3 の前件 (生成の成功)
 PegHs.CommittedModuleDerivations.invariant3_certified_word certified : PegHs.CommittedModuleDerivations.Certified source	ADR 0097:58 不変条件 3 を当てる生成済みモジュール (コミット済みの三つ)
@@ -34,7 +34,7 @@ PegHs.PublicGeneration.invariant2_group_error_public hr : PegHs.PublicGeneration
 PegHs.PublicGeneration.invariant2_group_error_public he : s.expand g0 = Except.ok g	ADR 0097:57 不変条件 2 の前件 (構文違反、検査の拒否条件)
 PegHs.PublicGeneration.invariant2_group_error_public hl : (PegHs.PublicGeneration.toCheck g).library = none	ADR 0097:57 不変条件 2 の前件 (構文違反、検査の拒否条件)
 PegHs.PublicGeneration.invariant2_group_error_public hrules : (PegHs.PublicGeneration.toCheck g).rules = fr :: rs	ADR 0097:57 不変条件 2 の前件 (構文違反、検査の拒否条件)
-PegHs.PublicGeneration.invariant2_group_error_public hG : G ∈ PegHs.CheckGroups.groups (PegHs.PublicGeneration.toCheck g) fr (s.oracle g)	ADR 0097:57 不変条件 2 の前件 (構文違反、検査の拒否条件)
+PegHs.PublicGeneration.invariant2_group_error_public hG : G ∈ PegHs.CheckGroups.groups (PegHs.PublicGeneration.toCheck g) fr (PegHs.PublicGeneration.oracleOf g)	ADR 0097:57 不変条件 2 の前件 (構文違反、検査の拒否条件)
 PegHs.PublicGeneration.invariant2_group_error_public hd : d ∈ G	ADR 0097:57 不変条件 2 の前件 (構文違反、検査の拒否条件)
 Inputs.value : PegHs.FileTops.Kind → Nat → T	UNRESOLVED 構文木の値 (Haskell のアクション) を翻訳していない
 Inputs.failure : PegHs.PublicParsing.Failure → String	ADR 0097:44 translate-public-entry.awk は parseTops の診断の文面を引数に抽象する
@@ -43,7 +43,6 @@ Inputs.libraryText : String → Option (List Char)	ADR 0097:33 読み込み済�
 Inputs.expand : PegHs.PublicGeneration.Grammar → Except PegHs.PublicGeneration.Diagnostics PegHs.PublicGeneration.Grammar	UNRESOLVED 翻訳した expandTemplates を公開段の Grammar 型へ接続していない (Premises.expandRefines でモデルに結ぶ)
 Inputs.classify : PegHs.TemplateExpansionWhole.Grammar → PegHs.TemplateExpansionWhole.Known	UNRESOLVED 翻訳した classify をモデルの Grammar 型へ接続していない
 Inputs.note : PegHs.PublicGeneration.Grammar → String → String	UNRESOLVED 診断の文面を定義していない
-Inputs.oracle : PegHs.PublicGeneration.Grammar → PegHs.CheckGroups.Oracle	UNRESOLVED check の分類と述語を翻訳していない
 Inputs.diag : PegHs.LabelCheck.Diagnostic → String	UNRESOLVED 診断の文面を定義していない
 Inputs.strip : Option String	ADR 0097:33 生成オプション (stripLabelsAs のモジュール名)
 Inputs.source : List Nat	ADR 0097:33 生成オプション (入力ファイルの名前)

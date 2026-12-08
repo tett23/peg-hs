@@ -36,20 +36,16 @@ The translation keeps the Haskell names. The differences of form:
   the characters.
 - `sortOn diagLoc` is `List.mergeSort` by the order of `Loc`.
 
-Premises (not proved here; the probe compares the results):
-- `classify` of Peg.Grammar.Types is not translated: its units, unknown
-  rules, generated rules and data types are the field `classes` of `Oracle`.
-- `codeVariables` of Peg.Grammar, and `Data.Char.isUpper` and `toUpper`, are
-  the fields `codeVariables`, `isUpper` and `toUpper` of `Oracle`.
-- `stronglyConnComp` returns the strongly connected components of the graph
-  of the rules, without the edges to names that are not rules; a rule is in
-  a `CyclicSCC`, or in an `AcyclicSCC` with an edge to itself, exactly when
-  it reaches itself by at least one edge. The rule names are distinct:
-  `assemble` and `resolveImports` reject a rule named twice, and
-  `expandTemplates` names each instance with a name no rule has.
-- `Data.List.sortOn` and `List.mergeSort` are both stable sorts by the same
-  order, so they give the same list.
-- Haskell's `Int` locations, counts and lengths are natural numbers.
+The model is tied to the implementation by a proof: CheckTranslatedProof
+shows the translation of Check.hs from GHC's syntax tree (CheckTranslated)
+equal to this model on every grammar with distinct rule names, with the
+oracle `CheckBridge.oracleE` that the translation computes (the translated
+`classify` and `codeVariables`, HsPrelude's `isUpper` and `toUpper`). The
+left recursion by `reach` agrees with `stronglyConnComp` by
+HsGraphProof.stronglyConnComp_cyclic, the sort by
+CheckTranslatedProof.sortOnOrd_eDiag, and locations, counts and lengths are
+the embedded natural numbers. check-check-groups.sh still compares the model
+with the real functions, as a differential test of the translator.
 -/
 
 namespace PegHs.CheckGroups

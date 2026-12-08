@@ -1,0 +1,344 @@
+-- Hints for TranslateHaskell.hs on Peg.Grammar.Check, with the functions of
+-- Peg.Grammar.Types and Peg.Grammar that it calls. Lean checks every
+-- termination_by and decreasing_by; a fuel group is translated with fuel
+-- (HsPrelude.lean, rule H6).
+--
+-- The fixed points of nullableRulesWith and the reachability of checkRules
+-- take fuel; CheckTranslatedProof shows the fuel of `checkFuel` enough.
+-- A case of a local variable matches the variable, for the termination of
+-- the functions written `\e -> case e of`.
+case variables
+fuel nullableRulesWith.go
+fuel checkRules.reach
+-- The local values of checkRules are definitions of their own, for the proof.
+lift checkRules
+-- The values of an expression: isUnit of a group asks for the values of the
+-- items that countedItems keeps, which Lean's termination checker cannot
+-- relate to the group. The group takes fuel, and a caller outside it gives
+-- twice the size of the argument (CheckTranslatedProof shows it enough).
+before Peg_Grammar_Types_hasValue
+  -- The size of an expression, for the fuel of its values.
+  mutual
+  def exprSize : Expr → Nat
+    | .EGroup alts => altsSize alts + 1
+    | .EStar x | .EPlus x | .EOpt x | .EAnd x | .ENot x | .ECapture x | .EDiscard x => exprSize x + 1
+    | .ELabel _ x _ => exprSize x + 1
+    | .ETemplate _ _ args _ => exprsSize args + 1
+    | _ => 1
+  def altsSize : List (List Item) → Nat
+    | [] => 1
+    | a :: as => itemsSize a + altsSize as + 1
+  def itemsSize : List Item → Nat
+    | [] => 1
+    | .Item _ _ e :: is => exprSize e + itemsSize is + 1
+  def exprsSize : List Expr → Nat
+    | [] => 1
+    | e :: es => exprSize e + exprsSize es + 1
+  end
+fuel Peg_Grammar_Types_hasValue
+  2 * exprSize $2 + 2
+fuel Peg_Grammar_Types_isUnit
+  2 * exprSize $2 + 2
+fuel Peg_Grammar_Types_countedItems
+  2 * itemsSize $2 + 2
+
+-- The local functions of codeVariables: each returns a suffix of its input.
+-- codeVariables: a string literal, each call consumes a character.
+equations Peg_Grammar_codeVariables.string
+decreasing Peg_Grammar_codeVariables.string
+  termination_by ($1).length
+  decreasing_by all_goals hs_decreasing
+-- codeVariables: a block comment, each call consumes a character.
+equations Peg_Grammar_codeVariables.blockComment
+decreasing Peg_Grammar_codeVariables.blockComment
+  termination_by ($2).length
+  decreasing_by all_goals hs_decreasing
+-- codeVariables: the rest after an identifier is no longer than the input.
+before Peg_Grammar_codeVariables.qualified
+  theorem codeVariables.identifier_le {τa : Type} [Inhabited τa] (s : List (τa × HsChar)) :
+      (@{Peg_Grammar_codeVariables.identifier} s).2.length ≤ s.length :=
+    HsList.span_snd_length_le _ s
+-- codeVariables: a qualified name, each call consumes a name and a dot.
+equations Peg_Grammar_codeVariables.qualified
+decreasing Peg_Grammar_codeVariables.qualified
+  termination_by ($1).length
+  decreasing_by all_goals (simp_wf; grind [codeVariables.identifier_le])
+-- codeVariables: the fields of a selection, each call consumes a name and a dot.
+equations Peg_Grammar_codeVariables.fields
+decreasing Peg_Grammar_codeVariables.fields
+  termination_by ($1).length
+  decreasing_by all_goals (simp_wf; grind [codeVariables.identifier_le])
+-- codeVariables: each skipping helper returns a suffix of its input (grind
+-- relates the equations of the matches to the lengths), and an identifier
+-- consumes its first character, so every call of go gets a shorter list.
+before Peg_Grammar_codeVariables.go
+  theorem codeVariables.dropWhile_le {α : Type} (p : α → Bool) (xs : List α) :
+      (xs.dropWhile p).length ≤ xs.length :=
+    HsList.span_snd_length_le p xs
+  theorem codeVariables.string_le {τa : Type} [Inhabited τa] (s : List (τa × HsChar)) :
+      (@{Peg_Grammar_codeVariables.string} s).length ≤ s.length := by
+    fun_induction @{Peg_Grammar_codeVariables.string} s <;> (repeat' split) <;> grind
+  theorem codeVariables.blockComment_le (depth : Int) (s : List (Loc × HsChar)) :
+      (@{Peg_Grammar_codeVariables.blockComment} depth s).length ≤ s.length := by
+    fun_induction @{Peg_Grammar_codeVariables.blockComment} depth s <;> (repeat' split) <;> grind
+  theorem codeVariables.charLiteral_le {τa : Type} [Inhabited τa] {s r : List (τa × HsChar)}
+      (h : @{Peg_Grammar_codeVariables.charLiteral} s = some r) : r.length ≤ s.length := by
+    unfold @{Peg_Grammar_codeVariables.charLiteral} at h
+    repeat' split at h
+    all_goals simp only [HsList.drop, Option.some.injEq, reduceCtorEq] at h
+    all_goals subst h; grind [codeVariables.dropWhile_le]
+  theorem codeVariables.qualified_le {τa : Type} [Inhabited τa] (s : List (τa × HsChar)) :
+      (@{Peg_Grammar_codeVariables.qualified} s).length ≤ s.length := by
+    fun_induction @{Peg_Grammar_codeVariables.qualified} s <;> (repeat' split) <;>
+      grind [codeVariables.identifier_le, codeVariables.dropWhile_le]
+  theorem codeVariables.fields_le {τa : Type} [Inhabited τa] (s : List (τa × HsChar)) :
+      (@{Peg_Grammar_codeVariables.fields} s).length ≤ s.length := by
+    fun_induction @{Peg_Grammar_codeVariables.fields} s <;> (repeat' split) <;>
+      grind [codeVariables.identifier_le]
+  -- The start of an identifier is a character of one (isAlpha → isAlphaNum),
+  -- so the rest after the identifier is in the tail.
+  theorem codeVariables.identifier_cons {τa : Type} [Inhabited τa] (x : τa × HsChar) (xs : List (τa × HsChar))
+      (start : @{Peg_Grammar_codeVariables.isIdentStart} x.2 = true) :
+      (@{Peg_Grammar_codeVariables.identifier} (x :: xs)).2.length ≤ xs.length := by
+    have char : @{Peg_Grammar_codeVariables.isIdentChar} x.2 = true := by
+      simp only [@{Peg_Grammar_codeVariables.isIdentStart}, @{Peg_Grammar_codeVariables.isIdentChar}, HsBase.or,
+        Bool.or_eq_true] at start ⊢
+      rcases start with alpha | under
+      · exact Or.inl (HsChar.alpha_isAlphaNum _ alpha)
+      · exact Or.inr (Or.inl under)
+    simp only [@{Peg_Grammar_codeVariables.identifier}, HsList.span, List.dropWhile_cons, char, ite_true]
+    exact codeVariables.dropWhile_le _ xs
+  -- span that does not stop at the first element leaves at most the tail.
+  theorem codeVariables.span_cons_le {α : Type} (p : α → Bool) (x : α) (xs : List α) (h : p x = true) :
+      (HsList.span p (x :: xs)).2.length ≤ xs.length := by
+    rw [HsList.span_cons_snd p x xs h]
+    exact HsList.span_snd_length_le p xs
+-- codeVariables: go, each call gets a shorter list (the lemmas above).
+equations Peg_Grammar_codeVariables.go
+decreasing Peg_Grammar_codeVariables.go
+  termination_by ($1).length
+  decreasing_by
+    all_goals simp_wf
+    all_goals (try have := codeVariables.charLiteral_le (by assumption))
+    all_goals grind [codeVariables.dropWhile_le, codeVariables.string_le, codeVariables.blockComment_le,
+      codeVariables.qualified_le, codeVariables.fields_le, codeVariables.identifier_cons,
+      codeVariables.span_cons_le]
+
+-- The loops of classify, exprType and needsParens.
+-- The depth scan of parens consumes one character per call.
+equations Peg_Grammar_Types_parens.needsParens
+decreasing Peg_Grammar_Types_parens.needsParens
+  termination_by ($2).length
+  decreasing_by all_goals hs_decreasing
+-- Sets and maps as lists, and counts of list elements, for the fixed points of classify.
+before Peg_Grammar_Types_classify.exprType
+  attribute [local wf_preprocess] HsMaybe.mapM_mem
+  -- countedItems keeps some of the items it is given.
+  theorem Peg_Grammar_Types_countedItems_mem {fuel : Nat} {units : HsSet String} {items : List Item} {i : Item}
+      (h : i ∈ Peg_Grammar_Types_countedItems fuel units items) : i ∈ items := by
+    cases fuel with
+    | zero => simp [Peg_Grammar_Types_countedItems, hsUndefined] at h; cases h
+    | succ n =>
+      simp only [Peg_Grammar_Types_countedItems] at h
+      split at h <;> simp_all [HsList.concatMap, List.mem_flatMap]
+  theorem Peg_Grammar_Types_countedItems_single {fuel : Nat} {units : HsSet String} {items : List Item} {i : Item}
+      (h : Peg_Grammar_Types_countedItems fuel units items = [i]) : i ∈ items :=
+    Peg_Grammar_Types_countedItems_mem (by rw [h]; simp)
+  theorem HsSet.member_iff {α : Type} [BEq α] [LawfulBEq α] {x : α} {s : HsSet α} :
+      HsSet.member x s = true ↔ x ∈ s.elems := by
+    simp [HsSet.member]
+  theorem HsSet.member_eq_false {α : Type} [BEq α] [LawfulBEq α] {x : α} {s : HsSet α} :
+      HsSet.member x s = false ↔ x ∉ s.elems := by
+    rw [← HsSet.member_iff]; simp
+  theorem HsSet.mem_insert {α : Type} [BEq α] [LawfulBEq α] {x y : α} {s : HsSet α} :
+      y ∈ (HsSet.insert x s).elems ↔ y = x ∨ y ∈ s.elems := by
+    unfold HsSet.insert
+    split
+    · rename_i h
+      rw [HsSet.member_iff] at h
+      constructor
+      · intro hy; exact Or.inr hy
+      · rintro (rfl | hy) <;> assumption
+    · rw [List.mem_append, List.mem_singleton]; exact Or.comm
+  theorem HsSet.mem_foldl_insert {α : Type} [BEq α] [LawfulBEq α] {y : α} (xs : List α) (s : HsSet α) :
+      y ∈ (xs.foldl (fun s x => HsSet.insert x s) s).elems ↔ y ∈ xs ∨ y ∈ s.elems := by
+    induction xs generalizing s with
+    | nil => simp
+    | cons x xs ih =>
+      simp only [List.foldl_cons, ih, HsSet.mem_insert, List.mem_cons]
+      constructor
+      · rintro (h | h | h) <;> simp [h]
+      · rintro ((h | h) | h) <;> simp [h]
+  theorem HsSet.mem_fromList {α : Type} [BEq α] [LawfulBEq α] {y : α} {xs : List α} :
+      y ∈ (HsSet.fromList xs).elems ↔ y ∈ xs := by
+    simp [HsSet.fromList, HsSet.mem_foldl_insert]
+  theorem HsSet.mem_union {α : Type} [BEq α] [LawfulBEq α] {y : α} {a b : HsSet α} :
+      y ∈ (HsSet.union a b).elems ↔ y ∈ a.elems ∨ y ∈ b.elems := by
+    unfold HsSet.union; rw [HsSet.mem_foldl_insert]; exact Or.comm
+  theorem HsSet.exists_of_not_null {α : Type} {s : HsSet α} (h : ¬ HsSet.null s = true) : ∃ y, y ∈ s.elems := by
+    cases hs : s.elems with
+    | nil => simp [HsSet.null, hs] at h
+    | cons y _ => exact ⟨y, by simp⟩
+  -- A count falls when the counted predicate implies the other and fails on one element where the other holds.
+  theorem HsList.countP_lt_countP {β : Type} {p q : β → Bool} :
+      ∀ {l : List β}, (∀ x ∈ l, p x = true → q x = true) → ∀ x ∈ l, q x = true → p x = false →
+        l.countP p < l.countP q
+    | [], _, x, hx, _, _ => by simp at hx
+    | y :: ys, himp, x, hx, hq, hp => by
+      have hle : ys.countP p ≤ ys.countP q :=
+        List.countP_mono_left (fun z hz => himp z (List.mem_cons_of_mem _ hz))
+      have hy := himp y (by simp)
+      simp only [List.countP_cons]
+      rcases List.mem_cons.mp hx with rfl | hx
+      · simp [hq, hp]; omega
+      · have := HsList.countP_lt_countP (fun z hz => himp z (List.mem_cons_of_mem _ hz)) x hx hq hp
+        cases hpy : p y <;> cases hqy : q y <;> simp_all <;> omega
+  -- Adding a nonempty set of new keys of a list to a set lowers the count of the list's elements outside the set.
+  theorem HsSet.countP_union_lt {β α : Type} [BEq α] [LawfulBEq α] (f : β → α) (l : List β) (s t : HsSet α)
+      (ht : ¬ HsSet.null t = true) (hsub : ∀ y ∈ t.elems, ∃ x ∈ l, f x = y ∧ y ∉ s.elems) :
+      l.countP (fun x => !HsSet.member (f x) (HsSet.union s t)) < l.countP (fun x => !HsSet.member (f x) s) := by
+    obtain ⟨y, hy⟩ := HsSet.exists_of_not_null ht
+    obtain ⟨x, hx, rfl, hs⟩ := hsub _ hy
+    refine HsList.countP_lt_countP ?_ x hx ?_ ?_
+    · intro z _ hz
+      simp only [Bool.not_eq_true', HsSet.member_eq_false, HsSet.mem_union, not_or] at hz ⊢
+      exact hz.1
+    · simp [HsSet.member_eq_false, hs]
+    · simp [HsSet.member_iff, HsSet.mem_union, hy]
+  -- Removing a nonempty subset shortens a set.
+  theorem HsSet.length_difference_lt {α : Type} [BEq α] [LawfulBEq α] (a b : HsSet α)
+      (hb : ¬ HsSet.null b = true) (hsub : ∀ y ∈ b.elems, y ∈ a.elems) :
+      (HsSet.difference a b).elems.length < a.elems.length := by
+    obtain ⟨y, hy⟩ := HsSet.exists_of_not_null hb
+    simp only [HsSet.difference, List.length_filter_lt_length_iff_exists]
+    exact ⟨y, hsub y hy, by simp [HsSet.member_iff, hy]⟩
+  -- The keys of a map built by insertions.
+  theorem HsMap.key_mem_insert {α β : Type} [BEq α] [LawfulBEq α] {k : α} {v : β} {m : HsMap α β} {p : α × β}
+      (h : p ∈ (HsMap.insert k v m).pairs) : p.1 = k ∨ ∃ q ∈ m.pairs, q.1 = p.1 := by
+    unfold HsMap.insert HsMap.insertWith at h
+    split at h
+    · simp only [List.mem_map] at h
+      obtain ⟨q, hq, rfl⟩ := h
+      split
+      · exact Or.inl rfl
+      · exact Or.inr ⟨q, hq, rfl⟩
+    · simp only [List.mem_append, List.mem_singleton] at h
+      rcases h with h | rfl
+      · exact Or.inr ⟨p, h, rfl⟩
+      · exact Or.inl rfl
+  theorem HsMap.key_mem_foldl_insert {α β : Type} [BEq α] [LawfulBEq α] {p : α × β} (xs : List (α × β)) (m : HsMap α β)
+      (h : p ∈ (xs.foldl (fun m q => HsMap.insert q.1 q.2 m) m).pairs) :
+      (∃ q ∈ xs, q.1 = p.1) ∨ ∃ q ∈ m.pairs, q.1 = p.1 := by
+    induction xs generalizing m with
+    | nil => exact Or.inr ⟨p, h, rfl⟩
+    | cons x xs ih =>
+      rcases ih (HsMap.insert x.1 x.2 m) h with ⟨q, hq, e⟩ | ⟨q, hq, e⟩
+      · exact Or.inl ⟨q, List.mem_cons_of_mem _ hq, e⟩
+      · rcases HsMap.key_mem_insert hq with e' | ⟨q', hq', e'⟩
+        · exact Or.inl ⟨x, by simp, by rw [← e, e']⟩
+        · exact Or.inr ⟨q', hq', e'.trans e⟩
+  theorem HsMap.key_mem_fromList {α β : Type} [BEq α] [LawfulBEq α] {p : α × β} {xs : List (α × β)}
+      (h : p ∈ (HsMap.fromList xs).pairs) : ∃ q ∈ xs, q.1 = p.1 := by
+    rcases HsMap.key_mem_foldl_insert xs _ h with h | ⟨_, h, _⟩
+    · exact h
+    · simp at h
+  -- toList sorts the pairs of a map.
+  theorem HsMap.mem_insertByKey {α β : Type} [Ord α] {p q : α × β} {l : List (α × β)}
+      (h : q ∈ HsMap.insertByKey p l) : q = p ∨ q ∈ l := by
+    induction l with
+    | nil => simp [HsMap.insertByKey] at h; exact Or.inl h
+    | cons r rs ih =>
+      unfold HsMap.insertByKey at h
+      split at h
+      · simpa using h
+      · simp only [List.mem_cons] at h
+        rcases h with rfl | h
+        · simp
+        · rcases ih h with h | h <;> simp [h]
+  theorem HsMap.mem_foldr_insertByKey {α β : Type} [Ord α] {p : α × β} :
+      ∀ {l : List (α × β)}, p ∈ l.foldr HsMap.insertByKey [] → p ∈ l
+    | [], h => by simp at h
+    | r :: rs, h => by
+      rw [List.foldr_cons] at h
+      rcases HsMap.mem_insertByKey h with rfl | h
+      · simp
+      · exact List.mem_cons_of_mem _ (HsMap.mem_foldr_insertByKey h)
+  theorem HsMap.mem_toList {α β : Type} [Ord α] {m : HsMap α β} {p : α × β}
+      (h : p ∈ HsMap.toList m) : p ∈ m.pairs :=
+    HsMap.mem_foldr_insertByKey h
+  -- The counter of the fixed points of classify is positive where they recur.
+  macro "chk_counter" : tactic => `(tactic| (rename_i h; simp only [HsBase.or, HsInt.le, HsInt.sub, Bool.or_eq_true, decide_eq_true_eq, not_or] at h ⊢; (try split) <;> omega))
+-- The type of a group recurs into the one item that countedItems keeps of an alternative.
+equations Peg_Grammar_Types_classify.exprType
+decreasing Peg_Grammar_Types_classify.exprType
+  termination_by sizeOf ($2)
+  decreasing_by
+    all_goals simp_wf
+    all_goals first
+      | omega
+      | (have := Peg_Grammar_Types_countedItems_single (by assumption)
+         hs_sizes [Item.itemExpr_sizeOf]; omega)
+-- The inference of classify counts down from the number of candidates.
+decreasing Peg_Grammar_Types_classify.go
+  termination_by ($1).toNat
+  decreasing_by all_goals (simp_wf; chk_counter)
+-- The keys of the inferred types are the candidates: valued rules not yet generated.
+before Peg_Grammar_Types_classify.resolve
+  theorem Peg_Grammar_Types_classify_go_keys (gen : HsSet String) (valued : List Rule) (units : HsSet String)
+      (annotations : HsMap String String) (k : Int) (st : HsMap String Infer) :
+      ∀ p ∈ (@{Peg_Grammar_Types_classify.go} gen valued units annotations k st).pairs,
+        ∃ r ∈ @{Peg_Grammar_Types_classify.candidatesOf} valued gen, r.ruleName = p.1 := by
+    intro p hp
+    rw [@{Peg_Grammar_Types_classify.go}.eq_1] at hp
+    simp only at hp
+    split at hp
+    · obtain ⟨q, hq, hk⟩ := HsMap.key_mem_fromList hp
+      simp only [HsList.concatMap, List.mem_flatMap, List.mem_singleton] at hq
+      obtain ⟨r, hr, rfl⟩ := hq
+      exact ⟨r, hr, hk⟩
+    · exact Peg_Grammar_Types_classify_go_keys gen valued units annotations _ _ p hp
+  termination_by k.toNat
+  decreasing_by chk_counter
+  theorem Peg_Grammar_Types_classify_inferFix_keys (units : HsSet String) (valued : List Rule)
+      (annotations : HsMap String String) (gen : HsSet String) :
+      ∀ p ∈ (HsMap.toList (@{Peg_Grammar_Types_classify.inferFix} units valued annotations gen)),
+        ∃ r ∈ valued, r.ruleName = p.1 ∧ p.1 ∉ gen.elems := by
+    intro p hp
+    unfold @{Peg_Grammar_Types_classify.inferFix} at hp
+    obtain ⟨r, hr, e⟩ := Peg_Grammar_Types_classify_go_keys _ _ _ _ _ _ p (HsMap.mem_toList hp)
+    simp [@{Peg_Grammar_Types_classify.candidatesOf}, HsList.concatMap, HsBase.not, HsSet.member_eq_false] at hr
+    exact ⟨r, hr.1, e, e ▸ hr.2⟩
+  -- A set picked from the keys of the inferred types holds candidates only.
+  macro "chk_resolve" : tactic => `(tactic| (
+    rename_i h
+    refine HsSet.countP_union_lt Rule.ruleName _ _ _ (by simpa [HsBase.not] using h) ?_
+    intro y hy
+    simp only [HsSet.mem_fromList, HsList.concatMap, List.mem_flatMap] at hy
+    obtain ⟨p, hp, hy⟩ := hy
+    have e : p.1 = y := by split at hy <;> simp_all
+    obtain ⟨r, hr, e', hg⟩ := Peg_Grammar_Types_classify_inferFix_keys _ _ _ _ p hp
+    exact ⟨r, hr, e'.trans e, e ▸ hg⟩))
+-- Each round of resolve generates at least one more valued rule.
+decreasing Peg_Grammar_Types_classify.resolve
+  termination_by valued.countP (fun r => !HsSet.member (Rule.ruleName r) $1)
+  decreasing_by all_goals (simp_wf; chk_resolve)
+-- Each round of unitFix drops the promoted rules from the unit types.
+decreasing Peg_Grammar_Types_classify.unitFix
+  termination_by ($1).elems.length
+  decreasing_by
+    simp_wf
+    rename_i h
+    refine HsSet.length_difference_lt _ _ h ?_
+    intro y hy
+    simp [HsSet.mem_fromList, HsList.concatMap, HsSet.member_iff] at hy
+    grind
+-- Each round of unknownFix adds at least one classified rule to the known ones.
+decreasing Peg_Grammar_Types_classify.unknownFix
+  termination_by classified.countP (fun r => !HsSet.member (Rule.ruleName r) $1)
+  decreasing_by
+    simp_wf
+    rename_i h
+    refine HsSet.countP_union_lt Rule.ruleName classified _ _ h ?_
+    intro y hy
+    simp [HsSet.mem_fromList, HsList.concatMap, HsBase.not, HsSet.member_eq_false] at hy
+    grind
