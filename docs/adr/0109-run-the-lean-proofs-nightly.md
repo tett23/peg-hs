@@ -1,6 +1,6 @@
 # ADR 0109: Lean の証明の検査を夜間に動かす
 
-Status: accepted-pending
+Status: accepted
 
 ## 文脈
 
