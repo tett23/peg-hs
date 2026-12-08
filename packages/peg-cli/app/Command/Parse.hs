@@ -115,7 +115,7 @@ run p = case (parsedArguments p, value "format" p) of
   ([grammarFile, input], fmt)
     | flag "interpret" p -> case fmt of
         _ | not (null [() | ("ghc-arg", _) <- parsedOptions p]) -> commandUsageError "parse" "--interpret does not compile, so it takes no --ghc-arg"
-        Just f | f `elem` ["ast", "all"] -> commandUsageError "parse" "--interpret shows only the CST: the AST is the value of the actions, which the interpreter does not run; leave out --interpret to show it"
+        Just f | f `elem` ["ast", "all"] -> commandUsageError "parse" "--interpret does not show the AST of --format ast or all: it is the value of the actions, which the interpreter does not run; leave out --interpret, or use --format json or cbor"
         Just f | f `notElem` ["cst", "json", "cbor"] -> commandUsageError "parse" formatError
         _ -> interpretFile grammarFile input (fromMaybe Cst (fmt >>= formatOf)) (value "entry" p)
     | Just format <- maybe (Just Ast) formatOf fmt -> parseWith grammarFile input format (value "entry" p) [v | ("ghc-arg", v) <- parsedOptions p]
