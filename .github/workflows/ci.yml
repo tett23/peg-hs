@@ -390,12 +390,6 @@ jobs:
             curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
             echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
           fi
-      - name: Show the libraries of the runtime of GHC
-        run: |
-          ghc-pkg-"$GHC_VERSION" field rts extra-libraries
-          ghc-pkg-"$GHC_VERSION" field ghc-bignum extra-libraries
-          ghc-pkg-"$GHC_VERSION" field base extra-libraries
-          ghc-pkg-"$GHC_VERSION" field ghc-internal extra-libraries
       - name: Build and test the example
         run: PEG_HS=$(cabal list-bin exe:peg-hs) examples/ffi-rust/test.sh
 
