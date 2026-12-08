@@ -1,6 +1,6 @@
 # ADR 0101: テストとビルドが読む文書の変更では CI を省かない
 
-Status: accepted
+Status: superseded [{"part":"不変条件（I2、I4）","by":["docs/adr/0110-count-the-proofs-decision-apart-from-adr-0101.md"],"kind":"replace"}]
 
 ## 文脈
 

@@ -1,6 +1,6 @@
 # ADR 0110: 証明の要否の判定を [ADR 0101](0101-run-ci-for-documents-that-tests-read.md) の不変条件から分けて数える
 
-Status: proposed
+Status: accepted-pending
 
 ## 文脈
 
