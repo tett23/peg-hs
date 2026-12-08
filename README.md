@@ -399,6 +399,105 @@ cabal does not see a change of a file that is not listed there, and keeps buildi
 The first build takes some minutes more: GHC 9.10 comes with Cabal 3.12, so cabal builds Cabal for the setup script.
 [examples/hooks](examples/hooks) is a package that generates its parser in this way, and CI builds it.
 
+## Using a grammar from C and Rust
+
+`peg-hs ffi` writes the Haskell sources of a C library of a grammar, so that a program in C or Rust can parse with the grammar by a function call, without starting a process ([ADR 0111](docs/adr/0111-c-library-of-a-grammar-for-ffi.md)).
+The library returns the bytes that `peg-hs parse --format cbor` writes: the CST, the AST and the syntax errors as one CBOR data item.
+The grammar is fixed when the library is built; the library does not read the grammar when it runs.
+
+```sh
+peg-hs ffi --prefix calc grammar/Calc.hpeg -o calc-ffi
+```
+
+The command checks and generates the grammar as `peg-hs gen` does, and writes these files to the directory; it does not run `ghc`:
+
+- `calc-ffi/src/Calc/Parser.hs` (the path of `%module`) and `calc-ffi/src/PegHsFfi/Ast.hs`: the modules that `peg-hs parse` compiles for `--format cbor`. `PegHsFfi/Ast.hs` is written only when the AST comes from the grammar, that is, without `%syntax` and when the start rule has no type annotation and no action.
+- `calc-ffi/src/PegHsFfi/Export.hs`: the C entry points, as `foreign export`s.
+- `calc-ffi/src/Peg/Runtime.hs` and the files under `calc-ffi/src/Peg/Runtime/`: the sources of peg-runtime.
+- `calc-ffi/calc.h`: the C header. It does not include `HsFFI.h`, so a C program needs no include directory of GHC.
+
+The directory is created if missing; its files are overwritten, and other files are kept.
+On an error, the directory is not created and nothing is written.
+`--prefix` names the C functions and the header, and takes a name of `[a-z_][a-z0-9_]*`.
+Without it, the prefix is the name of `%module` in lower case with `_` for `.`, such as `calc_parser` for `Calc.Parser`; when that is not such a name, give `--prefix`.
+A grammar with `%env` is not supported, and the `%module` of the grammar must not be `PegHsFfi`, `Peg.Runtime` or a name under them.
+Do not name modules of your own that the grammar imports with names that start with `PegHsFfi` either: `peg-hs ffi` does not check them.
+
+The header declares two functions besides `hs_init` and `hs_exit` of the GHC runtime.
+`calc_parse_cbor(input, len, &out, &out_len, &error_offset)` parses `len` bytes with the start rule, and returns one of four values:
+
+| Value | Meaning |
+|---|---|
+| 0 | `*out` is the CBOR of `*out_len` bytes, the same as `peg-hs parse --format cbor` writes; free it with `calc_free`. Syntax errors return 0 too, in the member `errors` of the CBOR. |
+| 1 | The input is not UTF-8; `*error_offset` is the byte offset of the first invalid byte. |
+| 2 | An invalid argument: `input` is NULL with `len` greater than 0, or `out`, `out_len` or `error_offset` is NULL. |
+| 3 | The parse raised a Haskell exception. |
+
+`*out` is NULL and `*out_len` is 0 unless the value is 0.
+`input` is copied, and can be freed after the call.
+`*error_offset` counts from 0 after a byte order mark at the start; the position of `peg-hs parse` in the error of an input that is not UTF-8 counts from 1, with the byte order mark.
+`calc_free(NULL)` does nothing.
+
+Call `hs_init(NULL, NULL)` once before the first call and `hs_exit()` once after the last, and call the library from one thread.
+The library is for 64-bit systems, and one process links the library of one grammar only: two libraries both have the GHC runtime, peg-runtime and the modules `PegHsFfi`, and their symbols collide.
+
+Build a static library with GHC 9.10.
+When the Haskell of the grammar imports modules or packages of your own, add their `-i` options and packages to the command.
+
+```sh
+ghc-9.10.3 -staticlib -O1 -icalc-ffi/src -outputdir calc-ffi/build -o libcalc.a calc-ffi/src/PegHsFfi/Export.hs
+```
+
+A Rust crate builds and links the library in its `build.rs`.
+The static library has the GHC runtime, but the program links the libraries that the runtime needs: `iconv` and `ffi` on macOS, and `gmp`, `m`, `rt`, `dl` and `pthread` on Linux.
+On Linux, the code of GHC is not position independent, so the executable is linked with `-no-pie`.
+
+```rust
+// build.rs
+use std::{env, path::PathBuf, process::Command};
+
+fn main() {
+    let out = PathBuf::from(env::var("OUT_DIR").unwrap());
+    let lib = out.join("calc-ffi");
+    let ok = Command::new("peg-hs")
+        .args(["ffi", "--prefix", "calc", "grammar/Calc.hpeg", "-o"]).arg(&lib)
+        .status().unwrap().success()
+        && Command::new("ghc-9.10.3")
+            .args(["-staticlib", "-O1"])
+            .arg(format!("-i{}", lib.join("src").display()))
+            .arg("-outputdir").arg(out.join("build"))
+            .arg("-o").arg(out.join("libcalc.a"))
+            .arg(lib.join("src/PegHsFfi/Export.hs"))
+            .status().unwrap().success();
+    assert!(ok, "building the library of the grammar failed");
+    println!("cargo:rerun-if-changed=grammar/Calc.hpeg");
+    println!("cargo:rustc-link-search=native={}", out.display());
+    println!("cargo:rustc-link-lib=static=calc");
+    let libraries: &[&str] = match env::var("CARGO_CFG_TARGET_OS").unwrap().as_str() {
+        "macos" => &["iconv", "ffi"],
+        _ => {
+            println!("cargo:rustc-link-arg=-no-pie");
+            &["gmp", "m", "rt", "dl", "pthread"]
+        }
+    };
+    for l in libraries {
+        println!("cargo:rustc-link-lib=dylib={l}");
+    }
+}
+```
+
+The Rust program declares the functions of the header in an `extern "C"` block, and reads the CBOR with a crate of its choice.
+[examples/ffi-rust](examples/ffi-rust) is such a crate, and its `test.sh` checks that it writes the same CBOR as `peg-hs parse --format cbor`:
+
+```sh
+PEG_HS=$(cabal list-bin exe:peg-hs) examples/ffi-rust/test.sh
+```
+
+When the grammar changes so that `PegHsFfi/Ast.hs` is no longer written, the file of a previous run stays in the directory.
+A build that compiles every file under `src` needs it removed by hand; the command above compiles only the modules that `Export.hs` imports.
+
+The AST is that of `peg-hs parse --format json`: the values of the rules without type annotations and actions, and `null` for the values that only Haskell computes.
+
 ## Commands
 
 `peg-hs` has a subcommand for each purpose ([ADR 0037](docs/adr/0037-cli-subcommands.md)).
@@ -415,9 +514,10 @@ Files are read and written as UTF-8, whatever the locale ([ADR 0045](docs/adr/00
 | `peg-hs parse GRAMMAR.hpeg INPUT` | parse an input and show its AST or syntax tree |
 | `peg-hs test [GRAMMAR.hpeg\|DIR...] [--accept]` | parse the examples of grammars and compare the results with the expected ones |
 | `peg-hs lsp` | run the language server on standard input and output |
+| `peg-hs ffi GRAMMAR.hpeg -o DIR [--prefix NAME]` | write the sources of a C library of a grammar ([Using a grammar from C and Rust](#using-a-grammar-from-c-and-rust)) |
 
-The exit status is 0 on success and 2 for a mistake in the use of a command.
-It is 1 for an error in a grammar, a file that cannot be read or written, a warning of `lint`, an unformatted file found by `fmt --check`, a warning with `gen --Werror`, and an example that `test` finds failing.
+The exit status is 0 on success and 2 for a mistake in the use of a command, such as `ffi` without `-o` or with a `--prefix` that is not of `[a-z_][a-z0-9_]*`.
+It is 1 for an error in a grammar, a file that cannot be read or written, a warning of `lint`, an unformatted file found by `fmt --check`, a warning with `gen --Werror`, an example that `test` finds failing, and a grammar that `ffi` does not support (with `%env`, with a `%module` of `PegHsFfi` or `Peg.Runtime`, or with a default prefix that is not such a name).
 
 ### gen
 
