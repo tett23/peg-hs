@@ -1,6 +1,6 @@
 # ADR 0105: `peg-hs parse` の CST と AST を JSON で出す
 
-Status: accepted
+Status: superseded [{"part":"JSON の形（実装すること）","by":["docs/adr/0108-corrections-of-the-json-output-of-adr-0105.md"],"kind":"supplement"},{"part":"不変条件","by":["docs/adr/0108-corrections-of-the-json-output-of-adr-0105.md"],"kind":"replace"}]
 
 ## 文脈
 

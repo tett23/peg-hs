@@ -1,6 +1,6 @@
 # ADR 0108: [ADR 0105](0105-json-output-of-the-parse-command.md) の JSON の出力の決めの抜けと表の誤りを直す
 
-Status: accepted-pending
+Status: accepted
 
 ## 文脈
 

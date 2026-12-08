@@ -670,9 +670,12 @@ main = do
               (code, take 5 out, err) @?= (ExitSuccess, "Expr@", "")
               created <- doesPathExist cache
               created @?= False
-          , testCase "with --format ast or all, or --ghc-arg, a usage error" $ do
+          , testCase "ADR 0108 I3: with --format ast or all, or --ghc-arg, a usage error" $ do
               codes <- mapM (\flags -> (\(c, _, _) -> c) <$> parseRun "interpret-usage" exprGrammar "1" ("--interpret" : flags)) [["--format", "ast"], ["--format", "all"], ["--ghc-arg", "-O0"], ["--format", "xml"]]
               codes @?= replicate 4 (ExitFailure 2)
+              forM_ ["ast", "all"] $ \f -> do
+                (_, _, err) <- parseRun "interpret-usage" exprGrammar "1" ["--interpret", "--format", f]
+                assertBool err ("--interpret does not show the AST of --format ast or all: it is the value of the actions, which the interpreter does not run; leave out --interpret, or use --format json or cbor" `isInfixOf` err)
               (code, out, _) <- parseRun "interpret-usage" exprGrammar "1" ["--interpret", "--format", "cst"]
               (code, take 5 out) @?= (ExitSuccess, "Expr@")
           , testCase "a grammar that the interpreter cannot evaluate is an error with the location" $ do
@@ -1563,11 +1566,18 @@ generatedGrammar =
     , "     / Paren"
     ]
 
--- The inputs of the table of ADR 0105: a name, the grammar, the input, the
+-- An inferred rule whose alternatives have values of different shapes: a
+-- capture, and the value of a rule with a type annotation (ADR 0108 I1).
+inferredWithAnnotated :: String
+inferredWithAnnotated = unlines ["%module M", "%{", "import Data.Text (Text)", "}%", "S <- $'a' / B", "B :: Text", "B <- s:$'b' { s }"]
+
+-- The inputs of the table of ADR 0105: a name, the invariants of later ADRs
+-- that the input checks besides (ADR 0108), the grammar, the input, the
 -- options, and what the JSON must be besides the invariants.
-jsonCases :: [(String, String, BS.ByteString, [String], L.Value -> Assertion)]
+jsonCases :: [(String, [String], String, BS.ByteString, [String], L.Value -> Assertion)]
 jsonCases =
   [ ( "the empty input"
+    , []
     , "%module M\nS <- 'a'*\n"
     , BC.pack ""
     , []
@@ -1576,28 +1586,36 @@ jsonCases =
         (path' ["cst", "range", "start", "offset"] v, path' ["cst", "range", "end", "offset"] v) @?= (Just (L.int 0), Just (L.int 0))
         member' "errors" v @?= Just (L.Array [])
     )
-  , ("a grammar with type annotations", exprGrammar, BC.pack "1 + 22 + 333", [], \v -> member' "ast" v @?= Just L.Null)
-  , ("Generated.hpeg", generatedGrammar, BC.pack "1+(2 + 3)", [], \v -> path' ["ast", "constructor"] v @?= Just (str "Expr1"))
-  , ("Generated.hpeg, an entry with an inferred type", generatedGrammar, BC.pack "( 4 )", ["--entry", "Paren"], \v -> path' ["ast", "constructor"] v @?= Just (str "Expr2"))
+  , ("an inferred rule whose values may come from a rule with a type annotation, a capture", ["ADR 0108 I1"], inferredWithAnnotated, BC.pack "a", [], \v -> member' "ast" v @?= Just L.Null)
+  , ("an inferred rule whose values may come from a rule with a type annotation, the rule", ["ADR 0108 I1"], inferredWithAnnotated, BC.pack "b", [], \v -> member' "ast" v @?= Just L.Null)
+  , ("a grammar with type annotations", [], exprGrammar, BC.pack "1 + 22 + 333", [], \v -> member' "ast" v @?= Just L.Null)
+  , ("Generated.hpeg", [], generatedGrammar, BC.pack "1+(2 + 3)", [], \v -> path' ["ast", "constructor"] v @?= Just (str "Expr1"))
+  , ("Generated.hpeg, an entry with an inferred type", [], generatedGrammar, BC.pack "( 4 )", ["--entry", "Paren"], \v -> path' ["ast", "constructor"] v @?= Just (str "Expr2"))
   , ( "a character that the grammar does not read, in the middle"
+    , ["ADR 0108 I2"]
     , exprGrammar
     , BC.pack "1 + 2x2"
     , []
     , \v -> do
         path' ["cst", "kind"] v @?= Just (str "Expr")
         fmap (map (member' "type")) (path' ["cst", "children"] v >>= L.asArray) @?= Just [Just (str "rule"), Just (str "error")]
+        -- The ERROR node is the last child, and holds the rest from 5 on.
+        fmap (map (\c -> (member' "kind" c, path' ["range", "start", "offset"] c, path' ["range", "end", "offset"] c)) . take 1 . reverse) (path' ["cst", "children"] v >>= L.asArray)
+          @?= Just [(Just (str "ERROR"), Just (L.int 5), Just (L.int 7))]
         fmap length (member' "errors" v >>= L.asArray) @?= Just 1
         member' "ast" v @?= Just L.Null
     )
   , ( "a start rule that fails"
+    , ["ADR 0108 I2"]
     , exprGrammar
     , BC.pack "x1 + 2"
     , []
     , \v -> do
-        (path' ["cst", "type"] v, path' ["cst", "kind"] v, path' ["cst", "range", "end", "offset"] v) @?= (Just (str "error"), Just (str "ERROR"), Just (L.int 6))
+        (path' ["cst", "type"] v, path' ["cst", "kind"] v, path' ["cst", "range", "start", "offset"] v, path' ["cst", "range", "end", "offset"] v) @?= (Just (str "error"), Just (str "ERROR"), Just (L.int 0), Just (L.int 6))
         fmap length (member' "errors" v >>= L.asArray) @?= Just 1
     )
   , ( "a label with a recovery rule"
+    , []
     , unlines ["%module M", "%recover semi SkipSemi", "S <- Item*", "Item <- '(' Word (';' ^semi) ')' / Word ';'", "Word <- $[ab]+ ' '?", "SkipSemi <- (!';' .)* ';'?"]
     , BC.pack "(a b;)"
     , []
@@ -1606,22 +1624,25 @@ jsonCases =
         (member' "errors" v >>= L.asArray >>= mapM (member' "label")) @?= Just [str "semi"]
         member' "ast" v @?= Just L.Null
     )
-  , ("a start rule with an action", "%module M\nS :: Int\nS <- 'a' { 1 }\n", BC.pack "a", [], \v -> (member' "ast" v, path' ["cst", "kind"] v) @?= (Just L.Null, Just (str "S")))
+  , ("a start rule with an action", [], "%module M\nS :: Int\nS <- 'a' { 1 }\n", BC.pack "a", [], \v -> (member' "ast" v, path' ["cst", "kind"] v) @?= (Just L.Null, Just (str "S")))
   , ( "a generated type with values of a rule with a type annotation"
+    , []
     , "%module M\nS <- N ',' N* ',' $'x'\nN :: Int\nN <- 'n' { 1 }\n"
     , BC.pack "n,nn,x"
     , []
     , \v -> path' ["ast", "fields"] v @?= Just (L.Array [L.Null, L.Array [L.Null, L.Null], str "x"])
     )
   , ( "the values of ? and *"
+    , []
     , "%module M\nS <- A? ',' B*\nA <- $'a'\nB <- $'b'\n"
     , BC.pack "a,bb"
     , []
     , \v -> path' ["ast", "fields"] v @?= Just (L.Array [str "a", L.Array [str "b", str "b"]])
     )
-  , ("Nothing and the empty list", "%module M\nS <- A? ',' B*\nA <- $'a'\nB <- $'b'\n", BC.pack ",", [], \v -> path' ["ast", "fields"] v @?= Just (L.Array [L.Null, L.Array []]))
-  , ("a grammar with %syntax", "%module M\n%syntax\nS <- A ',' $'x'\nA <- $'a'\n", BC.pack "a,x", [], \v -> (member' "ast" v, path' ["cst", "kind"] v) @?= (Just L.Null, Just (str "S")))
+  , ("Nothing and the empty list", [], "%module M\nS <- A? ',' B*\nA <- $'a'\nB <- $'b'\n", BC.pack ",", [], \v -> path' ["ast", "fields"] v @?= Just (L.Array [L.Null, L.Array []]))
+  , ("a grammar with %syntax", [], "%module M\n%syntax\nS <- A ',' $'x'\nA <- $'a'\n", BC.pack "a,x", [], \v -> (member' "ast" v, path' ["cst", "kind"] v) @?= (Just L.Null, Just (str "S")))
   , ( "a character of three bytes, a tab and a newline, with %tabstop 4"
+    , []
     , "%module M\n%tabstop 4\nS <- C*\nC <- .\n"
     , TE.encodeUtf8 (T.pack "\12354\tb\nc")
     , []
@@ -1631,6 +1652,7 @@ jsonCases =
         start 4 @?= Just (obj [("offset", L.int 6), ("line", L.int 2), ("column", L.int 1)])
     )
   , ( "a rule of %token"
+    , []
     , "%module M\n%syntax\n%token W\nS <- W (' ' W)*\nW <- [a-z]+\n"
     , BC.pack "ab cd"
     , []
@@ -1638,6 +1660,7 @@ jsonCases =
         @?= Just [(str "token", str "W"), (str "token", str "TEXT"), (str "token", str "W")]
     )
   , ( "an input with a byte order mark"
+    , []
     , "%module M\nS <- 'a' 'b'\n"
     , BS.pack [0xEF, 0xBB, 0xBF, 0x61, 0x62]
     , []
@@ -1719,12 +1742,12 @@ jsonTests =
         fmap cstText (path' ["cst"] =<< L.parseJson (TE.decodeUtf8 out)) @?= Just expected
     , testGroup
         "the inputs of the table, with and without --interpret"
-        [ testCase ("ADR 0105 I1, I3, I5, I6: " <> name) $ do
+        [ testCase ("ADR 0105 I1, I3, I5, I6" <> concatMap (", " <>) later <> ": " <> name) $ do
             compiled@(code, out, err) <- parseJsonRun ("table-" <> show k) grammar input (["--format", "json"] ++ flags)
             interpreted <- parseJsonRun ("table-" <> show k) grammar input (["--format", "json", "--interpret"] ++ flags)
             interpreted @?= compiled
             either assertFailure expect (jsonProblem code out err)
-        | (k, (name, grammar, input, flags, expect)) <- zip [1 :: Int ..] jsonCases
+        | (k, (name, later, grammar, input, flags, expect)) <- zip [1 :: Int ..] jsonCases
         ]
     , testCase "ADR 0105 I6: an input that is not UTF-8 writes no JSON" $
         forM_ [[], ["--interpret"]] $ \flags -> do
@@ -1747,21 +1770,21 @@ cborTests =
     "parse --format cbor (ADR 0107)"
     [ testGroup
         "the inputs of the table of ADR 0105, with --interpret"
-        [ testCase ("ADR 0107 I1: " <> name) $ do
+        [ testCase ("ADR 0107 I1" <> concatMap (", " <>) later <> ": " <> name) $ do
             (jsonCode, json, _) <- parseJsonRun ("cbor-" <> show k) grammar input (["--format", "json", "--interpret"] ++ flags)
             (cborCode, cbor, _) <- parseJsonRun ("cbor-" <> show k) grammar input (["--format", "cbor", "--interpret"] ++ flags)
             (cborCode, cborAsJson cbor) @?= (jsonCode, Right json)
-        | (k, (name, grammar, input, flags, _)) <- zip [1 :: Int ..] jsonCases
+        | (k, (name, later, grammar, input, flags, _)) <- zip [1 :: Int ..] jsonCases
         ]
     , testGroup
         "the inputs of the table of ADR 0105, compiled"
-        [ testCase ("ADR 0107 I1, I3: " <> name) $ do
+        [ testCase ("ADR 0107 I1, I3" <> concatMap (", " <>) later <> ": " <> name) $ do
             (jsonCode, json, _) <- parseJsonRun ("cbor-" <> show k) grammar input (["--format", "json"] ++ flags)
             (cborCode, cbor, cborErr) <- parseJsonRun ("cbor-" <> show k) grammar input (["--format", "cbor"] ++ flags)
             interpreted <- parseJsonRun ("cbor-" <> show k) grammar input (["--format", "cbor", "--interpret"] ++ flags)
             (cborCode, cborAsJson cbor) @?= (jsonCode, Right json)
             interpreted @?= (cborCode, cbor, cborErr)
-        | (k, (name, grammar, input, flags, _)) <- zip [1 :: Int ..] jsonCases
+        | (k, (name, later, grammar, input, flags, _)) <- zip [1 :: Int ..] jsonCases
         ]
     , testCase "ADR 0107 I4: an input that is not UTF-8 writes no CBOR" $ do
         json@(_, _, err) <- parseJsonRun "cbor-utf8" "%module M\nS <- .*\n" (BS.pack [0x61, 0xFF, 0x62]) ["--format", "json", "--interpret"]

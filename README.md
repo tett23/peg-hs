@@ -26,7 +26,7 @@ Grammars of real languages check the conformance:
 - **Lua 5.5** (the official test suite of Lua 5.5.1): a grammar that keeps the manual's syntax with its indirect left recursion accepts all 34 files. Precedence, associativity and rejection agree with expectations made from the reference implementation.
 - **TOML 1.1.0** ([toml-test](https://github.com/toml-lang/toml-test) v2.2.0): all 214 valid cases match the expected JSON, and all 467 invalid cases are rejected. The recovering mode returns a lossless syntax tree for every case.
 
-**Status**: release candidates (the latest is v0.1.0-rc6) are distributed on GitHub [Releases](https://github.com/tett23/peg-hs/releases).
+**Status**: release candidates (the latest is v0.1.0-rc7) are distributed on GitHub [Releases](https://github.com/tett23/peg-hs/releases).
 It is not on Hackage yet ([ADR 0044](docs/adr/0044-release-v0-1-0.md)).
 
 ## Installation
@@ -39,8 +39,8 @@ Extract the archive and put `peg-hs` in a directory on `PATH`.
 The archive also has the editor grammars in `editors/` ([Editors](#editors)).
 
 ```sh
-tar xzf peg-hs-0.1.0-rc6-x86_64-linux.tar.gz
-install peg-hs-0.1.0-rc6-x86_64-linux/peg-hs ~/.local/bin/
+tar xzf peg-hs-0.1.0-rc7-x86_64-linux.tar.gz
+install peg-hs-0.1.0-rc7-x86_64-linux/peg-hs ~/.local/bin/
 peg-hs --version
 ```
 
@@ -238,7 +238,7 @@ packages: .
 source-repository-package
   type:     git
   location: https://github.com/tett23/peg-hs
-  tag:      v0.1.0-rc6
+  tag:      v0.1.0-rc7
   subdir:   packages/peg-runtime
 ```
 
@@ -378,7 +378,7 @@ main = defaultMainWithSetupHooks setupHooks
 ```
 
 `cabal.project` points at peg-hooks and the packages it depends on, peg-codegen and peg-grammar, as well as peg-runtime.
-peg-hooks is in the releases after v0.1.0-rc6.
+peg-hooks is in v0.1.0-rc7 and later releases.
 
 ```cabal
 packages: .
@@ -696,7 +696,7 @@ vim.api.nvim_create_autocmd('User', { pattern = 'TSUpdate', callback = function(
     url = 'https://github.com/tett23/peg-hs',
     location = 'editors/tree-sitter-hpeg',
     queries = 'editors/tree-sitter-hpeg/queries',
-    revision = 'v0.1.0-rc6',
+    revision = 'v0.1.0-rc7',
   } }
 end })
 vim.api.nvim_create_autocmd('FileType', { pattern = 'hpeg', callback = function()
