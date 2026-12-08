@@ -122,6 +122,15 @@ Since v0.1.0-rc6:
   comes back to it at the same position and ends, as the interpreter
   does. The code of the other grammars of the repository does not change
   ([ADR 0095](https://github.com/tett23/peg-hs/blob/main/docs/adr/0095-left-recursion-through-recovery-rules.md)).
+- A memoised rule with a wildcard parameter `_` uses `()` for it in the
+  key of `PegRt.memoArg`, so the generated module compiles; it used `_`
+  as an expression. The proofs of [ADR 0097](https://github.com/tett23/peg-hs/blob/main/docs/adr/0097-verify-hpeg-and-generated-haskell-in-lean.md) found this.
+- A line of the grammar's code that is the same as the marker the
+  generator uses to restore code (`{-# PEG'RESTORE #-}`) is kept as
+  written: the generator picks a marker that no line has. With
+  `NoTraditionalRecordSyntax`, `%tabstop` is set without record update
+  syntax, so the module compiles
+  ([ADR 0097](https://github.com/tett23/peg-hs/blob/main/docs/adr/0097-verify-hpeg-and-generated-haskell-in-lean.md)).
 
 ### Security
 
