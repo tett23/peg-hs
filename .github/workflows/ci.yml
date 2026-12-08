@@ -32,11 +32,14 @@ env:
   GHCUP_INSTALL_BASE_PREFIX: /home/runner/toolchain
 
 jobs:
-  # Whether the change needs the build and the tests (ADR 0072, ADR 0101).
+  # Whether the change needs the build and the tests (ADR 0072, ADR 0101),
+  # and whether a pull request needs the check of the Lean proofs (ADR 0109).
+  # A push to main does not check the proofs again; the nightly run does.
   changes:
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.diff.outputs.code }}
+      proofs: ${{ steps.diff.outputs.proofs }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -55,13 +58,16 @@ jobs:
         run: |
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             code=$(node scripts/ci-changes.mjs "$(git merge-base "$BASE" "$HEAD")" "$HEAD")
+            proofs=$(node scripts/ci-changes.mjs --proofs "$(git merge-base "$BASE" "$HEAD")" "$HEAD")
           else
             code=$(node scripts/ci-changes.mjs "$BEFORE" "$GITHUB_SHA")
+            proofs=false
           fi
           echo "code=$code" | tee -a "$GITHUB_OUTPUT"
-      - name: Test LSP median monitoring and the budgets
+          echo "proofs=$proofs" | tee -a "$GITHUB_OUTPUT"
+      - name: Test the issue scripts and the budgets
         if: steps.diff.outputs.code == 'true'
-        run: node --test scripts/lsp-median*.test.mjs scripts/lsp-monitor-changes.test.mjs scripts/lsp-budget.test.mjs
+        run: node --test scripts/lsp-median*.test.mjs scripts/lsp-monitor-changes.test.mjs scripts/lsp-budget.test.mjs scripts/proofs-issue.test.mjs
 
   haskell:
     needs: changes
@@ -102,27 +108,6 @@ jobs:
           restore-keys: cabal-${{ runner.os }}-
       - name: Build
         run: cabal build all
-      - name: Install elan for the Lean proofs
-        working-directory: ${{ runner.temp }}
-        run: |
-          curl --fail --location --retry 3 -o elan.tar.gz https://github.com/leanprover/elan/releases/download/v4.2.4/elan-x86_64-unknown-linux-gnu.tar.gz
-          echo "42b94d4244e8353142c456ec0e4ca6528fd898a6c604d4059f494e706e431f63  elan.tar.gz" | sha256sum --check
-          tar -xzf elan.tar.gz
-          ./elan-init -y --default-toolchain none --no-modify-path
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Install the parser generator and fetch the GHC grammar for derivation checks
-        working-directory: ${{ runner.temp }}
-        run: |
-          cabal install happy-2.1.7 --ignore-project --installdir="$RUNNER_TEMP" --overwrite-policy=always
-          curl --fail --location --retry 3 -o "$RUNNER_TEMP/Parser.y" \
-            https://raw.githubusercontent.com/ghc/ghc/3f4d7d38b9661435bdde981451ac50c4335ed090/compiler/GHC/Parser.y
-          echo "HAPPY=$RUNNER_TEMP/happy" >> "$GITHUB_ENV"
-          curl --fail --location --retry 3 -o "$RUNNER_TEMP/Lexer.x" \
-            https://raw.githubusercontent.com/ghc/ghc/3f4d7d38b9661435bdde981451ac50c4335ed090/compiler/GHC/Parser/Lexer.x
-          echo "GHC_LEXER_X=$RUNNER_TEMP/Lexer.x" >> "$GITHUB_ENV"
-          echo "GHC_PARSER_Y=$RUNNER_TEMP/Parser.y" >> "$GITHUB_ENV"
-      - name: Check Lean proofs and compare the Haskell entry points
-        run: verification/check.sh
       # The grammars of the repository are formatted (ADR 0032).
       - name: Check formatting of grammars
         run: $(cabal list-bin exe:peg-hs) fmt --check
@@ -522,12 +507,19 @@ jobs:
           node scripts/lsp-median.mjs --fail-on-exceed "$RUNNER_TEMP/head-measured/Memo.json" "$RUNNER_TEMP/head-measured/Golem.json" | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
 
+  # The check of the Lean proofs, for a pull request that changes the proofs
+  # or proofs.yml (ADR 0109). Other changes are checked by nightly-proofs.yml.
+  proofs:
+    needs: changes
+    if: needs.changes.outputs.proofs == 'true'
+    uses: ./.github/workflows/proofs.yml
+
   # One result for the branch protection of main (ADR 0072): it fails when a
   # job failed or was cancelled, and passes when every job passed or was
-  # skipped because the change needs no build (ADR 0101). A new job goes to
-  # needs.
+  # skipped because the change needs no build (ADR 0101) or no check of the
+  # proofs (ADR 0109). A new job goes to needs.
   ci:
-    needs: [changes, haskell, test, haddock, sdist, hooks, editors, wasm, lsp-latency]
+    needs: [changes, haskell, test, haddock, sdist, hooks, editors, wasm, lsp-latency, proofs]
     if: always()
     runs-on: ubuntu-latest
     steps:

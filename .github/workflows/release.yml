@@ -173,8 +173,14 @@ jobs:
           path: ${{ runner.temp }}/out/*
           if-no-files-found: error
 
+  # The check of the Lean proofs on the commit of the tag. A tag whose proofs
+  # do not pass makes no Release (ADR 0109).
+  proofs:
+    needs: check
+    uses: ./.github/workflows/proofs.yml
+
   release:
-    needs: [check, packages, executable, editors, wasm]
+    needs: [check, packages, executable, editors, wasm, proofs]
     runs-on: ubuntu-latest
     permissions:
       contents: write

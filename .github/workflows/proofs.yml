@@ -1,0 +1,77 @@
+name: Proofs
+
+# The check of the Lean proofs (ADR 0097), which takes most of the time of a
+# run. ci.yml calls it for a pull request that changes the proofs
+# (needsProofs of scripts/ci-changes.mjs), release.yml for the tag, and
+# nightly-proofs.yml for main every night (ADR 0109).
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+# The env of the caller does not reach a called workflow. A change of the
+# versions changes ci.yml, release.yml and this file in one commit (ADR 0109).
+env:
+  GHC_VERSION: '9.10.3'
+  CABAL_VERSION: '3.16.1.0'
+  GHCUP_INSTALL_BASE_PREFIX: /home/runner/toolchain
+
+jobs:
+  proofs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # The same caches as the job haskell of ci.yml (ADR 0039).
+      - uses: actions/cache@v6
+        with:
+          path: /home/runner/toolchain/.ghcup
+          key: ghcup-${{ runner.os }}-${{ env.GHC_VERSION }}-${{ env.CABAL_VERSION }}
+      - name: Install GHC and cabal
+        id: toolchain
+        run: |
+          mkdir -p "$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin"
+          ghcup install ghc "$GHC_VERSION" --set
+          ghcup install cabal "$CABAL_VERSION" --set
+          echo "$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin" >> "$GITHUB_PATH"
+          # Without a config file, cabal also prints a note before the path.
+          echo "store=$("$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin/cabal" path --store-dir | tail -n 1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: dist-newstyle
+          key: dist-${{ runner.os }}-${{ env.GHC_VERSION }}-${{ hashFiles('cabal.project', '**/*.cabal', '**/*.hs', '**/*.hpeg') }}
+          restore-keys: dist-${{ runner.os }}-${{ env.GHC_VERSION }}-
+      - name: Resolve dependencies
+        run: |
+          cabal update
+          cabal build all --dry-run
+      - uses: actions/cache@v6
+        with:
+          path: ${{ steps.toolchain.outputs.store }}
+          key: cabal-${{ runner.os }}-${{ hashFiles('dist-newstyle/cache/plan.json') }}
+          restore-keys: cabal-${{ runner.os }}-
+      - name: Build
+        run: cabal build all
+      - name: Install elan for the Lean proofs
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --location --retry 3 -o elan.tar.gz https://github.com/leanprover/elan/releases/download/v4.2.4/elan-x86_64-unknown-linux-gnu.tar.gz
+          echo "42b94d4244e8353142c456ec0e4ca6528fd898a6c604d4059f494e706e431f63  elan.tar.gz" | sha256sum --check
+          tar -xzf elan.tar.gz
+          ./elan-init -y --default-toolchain none --no-modify-path
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Install the parser generator and fetch the GHC grammar for derivation checks
+        working-directory: ${{ runner.temp }}
+        run: |
+          cabal install happy-2.1.7 --ignore-project --installdir="$RUNNER_TEMP" --overwrite-policy=always
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/Parser.y" \
+            https://raw.githubusercontent.com/ghc/ghc/3f4d7d38b9661435bdde981451ac50c4335ed090/compiler/GHC/Parser.y
+          echo "HAPPY=$RUNNER_TEMP/happy" >> "$GITHUB_ENV"
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/Lexer.x" \
+            https://raw.githubusercontent.com/ghc/ghc/3f4d7d38b9661435bdde981451ac50c4335ed090/compiler/GHC/Parser/Lexer.x
+          echo "GHC_LEXER_X=$RUNNER_TEMP/Lexer.x" >> "$GITHUB_ENV"
+          echo "GHC_PARSER_Y=$RUNNER_TEMP/Parser.y" >> "$GITHUB_ENV"
+      - name: Check Lean proofs and compare the Haskell entry points
+        run: verification/check.sh

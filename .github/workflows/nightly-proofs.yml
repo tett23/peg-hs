@@ -1,0 +1,47 @@
+name: Nightly proofs
+
+# The check of the Lean proofs on the tip of main every night at 18:00 UTC
+# (3:00 in Japan), and by hand (ADR 0109). A pull request merges without the
+# check unless it changes the proofs; a scheduled run that fails opens an
+# issue, and the next one that passes closes it. A run by hand writes no
+# issue.
+on:
+  schedule:
+    - cron: '0 18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A run in progress is not cancelled; one run waits, and a newer one
+# replaces it.
+concurrency:
+  group: nightly-proofs
+  cancel-in-progress: false
+
+jobs:
+  proofs:
+    uses: ./.github/workflows/proofs.yml
+
+  # Only this job writes issues, so that ci.yml and release.yml, which also
+  # call proofs.yml, do not pass issues: write to it.
+  notify:
+    needs: proofs
+    if: always() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - name: Create, update or close the issue of the nightly proofs
+        env:
+          PROOFS_RESULT: ${{ needs.proofs.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/proofs-issue.mjs
