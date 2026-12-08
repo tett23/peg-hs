@@ -1,8 +1,13 @@
 name: ADR
 
 # Committed ADRs and benchmark records are immutable, and each ADR has
-# exactly one status line. This runs on every change, documents included
-# (ADR 0039, ADR 0043, ADR 0047, ADR 0059, ADR 0060, ADR 0076, ADR 0100).
+# exactly one status line. The two versions of the specification,
+# docs/specifications.md (English, authoritative) and
+# docs/specifications.ja.md (Japanese), have the same ADR links and the
+# same headings, and a change does not change only one of them
+# (scripts/check-specification-translation.sh, ADR 0106). This runs on
+# every change, documents included (ADR 0039, ADR 0043, ADR 0047,
+# ADR 0059, ADR 0060, ADR 0076, ADR 0100, ADR 0106).
 on:
   push:
     branches: [main]
@@ -25,3 +30,21 @@ jobs:
           head: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           allow-status: true
           allow-links: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - name: Test the check of the specification translation
+        run: node --test scripts/check-specification-translation.test.mjs
+      # A pull request is checked from the merge base, and a push to main
+      # from the previous commit of main (ADR 0106).
+      - name: Check the specification translation
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            scripts/check-specification-translation.sh "$(git merge-base "$BASE" "$HEAD")" "$HEAD"
+          else
+            scripts/check-specification-translation.sh "$BEFORE" "$GITHUB_SHA"
+          fi
