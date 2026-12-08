@@ -212,7 +212,7 @@ When the farthest failure inside a rule with a display name is at the position w
 A failure after the rule has read something is not replaced.
 Display names come before terminals in the expected set, and they do not change the accepted language or the farthest position.
 `renderParseError` turns a failure into a sentence of the form `line:column: expected A, B or C` ([ADR 0014](adr/0014-generated-module-api.md)).
-When the label that stopped the failure has a **message** of `%message`, the form is `line:column: message` ([ADR 0089](adr/0089-rule-names-and-label-messages-in-errors.md)).
+When the parse fails by a thrown label and the thrown label has a **message** of `%message`, the form is `line:column: message` in place of `line:column: expected A, B or C` ([ADR 0089](adr/0089-rule-names-and-label-messages-in-errors.md)).
 
 ### Recovery from syntax errors
 
@@ -274,7 +274,7 @@ The search silently skips symbolic links, both to files and to directories, with
 
 Every command follows these conventions ([ADR 0037](adr/0037-cli-subcommands.md), [ADR 0045](adr/0045-fixes-before-v0-1-0.md), [ADR 0046](adr/0046-docs-cli-and-ci-before-v0-1-0.md)).
 
-- **Destination of output**: results are written to the standard output, and errors and warnings to the standard error output. Errors and warnings of grammars are written in the form `file:line:column: error: message`
+- **Destination of output**: results are written to the standard output, and errors and warnings to the standard error output. Errors of grammars are written in the form `file:line:column: error: message`, and warnings in the form `file:line:column: warning: message`
 - **Exit status**: success is 0; when a check finds a problem (an error in a grammar, a lint warning, a difference of `fmt --check`, a failure of the parse of `parse`, a failing example of `test`, a failure to read or write a file) it is 1; a usage error (an unknown command or option, missing arguments) is 2
 - **Character encoding**: files of grammars, inputs, and generated modules are read and written in UTF-8, regardless of the locale. A leading byte order mark (BOM) is skipped. Grammars and generated modules are source code, so there is no option to choose the character encoding
 - **File errors**: a file that cannot be read or written is reported in one line, such as `peg-hs: cannot read FILE: no such file`, saying which file failed, whether in reading or in writing, and why, with a hint on how to fix it. `fmt` and `lint` report a file that cannot be read and continue with the remaining files
@@ -322,7 +322,7 @@ The results of subexpressions are referred to by bindings `name:`, and the consu
 An action can refer to the range consumed by the alternative with the implicit reserved binding `_span` ([ADR 0008](adr/0008-source-positions.md)).
 An alternative without an action returns the value of its element as it is when exactly one element has a value.
 In a rule whose type annotation is `()`, an alternative with no element that has a value other than `()` can omit the action too, and its value is always `()` ([ADR 0063](adr/0063-omit-unit-actions.md), [ADR 0064](adr/0064-unit-rules-always-return-unit.md)).
-An alternative without elements cannot omit its action.
+An alternative without elements (the empty alternative after `S <- 'a' /`) cannot omit its action even in a rule whose type annotation is `()`, and its action is written as in `{ () }`.
 Type annotations can be omitted. The type of a rule without a value and without a type annotation is `()`, and it is treated in the same way as a rule with the type annotation `()`. Parameterized rules and templates cannot omit their type annotations, because the type annotation is the only place to declare their arguments ([ADR 0066](adr/0066-omit-unit-type-annotations.md)).
 In a `%syntax` grammar, the value of an alternative without an action in a rule without a type annotation is `()`, whatever the number and the types of the elements with values ([ADR 0068](adr/0068-untyped-rules-in-syntax-grammars.md)).
 In a grammar without `%syntax`, a rule with neither a type annotation nor actions infers its type from the values, or generates a type and constructors. The name of a constructor is `@name` at the end of the alternative, and the classes that the generated type derives are specified with `%deriving` ([ADR 0075](adr/0075-generated-types-for-rules-without-actions.md)).
@@ -356,8 +356,8 @@ Each package records the changes of each version in an English `CHANGELOG.md`.
 
 Publication to Hackage is done by a person after checking the contents of the Release.
 This is so that the credentials of Hackage are not placed in CI.
-Pre-releases are not uploaded to Hackage, not even as candidates ([ADR 0058](adr/0058-no-hackage-candidates-for-pre-releases.md)).
-Before a final version is published, it is uploaded as a candidate to check how it is displayed.
+For a pre-release, nothing is uploaded to Hackage, not even a candidate ([ADR 0058](adr/0058-no-hackage-candidates-for-pre-releases.md)).
+For a final version, it is first uploaded as a candidate to check how it is displayed, and then published.
 This is because a version once published on Hackage cannot be withdrawn.
 
 ### wasm
@@ -432,7 +432,7 @@ packages/
   peg-grammar   -- the parser of the .hpeg notation (self-hosted), grammar AST, static checks, formatting and lint, the grammar interpreter
   peg-codegen   -- pure transformation from grammar AST to Haskell source
   peg-lsp       -- the language server
-  peg-cli       -- the command peg-hs (gen, fmt, lint, parse, lsp, help)
+  peg-cli       -- the command peg-hs (gen, fmt, lint, label, lsp, parse, test, help)
   peg-hooks     -- SetupHooks that generate modules in the build of the user's package
 ```
 
@@ -487,7 +487,7 @@ After that, the specification of language extensions ([ADR 0016](adr/0016-langua
 After recovery from errors ([ADR 0021](adr/0021-error-recovery.md)), the conformance tests of Lua ([ADR 0022](adr/0022-lua-conformance.md)) and TOML ([ADR 0023](adr/0023-toml-conformance.md)) are done. The two are independent of each other. Before Lua, the fix of the number of evaluations of nested left recursion ([ADR 0024](adr/0024-discard-seed-dependents-only.md)) is done.
 The switch to the self-hosted parser was made after confirming that it returns the same results as the handwritten parser and after it passed all the checks, including conformance in all cases of CommonMark ([ADR 0015](adr/0015-implementation-deviations.md), [ADR 0027](adr/0027-switch-to-self-hosted-parser.md)).
 After that, unit values ([ADR 0030](adr/0030-unit-values-are-not-counted.md)), rule templates ([ADR 0031](adr/0031-rule-templates.md)), the split into subcommands ([ADR 0037](adr/0037-cli-subcommands.md)), formatting ([ADR 0032](adr/0032-grammar-formatter.md)), lint ([ADR 0033](adr/0033-grammar-linter.md)), syntax highlighting ([ADR 0034](adr/0034-syntax-highlighting.md)), the language server ([ADR 0035](adr/0035-language-server.md)), and the parse display ([ADR 0036](adr/0036-parse-command.md)) are implemented in this order.
-The first release, `v0.1.0-rc1`, is tagged after implementing the range and procedure of releases ([ADR 0044](adr/0044-release-v0-1-0.md)), the fixes of usability and portability ([ADR 0045](adr/0045-fixes-before-v0-1-0.md)), and the fixes of the details of the documents and the CLI ([ADR 0046](adr/0046-docs-cli-and-ci-before-v0-1-0.md)).
+The first release, `v0.1.0-rc1`, was tagged after implementing the range and procedure of releases ([ADR 0044](adr/0044-release-v0-1-0.md)), the fixes of usability and portability ([ADR 0045](adr/0045-fixes-before-v0-1-0.md)), and the fixes of the details of the documents and the CLI ([ADR 0046](adr/0046-docs-cli-and-ci-before-v0-1-0.md)).
 The sequence numbers of the ADRs are the order of the decisions, not the order of the implementation.
 
 Left recursion comes later because, when a non-left-recursive packrat parser already works, adding the growth loop can be localized as "a change of the initial values and the update rule of the memo table".
