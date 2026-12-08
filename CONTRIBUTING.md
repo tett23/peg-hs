@@ -250,7 +250,8 @@ feat(cli): take --name=value in every option that takes a value (ADR 0046)
 
 ## CI jobs
 
-CI consists of four workflows.
+CI consists of six workflows.
+One of them, `.github/workflows/proofs.yml`, is a reusable workflow that checks the Lean proofs with `verification/check.sh`; `ci.yml`, `release.yml` and `nightly-proofs.yml` call it ([ADR 0109](docs/adr/0109-run-the-lean-proofs-nightly.md)).
 
 `.github/workflows/ci.yml` runs on pushes to main and on pull requests.
 A new push to a pull request stops the run of the previous push.
@@ -282,6 +283,7 @@ The **ci** job gathers the results of the other jobs and is the check that main 
 - **editors**: runs the tests of the editor grammars, and checks that the committed tree-sitter parser is up to date ([ADR 0034](docs/adr/0034-syntax-highlighting.md))
 - **wasm**: builds the wasm reactor with `scripts/build-wasm.sh` in the pinned `nix shell` of ghc-wasm-meta, builds the native `peg-hs`, and runs the Deno tests of `wasm/test` ([ADR 0078](docs/adr/0078-grammar-analysis-in-wasm.md), [ADR 0079](docs/adr/0079-stub-wasi-imports-outside-the-contract.md))
 - **lsp-latency**: runs on pull requests. When the change affects the measurement (`shouldMeasure` of `scripts/lsp-monitor-changes.mjs`), it measures the base and the head on the same runner with `scripts/lsp-measure.sh`, and fails when one of the twelve medians of the edit latency of the head is above 16 ms, or when the twelve cases are not all measured. The values of the base are in the job summary for comparison only. When the change does not affect the measurement, it passes without measuring. Building and measuring both revisions is expected to take more than ten minutes ([ADR 0102](docs/adr/0102-judge-performance-budgets-in-ci.md))
+- **proofs**: runs `proofs.yml` on pull requests that need the check of the proofs (`needsProofs` of `scripts/ci-changes.mjs`): a change of a path under `verification/` that is not a document, or of `proofs.yml`. Other pull requests and pushes to main skip it. The check takes one and a half to two hours ([ADR 0109](docs/adr/0109-run-the-lean-proofs-nightly.md))
 
 In a test job (`test-*`), the suites run one at a time.
 This gives each suite all the cores of the runner ([ADR 0041](docs/adr/0041-split-test-jobs-and-cores.md)).
@@ -293,6 +295,13 @@ After adr-guard, it runs the tests of `scripts/check-specification-translation.s
 `.github/workflows/lsp-latency.yml` runs on pushes to main that affect the measurement (`shouldMeasure`), and measures the edit latency of the language server with `scripts/lsp-measure.sh`.
 It gathers the cases whose median is above 16 ms into one issue.
 It does not block merging ([ADR 0099](docs/adr/0099-open-an-issue-for-lsp-median-latency.md)).
+
+`.github/workflows/nightly-proofs.yml` checks the Lean proofs on the tip of main with `proofs.yml` every night at 18:00 UTC (3:00 in Japan).
+It can also be run by hand.
+A change of Haskell sources or grammars can break the proofs without changing `verification/`, so this run finds what the pull requests did not check.
+When a scheduled run fails, it opens an issue titled `Nightly Lean proofs fail on main`, or comments on the one that is open.
+The next scheduled run that passes closes the issue.
+It does not block merging, and a run by hand writes no issue ([ADR 0109](docs/adr/0109-run-the-lean-proofs-nightly.md)).
 
 `.github/workflows/release.yml` runs on a push of a tag starting with `v`, and makes a Release.
 What it does is in "Release procedure".
@@ -380,6 +389,8 @@ The changes of `v0.1.0-rc1` go under `## 0.1.0.0`, and fixes during the rc are a
 ### 3. Tag
 
 Merge the version change and the CHANGELOGs to main, and check that CI on main passes.
+The release workflow checks the Lean proofs before it makes the Release, and a failure there means fixing and tagging again.
+Tagging a commit whose nightly check of the proofs passed avoids this rework (`gh run list --workflow nightly-proofs.yml`).
 Check locally that the version of the tag matches the versions of the `.cabal` files, then tag the commit of main and push the tag.
 
 ```sh
@@ -396,6 +407,7 @@ Pushing the tag runs `.github/workflows/release.yml`, which does the following.
 - Makes the sdists and the Haddock tarballs of the six packages, in the form that Hackage takes. The Haddock of peg-cli, which has executables only, is made with `--haddock-executables` ([ADR 0048](docs/adr/0048-release-commands-and-haddock-of-peg-cli.md))
 - Builds the `peg-hs` executable for Linux (x86-64) and macOS (arm64)
 - Builds the wasm reactor `peg-hs.wasm` with `scripts/build-wasm.sh` ([ADR 0078](docs/adr/0078-grammar-analysis-in-wasm.md))
+- Checks the Lean proofs on the commit of the tag with `proofs.yml`. If they do not pass, it makes no Release ([ADR 0109](docs/adr/0109-run-the-lean-proofs-nightly.md))
 - Creates a GitHub Release with the tarballs, the executables, `peg-hs.wasm` and `SHA256SUMS` attached, and publishes it. A tag containing `-` is published as a pre-release
 - Puts GitHub's generated release notes (the pull requests merged since the previous tag) in the body as a placeholder
 

@@ -251,7 +251,8 @@ feat(cli): take --name=value in every option that takes a value (ADR 0046)
 
 ## CI のジョブ
 
-CI は四つのワークフローからなる。
+CI は六つのワークフローからなる。
+そのうち `.github/workflows/proofs.yml` は、`verification/check.sh` で Lean の証明を検査する再利用のワークフローで、`ci.yml`、`release.yml`、`nightly-proofs.yml` から呼ばれる（[ADR 0109](docs/adr/0109-run-the-lean-proofs-nightly.md)）。
 
 `.github/workflows/ci.yml` は、main への push と pull request で動く。
 pull request に続けて push すると、前の push の実行は止まる。
@@ -283,6 +284,7 @@ pull request ではマージベースからヘッドまでの差分を、main �
 - **editors**：エディタの文法のテストを動かし、コミットした tree-sitter のパーサーが最新であることを確かめる（[ADR 0034](docs/adr/0034-syntax-highlighting.md)）
 - **wasm**：固定した ghc-wasm-meta の `nix shell` の中で `scripts/build-wasm.sh` により wasm の reactor をビルドし、ネイティブの `peg-hs` もビルドして、`wasm/test` の Deno のテストを動かす（[ADR 0078](docs/adr/0078-grammar-analysis-in-wasm.md)、[ADR 0079](docs/adr/0079-stub-wasi-imports-outside-the-contract.md)）
 - **lsp-latency**：pull request で動く。計測に影響する変更（`scripts/lsp-monitor-changes.mjs` の `shouldMeasure`）があれば、ベースとヘッドを同じ実行環境で `scripts/lsp-measure.sh` により測り、ヘッドの言語サーバーの編集応答時間の 12 件の中央値のどれかが 16 ms を超えるか、12 件がそろわないと失敗する。ベースの値は比べるためだけにジョブサマリーに出す。計測に影響する変更が無ければ、測らずに成功する。両版のビルドと計測で、十数分かかる見込みである（[ADR 0102](docs/adr/0102-judge-performance-budgets-in-ci.md)）
+- **proofs**：証明の検査が要る pull request（`scripts/ci-changes.mjs` の `needsProofs`）で `proofs.yml` を動かす。要るのは、`verification/` の下の文書でないパスか、`proofs.yml` を変えるときである。ほかの pull request と main への push では飛ばす。検査には 1 時間半から 2 時間かかる（[ADR 0109](docs/adr/0109-run-the-lean-proofs-nightly.md)）
 
 テストのジョブ（`test-*`）の中では、スイートを一つずつ動かす。
 各スイートが実行環境のすべてのコアを使えるようにするためである（[ADR 0041](docs/adr/0041-split-test-jobs-and-cores.md)）。
@@ -294,6 +296,13 @@ adr-guard の後に、`scripts/check-specification-translation.sh` のテスト�
 `.github/workflows/lsp-latency.yml` は、main への push のうち計測に影響する変更（`shouldMeasure`）を含むもので、`scripts/lsp-measure.sh` により言語サーバーの編集応答時間を測る。
 中央値が 16 ms を超えたケースを、一つの issue にまとめる。
 マージは止めない（[ADR 0099](docs/adr/0099-open-an-issue-for-lsp-median-latency.md)）。
+
+`.github/workflows/nightly-proofs.yml` は、毎日 18:00 UTC（日本時間の 3:00）に、main の先端の Lean の証明を `proofs.yml` で検査する。
+手でも動かせる。
+Haskell のソースや文法の変更は、`verification/` を変えずに証明を壊すことがあるので、pull request で検査しなかったものをこの実行で見つける。
+定時の実行が失敗すると、題 `Nightly Lean proofs fail on main` の issue を作るか、開いている issue にコメントする。
+次に通った定時の実行が、その issue を閉じる。
+マージは止めず、手で動かした実行は issue を書かない（[ADR 0109](docs/adr/0109-run-the-lean-proofs-nightly.md)）。
 
 `.github/workflows/release.yml` は、`v` で始まるタグの push で動き、Release を作る。
 内容は「リリースの手順」の節に書く。
@@ -382,6 +391,8 @@ python3 scripts/versions.py check
 ### 3. タグを打つ
 
 版の更新と CHANGELOG を main にマージし、main の CI が通っていることを確かめる。
+Release のワークフローは Release を作る前に Lean の証明を検査し、そこで失敗すると、直してタグを打ち直すことになる。
+夜間の証明の検査が通ったコミットにタグを打てば、この手戻りは避けられる（`gh run list --workflow nightly-proofs.yml`）。
 タグの版が `.cabal` の版と一致することを手元で確かめてから、main のコミットにタグを打って push する。
 
 ```sh
@@ -398,6 +409,7 @@ git push origin v0.1.0-rc1
 - 六つのパッケージの sdist と Haddock の tarball（Hackage にそのまま上げられる形）を作る。実行ファイルだけの peg-cli は `--haddock-executables` で作る（[ADR 0048](docs/adr/0048-release-commands-and-haddock-of-peg-cli.md)）
 - `peg-hs` の実行ファイルを、Linux（x86-64）と macOS（arm64）で作る
 - wasm の reactor `peg-hs.wasm` を `scripts/build-wasm.sh` で作る（[ADR 0078](docs/adr/0078-grammar-analysis-in-wasm.md)）
+- タグのコミットの Lean の証明を `proofs.yml` で検査する。通らなければ Release を作らない（[ADR 0109](docs/adr/0109-run-the-lean-proofs-nightly.md)）
 - GitHub の Release を作り、tarball、実行ファイル、`peg-hs.wasm`、`SHA256SUMS` を添付して公開する。`-` を含むタグでは、プレリリースとして公開する
 - Release の本文には、仮の本文として GitHub が自動で作るリリースノート（前のタグからマージした pull request の一覧）を入れる
 
