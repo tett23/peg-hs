@@ -265,6 +265,8 @@ Since v0.1.0-rc6:
   and outline differed from those of the whole parse. `open`, the check,
   is exported
   ([ADR 0094](https://github.com/tett23/peg-hs/blob/main/docs/adr/0094-fixes-of-recovered-labels-duplicate-alternatives-and-incremental-quotes.md)).
+- `open` of `Peg.Grammar.Incremental` skips a character literal without an escape only in the form `'x'`, and reads any other quote as a quote alone, counting the brackets after it, as `HsChar` of the grammar of the notation does. It skipped the text between two quotes on one line, so a fragment that left a bracket open in the whole parse was not joined with the next one, and its errors differed from those of the whole parse
+  ([ADR 0104](https://github.com/tett23/peg-hs/blob/main/docs/adr/0104-incremental-quotes-follow-hschar.md)).
 - `analysisLeftRecursive` counts the recovery rule `R` of `%recover l R`
   as an alternative of each `e ^l`: `R` is called at the position of `e`,
   and `e ^l` matches the empty string if `R` does. A rule that comes back

@@ -213,8 +213,12 @@ errorAtEnd (t, e) = case snd (entrySyntax e) of
 -- * a word that starts with an identifier character other than @\'@
 --   (@HsIdent@) is skipped with its identifier characters, so that a quote
 --   inside it, as in @x\'@, does not start a character literal;
--- * any other quote closed on its line is a literal, which errs on the
---   side of open.
+-- * a character literal without an escape is skipped only in the form
+--   @\'x\'@, a quote, any one character (a newline too) and a quote (the
+--   second alternative of @HsChar@), so that a bracket in it, as in
+--   @\'(\'@, is not counted;
+-- * any other quote is a quote alone (the third alternative of @HsChar@),
+--   and the text after it is read on, its brackets counted (ADR 0104).
 --
 -- When the lexical rules of the grammar change, this function has to
 -- follow them; the property test of the agreement with the whole parse
@@ -233,7 +237,7 @@ open = go (0 :: Int) . T.unpack
       '\'' : '\\' : _ : rest -> case break (== '\'') rest of
         (_, []) -> True
         (_, _ : rest') -> go d rest'
-      '\'' : rest | Just rest' <- quoted rest -> go d rest'
+      '\'' : _ : '\'' : rest -> go d rest
       c : rest
         | c `elem` ("([{" :: String) -> go (d + 1) rest
         | c `elem` (")]}" :: String) -> go (max 0 (d - 1)) rest
@@ -243,13 +247,6 @@ open = go (0 :: Int) . T.unpack
       '\\' : _ : rest -> string d rest
       '"' : rest -> go d rest
       _ : rest -> string d rest
-    -- The text after a quote closed on the same line.
-    quoted s = case s of
-      [] -> Nothing
-      '\n' : _ -> Nothing
-      '\\' : _ : rest -> quoted rest
-      '\'' : rest -> Just rest
-      _ : rest -> quoted rest
 
 startsItem :: (Text, Entry) -> Bool
 startsItem (t, e)
