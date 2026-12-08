@@ -481,12 +481,12 @@ CommonMark の適合率と失敗分類、Lua の文法の書き換えの記録�
 
 ## 開発順序
 
-peg-runtime → peg-grammar → peg-codegen（左再帰なし）→ JSON の適合性テスト → ベンチマーク → 左再帰対応 → CommonMark の表現力測定 → 文脈依存の拡張と再測定 → 自己記述化、の順に進める。
-段階と ADR の対応は [ADR 0013](adr/0013-roadmap-toolchain-memo.md) に定める。
-その後に、言語拡張の指定（[ADR 0016](adr/0016-language-extensions.md)）、メモ化の選択（[ADR 0017](adr/0017-nomemo-implementation.md)）、タブの部分消費（[ADR 0018](adr/0018-tab-partial-consumption.md)）、ロスレスな構文木（[ADR 0019](adr/0019-lossless-syntax-tree.md)）を実装する。
-エラーからの回復（[ADR 0021](adr/0021-error-recovery.md)）の後に、Lua（[ADR 0022](adr/0022-lua-conformance.md)）と TOML（[ADR 0023](adr/0023-toml-conformance.md)）の適合性テストを行う。二つは互いに独立である。Lua の前に、入れ子の左再帰の評価の回数の修正（[ADR 0024](adr/0024-discard-seed-dependents-only.md)）を行う。
+最初の段階の順は、peg-runtime → peg-grammar → peg-codegen（左再帰なし）→ JSON の適合性テスト → ベンチマーク → 左再帰対応 → CommonMark の表現力測定 → 文脈依存の拡張と再測定 → 自己記述化である。
+この順と、段階と ADR の対応は [ADR 0013](adr/0013-roadmap-toolchain-memo.md) に定めている。
+その後に、言語拡張の指定（[ADR 0016](adr/0016-language-extensions.md)）、メモ化の選択（[ADR 0017](adr/0017-nomemo-implementation.md)）、タブの部分消費（[ADR 0018](adr/0018-tab-partial-consumption.md)）、ロスレスな構文木（[ADR 0019](adr/0019-lossless-syntax-tree.md)）を実装した。
+エラーからの回復（[ADR 0021](adr/0021-error-recovery.md)）の後に、Lua（[ADR 0022](adr/0022-lua-conformance.md)）と TOML（[ADR 0023](adr/0023-toml-conformance.md)）の適合性テストを行った。二つは互いに独立である。Lua の前に、入れ子の左再帰の評価の回数の修正（[ADR 0024](adr/0024-discard-seed-dependents-only.md)）を行った。
 自己記述のパーサーへの切り替えは、手書きのパーサーと同じ結果を返すことを確かめ、CommonMark の全件適合を含むすべての検査に合格した後に行った（[ADR 0015](adr/0015-implementation-deviations.md)、[ADR 0027](adr/0027-switch-to-self-hosted-parser.md)）。
-その後に、単位の値（[ADR 0030](adr/0030-unit-values-are-not-counted.md)）、規則の雛形（[ADR 0031](adr/0031-rule-templates.md)）、サブコマンドへの分割（[ADR 0037](adr/0037-cli-subcommands.md)）、整形（[ADR 0032](adr/0032-grammar-formatter.md)）、lint（[ADR 0033](adr/0033-grammar-linter.md)）、シンタックスハイライト（[ADR 0034](adr/0034-syntax-highlighting.md)）、言語サーバー（[ADR 0035](adr/0035-language-server.md)）、解析の表示（[ADR 0036](adr/0036-parse-command.md)）の順に実装する。
+その後に、単位の値（[ADR 0030](adr/0030-unit-values-are-not-counted.md)）、規則の雛形（[ADR 0031](adr/0031-rule-templates.md)）、サブコマンドへの分割（[ADR 0037](adr/0037-cli-subcommands.md)）、整形（[ADR 0032](adr/0032-grammar-formatter.md)）、lint（[ADR 0033](adr/0033-grammar-linter.md)）、シンタックスハイライト（[ADR 0034](adr/0034-syntax-highlighting.md)）、言語サーバー（[ADR 0035](adr/0035-language-server.md)）、解析の表示（[ADR 0036](adr/0036-parse-command.md)）の順に実装した。
 最初のリリース `v0.1.0-rc1` は、リリースの範囲と手順（[ADR 0044](adr/0044-release-v0-1-0.md)）、使い勝手と移植性の修正（[ADR 0045](adr/0045-fixes-before-v0-1-0.md)）、文書と CLI の細部の修正（[ADR 0046](adr/0046-docs-cli-and-ci-before-v0-1-0.md)）を実装した後に打った。
 ADR の連番は決定の順であり、実装の順ではない。
 
