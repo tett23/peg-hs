@@ -1,6 +1,6 @@
 # ADR 0123: 適合性テストの上流のデータをコミットせずに取得する
 
-Status: accepted-pending
+Status: accepted
 
 ## 文脈
 
