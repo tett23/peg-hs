@@ -17,7 +17,7 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 one() {
   peg=$1 src=$2 grammar=$3 path=$4 expect=$5 entry=$6
   if [ "$entry" = "-" ]; then set --; else set -- --entry "$entry"; fi
-  json=$(timeout 300 "$peg" parse --interpret --format json "$@" "$grammar" "$src/$path" 2>/dev/null) && rc=0 || rc=$?
+  json=$(ulimit -v 3000000; timeout 120 "$peg" parse --interpret --format json "$@" "$grammar" "$src/$path" 2>/dev/null) && rc=0 || rc=$?
   set=-
   if [ "$rc" = 1 ] && [ "$expect" = accept ]; then
     set=$(printf '%s' "$json" | jq -r '[.errors[0].expected[]?.text] | join(" ")' 2>/dev/null || echo -)

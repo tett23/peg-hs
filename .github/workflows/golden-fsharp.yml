@@ -84,9 +84,13 @@ jobs:
           exit $fail
       - name: Measure
         run: |
-          bash conformance/fsharp/golden/measure.sh "$PEG_HS" src results.tsv 4
+          bash conformance/fsharp/golden/measure.sh "$PEG_HS" src results.tsv 2 || echo "measure exited $?"
+          [ -s results.tsv ] || cp results.tsv.unsorted results.tsv
           awk -F'\t' '{ print $3, $1 }' results.tsv | sort | uniq -c
       - uses: actions/upload-artifact@v7
+        if: always()
         with:
           name: measure-fsharp
-          path: results.tsv
+          path: |
+            results.tsv
+            results.tsv.unsorted
