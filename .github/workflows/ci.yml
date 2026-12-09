@@ -602,7 +602,15 @@ jobs:
       - name: Run the conformance test
         if: steps.grammar.outputs.exists == 'true'
         shell: bash
-        run: scripts/conformance-languages.sh "$LANG_NAME" "$RUNNER_TEMP/libpeghs" "$PEG_HS" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: scripts/conformance-languages.sh "$LANG_NAME" "$RUNNER_TEMP/libpeghs" "$PEG_HS" --snapshot | tee -a "$GITHUB_STEP_SUMMARY" "$RUNNER_TEMP/conformance-$LANG_NAME.md"
+      # The output of --snapshot, for a record of docs/conformance/LANG/
+      # (ADR 0114).
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.grammar.outputs.exists == 'true'
+        with:
+          name: conformance-${{ matrix.lang }}
+          path: ${{ runner.temp }}/conformance-${{ matrix.lang }}.md
+          if-no-files-found: ignore
 
   # The editor grammars (ADR 0034).
   editors:
