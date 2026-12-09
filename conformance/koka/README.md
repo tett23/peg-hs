@@ -33,7 +33,7 @@ conformance/koka/golden/make-manifest.sh SRC KOKA 4 > conformance/koka/manifest.
 - 時間切れ (600 秒) とシグナルでの異常終了は除外し、理由ごとの件数を標準エラーに出す。
 
 v3.2.9 では、729 件のうち 652 件が `accept`、77 件が `reject` で、除外は 0 件だった。
-同じワークフローを二度動かし、二つの `manifest.tsv` がバイト単位で同じことを `cmp` で確かめた。
+同じワークフローを三度動かし、三つの `manifest.tsv` がバイト単位で同じことを `cmp` で確かめた。
 
 `test/syntax/wrong/` の下で `accept` になった 3 件は、手で確かめた。
 `eta-expand1.kk`、`eta-expand2.kk`、`utf1.kk` は、どれも型のエラーで止まり、上流の期待の出力 (`.kk.out`) も型のエラーである。
@@ -59,6 +59,7 @@ peg-hs parse --interpret --format json conformance/koka/Koka.hpeg FILE.kk \
 
 ワークフローは、`cases/` の入力もコンパイラで分け、結果をログに出す。
 この手順はジョブを失敗させず、期待は ADR 0118 から取る。
+v3.2.9 のコンパイラの分け方は、17 件すべてでファイル名の期待と一致した。
 
 ## 文法の組み立て
 
