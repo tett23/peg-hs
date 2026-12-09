@@ -1,6 +1,6 @@
 # OCaml 5 の適合性テスト
 
-このディレクトリは、OCaml 5.5 の文法 `OCaml.hpeg` を、OCaml のコンパイラのテスト (`testsuite/tests`) で検証するためのものである (root ADR 0114、root ADR 0120。どちらもまだ提案の段階である)。
+このディレクトリは、OCaml 5.5 の文法 `OCaml.hpeg` を、OCaml のコンパイラのテスト (`testsuite/tests`) で検証するためのものである (root [ADR 0114](../../docs/adr/0114-conformance-of-six-languages-with-the-interpreter.md)、root [ADR 0120](../../docs/adr/0120-ocaml-5-conformance.md)。どちらもまだ提案の段階である)。
 文法はインタプリタ (`peg-hs parse --interpret`、libpeghs) で動かし、生成した Haskell のパーサーでは動かさない。
 
 ## ファイル
@@ -11,13 +11,13 @@
 | `SOURCE` | テストを取る ocaml/ocaml のタグ、コミット、`testsuite/tests` の木のハッシュ、ライセンス。`scripts/fetch-conformance.sh` が読む |
 | `manifest.tsv` | 入力の一覧。パス、期待 (`accept` か `reject`)、入口 (`.mli` は `Interface`、`.ml` は `-`)、群 (`ml` か `mli`) |
 | `golden/make-manifest.sh` | `ocamlc -stop-after parsing -c` で候補を解析し、`manifest.tsv` を書く |
-| `cases/` | ADR 0120 の境界の入力と、CST の形 (`*.cst.json`) |
+| `cases/` | [ADR 0120](../../docs/adr/0120-ocaml-5-conformance.md) の境界の入力と、CST の形 (`*.cst.json`) |
 
 ## 正解の作り方
 
 `manifest.tsv` は、GitHub Actions の `.github/workflows/golden-ocaml.yml` が作る。
-ブランチ `golden/ocaml` に push すると、`ocaml/setup-ocaml` で OCaml 5.5.2 を入れ、タグ 5.5.2 を clone し、`golden/make-manifest.sh` を二回動かして `cmp` で比べ (ADR 0114 I5)、成果物 `manifest-ocaml` に `manifest.tsv` とログを上げる。
-二回の `cmp` が一致したランは run 48259572103 (コミット eca5dd5) である (ADR 0114 T5)。
+ブランチ `golden/ocaml` に push すると、`ocaml/setup-ocaml` で OCaml 5.5.2 を入れ、タグ 5.5.2 を clone し、`golden/make-manifest.sh` を二回動かして `cmp` で比べ ([ADR 0114](../../docs/adr/0114-conformance-of-six-languages-with-the-interpreter.md) I5)、成果物 `manifest-ocaml` に `manifest.tsv` とログを上げる。
+二回の `cmp` が一致したランは run 48259572103 (コミット eca5dd5) である ([ADR 0114](../../docs/adr/0114-conformance-of-six-languages-with-the-interpreter.md) T5)。
 同じジョブは、`cases/` の入力を `ocamlc -stop-after parsing` に掛けた結果も `cases.tsv` に書く。
 
 候補は `testsuite/tests` の `.ml` と `.mli` の 1,833 ファイルから、`[%%expect` を含む 371 を除いた 1,462 である。

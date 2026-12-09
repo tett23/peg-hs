@@ -11,7 +11,7 @@
 | `SOURCE` | テストを取得するリポジトリの URL、タグ、コミット、アーカイブの SHA-256、ライセンス。一行に `キー=値` を書き、`scripts/fetch-conformance.sh` が読む |
 | `manifest.tsv` | 入力の一覧。パス、期待、入口、群 (版) をタブで区切る |
 | `golden/make-manifest.sh` | `manifest.tsv` を rustc で作るスクリプト |
-| `cases/` | ADR 0115 の不変条件を確かめる小さな入力 |
+| `cases/` | [ADR 0115](../../docs/adr/0115-rust-conformance.md) の不変条件を確かめる小さな入力 |
 
 ## 正解の作り方
 
@@ -22,14 +22,14 @@
 リビジョンつきのヘッダ (`//@[e2021] edition:2021` など) は読まない。
 
 `manifest.tsv` は、GitHub Actions のワークフロー `.github/workflows/golden-rust.yml` で作った。
-ワークフローは、ブランチ `golden/rust` への push で動き、スクリプトを二回動かして `cmp` で同じ結果になることを確かめ (ADR 0114 I5)、`manifest.tsv` とアーカイブの SHA-256 を成果物として残す。
+ワークフローは、ブランチ `golden/rust` への push で動き、スクリプトを二回動かして `cmp` で同じ結果になることを確かめ ([ADR 0114](../../docs/adr/0114-conformance-of-six-languages-with-the-interpreter.md) I5)、`manifest.tsv` とアーカイブの SHA-256 を成果物として残す。
 2026-12-09 の実行 (run 48251819594) では、候補 8,802 のうち `accept` が 8,100、`reject` が 700 で、版 `future` の 2 を除いた。
-このランでは、二回の結果が `cmp` で一致した (ADR 0114 T5)。
+このランでは、二回の結果が `cmp` で一致した ([ADR 0114](../../docs/adr/0114-conformance-of-six-languages-with-the-interpreter.md) T5)。
 群 (版) ごとの数は、2015 が 8,013、2018 が 332、2021 が 311、2024 が 144 である。
 
 ## 文法の書き方
 
-ADR 0115 が挙げた文脈で決まる構文は、次のように書いた。
+[ADR 0115](../../docs/adr/0115-rust-conformance.md) が挙げた文脈で決まる構文は、次のように書いた。
 
 - 生の文字列: `RawOpen(n)` が開きの `#` を `n + 1` で数え (`n < 255` まで)、`RawClose(n)` が閉じの `#` を `n - 1` で数えて `n == 0` で終わる。
 - ブロックコメント: `BlockCommentRest` が `/*` を見るたびに自分を呼び、入れ子を読む。
@@ -71,5 +71,5 @@ ADR 0115 が挙げた文脈で決まる構文は、次のように書いた。
 
 ## CST の形
 
-ADR 0115 は、CST の形で確かめる不変条件を持たない。
+[ADR 0115](../../docs/adr/0115-rust-conformance.md) は、CST の形で確かめる不変条件を持たない。
 そのため、`cases/` に `cst.json` は置いていない。

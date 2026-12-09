@@ -1,7 +1,7 @@
 # Scala 3 の適合性テスト
 
 このディレクトリは、Scala 3 の文法 `Scala3.hpeg` を、Scala 3.10.1 のコンパイラのテストコードで検証するための文法、入力の一覧、正解、境界の入力を置く。
-決まりは、共通の ADR 0114 と Scala 3 の ADR 0116 に従う。
+決まりは、共通の [ADR 0114](../../docs/adr/0114-conformance-of-six-languages-with-the-interpreter.md) と Scala 3 の [ADR 0116](../../docs/adr/0116-scala-3-conformance.md) に従う。
 
 ## ファイル
 
@@ -14,7 +14,7 @@
 | `manifest.tsv` | 入力の一覧。列は、パス、`accept` か `reject`、入口 (全て `-`)、群 (`pos`、`run`、`neg`) |
 | `golden/Golden.scala` | 各入力を Scala 3.10.1 のコンパイラで解析し、正解を決めるプログラム |
 | `golden/make-manifest.sh` | `Golden.scala` を動かし、`manifest.tsv` を書くスクリプト |
-| `cases/` | ADR 0116 の不変条件の境界の入力 |
+| `cases/` | [ADR 0116](../../docs/adr/0116-scala-3-conformance.md) の不変条件の境界の入力 |
 
 ## 正解の作り方
 
@@ -37,7 +37,7 @@
 正解は、GitHub Actions のワークフロー `.github/workflows/golden-scala3.yml` で作る。
 このワークフローは、ブランチ `golden/scala3` への push で動く。
 `golden` のジョブは、`make-manifest.sh` を二度動かして結果が同じであることを確かめ、`manifest.tsv` を成果物 `golden-scala3` に上げる。
-二度の結果を `cmp` で比べて一致したランは run 48267337839 (コミット df2c127) である (ADR 0114 T5)。
+二度の結果を `cmp` で比べて一致したランは run 48267337839 (コミット df2c127) である ([ADR 0114](../../docs/adr/0114-conformance-of-six-languages-with-the-interpreter.md) T5)。
 手元で作るときは、scala-cli と JDK を入れて次を動かす。
 
 ```sh
@@ -48,7 +48,7 @@ conformance/scala3/golden/make-manifest.sh SRC conformance/scala3/manifest.tsv
 
 ## 評価の方法
 
-評価は、CI の `conformance-languages` のジョブで行う (ADR 0114)。
+評価は、CI の `conformance-languages` のジョブで行う ([ADR 0114](../../docs/adr/0114-conformance-of-six-languages-with-the-interpreter.md))。
 このジョブは、`scripts/fetch-conformance.sh scala3` でテストのファイルを取得し、`scripts/conformance-languages.sh scala3` で `cases/` の入力と `manifest.tsv` の全ての入力を libpeghs で解析する。
 記録は `docs/conformance/scala3/` に置く。
 

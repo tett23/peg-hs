@@ -1,6 +1,6 @@
 # F# conformance
 
-This directory holds the F# grammar of ADR 0117 and the files that check it against the tests of the F# compiler, on the path of the grammar interpreter (ADR 0114).
+This directory holds the F# grammar of [ADR 0117](../../docs/adr/0117-fsharp-conformance.md) and the files that check it against the tests of the F# compiler, on the path of the grammar interpreter ([ADR 0114](../../docs/adr/0114-conformance-of-six-languages-with-the-interpreter.md)).
 
 ## Files
 
@@ -12,7 +12,7 @@ This directory holds the F# grammar of ADR 0117 and the files that check it agai
 | `golden/make-manifest.sh` | Makes `manifest.tsv` with the reference parser |
 | `golden/too-large.txt` | The inputs that `make-manifest.sh` leaves out because the interpreter cannot parse them in 3 GB |
 | `golden/Oracle/` | The reference parser: `FSharpChecker.ParseFile` of FSharp.Compiler.Service |
-| `cases/` | The boundary inputs of ADR 0117 |
+| `cases/` | The boundary inputs of [ADR 0117](../../docs/adr/0117-fsharp-conformance.md) |
 
 ## The reference parser
 
@@ -26,8 +26,8 @@ The package is FSharp.Compiler.Service 43.13.405 on .NET 10.
 Each input is parsed alone, as the only and last file of an executable (`SourceFiles = [| path |]`, `IsExe = true`, and `IsInteractive` for `.fsx`).
 Without `IsExe`, every `.fs` file without a `namespace` or `module` declaration is an error (FS0222), which is about the place of a file in a project and not about its syntax.
 
-The workflow `.github/workflows/golden-fsharp.yml` runs the script on a push to the branch `golden/fsharp`, runs it twice and compares the two manifests (ADR 0114 I5), and uploads the manifest as an artifact.
-The two manifests of run 48254503460 (commit 239f0f8) were the same (ADR 0114 T5).
+The workflow `.github/workflows/golden-fsharp.yml` runs the script on a push to the branch `golden/fsharp`, runs it twice and compares the two manifests ([ADR 0114](../../docs/adr/0114-conformance-of-six-languages-with-the-interpreter.md) I5), and uploads the manifest as an artifact.
+The two manifests of run 48254503460 (commit 239f0f8) were the same ([ADR 0114](../../docs/adr/0114-conformance-of-six-languages-with-the-interpreter.md) T5).
 
 ## The CST shape
 

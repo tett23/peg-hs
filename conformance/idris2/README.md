@@ -1,6 +1,6 @@
 # Idris 2 conformance
 
-`Idris2.hpeg` is a PEG grammar for the source language of Idris 2 v0.8.0. It follows root ADR 0114 (the shared rules) and root ADR 0119 (Idris 2). The tests of the reference compiler say which files the grammar must accept and which it must reject. `manifest.tsv` records that judgement for each file.
+`Idris2.hpeg` is a PEG grammar for the source language of Idris 2 v0.8.0. It follows root [ADR 0114](../../docs/adr/0114-conformance-of-six-languages-with-the-interpreter.md) (the shared rules) and root [ADR 0119](../../docs/adr/0119-idris-2-conformance.md) (Idris 2). The tests of the reference compiler say which files the grammar must accept and which it must reject. `manifest.tsv` records that judgement for each file.
 
 ## Files
 
@@ -10,7 +10,7 @@
 | `SOURCE` | The upstream archive: URL, tag, commit, sha256 and license |
 | `golden/make-manifest.sh` | Runs the reference compiler over every `tests/**/*.idr` and writes `manifest.tsv` |
 | `manifest.tsv` | One row per file: path, `accept` or `reject`, `-`, group (the second path component, or `root` for `tests/Main.idr`). The rows are sorted with `LC_ALL=C` |
-| `cases/` | The boundary inputs of ADR 0119, named `adr0119_i<n>_<content>.<accept\|reject>.idr` |
+| `cases/` | The boundary inputs of [ADR 0119](../../docs/adr/0119-idris-2-conformance.md), named `adr0119_i<n>_<content>.<accept\|reject>.idr` |
 
 ## How the manifest is made
 
@@ -23,7 +23,7 @@ idris2 --no-banner --console-width 0 --no-color --timing 2 \
        -p contrib -p network -p test -p linear --check FILE
 ```
 
-The verdict comes from the timing lines, not from the texts of the error messages. `ProcessIdr.processMod` prints `Parsing FILE` around `runParser`. It prints `Reading imports` only after `runParser` returned `Right`, so the pair of lines means that the whole file was parsed. Between the two steps, `processMod` checks that the module name matches the file name. A file that fails only that check was also parsed, so it is counted as accepted. A file with `Parsing FILE` and neither of these is rejected. A file that was never parsed (a missing import, or an imported module that failed) is rejected when the output has `Couldn't parse` or `Parse error`; otherwise it is left out as not reached. The run on CI had 1252 candidates and left out 35 as not reached. Two runs on CI (48256583238 and 48259464063) gave the same verdicts, apart from the 15 module-name files that the first run counted as rejected before the classifier was corrected. The workflow runs `make-manifest.sh` twice and compares the two manifests with `cmp` (ADR 0114 I5). In run 48291529729 (commit 1df7d09) the two manifests were the same, and byte-identical to the committed `manifest.tsv` (ADR 0114 T5).
+The verdict comes from the timing lines, not from the texts of the error messages. `ProcessIdr.processMod` prints `Parsing FILE` around `runParser`. It prints `Reading imports` only after `runParser` returned `Right`, so the pair of lines means that the whole file was parsed. Between the two steps, `processMod` checks that the module name matches the file name. A file that fails only that check was also parsed, so it is counted as accepted. A file with `Parsing FILE` and neither of these is rejected. A file that was never parsed (a missing import, or an imported module that failed) is rejected when the output has `Couldn't parse` or `Parse error`; otherwise it is left out as not reached. The run on CI had 1252 candidates and left out 35 as not reached. Two runs on CI (48256583238 and 48259464063) gave the same verdicts, apart from the 15 module-name files that the first run counted as rejected before the classifier was corrected. The workflow runs `make-manifest.sh` twice and compares the two manifests with `cmp` ([ADR 0114](../../docs/adr/0114-conformance-of-six-languages-with-the-interpreter.md) I5). In run 48291529729 (commit 1df7d09) the two manifests were the same, and byte-identical to the committed `manifest.tsv` ([ADR 0114](../../docs/adr/0114-conformance-of-six-languages-with-the-interpreter.md) T5).
 
 ## Results
 

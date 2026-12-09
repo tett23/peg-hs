@@ -1,6 +1,6 @@
 # Koka の適合性テスト
 
-このディレクトリは、Koka の構文を peg-hs の文法 `Koka.hpeg` で書き、Koka のコンパイラの判定と比べる適合性テストを置く (ADR 0114、ADR 0118)。
+このディレクトリは、Koka の構文を peg-hs の文法 `Koka.hpeg` で書き、Koka のコンパイラの判定と比べる適合性テストを置く ([ADR 0114](../../docs/adr/0114-conformance-of-six-languages-with-the-interpreter.md)、[ADR 0118](../../docs/adr/0118-koka-conformance.md))。
 参照の実装は koka-lang/koka の v3.2.9 であり、版とアーカイブの sha256 は `SOURCE` に書いてある。
 
 ## ファイル
@@ -13,7 +13,7 @@
 | `SOURCE` | 参照の実装の URL、タグ、コミット、アーカイブの sha256、ライセンス |
 | `manifest.tsv` | 入力ごとの期待の一覧。列は パス、`accept` か `reject`、入口の規則 (`-` は既定)、グループ |
 | `golden/make-manifest.sh` | `manifest.tsv` をコンパイラで作るスクリプト |
-| `cases/` | ADR 0118 の境界の入力 |
+| `cases/` | [ADR 0118](../../docs/adr/0118-koka-conformance.md) の境界の入力 |
 
 ## manifest.tsv の作り方
 
@@ -34,15 +34,15 @@ conformance/koka/golden/make-manifest.sh SRC KOKA 4 > conformance/koka/manifest.
 
 v3.2.9 では、729 件のうち 652 件が `accept`、77 件が `reject` で、除外は 0 件だった。
 同じワークフローを三度動かし、三つの `manifest.tsv` がバイト単位で同じことを `cmp` で確かめた。
-ワークフローは、スクリプトを二回動かし、二つの一覧を `cmp` で比べる (ADR 0114 I5)。
-run 48291536073 (コミット 1df7d09) では二つの一覧が一致し、コミットした `manifest.tsv` ともバイト単位で同じだった (ADR 0114 T5)。
+ワークフローは、スクリプトを二回動かし、二つの一覧を `cmp` で比べる ([ADR 0114](../../docs/adr/0114-conformance-of-six-languages-with-the-interpreter.md) I5)。
+run 48291536073 (コミット 1df7d09) では二つの一覧が一致し、コミットした `manifest.tsv` ともバイト単位で同じだった ([ADR 0114](../../docs/adr/0114-conformance-of-six-languages-with-the-interpreter.md) T5)。
 
 `test/syntax/wrong/` の下で `accept` になった 3 件は、手で確かめた。
 `eta-expand1.kk`、`eta-expand2.kk`、`utf1.kk` は、どれも型のエラーで止まり、上流の期待の出力 (`.kk.out`) も型のエラーである。
 
 ## cases/
 
-`cases/` には ADR 0118 の不変条件の境界の入力を置く。
+`cases/` には [ADR 0118](../../docs/adr/0118-koka-conformance.md) の不変条件の境界の入力を置く。
 ファイル名は `adr0118_i<n>_<内容>.<accept|reject>.kk` であり、`<n>` は ADR の不変条件の番号である。
 
 I3 (継続の行) は、受理に加えて CST の形で確かめる。
@@ -53,7 +53,7 @@ I3 (継続の行) は、受理に加えて CST の形で確かめる。
 - トークンのノード、空白とコメント、範囲 (`range`)、ラベルは落とす。
 
 ワークフローは、`cases/` の入力もコンパイラで分け、結果をログに出す。
-この手順はジョブを失敗させず、期待は ADR 0118 から取る。
+この手順はジョブを失敗させず、期待は [ADR 0118](../../docs/adr/0118-koka-conformance.md) から取る。
 v3.2.9 のコンパイラの分け方は、17 件すべてでファイル名の期待と一致した。
 
 ## 文法の組み立て
