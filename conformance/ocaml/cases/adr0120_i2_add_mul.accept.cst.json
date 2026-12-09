@@ -1,1 +1,344 @@
-{"kind":"Implementation","children":[{"kind":"Structure","children":[{"kind":"StructureElement","children":[{"kind":"StructureItem","children":[{"kind":"LetBindings","children":[{"kind":"LetBindingsNoExt","children":[{"kind":"KLet","children":[]},{"kind":"Attrs","children":[]},{"kind":"LetBindingBody","children":[{"kind":"ValIdent","children":[{"kind":"Lid","children":[]}]},{"kind":"StrictBinding","children":[{"kind":"Eq","children":[]},{"kind":"SeqExpr","children":[{"kind":"Expr","children":[{"kind":"TupleExpr","children":[{"kind":"OrExpr","children":[{"kind":"AndExpr","children":[{"kind":"CmpExpr","children":[{"kind":"ConcatExpr","children":[{"kind":"ConsExpr","children":[{"kind":"AddExpr","children":[{"kind":"AddExpr","children":[{"kind":"MulExpr","children":[{"kind":"PowExpr","children":[{"kind":"UnaryExpr","children":[{"kind":"AppExpr","children":[{"kind":"AppCore","children":[{"kind":"SimpleExpr","children":[{"kind":"SimpleDot","children":[{"kind":"SimpleAtom","children":[{"kind":"ValLongident","children":[{"kind":"ValIdent","children":[{"kind":"Lid","children":[]}]}]}]}]}]}]}]}]}]}]}]},{"kind":"Op2","children":[]},{"kind":"MulExpr","children":[{"kind":"MulExpr","children":[{"kind":"PowExpr","children":[{"kind":"UnaryExpr","children":[{"kind":"AppExpr","children":[{"kind":"AppCore","children":[{"kind":"SimpleExpr","children":[{"kind":"SimpleDot","children":[{"kind":"SimpleAtom","children":[{"kind":"ValLongident","children":[{"kind":"ValIdent","children":[{"kind":"Lid","children":[]}]}]}]}]}]}]}]}]}]}]},{"kind":"Op3","children":[]},{"kind":"PowExpr","children":[{"kind":"UnaryExpr","children":[{"kind":"AppExpr","children":[{"kind":"AppCore","children":[{"kind":"SimpleExpr","children":[{"kind":"SimpleDot","children":[{"kind":"SimpleAtom","children":[{"kind":"ValLongident","children":[{"kind":"ValIdent","children":[{"kind":"Lid","children":[]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]},{"kind":"PostAttrs","children":[]}]}]}]}]}]}]}
+{
+  "type": "rule",
+  "kind": "Implementation",
+  "children": [
+    {
+      "type": "rule",
+      "kind": "Structure",
+      "children": [
+        {
+          "type": "rule",
+          "kind": "StructureElement",
+          "children": [
+            {
+              "type": "rule",
+              "kind": "StructureItem",
+              "children": [
+                {
+                  "type": "rule",
+                  "kind": "LetBindings",
+                  "children": [
+                    {
+                      "type": "rule",
+                      "kind": "LetBindingsNoExt",
+                      "children": [
+                        {
+                          "type": "rule",
+                          "kind": "KLet",
+                          "children": []
+                        },
+                        {
+                          "type": "rule",
+                          "kind": "Attrs",
+                          "children": []
+                        },
+                        {
+                          "type": "rule",
+                          "kind": "LetBindingBody",
+                          "children": [
+                            {
+                              "type": "rule",
+                              "kind": "ValIdent",
+                              "children": [
+                                {
+                                  "type": "rule",
+                                  "kind": "Lid",
+                                  "children": []
+                                }
+                              ]
+                            },
+                            {
+                              "type": "rule",
+                              "kind": "StrictBinding",
+                              "children": [
+                                {
+                                  "type": "rule",
+                                  "kind": "Eq",
+                                  "children": []
+                                },
+                                {
+                                  "type": "rule",
+                                  "kind": "SeqExpr",
+                                  "children": [
+                                    {
+                                      "type": "rule",
+                                      "kind": "Expr",
+                                      "children": [
+                                        {
+                                          "type": "rule",
+                                          "kind": "TupleExpr",
+                                          "children": [
+                                            {
+                                              "type": "rule",
+                                              "kind": "OrExpr",
+                                              "children": [
+                                                {
+                                                  "type": "rule",
+                                                  "kind": "AndExpr",
+                                                  "children": [
+                                                    {
+                                                      "type": "rule",
+                                                      "kind": "CmpExpr",
+                                                      "children": [
+                                                        {
+                                                          "type": "rule",
+                                                          "kind": "ConcatExpr",
+                                                          "children": [
+                                                            {
+                                                              "type": "rule",
+                                                              "kind": "ConsExpr",
+                                                              "children": [
+                                                                {
+                                                                  "type": "rule",
+                                                                  "kind": "AddExpr",
+                                                                  "children": [
+                                                                    {
+                                                                      "type": "rule",
+                                                                      "kind": "AddExpr",
+                                                                      "children": [
+                                                                        {
+                                                                          "type": "rule",
+                                                                          "kind": "MulExpr",
+                                                                          "children": [
+                                                                            {
+                                                                              "type": "rule",
+                                                                              "kind": "PowExpr",
+                                                                              "children": [
+                                                                                {
+                                                                                  "type": "rule",
+                                                                                  "kind": "UnaryExpr",
+                                                                                  "children": [
+                                                                                    {
+                                                                                      "type": "rule",
+                                                                                      "kind": "AppExpr",
+                                                                                      "children": [
+                                                                                        {
+                                                                                          "type": "rule",
+                                                                                          "kind": "AppCore",
+                                                                                          "children": [
+                                                                                            {
+                                                                                              "type": "rule",
+                                                                                              "kind": "SimpleExpr",
+                                                                                              "children": [
+                                                                                                {
+                                                                                                  "type": "rule",
+                                                                                                  "kind": "SimpleDot",
+                                                                                                  "children": [
+                                                                                                    {
+                                                                                                      "type": "rule",
+                                                                                                      "kind": "SimpleAtom",
+                                                                                                      "children": [
+                                                                                                        {
+                                                                                                          "type": "rule",
+                                                                                                          "kind": "ValLongident",
+                                                                                                          "children": [
+                                                                                                            {
+                                                                                                              "type": "rule",
+                                                                                                              "kind": "ValIdent",
+                                                                                                              "children": [
+                                                                                                                {
+                                                                                                                  "type": "rule",
+                                                                                                                  "kind": "Lid",
+                                                                                                                  "children": []
+                                                                                                                }
+                                                                                                              ]
+                                                                                                            }
+                                                                                                          ]
+                                                                                                        }
+                                                                                                      ]
+                                                                                                    }
+                                                                                                  ]
+                                                                                                }
+                                                                                              ]
+                                                                                            }
+                                                                                          ]
+                                                                                        }
+                                                                                      ]
+                                                                                    }
+                                                                                  ]
+                                                                                }
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    },
+                                                                    {
+                                                                      "type": "rule",
+                                                                      "kind": "Op2",
+                                                                      "children": []
+                                                                    },
+                                                                    {
+                                                                      "type": "rule",
+                                                                      "kind": "MulExpr",
+                                                                      "children": [
+                                                                        {
+                                                                          "type": "rule",
+                                                                          "kind": "MulExpr",
+                                                                          "children": [
+                                                                            {
+                                                                              "type": "rule",
+                                                                              "kind": "PowExpr",
+                                                                              "children": [
+                                                                                {
+                                                                                  "type": "rule",
+                                                                                  "kind": "UnaryExpr",
+                                                                                  "children": [
+                                                                                    {
+                                                                                      "type": "rule",
+                                                                                      "kind": "AppExpr",
+                                                                                      "children": [
+                                                                                        {
+                                                                                          "type": "rule",
+                                                                                          "kind": "AppCore",
+                                                                                          "children": [
+                                                                                            {
+                                                                                              "type": "rule",
+                                                                                              "kind": "SimpleExpr",
+                                                                                              "children": [
+                                                                                                {
+                                                                                                  "type": "rule",
+                                                                                                  "kind": "SimpleDot",
+                                                                                                  "children": [
+                                                                                                    {
+                                                                                                      "type": "rule",
+                                                                                                      "kind": "SimpleAtom",
+                                                                                                      "children": [
+                                                                                                        {
+                                                                                                          "type": "rule",
+                                                                                                          "kind": "ValLongident",
+                                                                                                          "children": [
+                                                                                                            {
+                                                                                                              "type": "rule",
+                                                                                                              "kind": "ValIdent",
+                                                                                                              "children": [
+                                                                                                                {
+                                                                                                                  "type": "rule",
+                                                                                                                  "kind": "Lid",
+                                                                                                                  "children": []
+                                                                                                                }
+                                                                                                              ]
+                                                                                                            }
+                                                                                                          ]
+                                                                                                        }
+                                                                                                      ]
+                                                                                                    }
+                                                                                                  ]
+                                                                                                }
+                                                                                              ]
+                                                                                            }
+                                                                                          ]
+                                                                                        }
+                                                                                      ]
+                                                                                    }
+                                                                                  ]
+                                                                                }
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        },
+                                                                        {
+                                                                          "type": "rule",
+                                                                          "kind": "Op3",
+                                                                          "children": []
+                                                                        },
+                                                                        {
+                                                                          "type": "rule",
+                                                                          "kind": "PowExpr",
+                                                                          "children": [
+                                                                            {
+                                                                              "type": "rule",
+                                                                              "kind": "UnaryExpr",
+                                                                              "children": [
+                                                                                {
+                                                                                  "type": "rule",
+                                                                                  "kind": "AppExpr",
+                                                                                  "children": [
+                                                                                    {
+                                                                                      "type": "rule",
+                                                                                      "kind": "AppCore",
+                                                                                      "children": [
+                                                                                        {
+                                                                                          "type": "rule",
+                                                                                          "kind": "SimpleExpr",
+                                                                                          "children": [
+                                                                                            {
+                                                                                              "type": "rule",
+                                                                                              "kind": "SimpleDot",
+                                                                                              "children": [
+                                                                                                {
+                                                                                                  "type": "rule",
+                                                                                                  "kind": "SimpleAtom",
+                                                                                                  "children": [
+                                                                                                    {
+                                                                                                      "type": "rule",
+                                                                                                      "kind": "ValLongident",
+                                                                                                      "children": [
+                                                                                                        {
+                                                                                                          "type": "rule",
+                                                                                                          "kind": "ValIdent",
+                                                                                                          "children": [
+                                                                                                            {
+                                                                                                              "type": "rule",
+                                                                                                              "kind": "Lid",
+                                                                                                              "children": []
+                                                                                                            }
+                                                                                                          ]
+                                                                                                        }
+                                                                                                      ]
+                                                                                                    }
+                                                                                                  ]
+                                                                                                }
+                                                                                              ]
+                                                                                            }
+                                                                                          ]
+                                                                                        }
+                                                                                      ]
+                                                                                    }
+                                                                                  ]
+                                                                                }
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                }
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "rule",
+                          "kind": "PostAttrs",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

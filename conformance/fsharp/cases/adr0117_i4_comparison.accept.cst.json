@@ -1,66 +1,87 @@
 {
+  "type": "rule",
   "kind": "ImplementationFile",
   "children": [
     {
+      "type": "rule",
       "kind": "FileBody",
       "children": [
         {
+          "type": "rule",
           "kind": "ModuleDeclsAt",
           "children": [
             {
+              "type": "rule",
               "kind": "DeclSemis",
               "children": []
             },
             {
+              "type": "rule",
               "kind": "ModuleDecl",
               "children": [
                 {
+                  "type": "rule",
                   "kind": "ModuleDeclCore",
                   "children": [
                     {
+                      "type": "rule",
                       "kind": "LetDecl",
                       "children": [
                         {
+                          "type": "rule",
                           "kind": "LetAt",
                           "children": [
                             {
+                              "type": "rule",
                               "kind": "LetKw",
                               "children": []
                             },
                             {
+                              "type": "rule",
                               "kind": "Binding",
                               "children": [
                                 {
+                                  "type": "rule",
                                   "kind": "HeadPattern",
                                   "children": [
                                     {
+                                      "type": "rule",
                                       "kind": "Pattern",
                                       "children": [
                                         {
+                                          "type": "rule",
                                           "kind": "PatternOr",
                                           "children": [
                                             {
+                                              "type": "rule",
                                               "kind": "PatternAnd",
                                               "children": [
                                                 {
+                                                  "type": "rule",
                                                   "kind": "PatternTuple",
                                                   "children": [
                                                     {
+                                                      "type": "rule",
                                                       "kind": "PatternTyped",
                                                       "children": [
                                                         {
+                                                          "type": "rule",
                                                           "kind": "PatternCons",
                                                           "children": [
                                                             {
+                                                              "type": "rule",
                                                               "kind": "PatternApp",
                                                               "children": [
                                                                 {
+                                                                  "type": "rule",
                                                                   "kind": "AtomicPattern",
                                                                   "children": [
                                                                     {
+                                                                      "type": "rule",
                                                                       "kind": "LongIdent",
                                                                       "children": [
                                                                         {
+                                                                          "type": "rule",
                                                                           "kind": "LongIdentNoSp",
                                                                           "children": []
                                                                         }
@@ -85,66 +106,92 @@
                                   ]
                                 },
                                 {
+                                  "type": "rule",
+                                  "kind": "EqTok",
+                                  "children": []
+                                },
+                                {
+                                  "type": "rule",
                                   "kind": "Block",
                                   "children": [
                                     {
+                                      "type": "rule",
                                       "kind": "BlockAt",
                                       "children": [
                                         {
+                                          "type": "rule",
                                           "kind": "SeqItem",
                                           "children": [
                                             {
+                                              "type": "rule",
                                               "kind": "TypedExpr",
                                               "children": [
                                                 {
+                                                  "type": "rule",
                                                   "kind": "AssignExpr",
                                                   "children": [
                                                     {
+                                                      "type": "rule",
                                                       "kind": "TupleExpr",
                                                       "children": [
                                                         {
+                                                          "type": "rule",
                                                           "kind": "RangeExpr",
                                                           "children": [
                                                             {
+                                                              "type": "rule",
                                                               "kind": "OrExpr",
                                                               "children": [
                                                                 {
+                                                                  "type": "rule",
                                                                   "kind": "AndExpr",
                                                                   "children": [
                                                                     {
+                                                                      "type": "rule",
                                                                       "kind": "CompareExpr",
                                                                       "children": [
                                                                         {
+                                                                          "type": "rule",
                                                                           "kind": "HatExpr",
                                                                           "children": [
                                                                             {
+                                                                              "type": "rule",
                                                                               "kind": "ConsExpr",
                                                                               "children": [
                                                                                 {
+                                                                                  "type": "rule",
                                                                                   "kind": "TypeTestExpr",
                                                                                   "children": [
                                                                                     {
+                                                                                      "type": "rule",
                                                                                       "kind": "AddExpr",
                                                                                       "children": [
                                                                                         {
+                                                                                          "type": "rule",
                                                                                           "kind": "MulExpr",
                                                                                           "children": [
                                                                                             {
+                                                                                              "type": "rule",
                                                                                               "kind": "PowExpr",
                                                                                               "children": [
                                                                                                 {
+                                                                                                  "type": "rule",
                                                                                                   "kind": "PrefixExpr",
                                                                                                   "children": [
                                                                                                     {
+                                                                                                      "type": "rule",
                                                                                                       "kind": "AppExpr",
                                                                                                       "children": [
                                                                                                         {
+                                                                                                          "type": "rule",
                                                                                                           "kind": "AppHead",
                                                                                                           "children": [
                                                                                                             {
+                                                                                                              "type": "rule",
                                                                                                               "kind": "Atomic",
                                                                                                               "children": [
                                                                                                                 {
+                                                                                                                  "type": "rule",
                                                                                                                   "kind": "AtomCore",
                                                                                                                   "children": []
                                                                                                                 }
@@ -169,44 +216,57 @@
                                                                           ]
                                                                         },
                                                                         {
+                                                                          "type": "rule",
                                                                           "kind": "Infix",
                                                                           "children": []
                                                                         },
                                                                         {
+                                                                          "type": "rule",
                                                                           "kind": "CompareOp",
                                                                           "children": []
                                                                         },
                                                                         {
+                                                                          "type": "rule",
                                                                           "kind": "HatExpr",
                                                                           "children": [
                                                                             {
+                                                                              "type": "rule",
                                                                               "kind": "ConsExpr",
                                                                               "children": [
                                                                                 {
+                                                                                  "type": "rule",
                                                                                   "kind": "TypeTestExpr",
                                                                                   "children": [
                                                                                     {
+                                                                                      "type": "rule",
                                                                                       "kind": "AddExpr",
                                                                                       "children": [
                                                                                         {
+                                                                                          "type": "rule",
                                                                                           "kind": "MulExpr",
                                                                                           "children": [
                                                                                             {
+                                                                                              "type": "rule",
                                                                                               "kind": "PowExpr",
                                                                                               "children": [
                                                                                                 {
+                                                                                                  "type": "rule",
                                                                                                   "kind": "PrefixExpr",
                                                                                                   "children": [
                                                                                                     {
+                                                                                                      "type": "rule",
                                                                                                       "kind": "AppExpr",
                                                                                                       "children": [
                                                                                                         {
+                                                                                                          "type": "rule",
                                                                                                           "kind": "AppHead",
                                                                                                           "children": [
                                                                                                             {
+                                                                                                              "type": "rule",
                                                                                                               "kind": "Atomic",
                                                                                                               "children": [
                                                                                                                 {
+                                                                                                                  "type": "rule",
                                                                                                                   "kind": "AtomCore",
                                                                                                                   "children": []
                                                                                                                 }
@@ -231,49 +291,63 @@
                                                                           ]
                                                                         },
                                                                         {
+                                                                          "type": "rule",
                                                                           "kind": "Infix",
                                                                           "children": []
                                                                         },
                                                                         {
+                                                                          "type": "rule",
                                                                           "kind": "CompareOp",
                                                                           "children": [
                                                                             {
+                                                                              "type": "rule",
                                                                               "kind": "OpChar",
                                                                               "children": []
                                                                             }
                                                                           ]
                                                                         },
                                                                         {
+                                                                          "type": "rule",
                                                                           "kind": "HatExpr",
                                                                           "children": [
                                                                             {
+                                                                              "type": "rule",
                                                                               "kind": "ConsExpr",
                                                                               "children": [
                                                                                 {
+                                                                                  "type": "rule",
                                                                                   "kind": "TypeTestExpr",
                                                                                   "children": [
                                                                                     {
+                                                                                      "type": "rule",
                                                                                       "kind": "AddExpr",
                                                                                       "children": [
                                                                                         {
+                                                                                          "type": "rule",
                                                                                           "kind": "MulExpr",
                                                                                           "children": [
                                                                                             {
+                                                                                              "type": "rule",
                                                                                               "kind": "PowExpr",
                                                                                               "children": [
                                                                                                 {
+                                                                                                  "type": "rule",
                                                                                                   "kind": "PrefixExpr",
                                                                                                   "children": [
                                                                                                     {
+                                                                                                      "type": "rule",
                                                                                                       "kind": "AppExpr",
                                                                                                       "children": [
                                                                                                         {
+                                                                                                          "type": "rule",
                                                                                                           "kind": "AppHead",
                                                                                                           "children": [
                                                                                                             {
+                                                                                                              "type": "rule",
                                                                                                               "kind": "Atomic",
                                                                                                               "children": [
                                                                                                                 {
+                                                                                                                  "type": "rule",
                                                                                                                   "kind": "AtomCore",
                                                                                                                   "children": []
                                                                                                                 }
@@ -298,44 +372,57 @@
                                                                           ]
                                                                         },
                                                                         {
+                                                                          "type": "rule",
                                                                           "kind": "Infix",
                                                                           "children": []
                                                                         },
                                                                         {
+                                                                          "type": "rule",
                                                                           "kind": "CompareOp",
                                                                           "children": []
                                                                         },
                                                                         {
+                                                                          "type": "rule",
                                                                           "kind": "HatExpr",
                                                                           "children": [
                                                                             {
+                                                                              "type": "rule",
                                                                               "kind": "ConsExpr",
                                                                               "children": [
                                                                                 {
+                                                                                  "type": "rule",
                                                                                   "kind": "TypeTestExpr",
                                                                                   "children": [
                                                                                     {
+                                                                                      "type": "rule",
                                                                                       "kind": "AddExpr",
                                                                                       "children": [
                                                                                         {
+                                                                                          "type": "rule",
                                                                                           "kind": "MulExpr",
                                                                                           "children": [
                                                                                             {
+                                                                                              "type": "rule",
                                                                                               "kind": "PowExpr",
                                                                                               "children": [
                                                                                                 {
+                                                                                                  "type": "rule",
                                                                                                   "kind": "PrefixExpr",
                                                                                                   "children": [
                                                                                                     {
+                                                                                                      "type": "rule",
                                                                                                       "kind": "AppExpr",
                                                                                                       "children": [
                                                                                                         {
+                                                                                                          "type": "rule",
                                                                                                           "kind": "AppHead",
                                                                                                           "children": [
                                                                                                             {
+                                                                                                              "type": "rule",
                                                                                                               "kind": "Atomic",
                                                                                                               "children": [
                                                                                                                 {
+                                                                                                                  "type": "rule",
                                                                                                                   "kind": "AtomCore",
                                                                                                                   "children": []
                                                                                                                 }
@@ -390,6 +477,7 @@
               ]
             },
             {
+              "type": "rule",
               "kind": "DeclSemis",
               "children": []
             }
