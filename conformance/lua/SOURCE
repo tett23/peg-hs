@@ -1,0 +1,8 @@
+# The test suite of Lua 5.5.1 (ADR 0022), fetched whole by
+# scripts/fetch-conformance.sh (ADR 0123). The tests read only the .lua
+# files at the top; the C sources of libs/ and ltests/ are not inputs. The
+# files refer to the copyright notice in lua.h of the Lua 5.5.1
+# distribution (https://www.lua.org/ftp/lua-5.5.1.tar.gz).
+url=https://www.lua.org/tests/lua-5.5.1-tests.tar.gz
+sha256=da07b543872dc0bb2ff12aabd0c248578d78df3eb6b67efdc537a46d455c7f31
+license=MIT

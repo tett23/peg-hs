@@ -30,7 +30,7 @@ import Test.Tasty.QuickCheck (counterexample, elements, forAll, listOf, testProp
 import SyntaxInvariants (concatViolations, violations)
 
 dataDir :: FilePath
-dataDir = "data/toml-test"
+dataDir = "data/toml/tests"
 
 -- The stage that rejected an input, or the document.
 data Outcome

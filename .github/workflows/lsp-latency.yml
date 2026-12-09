@@ -56,6 +56,14 @@ jobs:
           ghcup install ghc "$GHC_VERSION" --set
           ghcup install cabal "$CABAL_VERSION" --set
           echo "$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin" >> "$GITHUB_PATH"
+      # The benchmark reads the data of CommonMark and Lua, which is
+      # fetched, not committed (ADR 0123).
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/peg-hs-conformance
+          key: conformance-lua-commonmark-${{ hashFiles('conformance/lua/SOURCE', 'conformance/commonmark/SOURCE') }}
+      - name: Fetch the data of the conformance tests
+        run: for lang in lua commonmark; do scripts/fetch-conformance.sh "$lang"; done
       # scripts/lsp-measure.sh measures, the same as the judgment of pull
       # requests (ADR 0102).
       - name: Build and measure the pushed commit

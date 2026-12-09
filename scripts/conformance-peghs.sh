@@ -39,13 +39,13 @@ ${CC:-cc} -O1 -Wall -Wextra -Werror -I"$lib/include" "$root/packages/peg-clib/te
 cd "$root/conformance"
 status=0
 
-toml=data/toml-test
+toml=data/toml/tests
 grep '^valid/.*\.toml$' "$toml/files-toml-1.1.0" | sed "s|^|$toml/|" > "$work/toml.txt"
 # shellcheck disable=SC2046
 "$work/peghs-count" toml/Toml.hpeg $(cat "$work/toml.txt") || status=1
 
 mkdir -p "$work/lua"
-for f in data/lua-5.5.1-tests/*.lua; do
+for f in data/lua/*.lua; do
   # GNU sed keeps a last line without a newline as it is.
   iconv -f ISO-8859-1 -t UTF-8 "$f" | sed '1s/^#.*$//' > "$work/lua/$(basename "$f")"
 done
