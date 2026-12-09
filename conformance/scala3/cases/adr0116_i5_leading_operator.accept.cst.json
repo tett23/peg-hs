@@ -1,0 +1,133 @@
+{
+  "children": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [],
+              "kind": "Annotations"
+            },
+            {
+              "children": [],
+              "kind": "Modifiers"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "children": [
+                        {
+                          "children": [],
+                          "kind": "Id"
+                        }
+                      ],
+                      "kind": "Ids"
+                    },
+                    {
+                      "children": [
+                        {
+                          "children": [
+                            {
+                              "children": [
+                                {
+                                  "children": [
+                                    {
+                                      "children": [
+                                        {
+                                          "children": [
+                                            {
+                                              "children": [
+                                                {
+                                                  "children": [
+                                                    {
+                                                      "children": [
+                                                        {
+                                                          "children": [],
+                                                          "kind": "SimpleLiteral"
+                                                        }
+                                                      ],
+                                                      "kind": "Literal"
+                                                    }
+                                                  ],
+                                                  "kind": "SimpleExpr0"
+                                                }
+                                              ],
+                                              "kind": "SimpleExpr"
+                                            }
+                                          ],
+                                          "kind": "PrefixExpr"
+                                        },
+                                        {
+                                          "children": [
+                                            {
+                                              "children": [],
+                                              "kind": "InfixOpSpace"
+                                            },
+                                            {
+                                              "children": [
+                                                {
+                                                  "children": [],
+                                                  "kind": "Id"
+                                                }
+                                              ],
+                                              "kind": "InfixOp"
+                                            },
+                                            {
+                                              "children": [
+                                                {
+                                                  "children": [
+                                                    {
+                                                      "children": [
+                                                        {
+                                                          "children": [
+                                                            {
+                                                              "children": [],
+                                                              "kind": "SimpleLiteral"
+                                                            }
+                                                          ],
+                                                          "kind": "Literal"
+                                                        }
+                                                      ],
+                                                      "kind": "SimpleExpr0"
+                                                    }
+                                                  ],
+                                                  "kind": "SimpleExpr"
+                                                }
+                                              ],
+                                              "kind": "PrefixExpr"
+                                            }
+                                          ],
+                                          "kind": "InfixTail"
+                                        }
+                                      ],
+                                      "kind": "InfixExpr"
+                                    }
+                                  ],
+                                  "kind": "PostfixExpr"
+                                }
+                              ],
+                              "kind": "Expr1"
+                            }
+                          ],
+                          "kind": "Expr"
+                        }
+                      ],
+                      "kind": "Body"
+                    }
+                  ],
+                  "kind": "PatDef"
+                }
+              ],
+              "kind": "Def"
+            }
+          ],
+          "kind": "TopStat"
+        }
+      ],
+      "kind": "TopStats"
+    }
+  ],
+  "kind": "CompilationUnit"
+}
