@@ -43,7 +43,6 @@ Inputs.libraryText : String → Option (List Char)	ADR 0097:33 読み込み済�
 Inputs.expand : PegHs.PublicGeneration.Grammar → Except PegHs.PublicGeneration.Diagnostics PegHs.PublicGeneration.Grammar	UNRESOLVED 翻訳した expandTemplates を公開段の Grammar 型へ接続していない (Premises.expandRefines でモデルに結ぶ)
 Inputs.classify : PegHs.TemplateExpansionWhole.Grammar → PegHs.TemplateExpansionWhole.Known	UNRESOLVED 翻訳した classify をモデルの Grammar 型へ接続していない
 Inputs.note : PegHs.PublicGeneration.Grammar → String → String	UNRESOLVED 診断の文面を定義していない
-Inputs.diag : PegHs.LabelCheck.Diagnostic → String	UNRESOLVED 診断の文面を定義していない
 Inputs.strip : Option String	ADR 0097:33 生成オプション (stripLabelsAs のモジュール名)
 Inputs.source : List Nat	ADR 0097:33 生成オプション (入力ファイルの名前)
 Inputs.output : List Nat	ADR 0097:33 生成オプション (出力ファイルの名前)

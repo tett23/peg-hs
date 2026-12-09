@@ -54,7 +54,6 @@ def baseInputs : Inputs Unit where
   expand g := .ok g
   classify _ := []
   note _ d := d
-  diag d := d.msg
   strip := none
   source := []
   output := []

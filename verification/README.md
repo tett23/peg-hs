@@ -49,20 +49,20 @@ PublicGeneration.lean は、公開の入口を各段のモデルの合成とし�
 
 | 段 | Lean の定義 | 実装 |
 | --- | --- | --- |
-| 構文解析と組み立て | `parse`（PublicGeneration.lean:548）。翻訳したランタイムで `File` を走らせた開始結果 `runtimeStart`（SelfHostedRuntime.lean:953）に、検査付きの翻訳 `translatedGrammar` と、GHC の構文木から翻訳した `assemble` を呼ぶ `assembleTops`（PublicGeneration.lean:543）を当てる | `parseGrammar src = parseTops src >>= assemble` |
-| import の解決 | `resolve`（PublicGeneration.lean:617）。ライブラリは `lookupLibrary`（PublicGeneration.lean:604）が `parse` と同じ `tops` と `assembleTops`、`libraryErrors`（PublicGeneration.lean:596）で読む | `resolveImports` |
-| テンプレートの展開 | `Inputs.expand`（PublicGeneration.lean:525） | `expandTemplates` |
-| 規則の検査 | `checkStage`（PublicGeneration.lean:587） | `check` |
-| テンプレートの注記 | `notes`（PublicGeneration.lean:592） | `templateNotes` |
-| ラベルの除去と警告 | `stripAs`（PublicGeneration.lean:348）、`warningFor`（PublicGeneration.lean:624） | `stripLabelsAs`、`labelWarnings` |
-| 内側の生成 | `inner`（PublicGeneration.lean:631） | `generate` |
-| 公開の入口 | `generateWithWarnings`（PublicGeneration.lean:644）、`publicModule`（PublicGeneration.lean:652）、`generateFromSource`（PublicGeneration.lean:656） | `generateWithWarnings`、CLI が書き出す `generationModule`、`generateFromSource` |
+| 構文解析と組み立て | `parse`（PublicGeneration.lean:556）。翻訳したランタイムで `File` を走らせた開始結果 `runtimeStart`（SelfHostedRuntime.lean:953）に、検査付きの翻訳 `translatedGrammar` と、GHC の構文木から翻訳した `assemble` を呼ぶ `assembleTops`（PublicGeneration.lean:551）を当てる | `parseGrammar src = parseTops src >>= assemble` |
+| import の解決 | `resolve`（PublicGeneration.lean:625）。ライブラリは `lookupLibrary`（PublicGeneration.lean:612）が `parse` と同じ `tops` と `assembleTops`、`libraryErrors`（PublicGeneration.lean:604）で読む | `resolveImports` |
+| テンプレートの展開 | `Inputs.expand`（PublicGeneration.lean:535） | `expandTemplates` |
+| 規則の検査 | `checkStage`（PublicGeneration.lean:595）。診断は `checkDiag`（PublicGeneration.lean:520）で文字列にする | `check` |
+| テンプレートの注記 | `notes`（PublicGeneration.lean:600） | `templateNotes` |
+| ラベルの除去と警告 | `stripAs`（PublicGeneration.lean:349）、`warningFor`（PublicGeneration.lean:632） | `stripLabelsAs`、`labelWarnings` |
+| 内側の生成 | `inner`（PublicGeneration.lean:639） | `generate` |
+| 公開の入口 | `generateWithWarnings`（PublicGeneration.lean:652）、`publicModule`（PublicGeneration.lean:660）、`generateFromSource`（PublicGeneration.lean:664） | `generateWithWarnings`、CLI が書き出す `generationModule`、`generateFromSource` |
 
-段と段の間を流れる文法は、共通の型 `Grammar`（PublicGeneration.lean:143）で表す。
+段と段の間を流れる文法は、共通の型 `Grammar`（PublicGeneration.lean:144）で表す。
 式と位置には [LabelCheckModel.lean](LabelCheckModel.lean) の型を使う。
 各段のモデルは `Grammar` の射影を読む。
 `toLabel` はラベルの検査の文法、`toCheck` は `check` の文法、`toTemplate` はテンプレート展開の文法への射影である。
-`toLabel_stripAs`（PublicGeneration.lean:358）は、`stripAs` が射影 `toLabel` の上で `stripLabelsAs` と可換であることを示す。
+`toLabel_stripAs`（PublicGeneration.lean:359）は、`stripAs` が射影 `toLabel` の上で `stripLabelsAs` と可換であることを示す。
 
 公開段の `Grammar` は、生成時に使う export、環境の型、タブ幅、deriving の指定も保持する。
 規則と引数の型は、コードとその位置の組で持つ。
@@ -70,7 +70,7 @@ PublicGeneration.lean は、公開の入口を各段のモデルの合成とし�
 [check-public-grammar-fields.sh](check-public-grammar-fields.sh) は、指定を空にする四つの変更と、規則または引数の型の位置をゼロにする二つの変更を、型検査後に証明が拒否することを確かめる。
 `render` の翻訳と公開段への接続は、引き続き未完了である。
 
-各段のモデルと実装の関係のうち合成できないものは、構造体 `Premises`（PublicGeneration.lean:669）の欄 `Premises.expandRefines` に置く（前提 A1）。
+各段のモデルと実装の関係のうち合成できないものは、構造体 `Premises`（PublicGeneration.lean:677）の欄 `Premises.expandRefines` に置く（前提 A1）。
 以前の前提 A2（ライブラリの構文解析と組み立ての失敗に診断があること）は、`lookupLibrary_parse_nonempty` と `lookupLibrary_assemble_nonempty` が示すので、前提から外した。番号 A2 は欠番とする。
 以前の前提 A3（Haskell の `assemble` が受理した項目をモデルも受理すること）は、`assemble` の翻訳と AssembleValidation のモデルの一致を示す定理 `assemble_agrees`（AssembleTranslatedProof.lean:1680）が示すので、前提から外した。番号 A3 も欠番とする。
 [PublicPremises.lean](PublicPremises.lean) の `modelInputs_premises` は、どの `Inputs` からも `Premises` を満たす `Inputs` を作れることを示す。
@@ -86,10 +86,10 @@ PublicGeneration.lean は、公開の入口を各段のモデルの合成とし�
 
 | 順 | 定理か定義 | 場所 | 示すこと |
 | --- | --- | --- | --- |
-| 1 | `invariant1_generateWithWarnings` | PublicGeneration.lean:921 | 生成テキストが返るなら、`parseTops` が入力全体を導出し（`FileTops.ParsesTo`）、翻訳した `assemble` がその項目から文法を組み立て、`assemble` のモデルがその項目を受理する。 |
-| 2 | `invariant1_no_derivation` | PublicGeneration.lean:932 | 入力全体の導出がなければ、一件以上の診断を返す。 |
+| 1 | `invariant1_generateWithWarnings` | PublicGeneration.lean:929 | 生成テキストが返るなら、`parseTops` が入力全体を導出し（`FileTops.ParsesTo`）、翻訳した `assemble` がその項目から文法を組み立て、`assemble` のモデルがその項目を受理する。 |
+| 2 | `invariant1_no_derivation` | PublicGeneration.lean:940 | 入力全体の導出がなければ、一件以上の診断を返す。 |
 | 3 | `invariant3_visible_success_iff` | Pipeline.lean:211 | 公開の結果が生成テキストなら、構文解析の段は成功している。 |
-| 4 | `invariant1_parse_iff` | PublicGeneration.lean:901 | `parseGrammar` の成功は、入力全体の導出と、翻訳した `assemble` の成功と同値である。 |
+| 4 | `invariant1_parse_iff` | PublicGeneration.lean:909 | `parseGrammar` の成功は、入力全体の導出と、翻訳した `assemble` の成功と同値である。 |
 | 5 | `invariant1_translated_grammar` | PublicEntryProof.lean:15 | 翻訳した `parseGrammar` の成功は、開始規則が入力の末尾で成功し、`assemble` が文法を返すことと同値である。 |
 | 5a | `assemble_agrees`、`assemble_ok_iff` | AssembleTranslatedProof.lean:1680、AssembleTranslatedProof.lean:1659 | 翻訳した `assemble` は、AssembleValidation のモデルが項目の射影 `view` を受理するときだけ文法を返す。 |
 | 6 | `invariant1_parseTops_iff` | PublicParsing.lean:28 | `parseTops` の入口は、開始規則の結果が入力のバイト長で終わるときだけ値を返す。 |
@@ -117,20 +117,20 @@ PublicGeneration.lean は、公開の入口を各段のモデルの合成とし�
 
 | 順 | 定理 | 場所 | 示すこと |
 | --- | --- | --- | --- |
-| 1 | `invariant2_generateWithWarnings` | PublicGeneration.lean:817 | `generationModule` まで評価した公開の結果は、一件以上の診断か生成テキストである。 |
-| 2 | `invariant2_generate` | PublicGeneration.lean:806 | `generate` は、一件以上の診断か生成テキストを返す。 |
-| 3 | `invariant2_generateFromSource` | PublicGeneration.lean:828 | `generateFromSource` は、一件以上の診断か生成テキストを返す。 |
+| 1 | `invariant2_generateWithWarnings` | PublicGeneration.lean:825 | `generationModule` まで評価した公開の結果は、一件以上の診断か生成テキストである。 |
+| 2 | `invariant2_generate` | PublicGeneration.lean:814 | `generate` は、一件以上の診断か生成テキストを返す。 |
+| 3 | `invariant2_generateFromSource` | PublicGeneration.lean:836 | `generateFromSource` は、一件以上の診断か生成テキストを返す。 |
 | 4 | `invariant2_diagnosticOrModule` | Pipeline.lean:187 | 各段が失敗時に空でない診断を返し、注記が診断を空にしなければ、`generateWithWarnings` の公開の結果は空でない診断か生成テキストである。 |
 | 5 | `diagnosticOrModule`、`failureNonempty` | InnerGeneration.lean:189、InnerGeneration.lean:144 | 内側の `generate` について、4 と同じことを示す。 |
-| 6 | `parse_error_nonempty` | PublicGeneration.lean:675 | 構文解析と組み立ての失敗には診断がある。組み立ての失敗は `assemble_error_nonempty`（AssembleTranslatedProof.lean:1684）を使う。 |
-| 7 | `resolve_error_nonempty` | PublicGeneration.lean:748 | import の解決の失敗には診断がある。`invariant2_resolve_error_nonempty`（ImportResolution.lean:337）を使う。その前提であるライブラリの構文解析と組み立ての失敗の診断は、`lookupLibrary_parse_nonempty`（PublicGeneration.lean:724）と `lookupLibrary_assemble_nonempty`（PublicGeneration.lean:735）が示す。 |
-| 8 | `expand_error_nonempty` | PublicGeneration.lean:758 | テンプレート展開の失敗には診断がある。`expandTemplates_whole`（TemplateExpansionWhole.lean:1298）を使う。 |
-| 9 | `check_error_nonempty` | PublicGeneration.lean:785 | 規則の検査の失敗には診断がある。`check_error_ne_nil`（CheckGroupsTheorems.lean:68）を使う。 |
-| 10 | `notes_nonempty` | PublicGeneration.lean:799 | テンプレートの注記は空でない診断を空にしない。`invariant2_templateNotes_nonempty`（TemplateQueue.lean:118）を使う。 |
-| 11 | `inner_error_nonempty` | PublicGeneration.lean:811 | 内側の生成の失敗には診断がある。 |
-| 12 | `invariant2_check_rejects_public` | PublicGeneration.lean:848 | 展開した文法を `check` が拒否すれば、公開の結果は一件以上の診断であり、生成テキストではない。 |
-| 13 | `invariant2_group_error_public` | PublicGeneration.lean:869 | `check` の 15 の群のどれかに誤りがあれば（`check_rejects`、CheckGroupsTheorems.lean:93）、12 と同じ結果になる。 |
-| 14 | `invariant2_undefined_reference_public` | PublicGeneration.lean:880 | 展開した文法に未定義の規則への参照があれば、12 と同じ結果になる。 |
+| 6 | `parse_error_nonempty` | PublicGeneration.lean:683 | 構文解析と組み立ての失敗には診断がある。組み立ての失敗は `assemble_error_nonempty`（AssembleTranslatedProof.lean:1684）を使う。 |
+| 7 | `resolve_error_nonempty` | PublicGeneration.lean:756 | import の解決の失敗には診断がある。`invariant2_resolve_error_nonempty`（ImportResolution.lean:337）を使う。その前提であるライブラリの構文解析と組み立ての失敗の診断は、`lookupLibrary_parse_nonempty`（PublicGeneration.lean:732）と `lookupLibrary_assemble_nonempty`（PublicGeneration.lean:743）が示す。 |
+| 8 | `expand_error_nonempty` | PublicGeneration.lean:766 | テンプレート展開の失敗には診断がある。`expandTemplates_whole`（TemplateExpansionWhole.lean:1298）を使う。 |
+| 9 | `check_error_nonempty` | PublicGeneration.lean:793 | 規則の検査の失敗には診断がある。`check_error_ne_nil`（CheckGroupsTheorems.lean:68）を使う。 |
+| 10 | `notes_nonempty` | PublicGeneration.lean:807 | テンプレートの注記は空でない診断を空にしない。`invariant2_templateNotes_nonempty`（TemplateQueue.lean:118）を使う。 |
+| 11 | `inner_error_nonempty` | PublicGeneration.lean:819 | 内側の生成の失敗には診断がある。 |
+| 12 | `invariant2_check_rejects_public` | PublicGeneration.lean:856 | 展開した文法を `check` が拒否すれば、公開の結果は一件以上の診断であり、生成テキストではない。 |
+| 13 | `invariant2_group_error_public` | PublicGeneration.lean:877 | `check` の 15 の群のどれかに誤りがあれば（`check_rejects`、CheckGroupsTheorems.lean:93）、12 と同じ結果になる。 |
+| 14 | `invariant2_undefined_reference_public` | PublicGeneration.lean:888 | 展開した文法に未定義の規則への参照があれば、12 と同じ結果になる。 |
 
 停止性は、各段のモデルが Lean の全域の定義であることから得る。
 Lean は、`partial def` と `partial_fixpoint` を使わない定義に停止の証明を求める。
@@ -153,9 +153,9 @@ Haskell の実装が停止することは、モデルとの対応を通してだ
 | 順 | 定理 | 場所 | 示すこと |
 | --- | --- | --- | --- |
 | 1 | `invariant3_generateWithWarnings_ghc` | PublicGenerationGHC.lean:67 | 生成テキストを GHC の lexer で読んだ字句の列は、GHC のモジュールの開始記号（非終端記号 0）から `layoutGrammar productions` で導出できる。前提 `renderShape`（PublicGenerationGHC.lean:69）を置く。 |
-| 2 | `invariant3_generateWithWarnings_text` | PublicGeneration.lean:947 | 生成テキストは、テンプレート展開と `check` を通った文法 `final` の `render` の出力に `finalize` を当てたものである。マーカーは、最初の `render` から `selectMarker` が選ぶ。`final` はテンプレート、テンプレートの呼び出し、テンプレートへの参照を含まない（`TemplateExpansionWhole.Accepted`）。 |
+| 2 | `invariant3_generateWithWarnings_text` | PublicGeneration.lean:955 | 生成テキストは、テンプレート展開と `check` を通った文法 `final` の `render` の出力に `finalize` を当てたものである。マーカーは、最初の `render` から `selectMarker` が選ぶ。`final` はテンプレート、テンプレートの呼び出し、テンプレートへの参照を含まない（`TemplateExpansionWhole.Accepted`）。 |
 | 3 | `invariant3_public_render_iff` | InnerGeneration.lean:118 | 公開の結果が生成テキストであることと、各段が成功し、そのテキストが `finalize` の出力であることは同値である。 |
-| 4 | `expand_ok_accepted` | PublicGeneration.lean:771 | `expandTemplates` が成功すれば、その結果は `expandTemplates_whole` の受理の形を持つ。 |
+| 4 | `expand_ok_accepted` | PublicGeneration.lean:779 | `expandTemplates` が成功すれば、その結果は `expandTemplates_whole` の受理の形を持つ。 |
 | 5 | `finalized_module_derives` | PublicGenerationGHC.lean:52 | `render` の出力が `ModuleShape`（PublicGenerationGHC.lean:33）を満たせば、`finalize` の出力の字句の列は導出を持つ。 |
 | 6 | `generated_module_with_rules_finalized` | RenderFinalizeModule.lean:79 | RenderComposition.lean の結論を、`finalize` の出力まで延ばす。lexer に `finalizedLex`（`finalize` をかけてから GHC の lexer で読む関数）を入れる。 |
 | 7 | `finalize_prefix` | RenderFinalize.lean:220 | 改行で終わる前半に `finalize` をかけたものは、全体に `finalize` をかけたものの先頭である。 |
@@ -436,10 +436,10 @@ TranslateHaskell.hs は、`assemble` と `Assemble.hs` の公開関数を、そ�
 `root_adr0097_i2_instance_type_fields` は、型のコードとテンプレート引数の定義が同じ二つの規則について、同じ引数の型から `instanceType` が同じ結果を返すことを示す。
 `check-translate-templates.sh` は、消費した区間を捨てる変更を連結の証明が拒否し、同じテキストへ再帰する変更を停止性の検査が拒否することも確かめる。
 
-公開の入口がモデルの展開に渡す環境 `templateEnv`（PublicGeneration.lean:503）は、この翻訳の `haskellIdents` と `instanceType` からなる。
+公開の入口がモデルの展開に渡す環境 `templateEnv`（PublicGeneration.lean:504）は、この翻訳の `haskellIdents` と `instanceType` からなる。
 モデルの規則から翻訳の規則を作る `instanceRule` は、型のコードとテンプレート引数の定義を写し、ほかの欄を空にする。
 `root_adr0097_i2_instance_type_fields` により、`instanceType` の結果はこの二つの欄だけで決まる。
-展開の診断 `templateDiag`（PublicGeneration.lean:510）は、モデルの診断の位置と文面を Haskell の `Diagnostic` にし、`DiagnosticText.text` で書く。
+展開の診断 `templateDiag`（PublicGeneration.lean:511）は、モデルの診断の位置と文面を Haskell の `Diagnostic` にし、`DiagnosticText.text` で書く。
 
 [CodeLexerProof.lean](CodeLexerProof.lean) は、意味アクション中の変数名を拾う実際の `codeVariables` の補助関数について、返す残りのリストが元のリストより長くならないことを示す。
 識別子の先頭を受理した場合は、少なくとも一文字を消費することも示す。
@@ -714,8 +714,13 @@ H5、H7、H8 は、翻訳器が Haskell のライブラリに置く評価規則�
 これらは、[ADR 0097](../docs/adr/0097-verify-hpeg-and-generated-haskell-in-lean.md) の 44 行目が記録を求める「Haskell の評価規則に置いた仮定」に当たる。
 
 PublicGeneration.lean の `warningFor` は、モデルの `labelWarningsBy tKeyOf` を使う。
-`warningFor_translated`（PublicGeneration.lean:1030）は、`warningFor` の警告が、翻訳した `labelWarnings` を文法の埋め込み `toTranslated` に当てた結果と一致することを示す。
-`stripAs_translated`（PublicGeneration.lean:1105）は、`stripAs` が、翻訳した `stripLabelsAs` を射影で読んだものと一致することを示す。
+`warningFor_translated`（PublicGeneration.lean:1038）は、`warningFor` の警告が、翻訳した `labelWarnings` を文法の埋め込み `toTranslated` に当てた結果と一致することを示す。
+`stripAs_translated`（PublicGeneration.lean:1113）は、`stripAs` が、翻訳した `stripLabelsAs` を射影で読んだものと一致することを示す。
+
+規則の検査とラベルの警告の診断は、`checkDiag`（PublicGeneration.lean:520）が、モデルの診断の位置と文面を Haskell の `Diagnostic` にし、`DiagnosticText.text` で書く。
+`checkStage_translated`（PublicGeneration.lean:1144）は、規則名が重ならない文法では、十分な燃料で、`checkStage` の拒否の診断が、翻訳した `check` の診断を `DiagnosticText.text` で書いたものに等しいことを示す。
+`checkLibrary_text`（PublicGeneration.lean:1159）は `libraryErrors` が使う `checkLibrary` について、`warnings_text`（PublicGeneration.lean:1173）は `warningFor` の警告について、同じことを示す。
+`checkDiag_injective`（PublicGeneration.lean:1199）は、文字列がモデルの診断を一つに決めることを示す。
 
 [check-translate-labels.sh](check-translate-labels.sh) は、翻訳器を作り、`Labels.hs` を翻訳し、翻訳と証明を Lean で検査する。
 さらに、五つの変異で検査の強さを確かめる。
@@ -959,9 +964,9 @@ GHC のパーサーとの一致を検証していない規則は、前提 G3〜G
 
 | 番号 | 前提 | 仮定する場所 | 見張る検査 |
 | --- | --- | --- | --- |
-| A1 | `Premises` の `expandRefines`: Haskell の `expandTemplates` が、射影 `toTemplate` の上で、環境 `templateEnv` のモデル `ExpandTemplates` の結果を実現する。拒否の診断はモデルの診断を `templateDiag` で文字列にしたものである。射影が落とす欄は制約しない。 | PublicGeneration.lean:670 | check-template-expansion-whole.sh（11 個の文法で、規則の型を除いて比べる） |
+| A1 | `Premises` の `expandRefines`: Haskell の `expandTemplates` が、射影 `toTemplate` の上で、環境 `templateEnv` のモデル `ExpandTemplates` の結果を実現する。拒否の診断はモデルの診断を `templateDiag` で文字列にしたものである。射影が落とす欄は制約しない。 | PublicGeneration.lean:678 | check-template-expansion-whole.sh（11 個の文法で、規則の型を除いて比べる） |
 | A4 | `renderShape`（不変条件 3 の GHC の導出だけ）: `check` を通り、export を定義した文法の `render` の出力は、選んだマーカーで `ModuleShape` を満たす。`ModuleShape` は、G1 の lexer の前提、E1 の埋め込みコードの前提、生成した宣言の部品 `GeneratedParts` の存在（規則の型と本体の導出を含む）からなる。 | PublicGenerationGHC.lean:69 | check-render-finalize.sh、check-render-composition.sh、check-render-printing.sh |
-| A5 | 引数のまま残る関数: 診断の文（`Inputs.failure`、`Inputs.diag`、`Inputs.note`）、テンプレート展開の `classify`（`classify`）、`undefinedExports`（`missing`）、`render`、各項目の値（`value`）とその Haskell の `Top`（`items`）。Pipeline は `[Diagnostic]` を文字列の列で表すので、規則の検査とラベルの診断は `diag` で文字列にする。翻訳した `assemble`、`resolveImports`、テンプレートの展開（`templateDiag`）の診断の文字列と、そこから読む位置、`assemble` が返す文法の射影は、引数ではなく定義である（「段のつなぎ」の節）。 | PublicGeneration.lean:515 | 段ごとのプローブ |
+| A5 | 引数のまま残る関数: 診断の文（`Inputs.failure`、`Inputs.note`）、テンプレート展開の `classify`（`classify`）、`undefinedExports`（`missing`）、`render`、各項目の値（`value`）とその Haskell の `Top`（`items`）。Pipeline は `[Diagnostic]` を文字列の列で表す。翻訳した `assemble`、`resolveImports`、テンプレートの展開（`templateDiag`）、規則の検査とラベルの警告（`checkDiag`）の診断の文字列と、そこから読む位置、`assemble` が返す文法の射影は、引数ではなく定義である（「段のつなぎ」の節）。 | PublicGeneration.lean:525 | 段ごとのプローブ |
 | A6 | 段のモデルの前提。下の各表の前提である。 | 各モジュール | 各表のとおり |
 | X1 | ソースの抽出と照合のスクリプトと、そこで使う Haskell の構文の読み取り方を信頼する。 | 全体 | 抽出器ごとの変異の検査（check-runtime-core.sh、check-strict-file.sh、check-public-parsing.sh） |
 | X2 | TranslateHaskell.hs の構文の規則を信頼する。等式の上から順の照合と落ちる先、ガードとパターンガード、where の束縛の持ち上げ、レコードの構築と更新と選択、リストの内包表記、do ブロック、ほかのモジュールの関数、制約付きのローカル関数の型ごとの写し、`extern` で指したモジュールの型と関数を先の翻訳の名前で呼ぶこと、ランタイムの表の名前を HsPegRuntime.lean の定義で呼ぶことを、Haskell と同じ値を返す Lean の項に写す。 | LabelsTranslated、AssembleTranslated、ImportTranslated、PositionTranslated、SelfHostedTranslated、CheckTranslated（いずれも生成） | check-translate-labels.sh、check-translate-assemble.sh、check-translate-import.sh、check-translate-selfhosted.sh、check-translate-check.sh（未対応の構文と表にない関数を足した変異を拒否する） |
@@ -1062,8 +1067,8 @@ PublicHypotheses.lean は、公開の入口の関数（`parse`、`resolve`、`ge
 | :56〜:58 | 不変条件 1〜3 の前件 |
 
 `UNRESOLVED` は、どの行も許さない仮定である。
-その数は `unresolvedLimit` に固定し、いまは 10 件である。
-内訳は、`Inputs` の翻訳していない関数と診断の文面の 8 件、`Premises` の 1 件、`renderShape` の 1 件である。
+その数は `unresolvedLimit` に固定し、いまは 9 件である。
+内訳は、`Inputs` の翻訳していない関数と診断の文面の 7 件、`Premises` の 1 件、`renderShape` の 1 件である。
 公開の入口の関数の定義は、導出の述語に依存しない。
 `runtimeStart`（SelfHostedRuntime.lean:953）は、値の列を、実行できる `FileTops.runTops` が返す項目の列 `runTopsItems`（FileTops.lean:644）から読むからである。
 `invariant1_runTopsItems_value`（FileTops.lean:650）は、この列が `startTops` の選ぶ値の列に等しいことを示す。

@@ -98,12 +98,13 @@ Premises (the fields of `Inputs` and `Premises`, not proved here):
   rendered. TemplateExpansionWholeProbe compares the two on parsed grammars.
   The fields of `Grammar` that the view drops are not constrained.
 - Unmodelled functions, taken as parameters: the diagnostic texts
-  (`Inputs.failure`, `Inputs.diag`, `Inputs.note`), the Haskell `Top` items
+  (`Inputs.failure`, `Inputs.note`), the Haskell `Top` items
   of the parsed items (`Inputs.items`), `classify` of the template expansion
   (`classify`), `undefinedExports` (`missing`), `render` and the value of each
   top item (`value`). Pipeline models `[Diagnostic]` as a list of strings: the
-  diagnostics of the translated `assemble`, of resolveImports and of the
-  template expansion (`templateDiag`) are the Haskell `Diagnostic` written by
+  diagnostics of the translated `assemble`, of resolveImports, of the
+  template expansion (`templateDiag`) and of `check` and `labelWarnings`
+  (`checkDiag`) are the Haskell `Diagnostic` written by
   `DiagnosticText.text`, from which `locationLE` reads the location back
   (`DiagnosticText.loc_text`). The grammar that the translated `assemble`
   returns is read field by field (`ofAssemble`). public-hypotheses.allow lists each
@@ -510,6 +511,15 @@ def templateEnv : TemplateExpansionWhole.Env where
 def templateDiag (d : TemplateSubstitution.Diagnostic) : String :=
   diagnostic (.Loc d.1.file d.1.line d.1.col) d.2
 
+-- The diagnostics of `check`, `checkLibrary` and `labelWarnings`: the
+-- Haskell `Diagnostic` of the location and the message of the model's
+-- diagnostic, written by `DiagnosticText.text` as those of resolveImports
+-- are. `checkStage_translated`, `checkLibrary_text` and `warnings_text` show
+-- that they are the diagnostics that the translated Check.hs and Labels.hs
+-- return, written by `DiagnosticText.text`.
+def checkDiag (d : LabelCheck.Diagnostic) : String :=
+  diagnostic (hLoc d.loc) d.msg
+
 /-! ## The inputs of the stages -/
 
 structure Inputs (T : Type) where
@@ -525,8 +535,6 @@ structure Inputs (T : Type) where
   expand : Grammar → Except Diagnostics Grammar
   classify : TemplateExpansionWhole.Grammar → TemplateExpansionWhole.Known
   note : Grammar → String → String
-  -- check and labelWarnings.
-  diag : LabelCheck.Diagnostic → String
   -- The options of generate and the functions after check.
   strip : Option String
   source : List Nat
@@ -584,9 +592,9 @@ every fuel from some bound on (`CheckTranslatedProof.check_translated`, on
 distinct, rule H8). -/
 def oracleOf (g : Grammar) : CheckGroups.Oracle := CheckBridge.oracleE (toCheck g) (typeOf g)
 
-def checkStage (s : Inputs T) (g : Grammar) : Except Diagnostics CheckGroups.Analysis :=
+def checkStage (g : Grammar) : Except Diagnostics CheckGroups.Analysis :=
   match CheckGroups.check (toCheck g) (oracleOf g) with
-  | .error ds => .error (ds.map s.diag)
+  | .error ds => .error (ds.map checkDiag)
   | .ok a => .ok a
 
 def notes (s : Inputs T) (g0 : Grammar) : Diagnostics → Diagnostics :=
@@ -596,7 +604,7 @@ def notes (s : Inputs T) (g0 : Grammar) : Diagnostics → Diagnostics :=
 def libraryErrors (s : Inputs T) (g : Grammar) : Diagnostics :=
   notes s g (match s.expand g with
     | .error ds => ds
-    | .ok h => (CheckGroups.checkLibrary (toCheck h) (oracleOf h)).map s.diag)
+    | .ok h => (CheckGroups.checkLibrary (toCheck h) (oracleOf h)).map checkDiag)
 
 -- The local `library i (Located l p)` of resolveImports before it relocates
 -- anything: `lookup p texts`, parseTops, the `%library` check, assemble and
@@ -622,7 +630,7 @@ noncomputable def resolve (s : Inputs T) (g : Grammar) : Except Diagnostics Gram
   | .ok rs => .ok { g with rules := rs }
 
 noncomputable def warningFor (s : Inputs T) (g0 g : Grammar) : Diagnostics :=
-  notes s g0 ((LabelCheck.labelWarningsBy LabelsBridge.tKeyOf (toLabel g)).map s.diag)
+  notes s g0 ((LabelCheck.labelWarningsBy LabelsBridge.tKeyOf (toLabel g)).map checkDiag)
 
 def finalizeStage (s : Inputs T) (marker text : String) : String :=
   RenderFinalize.finalize s.shown marker text
@@ -631,7 +639,7 @@ def finalizeStage (s : Inputs T) (marker text : String) : String :=
 def inner (s : Inputs T) (g0 : Grammar) : Except Diagnostics String :=
   InnerGeneration.innerGenerate (InnerGeneration.fileNameBad s.source s.output)
     (AssembleTranslated.isModuleName g0.module.2) g0.module.2 g0
-    s.expand (checkStage s) (notes s) s.missing s.render Peg.Verification.selectMarker
+    s.expand checkStage (notes s) s.missing s.render Peg.Verification.selectMarker
     (finalizeStage s)
 
 -- The grammar that generateWithWarnings generates: `maybe g (`stripLabelsAs` g) strip`.
@@ -644,7 +652,7 @@ def target (s : Inputs T) (g : Grammar) : Grammar :=
 noncomputable def generateWithWarnings (s : Inputs T) (input : List Char) :
     Except Diagnostics (Pipeline.Generation Grammar) :=
   Pipeline.pipeline (parse s input) (resolve s) s.expand
-    (fun g => (checkStage s g).map (fun _ => ())) (notes s) (s.strip.map stripAs)
+    (fun g => (checkStage g).map (fun _ => ())) (notes s) (s.strip.map stripAs)
     (warningFor s) (inner s)
 
 -- What the CLI writes: the diagnostics, or the module after
@@ -782,8 +790,8 @@ theorem expand_ok_accepted (s : Inputs T) (p : Premises s) (g h : Grammar)
     exact ⟨hx, (TemplateExpansionWhole.expandTemplates_whole templateEnv s.classify (toTemplate g)).2.2.2
       g' hx⟩
 
-theorem check_error_nonempty (s : Inputs T) (g : Grammar) (ds : Diagnostics)
-    (h : checkStage s g = .error ds) : ds ≠ [] := by
+theorem check_error_nonempty (g : Grammar) (ds : Diagnostics)
+    (h : checkStage g = .error ds) : ds ≠ [] := by
   unfold checkStage at h
   split at h
   · rename_i es he
@@ -791,8 +799,8 @@ theorem check_error_nonempty (s : Inputs T) (g : Grammar) (ds : Diagnostics)
     simpa using CheckGroups.check_error_ne_nil _ _ he
   · cases h
 
-theorem check_ok_iff (s : Inputs T) (g : Grammar) :
-    (∃ a, checkStage s g = .ok a) ↔ ∃ a, CheckGroups.check (toCheck g) (oracleOf g) = .ok a := by
+theorem check_ok_iff (g : Grammar) :
+    (∃ a, checkStage g = .ok a) ↔ ∃ a, CheckGroups.check (toCheck g) (oracleOf g) = .ok a := by
   unfold checkStage
   cases CheckGroups.check (toCheck g) (oracleOf g) <;> simp
 
@@ -805,24 +813,24 @@ theorem notes_nonempty (s : Inputs T) (g : Grammar) (ds : Diagnostics) (h : ds �
 -- Codegen.generate: a diagnostic list with at least one diagnostic, or a text.
 theorem invariant2_generate (s : Inputs T) (p : Premises s) (g : Grammar) :
     (∃ ds, ds ≠ [] ∧ inner s g = .error ds) ∨ (∃ code, inner s g = .ok code) :=
-  InnerGeneration.diagnosticOrModule _ _ _ g s.expand (checkStage s) (notes s) s.missing s.render _ _
-    (expand_error_nonempty s p g) (check_error_nonempty s) (notes_nonempty s g)
+  InnerGeneration.diagnosticOrModule _ _ _ g s.expand checkStage (notes s) s.missing s.render _ _
+    (expand_error_nonempty s p g) check_error_nonempty (notes_nonempty s g)
 
 theorem inner_error_nonempty (s : Inputs T) (p : Premises s) (g : Grammar) (ds : Diagnostics)
     (h : inner s g = .error ds) : ds ≠ [] :=
-  InnerGeneration.failureNonempty _ _ _ g s.expand (checkStage s) (notes s) s.missing s.render _ _
-    (expand_error_nonempty s p g) (check_error_nonempty s) (notes_nonempty s g) ds h
+  InnerGeneration.failureNonempty _ _ _ g s.expand checkStage (notes s) s.missing s.render _ _
+    (expand_error_nonempty s p g) check_error_nonempty (notes_nonempty s g) ds h
 
 -- Codegen.generateWithWarnings, with `generationModule` evaluated.
 theorem invariant2_generateWithWarnings (s : Inputs T) (p : Premises s) (input : List Char) :
     (∃ ds, ds ≠ [] ∧ publicModule s input = .error ds) ∨
       (∃ code, publicModule s input = .ok code) :=
   Pipeline.invariant2_diagnosticOrModule (parse s input) (resolve s) s.expand
-    (fun g => (checkStage s g).map (fun _ => ())) (notes s) (s.strip.map stripAs)
+    (fun g => (checkStage g).map (fun _ => ())) (notes s) (s.strip.map stripAs)
     (warningFor s) (inner s)
     (parse_error_nonempty s input) (resolve_error_nonempty s) (expand_error_nonempty s p)
-    (fun g ds h => check_error_nonempty s g ds (by
-      cases hc : checkStage s g <;> simp [hc, Except.map] at h ⊢; exact h))
+    (fun g ds h => check_error_nonempty g ds (by
+      cases hc : checkStage g <;> simp [hc, Except.map] at h ⊢; exact h))
     (fun g ds h => notes_nonempty s g ds h) (inner_error_nonempty s p)
 
 theorem invariant2_generateFromSource (s : Inputs T) (p : Premises s) (input : List Char) :
@@ -849,12 +857,12 @@ theorem invariant2_check_rejects_public (s : Inputs T) (input : List Char) (pars
     (es : List LabelCheck.Diagnostic) (hp : parse s input = .ok parsed) (hr : resolve s parsed = .ok g0)
     (he : s.expand g0 = .ok g) (hc : CheckGroups.check (toCheck g) (oracleOf g) = .error es) :
     ∃ ds, ds ≠ [] ∧ publicModule s input = .error ds ∧ ¬ ∃ code, publicModule s input = .ok code := by
-  have hcs : (fun g => (checkStage s g).map (fun _ => ())) g = .error (es.map s.diag) := by
+  have hcs : (fun g => (checkStage g).map (fun _ => ())) g = .error (es.map checkDiag) := by
     simp [checkStage, hc, Except.map]
-  have failed := Pipeline.invariant2_checkFailure parsed g0 g (es.map s.diag) (resolve s) s.expand
-    (fun g => (checkStage s g).map (fun _ => ())) (notes s) (s.strip.map stripAs) (warningFor s)
+  have failed := Pipeline.invariant2_checkFailure parsed g0 g (es.map checkDiag) (resolve s) s.expand
+    (fun g => (checkStage g).map (fun _ => ())) (notes s) (s.strip.map stripAs) (warningFor s)
     (inner s) hr he hcs
-  have visible : publicModule s input = .error (notes s g0 (es.map s.diag)) := by
+  have visible : publicModule s input = .error (notes s g0 (es.map checkDiag)) := by
     unfold publicModule generateWithWarnings
     rw [hp]
     exact failed
@@ -948,7 +956,7 @@ theorem invariant3_generateWithWarnings_text (s : Inputs T) (p : Premises s) (in
     (code : String) (success : publicModule s input = .ok code) :
     ∃ parsed resolved g final a,
       parse s input = .ok parsed ∧ resolve s parsed = .ok resolved ∧
-      s.expand resolved = .ok g ∧ (∃ a0, checkStage s g = .ok a0) ∧
+      s.expand resolved = .ok g ∧ (∃ a0, checkStage g = .ok a0) ∧
       InnerGeneration.fileNameBad s.source s.output = false ∧
       AssembleTextProof.ModuleNameSyntax
         (target s g).module.2 ∧
@@ -1107,7 +1115,96 @@ theorem stripAs_translated (m : String) (g : Grammar) :
       toLabel (stripAs m g) := by
   rw [PegHs.LabelsTranslatedProof.stripLabelsAs_translated, pGrammar_toTranslated, toLabel_stripAs]
 
+/-! ## The diagnostics of check and labelWarnings
+
+The translated Check.hs and Labels.hs return the Haskell `Diagnostic` of
+Peg.Grammar, each in the types of its own translation. `ofCheckDiag` and
+`ofLabelsDiag` carry it to the types of AssembleTranslated, which
+`DiagnosticText.text` writes. -/
+
+def ofCheckDiag : CheckTranslated.Diagnostic → AssembleTranslated.Diagnostic
+  | .Diagnostic (.Loc f l c) m => .Diagnostic (.Loc f l c) m
+
+def ofLabelsDiag : LabelsTranslated.Diagnostic → AssembleTranslated.Diagnostic
+  | .Diagnostic (.Loc f l c) m => .Diagnostic (.Loc f l c) m
+
+/-- `checkDiag` writes the model's diagnostic as the Haskell `Diagnostic`
+that the translated Check.hs returns for it (CheckBridge.eDiag). -/
+theorem checkDiag_check (d : LabelCheck.Diagnostic) :
+    DiagnosticText.text (ofCheckDiag (CheckBridge.eDiag d)) = checkDiag d := rfl
+
+/-- `checkDiag` writes the model's diagnostic as the Haskell `Diagnostic`
+that the translated Labels.hs returns for it (LabelsBridge.eDiag). -/
+theorem checkDiag_labels (d : LabelCheck.Diagnostic) :
+    DiagnosticText.text (ofLabelsDiag (LabelsBridge.eDiag d)) = checkDiag d := rfl
+
+/-- `checkStage` rejects with the diagnostics of the translated `check`,
+written by `DiagnosticText.text`, at every fuel from some bound on, when the
+rule names are distinct (rule H8). -/
+theorem checkStage_translated (g : Grammar) (hnodup : ((toCheck g).rules.map (·.name)).Nodup) :
+    CheckBridge.Eventually (fun n =>
+      (CheckBridge.errs (CheckTranslated.check n (CheckBridge.eGrammar (toCheck g) (typeOf g)))).map
+        (·.map (DiagnosticText.text ∘ ofCheckDiag)) = CheckBridge.errs (checkStage g)) := by
+  obtain ⟨N, hN⟩ := CheckTranslatedProof.check_translated (toCheck g) (typeOf g) hnodup
+  refine ⟨N, fun n hn => ?_⟩
+  dsimp only
+  rw [hN n hn]
+  unfold checkStage oracleOf
+  cases CheckGroups.check (toCheck g) (CheckBridge.oracleE (toCheck g) (typeOf g)) <;>
+    simp [CheckBridge.errs, Function.comp_def, checkDiag_check]
+
+/-- The diagnostics of `checkLibrary` in `libraryErrors` are those of the
+translated `checkLibrary`, written by `DiagnosticText.text`, at every fuel
+from some bound on, when the rule names are distinct (rule H8). -/
+theorem checkLibrary_text (g : Grammar) (hnodup : ((toCheck g).rules.map (·.name)).Nodup) :
+    CheckBridge.Eventually (fun n =>
+      (CheckTranslated.checkLibrary n (CheckBridge.eGrammar (toCheck g) (typeOf g))).map
+        (DiagnosticText.text ∘ ofCheckDiag) =
+      (CheckGroups.checkLibrary (toCheck g) (oracleOf g)).map checkDiag) := by
+  obtain ⟨N, hN⟩ := CheckTranslatedProof.checkLibrary_translated (toCheck g) (typeOf g) hnodup
+  refine ⟨N, fun n hn => ?_⟩
+  dsimp only
+  rw [hN n hn, List.map_map]
+  rfl
+
+/-- The warnings that `warningFor` writes are those of the translated
+`labelWarnings`, written by `DiagnosticText.text`, at every fuel from some
+bound on. -/
+theorem warnings_text (g : Grammar) :
+    LabelsBridge.Eventually (fun n =>
+      (LabelsTranslated.labelWarnings n (toTranslated g)).map (DiagnosticText.text ∘ ofLabelsDiag) =
+      (LabelCheck.labelWarningsBy LabelsBridge.tKeyOf (toLabel g)).map checkDiag) := by
+  obtain ⟨N, hN⟩ := warningFor_translated g
+  refine ⟨N, fun n hn => ?_⟩
+  dsimp only
+  rw [hN n hn, List.map_map]
+  rfl
+
 end Translated
+
+/-! ## The text of a diagnostic of check and labelWarnings -/
+
+theorem checkDiag_loc (d : LabelCheck.Diagnostic) : DiagnosticText.loc (checkDiag d) = hLoc d.loc := by
+  unfold checkDiag diagnostic
+  rw [DiagnosticText.loc_text]
+  rfl
+
+theorem checkDiag_message (d : LabelCheck.Diagnostic) : DiagnosticText.message (checkDiag d) = d.msg := by
+  unfold checkDiag diagnostic
+  rw [DiagnosticText.message_text]
+  rfl
+
+/-- Two diagnostics of the model with the same text are equal: `checkDiag`
+loses nothing of the location and the message. -/
+theorem checkDiag_injective {d e : LabelCheck.Diagnostic} (h : checkDiag d = checkDiag e) : d = e := by
+  unfold checkDiag diagnostic at h
+  have hd := DiagnosticText.text_injective h
+  obtain ⟨⟨f, l, c⟩, m⟩ := d
+  obtain ⟨⟨f', l', c'⟩, m'⟩ := e
+  simp only [hLoc, AssembleTranslated.Diagnostic.Diagnostic.injEq, AssembleTranslated.Loc.Loc.injEq,
+    Int.ofNat_inj] at hd
+  obtain ⟨⟨rfl, rfl, rfl⟩, rfl⟩ := hd
+  rfl
 
 end PegHs.PublicGeneration
 
@@ -1126,3 +1223,7 @@ end PegHs.PublicGeneration
 #print axioms PegHs.PublicGeneration.invariant2_undefined_reference_public
 #print axioms PegHs.PublicGeneration.lookupLibrary_parse_nonempty
 #print axioms PegHs.PublicGeneration.lookupLibrary_assemble_nonempty
+#print axioms PegHs.PublicGeneration.checkStage_translated
+#print axioms PegHs.PublicGeneration.checkLibrary_text
+#print axioms PegHs.PublicGeneration.warnings_text
+#print axioms PegHs.PublicGeneration.checkDiag_injective
