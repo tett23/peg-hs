@@ -772,7 +772,7 @@ CommonMark の適合率と失敗分類、Lua の文法の書き換えの記録�
 | Idris 2 | idris-lang/Idris2 v0.8.0 | `conformance/idris2/Idris2.hpeg` | [ADR 0119](adr/0119-idris-2-conformance.md) |
 | OCaml 5 | ocaml/ocaml 5.5.2 | `conformance/ocaml/OCaml.hpeg` | [ADR 0120](adr/0120-ocaml-5-conformance.md) |
 
-デモページは、これらの文法を `peg-hs.wasm` か libpeghs で動かす。
+結果は、文法を `peg-hs.wasm` か libpeghs で動かすデモページに載せる。
 そのため、これらの文法と Lua の文法は、インタプリタが評価できる述語だけを使う。
 `peg-hs parse --interpret` はどの文法も読み、`--ignore-predicates` を付けても警告を出さない。
 述語は、`True`、`False`、二つの項の比較のどれかである。

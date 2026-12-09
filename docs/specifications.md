@@ -770,11 +770,11 @@ Each grammar aims at the whole syntax of the latest stable version, except what 
 | Idris 2 | idris-lang/Idris2 v0.8.0 | `conformance/idris2/Idris2.hpeg` | [ADR 0119](adr/0119-idris-2-conformance.md) |
 | OCaml 5 | ocaml/ocaml 5.5.2 | `conformance/ocaml/OCaml.hpeg` | [ADR 0120](adr/0120-ocaml-5-conformance.md) |
 
-The demo page runs these grammars with `peg-hs.wasm` or libpeghs, so they use only the predicates that the interpreter evaluates, and so does the Lua grammar.
+The results are for a demo page that runs the grammars with `peg-hs.wasm` or libpeghs, so these grammars, and the Lua grammar too, use only the predicates that the interpreter evaluates.
 `peg-hs parse --interpret` loads each of them, and gives no warning with `--ignore-predicates`.
 A predicate is `True`, `False` or a comparison of two terms.
 A term is an atom, or the sum or the difference of two atoms, and an atom is a nonnegative decimal integer, `_col`, or the name of a parameter of type `Int`.
-Syntax that matches counts, such as the `#`s of a raw string, counts them in parameters of type `Int`.
+Syntax whose delimiters must have the same count, such as the `#`s around a raw string, counts them in parameters of type `Int`.
 Syntax whose structure comes from indentation compares `_col` with a parameter of type `Int` that holds the enclosing indentation.
 Actions only build the syntax tree and the AST; they do not decide whether an input is accepted.
 
