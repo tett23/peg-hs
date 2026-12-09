@@ -263,7 +263,9 @@ sameResults results = do
 
 boundaryCases :: Assertion
 boundaryCases = do
-  forM_ boundaries $ \b -> forM_ (boundaryInputs b) $ \x -> do
+  -- The long inputs of the table are for I2: without memoisation, the
+  -- repetition grammar takes exponential time on them.
+  forM_ boundaries $ \b -> forM_ (filter ((<= 16) . T.length) (boundaryInputs b)) $ \x -> do
     let ip = interpreterOf b
     interpreterResults ip memoOff x @?= interpreterResults ip memoOn x
     let input = T.cons (boundaryChoice b) x
