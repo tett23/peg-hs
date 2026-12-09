@@ -263,15 +263,15 @@ DecimalEscape <- '25' [0-5]
 LongBracket <- '[' LongOpen(0)
 
 LongOpen(n :: Int) :: ()
-LongOpen <- '=' LongOpen(n + 1) { () }
-         / '[' (!LongClose(n) .)* LongClose(n) { () }
+LongOpen <- '=' LongOpen(n + 1)
+         / '[' (!LongClose(n) .)* LongClose(n)
 
 LongClose(n :: Int) :: ()
-LongClose <- ']' LongEq(n) { () }
+LongClose <- ']' LongEq(n)
 
 LongEq(n :: Int) :: ()
-LongEq <- '=' LongEq(n - 1) { () }
-       / &{ n == 0 } ']' { () }
+LongEq <- '=' LongEq(n - 1)
+       / &{ n == 0 } ']'
 
 Comment <- '--' &('[' '='* '[') LongBracket
         / '--' !('[' '='* '[') (![\n\r] .)*
