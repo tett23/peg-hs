@@ -1,4 +1,3 @@
-{-# OPTIONS_GHC -Wno-unused-top-binds -Wno-unused-matches -Wno-unused-imports #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE NumericUnderscores #-}
 {-# LANGUAGE OverloadedStrings #-}
@@ -213,7 +212,11 @@ propAgreement =
 -- | An entry of the differential grammars and an input of a, b and c, with
 -- any other character for one in ten, of length 64 or less.
 genAgreementCase :: Gen (Int, Text)
-genAgreementCase = error "ADR 0121: the generator is not written yet"
+genAgreementCase = do
+  i <- choose (0, length differential - 1)
+  n <- choose (0, 64)
+  x <- vectorOf n (frequency [(9, elements "abc"), (1, genAnyChar)])
+  pure (i, T.pack x)
 
 -- The seeds ---------------------------------------------------------------------------
 
@@ -296,7 +299,9 @@ shrinkText = map T.pack . shrinkList (const []) . T.unpack
 
 -- | A grammar text from one of the three generators, in equal parts.
 genGrammarCase :: Seeds -> Gen GrammarCase
-genGrammarCase seeds = error "ADR 0121: the generator is not written yet"
+genGrammarCase seeds = oneof [plain <$> genRandomGrammar, genMutatedGrammar seeds, plain <$> genNestedGrammar]
+  where
+    plain t = GrammarCase t []
 
 -- | The characters of the notation of grammars.
 grammarChars :: [Char]
@@ -400,7 +405,14 @@ genExpr n d
 -- with any other character for one in ten, or, for a grammar made from one
 -- with inputs, one of them with one to three mutations.
 genInput :: Text -> [Text] -> Gen Text
-genInput grammar inputs = error "ADR 0121: the generator is not written yet"
+genInput grammar inputs = truncateUtf8 <$> case inputs of
+  [] -> ofGrammar
+  _ -> oneof [ofGrammar, elements inputs >>= mutate genAnyChar inputs]
+  where
+    cs = literalChars grammar
+    ofGrammar = do
+      n <- genLength
+      T.pack <$> vectorOf n (if null cs then genAnyChar else frequency [(9, elements cs), (1, genAnyChar)])
 
 -- | Any Unicode character but the surrogates.
 genAnyChar :: Gen Char
