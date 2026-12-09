@@ -8,10 +8,10 @@
 -- Three properties are checked on generated cases, after the cases of
 -- @test/fuzz/regressions@:
 --
--- * I1: loading any grammar text of 4096 bytes or less ends within the
+-- * I1: loading any grammar text of 4096 bytes or less ends withinLimits the
 --   limits without an exception, and its errors are not empty.
 -- * I2: parsing any input of 4096 bytes or less with a grammar that loads
---   ends within the limits without an exception.
+--   ends withinLimits the limits without an exception.
 -- * I3: the interpreter agrees with the generated parsers of the
 --   differential grammars on random inputs.
 --
@@ -53,10 +53,10 @@ main = do
       "fuzzing of grammar loading and the interpreter (ADR 0121)"
       [ testCase "ADR 0121 A1: the regressions pass" (mapM_ checkRegression regressions)
       , testGroup
-          "ADR 0121 I1: grammar loading ends within the limits without an exception on any text"
+          "ADR 0121 I1: grammar loading ends withinLimits the limits without an exception on any text"
           (loadingCases ++ [testProperty "random grammars" (propLoading seeds)])
       , testGroup
-          "ADR 0121 I2: the interpreter ends within the limits without an exception on any input"
+          "ADR 0121 I2: the interpreter ends withinLimits the limits without an exception on any input"
           (parsingCases ++ [testProperty "random grammars and inputs" (propParsing seeds)])
       , testProperty "ADR 0121 I3: the interpreter agrees with the generated parsers of the differential grammars on random inputs" propAgreement
       ]
@@ -71,13 +71,13 @@ timeLimit = 5_000_000
 allocationLimit :: Int64
 allocationLimit = 4_000_000_000
 
--- | Run the check of one case within the limits, as @bounded@ of
+-- | Run the check of one case withinLimits the limits, as @bounded@ of
 -- @Agreement@: a case that goes beyond them, or throws an exception, is
 -- a failure with its reason. The allocation limit is that of the thread
 -- that runs the case, so that the case that went beyond it is the one
 -- reported, though the cases run in parallel.
-within :: IO (Either String a) -> IO (Either String a)
-within act = do
+withinLimits :: IO (Either String a) -> IO (Either String a)
+withinLimits act = do
   r <- try $ timeout timeLimit $ do
     setAllocationCounter allocationLimit
     enableAllocationLimit
@@ -91,7 +91,7 @@ within act = do
 -- diagnostics of the grammar, or its interpreter, evaluated as the wasm
 -- reactor and libpeghs do, as JSON.
 load :: Predicates -> Text -> IO (Either String (Either [Value] Interpreter))
-load p t = within $ evaluate (interpreted p [] t Nothing) >>= \case
+load p t = withinLimits $ evaluate (interpreted p [] t Nothing) >>= \case
   Left [] -> pure (Left "the grammar was rejected without diagnostics")
   Left ds -> Right (Left ds) <$ evaluate (T.length (renderJson (Array ds)))
   Right (ws, ip) -> do
@@ -101,7 +101,7 @@ load p t = within $ evaluate (interpreted p [] t Nothing) >>= \case
 -- | I2 for one interpreter and one input: the result of the parse as the
 -- JSON that libpeghs writes, evaluated to the leaves of the tree.
 parse :: Interpreter -> Text -> IO (Either String ())
-parse ip x = within $ do
+parse ip x = withinLimits $ do
   let (tree, errs, ast) = interpretValueRecover ip Nothing x
   Right () <$ evaluate (T.length (RJ.renderJson (RJ.parseResultJson (interpreterKindName ip) tree errs ast)))
 
@@ -208,7 +208,7 @@ differentialInterpreter = either (error . ("the differential grammars are reject
 propAgreement :: Property
 propAgreement =
   forAllShrinkShow genAgreementCase (\(i, x) -> (,) i <$> shrinkText x) (\(i, x) -> "entry: " <> T.unpack (differentialEntries !! i) <> "\ninput: " <> show x) $ \(i, x) ->
-    ioProperty (verdict <$> within (Right () <$ agree differentialInterpreter [x] (differential !! i :: Entry)))
+    ioProperty (verdict <$> withinLimits (Right () <$ agree differentialInterpreter [x] (differential !! i :: Entry)))
 
 -- | An entry of the differential grammars and an input of a, b and c, with
 -- any other character for one in ten, of length 64 or less.
