@@ -476,7 +476,8 @@ PrefixExpr(n :: Int) :: ()
 PrefixExpr <- PrefixOperator Sp SimpleExpr(n)
            / SimpleExpr(n)
 
-PrefixOperator <- [\-+~!] !OpChar !IntegerLiteral !FloatingPointLiteral
+PrefixOperator <- '-' !OpChar !IntegerLiteral !FloatingPointLiteral
+               / [+~!] !OpChar
 
 SimpleExpr(n :: Int) :: ()
 SimpleExpr <- SimpleExpr0(n) SimpleExprTail(n)*
@@ -854,13 +855,13 @@ GivenDef <- W(n) GivenHead(n) GivenTail(n)
 
 # given の名前、型の引数、using の引数と ':'（新旧の構文をまとめて読む）
 GivenHead(n :: Int) :: ()
-GivenHead <- Id? (Sp DefTypeParamClause)? (W1(n) DefParamClause)* S(n) ':' !OpChar
+GivenHead <- Id? (Sp DefTypeParamClause)? (W1(n) DefParamClause)* W(n) ':' !OpChar
 
 GivenTail(n :: Int) :: ()
 GivenTail <- W(n) GivenSig(n)
 
 GivenSig(n :: Int) :: ()
-GivenSig <- (GivenConditional(n) S(n) ('=>' / '?=>') !OpChar W(n))* GivenImpl(n)
+GivenSig <- (GivenConditional(n) W(n) ('=>' / '?=>') !OpChar W(n))* GivenImpl(n)
 
 GivenConditional(n :: Int) :: ()
 GivenConditional <- DefTypeParamClause
@@ -881,7 +882,9 @@ WithTemplateBody <- TemplateBody(n)
                  / Nl &{ _col >= n } TemplateStats(_col + 1, 0) RegionEnd(n)
 
 Extension(n :: Int) :: ()
-Extension <- K<'extension'> (Sp DefTypeParamClause)? (W1(n) DefParamClause)+ ExtMethods(n)
+Extension <- K<'extension'> (Sp DefTypeParamClause)? (W1(n) UsingParamClause)* W1(n) '(' W0 DefTermParam(0) W0 ')' (W1(n) UsingParamClause)* ExtMethods(n)
+
+UsingParamClause <- '(' W0 K<'using'> W0 (DefTermParams / FunArgTypes) (W0 ',')? W0 ')'
 
 ExtMethods(n :: Int) :: ()
 ExtMethods <- W(n) '{' (Nl ExtStats(_col + 1, 1) / Sp ExtStats(1, 1))? W0 '}'
