@@ -51,6 +51,9 @@ main = do
     testGroup
       "fuzzing of grammar loading and the interpreter (ADR 0121)"
       [ testCase "ADR 0121 A1: the regressions pass" (mapM_ checkRegression regressions)
+      , testCase "the seeds of the mutations are read" $ do
+          assertBool "no grammars" (length (seedGrammars seeds) > 40)
+          [g | (g, xs) <- seedInputs seeds, null xs] @?= []
       , testGroup
           "ADR 0121 I1: grammar loading ends withinLimits the limits without an exception on any text"
           (loadingCases ++ [testProperty "random grammars" (propLoading seeds)])
