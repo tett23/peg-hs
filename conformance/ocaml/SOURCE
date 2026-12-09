@@ -1,0 +1,8 @@
+url https://github.com/ocaml/ocaml
+tag 5.5.2
+commit c7b6787eb4c2b4a89e2c190e7ffdfa25082d1a6d
+archive https://github.com/ocaml/ocaml/archive/c7b6787eb4c2b4a89e2c190e7ffdfa25082d1a6d.tar.gz
+sha256 f501581ef634b6262eb9456bd451599592c55cb1cf5b52a68f8489e47c4c42a3
+tree testsuite/tests 874f799586b1b93d3e01b53bbea62310b9435e09
+license LGPL-2.1-only WITH OCaml-LGPL-linking-exception
+note The archive does not contain testsuite/tests (.gitattributes marks it export-ignore). Fetch the files with git at the commit, and check the tree hash of testsuite/tests.
