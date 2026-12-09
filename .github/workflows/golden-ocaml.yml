@@ -37,11 +37,12 @@ jobs:
           cmp manifest.tsv manifest-again.tsv
       - name: Check the expectations of the cases with ocamlc
         run: |
+          ocamlc=$(opam exec -- sh -c 'command -v ocamlc')
           for f in conformance/ocaml/cases/*.ml conformance/ocaml/cases/*.mli; do
             # The names of the cases are not module names, so parse a copy.
             mkdir -p "$RUNNER_TEMP/case"
             cp "$f" "$RUNNER_TEMP/case/case.${f##*.}"
-            if (cd "$RUNNER_TEMP/case" && opam exec -- ocamlc -stop-after parsing -c "case.${f##*.}") >out.txt 2>&1; then
+            if (cd "$RUNNER_TEMP/case" && "$ocamlc" -stop-after parsing -c "case.${f##*.}") >out.txt 2>&1; then
               got=accept
             else
               got=reject
