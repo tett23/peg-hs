@@ -60,7 +60,6 @@ The reject set is small (62 files). 53 of them are in `tests/idris2/error/perror
 
 - The reference verdict uses the timing lines (see above), with `-p contrib -p network -p test -p linear`, instead of only matching `Couldn't parse` and `Parse error`. Files that are never parsed and have neither text are left out.
 - The reference compiler runs on CI (`golden-idris2.yml`), so that the manifest can be made again.
-- `SOURCE` uses `key=value` lines.
 - `tests/Main.idr` has the group `root`.
 - `LetBlock` reads `let` bindings and declarations in one flat block. The nested `letDecl` block of the parser would form a left-recursive cycle through rules with parameters, which peg-hs rejects.
 - `commit` and `mustWork` are approximated by PEG backtracking. Only the places where a failure would otherwise be read as another construct are written as negative lookaheads (`!WildLhs`, `IfaceConstructor`).
@@ -70,9 +69,4 @@ The reject set is small (62 files). 53 of them are in `tests/idris2/error/perror
 
 ## CST shape check
 
-`cases/adr0119_i3_do_continuation.accept.cst.json` holds the CST of the I3 case reduced to the nesting of rule nodes. Tokens, whitespace, comments and ranges are dropped. The reduction is:
-
-```
-peg-hs parse --interpret --format json Idris2.hpeg cases/adr0119_i3_do_continuation.accept.idr |
-  jq -c 'def r: if .type == "rule" then {kind: .kind, children: [.children[] | r]} else empty end; .cst | r'
-```
+`cases/adr0119_i3_do_continuation.accept.cst.json` holds the CST of the I3 case reduced by `scripts/conformance-languages.sh` to `{type, kind, children}` objects of the rule and error nodes. Tokens, whitespace, comments and ranges are dropped.

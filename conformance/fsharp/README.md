@@ -7,13 +7,11 @@ This directory holds the F# grammar of ADR 0117 and the files that check it agai
 | Path | What it is |
 | --- | --- |
 | `FSharp.hpeg` | The grammar of F# 10.0, with the start rule `ImplementationFile` and the entry `SignatureFile` |
-| `SOURCE` | The repository, tag, commit, archive SHA-256 and license of the tests |
+| `SOURCE` | The repository, tag, commit, archive SHA-256 and license of the tests, read by `scripts/fetch-conformance.sh` |
 | `manifest.tsv` | The inputs: path, `accept` or `reject`, entry, group (the extension) |
 | `golden/make-manifest.sh` | Makes `manifest.tsv` with the reference parser |
-| `golden/measure.sh` | Parses every input of the manifest with the grammar on the interpreter |
 | `golden/Oracle/` | The reference parser: `FSharpChecker.ParseFile` of FSharp.Compiler.Service |
 | `cases/` | The boundary inputs of ADR 0117 |
-| `cst-shape.jq` | The reduction of the JSON output to the CST shape that the `.cst.json` files hold |
 
 ## The reference parser
 
@@ -30,21 +28,14 @@ The workflow `.github/workflows/golden-fsharp.yml` runs the script on a push to 
 
 ## The CST shape
 
-`cst-shape.jq` reduces the value of `peg-hs parse --interpret --format json` to `{kind, children}` objects of the rule nodes.
-It drops the ranges, the labels and every token, so the whitespace and the comments (trivia tokens) go too.
-
-```sh
-peg-hs parse --interpret --format json FSharp.hpeg cases/adr0117_i4_type_application.accept.fs | jq -c -f cst-shape.jq
-```
+A `.cst.json` file of `cases/` holds the value of `peg-hs parse --interpret --format json` reduced by `scripts/conformance-languages.sh`: `{type, kind, children}` objects of the rule and error nodes.
+The reduction drops the ranges, the labels and every token, so the whitespace and the comments (trivia tokens) go too.
 
 ## Results
 
-The job `measure` of the same workflow runs on a push to the branch `measure/fsharp`.
-It parses every input of `manifest.tsv` with `golden/measure.sh`, on the grammar interpreter of the released peg-hs `v0.1.0-rc9` (x86_64 Linux), and uploads one line per input: the exit status, the path, the expectation, and for an `accept` input that returned 1, the expected set of the first syntax error.
-Each parse has a limit of 120 seconds and 3 GB of virtual memory.
-The script stands in for the measurement of ADR 0114 until `scripts/conformance-languages.sh` is on main.
+The job `conformance-languages` of CI runs `scripts/conformance-languages.sh fsharp` on every input of `manifest.tsv`, and the records are in `docs/conformance/fsharp/`.
 
-Run 48261484975 measured the grammar at commit a94291a on the 5810 inputs of `manifest.tsv`.
+Before that job, an interim measurement (run 48261484975, with the grammar interpreter of the released peg-hs `v0.1.0-rc9`, a limit of 120 seconds and 3 GB of virtual memory for each parse) measured the grammar at commit a94291a on the 5810 inputs of `manifest.tsv`.
 
 | Group | accept | accept → 0 | % | reject | reject → 1 | % |
 | --- | --- | --- | --- | --- | --- | --- |

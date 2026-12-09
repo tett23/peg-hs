@@ -11,13 +11,11 @@
 | パス | 中身 |
 | --- | --- |
 | `Scala3.hpeg` | Scala 3 の文法。`%syntax` を付けて書く |
-| `SOURCE` | 入力を取る scala/scala3 の URL、タグ、コミット、アーカイブの sha256、ライセンス |
+| `SOURCE` | 入力を取る scala/scala3 の URL、タグ、コミット、アーカイブの sha256、ライセンス。`scripts/fetch-conformance.sh` が読む |
 | `manifest.tsv` | 入力の一覧。列は、パス、`accept` か `reject`、入口 (全て `-`)、群 (`pos`、`run`、`neg`) |
 | `golden/Golden.scala` | 各入力を Scala 3.10.1 のコンパイラで解析し、正解を決めるプログラム |
 | `golden/make-manifest.sh` | `Golden.scala` を動かし、`manifest.tsv` を書くスクリプト |
 | `cases/` | ADR 0116 の不変条件の境界の入力 |
-| `cst-shape.jq` | CST を形だけに縮める jq のフィルタ |
-| `evaluate.sh` | `manifest.tsv` の全ての入力を文法で解析し、正解と比べるスクリプト |
 
 ## 正解の作り方
 
@@ -50,28 +48,19 @@ conformance/scala3/golden/make-manifest.sh SRC conformance/scala3/manifest.tsv
 
 ## 評価の方法
 
-評価は、同じワークフローの `evaluate` のジョブで行う。
-このジョブは `peg-hs` を作り、`cases/` の入力を確かめてから、`evaluate.sh` で `manifest.tsv` の全ての入力を解析する。
-手元では次のように動かす。
-
-```sh
-conformance/scala3/evaluate.sh "$(cabal-3.16.1.0 list-bin exe:peg-hs)" SRC OUT_DIR 2
-```
-
-`evaluate.sh` は、文法が警告なしに読めることを確かめてから、各入力を `peg-hs parse --interpret` で解析する。
-終了コードは `OUT_DIR/codes.tsv` に、群ごとの割合は `OUT_DIR/summary.txt` に書く。
-`accept` の入力で失敗したものは、最初の構文の誤りが期待した字句の集合ごとに数え、`OUT_DIR/expected.tsv` に書く。
-このスクリプトは、ADR 0114 の共通のスクリプトができるまでのつなぎである。
+評価は、CI の `conformance-languages` のジョブで行う (ADR 0114)。
+このジョブは、`scripts/fetch-conformance.sh scala3` でテストのファイルを取得し、`scripts/conformance-languages.sh scala3` で `cases/` の入力と `manifest.tsv` の全ての入力を libpeghs で解析する。
+記録は `docs/conformance/scala3/` に置く。
 
 ## 境界の入力と CST の形
 
 `cases/` の入力の名前は `adr0116_i<n>_<内容>.<accept|reject>.scala` である。
-`evaluate` のジョブは、各入力の終了コードが名前の期待と合うことを確かめる。
-同じジョブの `golden` の側では、コンパイラも同じ入力を判定し、10 の入力の全てで名前の期待と合った。
+`scripts/conformance-languages.sh` は、各入力の戻り値が名前の期待と合うことを確かめる。
+`golden` のジョブでは、コンパイラも同じ入力を判定し、10 の入力の全てで名前の期待と合った。
 
 I5 の入力には、CST の形を `<同じ名前>.cst.json` に置く。
-形は、`peg-hs parse --interpret --format json` の出力の `cst` を、`cst-shape.jq` で縮めたものである。
-`cst-shape.jq` は、各節点から `kind` と、子のうち規則の節点 (`type` が `rule`) だけを残す。
+形は、`peg-hs parse --interpret --format json` の出力の `cst` を、`scripts/conformance-languages.sh` の縮め方で縮めたものである。
+縮め方は、規則と誤りの節点 (`type` が `rule` か `error`) の `type`、`kind`、子だけを残す。
 そのため、範囲、字句、空白、コメント、改行は形に入らない。
 I5 の三つの入力 (一行の式、行末の演算子、行頭の演算子) の形は、全て同じである。
 
@@ -123,9 +112,8 @@ accept の列は受けいれた数、reject の列は拒んだ数である。
 
 ADR 0114 と ADR 0116 の草案と違うところは、次のとおりである。
 
-- 正解は手元ではなく GitHub Actions で作った。正解を作るワークフローに、文法を評価する `evaluate` のジョブと `evaluate.sh` を足した。
+- 正解は手元ではなく GitHub Actions で作った。
 - コンパイラは scala-cli 1.5.0 と JDK 21 で動かした。
-- `SOURCE` は `key=value` の行で書いた。
 - 移行の版は、`-source` の値だけで除いた。`import language.\`3.0-migration\`` を含む入力は除いていない。
 - `cases/` の入力は、文法に加えてコンパイラでも判定した。
 - ADR 0116 は、領域の中の文が領域の字下げと等しい列から始まると書く。文法は、コンパイラと同じく、領域の列以上の列から始まる文を受けいれる。

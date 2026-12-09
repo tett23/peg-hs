@@ -45,17 +45,10 @@ v3.2.9 では、729 件のうち 652 件が `accept`、77 件が `reject` で、
 
 I3 (継続の行) は、受理に加えて CST の形で確かめる。
 そのため、I3 の入力には同じ名前の `.cst.json` を置く。
-`.cst.json` は、`peg-hs parse --interpret --format json` の `cst` を次のように縮めたものである。
+`.cst.json` は、`peg-hs parse --interpret --format json` の `cst` を、`scripts/conformance-languages.sh` の縮め方で縮めたものである。
 
-- 規則のノード (`"type": "rule"`) だけを残し、`kind` と `children` の入れ子だけを持たせる。
+- 規則と誤りのノード (`"type"` が `"rule"` か `"error"`) だけを残し、`type` と `kind` と `children` の入れ子だけを持たせる。
 - トークンのノード、空白とコメント、範囲 (`range`)、ラベルは落とす。
-
-縮める手順は次の jq の式である。
-
-```sh
-peg-hs parse --interpret --format json conformance/koka/Koka.hpeg FILE.kk \
-  | jq -c 'def r: {kind, children: [.children[] | select(.type == "rule") | r]}; .cst | r'
-```
 
 ワークフローは、`cases/` の入力もコンパイラで分け、結果をログに出す。
 この手順はジョブを失敗させず、期待は ADR 0118 から取る。

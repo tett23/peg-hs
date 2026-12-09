@@ -8,7 +8,7 @@
 | パス | 中身 |
 | --- | --- |
 | `Rust.hpeg` | 文法。`%syntax` を付け、インタプリタが評価できる述語だけを使う |
-| `SOURCE` | テストを取得するリポジトリの URL、タグ、コミット、アーカイブの SHA-256、ライセンス。一行に `キー<TAB>値` を書く |
+| `SOURCE` | テストを取得するリポジトリの URL、タグ、コミット、アーカイブの SHA-256、ライセンス。一行に `キー=値` を書き、`scripts/fetch-conformance.sh` が読む |
 | `manifest.tsv` | 入力の一覧。パス、期待、入口、群 (版) をタブで区切る |
 | `golden/make-manifest.sh` | `manifest.tsv` を rustc で作るスクリプト |
 | `cases/` | ADR 0115 の不変条件を確かめる小さな入力 |
