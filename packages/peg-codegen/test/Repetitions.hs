@@ -59,7 +59,7 @@ boundaries =
   , Boundary "no repetitions" "S <- 'a' 'b' / 'c'" '5' ["", "ab", "c", "a"] True
   , Boundary "a label that is not recovered from inside a repetition" "S <- ('a' 'b' ^t)* 'c'" '6' ["abc", "abac", "c", "aab"] True
   , Boundary "a label that is recovered from inside a repetition" "%recover g Skip\nS <- ('a' 'b' ^g)* 'c'\nSkip <- (!'a' !'c' .)*" '7' ["abc", "axabc", "axxaxc", "ac", "a"] True
-  , Boundary "a repetition in a rule with arguments" "S <- P(1) / P(0) 'x'\nP(n :: Int) <- (&{ n > 0 } 'a')* 'c'" '8' ["aac", "cx", "c", "x", "ax"] False
+  , Boundary "a repetition in a rule with arguments" "S <- P(1) / P(0) 'x'\nP(n :: Int) :: ()\nP <- (&{ n > 0 } 'a')* 'c'" '8' ["aac", "cx", "c", "x", "ax"] False
   , Boundary "a repetition in a left recursive rule" "S <- S 'a'* 'b' / 'c'" '9' ["c", "cb", "cabaab", "caab", "ca"] False
   , Boundary "a repetition in a %nomemo rule" "%nomemo N\nS <- 'a' N\nN <- 'b'* 'c'" '0' ["ac", "abbc", "abb", ""] False
   ]
