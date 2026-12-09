@@ -1,0 +1,7 @@
+# The tests of OCaml 5, fetched by scripts/fetch-conformance.sh (ADR 0114).
+repository=https://github.com/ocaml/ocaml
+tag=5.5.2
+commit=c7b6787eb4c2b4a89e2c190e7ffdfa25082d1a6d
+sha256=f501581ef634b6262eb9456bd451599592c55cb1cf5b52a68f8489e47c4c42a3
+license=LGPL-2.1-only WITH OCaml-LGPL-linking-exception
+license-files=LICENSE

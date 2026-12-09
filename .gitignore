@@ -6,3 +6,11 @@ dist-newstyle/
 editors/tree-sitter-hpeg/*.so
 editors/tree-sitter-hpeg/*.dylib
 editors/tree-sitter-hpeg/*.wasm
+# The test files of the conformance tests of the languages, fetched by
+# scripts/fetch-conformance.sh (ADR 0114).
+conformance/data/rust/
+conformance/data/scala3/
+conformance/data/fsharp/
+conformance/data/koka/
+conformance/data/idris2/
+conformance/data/ocaml/
