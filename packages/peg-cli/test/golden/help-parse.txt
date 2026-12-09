@@ -28,11 +28,18 @@ that predicates read only of these forms: True, False, or a comparison (==, /=, 
 integer, a parameter of type Int or _col. It accepts grammars with %env whose predicates
 do not read _env.
 
+With --ignore-predicates, which needs --interpret, the predicates that the interpreter
+cannot evaluate are ignored instead: each one succeeds without reading the input, with a
+warning on the standard error, and the exit status is the same as without warnings. Such
+a grammar may accept inputs that the compiled parser rejects, and reject inputs that it
+accepts.
+
 options:
   --format ast|cst|all|json|cbor what to show (default: ast, or cst with --interpret)
   --entry RULE              parse with a rule of %entry instead of the start rule
   --ghc-arg ARG             pass ARG to ghc, such as -isrc (repeatable)
   --interpret               parse by interpreting the grammar, without ghc, and show the CST, the JSON or the CBOR
+  --ignore-predicates       with --interpret, ignore the predicates that the interpreter cannot evaluate
   -h, --help                show this help
 
 examples:
@@ -48,3 +55,5 @@ examples:
       write the CST, the AST and the syntax errors as JSON
   peg-hs parse --format cbor Expr.hpeg input.txt
       write the same value as --format json as CBOR
+  peg-hs parse --interpret --ignore-predicates --format json Lua.hpeg in.lua
+      interpret a grammar whose predicates are Haskell code, ignoring them
