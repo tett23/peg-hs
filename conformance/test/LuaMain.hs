@@ -74,6 +74,7 @@ main = do
       , longBracketTests
       , globalTests
       , lexicalTests
+      , interpretableTests
       , testCase "lossless: the text of the tree is the input, for every file" $ do
           let bad = [f | (f, t) <- M.toList sources, fmap syntaxText (Lua.parseSyntax t) /= Right t]
           bad @?= []
@@ -194,6 +195,32 @@ lexicalTests =
     , testCase "return must end the block" $ rejects "return 1 x = 2"
     , testCase "a byte above 127 outside a string" $ rejects "x = 1 \xE9"
     , testCase "a byte above 127 in a string" $ accepts "x = '\xE9'"
+    ]
+
+-- The predicates of the grammar are those that the interpreter evaluates
+-- (ADR 0114): the keywords, the numerals, the escapes and the levels of the
+-- long brackets are rules of characters and parameters of type Int. The
+-- same inputs are in lua/cases/, which CI checks with the interpreter.
+interpretableTests :: TestTree
+interpretableTests =
+  testGroup
+    "predicates that the interpreter evaluates (ADR 0114)"
+    [ testCase "ADR 0114 I7: a long bracket of level 2 is not closed by level 0" $ rejects "local s = [==[a]]"
+    , testCase "ADR 0114 I7: a decimal escape of 256" $ rejects "local s = \"\\256\""
+    , testCase "ADR 0114 I7: a UTF-8 escape of 2^31" $ rejects "local s = \"\\u{80000000}\""
+    , testCase "ADR 0114 I7: an exponent without digits" $ rejects "local x = 1e"
+    , testCase "ADR 0114 I7: a keyword as a name" $ rejects "local end = 1"
+    , testCase "ADR 0114 I7: ]=] inside a long bracket of level 0" $ accepts "local s = [[a]=]b]]"
+    , testCase "ADR 0114 I7: ]] inside a long bracket of level 1" $ accepts "local s = [=[]]=]"
+    , testCase "ADR 0114 I7: a numeral that ends with a dot" $ accepts "local x = 3."
+    , testCase "ADR 0114 I7: a name that starts with a keyword" $ accepts "local elseif_ = 1"
+    , testCase "ADR 0114 I7: names that start with keywords" $ accepts "local end_, and1, nil_x, iff = 1"
+    , testCase "ADR 0114 I7: an empty UTF-8 escape" $ rejects "local s = \"\\u{}\""
+    , testCase "ADR 0114 I7: a hexadecimal numeral without digits before the exponent" $ rejects "local x = 0x.p1"
+    , testCase "ADR 0114 I7: decimal escapes up to 255" $ accepts "local s = '\\255\\0\\00\\099\\199\\249'"
+    , testCase "ADR 0114 I7: a decimal escape of 260" $ rejects "local s = '\\260'"
+    , testCase "ADR 0114 I7: exponents with signs" $ accepts "local x = 1e+5 + 1E-5 + .5e1 + 0x1P+4"
+    , testCase "ADR 0114 I7: a numeral followed by a dot" $ rejects "local x = 1.5."
     ]
 
 regenerated :: Assertion
