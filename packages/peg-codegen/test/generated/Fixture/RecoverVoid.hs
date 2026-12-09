@@ -60,32 +60,34 @@ data Peg'Store peg's = Peg'Store
  {-# COLUMN 10 #-}[Int]
 {-# LINE 62 "test/generated/Fixture/RecoverVoid.hs" #-}
     )
+  , peg'rep'Items'1 :: PegRt.RepTable peg's
   , peg'memo'Item :: PegRt.Table peg's (
 {-# LINE 13 "test/fixtures/RecoverVoid.hpeg" #-}
  {-# COLUMN 9 #-}Int
-{-# LINE 67 "test/generated/Fixture/RecoverVoid.hs" #-}
+{-# LINE 68 "test/generated/Fixture/RecoverVoid.hs" #-}
     )
   , peg'memo'X :: PegRt.Table peg's (
 {-# LINE 17 "test/fixtures/RecoverVoid.hpeg" #-}
  {-# COLUMN 6 #-}Int
-{-# LINE 72 "test/generated/Fixture/RecoverVoid.hs" #-}
+{-# LINE 73 "test/generated/Fixture/RecoverVoid.hs" #-}
     )
   , peg'memo'Skip :: PegRt.Table peg's (())
+  , peg'rep'Skip'1 :: PegRt.RepTable peg's
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable
 
 peg'rule'Items :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 9 "test/fixtures/RecoverVoid.hpeg" #-}
  {-# COLUMN 10 #-}[Int]
-{-# LINE 84 "test/generated/Fixture/RecoverVoid.hs" #-}
+{-# LINE 86 "test/generated/Fixture/RecoverVoid.hs" #-}
     )
 peg'rule'Items =
   PegRt.memo peg'memo'Items "Items"
     (PegRt.choice
-      [ do { peg'v0 <- PegRt.many (peg'rule'Item)
+      [ do { peg'v0 <- PegRt.manyMemo (PegRt.repSlot PegPrelude.. peg'rep'Items'1) "Items*1" (peg'rule'Item)
           ; PegPrelude.pure peg'v0
           }
       ])
@@ -93,7 +95,7 @@ peg'rule'Items =
 peg'rule'Item :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 13 "test/fixtures/RecoverVoid.hpeg" #-}
  {-# COLUMN 9 #-}Int
-{-# LINE 97 "test/generated/Fixture/RecoverVoid.hs" #-}
+{-# LINE 99 "test/generated/Fixture/RecoverVoid.hs" #-}
     )
 peg'rule'Item =
   PegRt.memo peg'memo'Item "Item"
@@ -106,7 +108,7 @@ peg'rule'Item =
           ; PegPrelude.pure (
 {-# LINE 14 "test/fixtures/RecoverVoid.hpeg" #-}
  {-# COLUMN 23 #-} 1 
-{-# LINE 110 "test/generated/Fixture/RecoverVoid.hs" #-}
+{-# LINE 112 "test/generated/Fixture/RecoverVoid.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -122,7 +124,7 @@ peg'rule'Item =
           ; PegPrelude.pure (
 {-# LINE 15 "test/fixtures/RecoverVoid.hpeg" #-}
  {-# COLUMN 35 #-} 2 
-{-# LINE 126 "test/generated/Fixture/RecoverVoid.hs" #-}
+{-# LINE 128 "test/generated/Fixture/RecoverVoid.hs" #-}
     )
           }
       ])
@@ -130,7 +132,7 @@ peg'rule'Item =
 peg'rule'X :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 17 "test/fixtures/RecoverVoid.hpeg" #-}
  {-# COLUMN 6 #-}Int
-{-# LINE 134 "test/generated/Fixture/RecoverVoid.hs" #-}
+{-# LINE 136 "test/generated/Fixture/RecoverVoid.hs" #-}
     )
 peg'rule'X =
   PegRt.memo peg'memo'X "X"
@@ -141,7 +143,7 @@ peg'rule'X =
           ; PegPrelude.pure (
 {-# LINE 18 "test/fixtures/RecoverVoid.hpeg" #-}
  {-# COLUMN 11 #-} 1 
-{-# LINE 145 "test/generated/Fixture/RecoverVoid.hs" #-}
+{-# LINE 147 "test/generated/Fixture/RecoverVoid.hs" #-}
     )
           }
       ])
@@ -150,7 +152,7 @@ peg'rule'Skip :: PegRt.P (Peg'Store peg's) peg's (())
 peg'rule'Skip =
   PegRt.memo peg'memo'Skip "Skip"
     (PegRt.choice
-      [ do { PegRt.skipMany (PegRt.choice [do { PegRt.notP (PegRt.lit ";" "';'")
+      [ do { PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'Skip'1) "Skip*1" (PegRt.choice [do { PegRt.notP (PegRt.lit ";" "';'")
           ; PegRt.anyChar
           ; PegPrelude.pure ()
           }])

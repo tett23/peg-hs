@@ -58,6 +58,21 @@ module Peg.Runtime.Internal
   , memoArg
   , memoLR
   , nomemo
+    -- * Repetitions (ADR 0122)
+  , iteration
+  , RepTable
+  , RepArgTable
+  , RepSlot
+  , newRepTable
+  , newRepArgTable
+  , repSlot
+  , repArgSlot
+  , manyMemo
+  , many1Memo
+  , skipManyMemo
+  , skipMany1Memo
+  , manyMemoS
+  , many1MemoS
     -- * Terminals
   , lit
   , cls
@@ -134,6 +149,8 @@ import qualified Data.Text as T
 import qualified Data.Text.Array as TA
 import Data.Text.Internal (Text (..))
 import qualified Data.Text.Unsafe as TU
+import GHC.Exts (Any)
+import Unsafe.Coerce (unsafeCoerce)
 import Peg.Runtime.Position
 import Peg.Runtime.Syntax
 
@@ -944,6 +961,145 @@ memoLR sel rawName body = P $ \c i -> do
       pure res
   where
     name = T.pack rawName
+
+-- Repetitions (ADR 0122) -------------------------------------------------------
+
+-- | One iteration of a repetition whose suffixes are not memoised, for
+-- 'many', 'many1', 'skipMany', 'skipMany1', 'manyS' and 'many1S': each
+-- attempt is counted in 'statsEvaluations' under the name of the
+-- repetition (@<rule>*<n>@) and the offset of the attempt, when 'cfgCount'
+-- is on.
+--
+-- @
+-- PegRt.skipMany (PegRt.iteration \"S*1\" (PegRt.lit \"a\" \"\'a\'\"))
+-- @
+iteration :: String -> P r s a -> P r s a
+iteration rawName p = P $ \c i -> countEval c name i >> unP p c i
+  where
+    name = T.pack rawName
+
+-- | The memo table of the suffixes of one repetition of a rule without
+-- arguments, keyed by byte offset (ADR 0122). The suffix of a repetition at
+-- an offset is the rest of the repetition from there: the result of an
+-- iteration followed by the suffix where it ended, or an empty match.
+--
+-- The table does not record the type of the values of the repetition, so
+-- that the generator need not write it: a table must be used by a single
+-- repetition, through 'repSlot', and the combinators trust that it holds
+-- values of their type.
+newtype RepTable s = RepTable (STRef s (IntMap (Entry Any)))
+
+-- | 'RepTable' for a repetition in a rule with arguments, which are part
+-- of the key.
+newtype RepArgTable s k = RepArgTable (STRef s (IntMap (Map k (Entry Any))))
+
+-- | An empty 'RepTable'.
+newRepTable :: ST s (RepTable s)
+newRepTable = RepTable <$> newSTRef IM.empty
+
+-- | An empty 'RepArgTable'.
+newRepArgTable :: ST s (RepArgTable s k)
+newRepArgTable = RepArgTable <$> newSTRef IM.empty
+
+-- | Where a repetition keeps its suffixes: a 'RepTable', or a
+-- 'RepArgTable' with the arguments of a call of the rule.
+data RepSlot s = RepSlot
+  { slotLookup :: Int -> ST s (Maybe (Entry Any))
+  , slotInsert :: Int -> Entry Any -> ST s ()
+  , slotDelete :: Int -> ST s ()
+  }
+
+-- | The slot of a 'RepTable'.
+repSlot :: RepTable s -> RepSlot s
+repSlot (RepTable t) =
+  RepSlot
+    { slotLookup = \i -> IM.lookup i <$> readSTRef t
+    , slotInsert = \i e -> modifySTRef' t (IM.insert i e)
+    , slotDelete = \i -> modifySTRef' t (IM.delete i)
+    }
+
+-- | The slot of a 'RepArgTable' for the arguments of a call of the rule.
+repArgSlot :: Ord k => k -> RepArgTable s k -> RepSlot s
+repArgSlot k (RepArgTable t) =
+  RepSlot
+    { slotLookup = \i -> (\m -> IM.lookup i m >>= M.lookup k) <$> readSTRef t
+    , slotInsert = \i e -> modifySTRef' t (IM.insertWith M.union i (M.singleton k e))
+    , slotDelete = \i -> modifySTRef' t (IM.adjust (M.delete k) i)
+    }
+
+-- The suffixes of a repetition, memoised in the slot, with the values of
+-- the iterations joined by the function and the value of the empty match.
+-- A suffix is evaluated with 'evalBody', as a rule body: its attempt is
+-- counted under the name of the repetition, and its entry holds the
+-- failure record, the syntax errors and the seeds it depends on, so that
+-- a growth loop discards it as the entries of rules (ADR 0024). With
+-- 'cfgMemo' off, the unmemoised parser is run instead.
+suffixes :: (a -> b -> b) -> b -> P r s b -> (r -> RepSlot s) -> String -> P r s a -> P r s b
+suffixes cons nil unmemoised sel rawName p = suffix
+  where
+    name = T.pack rawName
+    suffix = P $ \c i ->
+      if not (cfgMemo (ctxConfig c))
+        then unP unmemoised c i
+        else do
+          let slot = sel (ctxStore c)
+          slotLookup slot i >>= \case
+            Just e -> replay c (fromAny e)
+            Nothing -> do
+              (r, f, errs, d) <- evalBody c name i step
+              slotInsert slot i (toAny (Entry r f errs d))
+              bumpEntries c name 1
+              logUndo c d (slotDelete slot i >> bumpEntries c name (-1))
+              pure r
+    step = P $ \c j -> do
+      saved <- saveErrors c
+      unP p c j >>= \case
+        Ok k x | k > j -> unP (cons x <$> suffix) c k
+        Throw t l m -> restoreErrors c saved >> pure (Throw t l m)
+        _ -> restoreErrors c saved >> pure (Ok j nil)
+    toAny :: Entry b -> Entry Any
+    toAny = unsafeCoerce
+    fromAny :: Entry Any -> Entry b
+    fromAny = unsafeCoerce
+
+-- One or more: the suffix, unless it is the empty match. The expression
+-- repeated cannot match the empty string (the check of the grammar rejects
+-- it), so this is one iteration followed by the suffix where it ended.
+nonEmpty :: P r s b -> P r s b
+nonEmpty p = P $ \c i ->
+  unP p c i >>= \case
+    Ok j _ | j == i -> pure Fail
+    r -> pure r
+
+-- | 'many' with the suffixes memoised in the slot (ADR 0122). The second
+-- argument is the name of the repetition.
+--
+-- @
+-- PegRt.manyMemo (PegRt.repSlot PegPrelude.. peg'rep'S'1) \"S*1\" rule_A
+-- @
+manyMemo :: (r -> RepSlot s) -> String -> P r s a -> P r s [a]
+manyMemo sel name p = suffixes (:) [] (many (iteration name p)) sel name p
+
+-- | 'many1' with the suffixes memoised, as 'manyMemo'. It shares the
+-- suffixes of 'manyMemo' of the same expression.
+many1Memo :: (r -> RepSlot s) -> String -> P r s a -> P r s [a]
+many1Memo sel name p = nonEmpty (manyMemo sel name p)
+
+-- | 'skipMany' with the suffixes memoised, as 'manyMemo'.
+skipManyMemo :: (r -> RepSlot s) -> String -> P r s a -> P r s ()
+skipManyMemo sel name p = suffixes (\_ _ -> ()) () (skipMany (iteration name p)) sel name p
+
+-- | 'skipMany1' with the suffixes memoised, as 'manyMemo'.
+skipMany1Memo :: (r -> RepSlot s) -> String -> P r s a -> P r s ()
+skipMany1Memo sel name p = nonEmpty (skipManyMemo sel name p)
+
+-- | 'manyS' with the suffixes memoised, as 'manyMemo'.
+manyMemoS :: (r -> RepSlot s) -> String -> P r s (a, [Child]) -> P r s ([a], [Child])
+manyMemoS sel name p = suffixes (\(v, k) (vs, ks) -> (v : vs, k ++ ks)) ([], []) (manyS (iteration name p)) sel name p
+
+-- | 'many1S' with the suffixes memoised, as 'manyMemo'.
+many1MemoS :: (r -> RepSlot s) -> String -> P r s (a, [Child]) -> P r s ([a], [Child])
+many1MemoS sel name p = nonEmpty (manyMemoS sel name p)
 
 -- Syntax trees -----------------------------------------------------------------
 

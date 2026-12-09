@@ -1,0 +1,73 @@
+name: ADR 0122 benchmark (temporary)
+
+# TEMPORARY: the measurement of A4 of ADR 0122 before and after the change,
+# on a runner of GitHub Actions. Removed before the pull request is merged.
+on:
+  push:
+    branches: [adr-0122-impl]
+
+permissions:
+  contents: read
+
+env:
+  GHC_VERSION: '9.10.3'
+  CABAL_VERSION: '3.16.1.0'
+  GHCUP_INSTALL_BASE_PREFIX: /home/runner/toolchain
+  BEFORE: e7063acf4a946f717af5bf1406029e0a1eec9e8f
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/cache/restore@v6
+        with:
+          path: /home/runner/toolchain/.ghcup
+          key: ghcup-${{ runner.os }}-${{ env.GHC_VERSION }}-${{ env.CABAL_VERSION }}
+      - name: Install GHC and cabal
+        id: toolchain
+        run: |
+          mkdir -p "$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin"
+          ghcup install ghc "$GHC_VERSION" --set
+          ghcup install cabal "$CABAL_VERSION" --set
+          echo "$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin" >> "$GITHUB_PATH"
+          echo "store=$("$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin/cabal" path --store-dir | tail -n 1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v6
+        with:
+          path: dist-newstyle
+          key: dist-${{ runner.os }}-${{ env.GHC_VERSION }}-${{ hashFiles('cabal.project', '**/*.cabal', '**/*.hs', '**/*.hpeg') }}
+          restore-keys: dist-${{ runner.os }}-${{ env.GHC_VERSION }}-
+      - name: Resolve dependencies
+        run: |
+          cabal update
+          cabal build all --enable-benchmarks --dry-run
+      - uses: actions/cache/restore@v6
+        with:
+          path: ${{ steps.toolchain.outputs.store }}
+          key: cabal-${{ runner.os }}-${{ hashFiles('dist-newstyle/cache/plan.json') }}
+          restore-keys: cabal-${{ runner.os }}-
+      - name: Measure
+        run: |
+          after=$(git rev-parse HEAD)
+          measure() {
+            git checkout -q "$1"
+            cabal build -v0 --enable-benchmarks peg-conformance:bench:peg-bench
+            bin=$(cabal list-bin --enable-benchmarks peg-conformance:bench:peg-bench)
+            echo "== $2 ($(git rev-parse --short HEAD))"
+            (cd conformance && "$bin" --memo-report)
+            for i in 1 2 3; do
+              (cd conformance && "$bin" --memory memoised 10000)
+            done
+          }
+          measure "$BEFORE" before
+          measure "$after" after
+          echo "== environment"
+          uname -a
+          nproc
+          free -b
+          ghc --version
+          uptime

@@ -592,85 +592,97 @@ data Peg'Store peg's = Peg'Store
  {-# COLUMN 12 #-}[(Text, Value)]
 {-# LINE 594 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), [PegRt.Child])
+  , peg'rep'Members'1 :: PegRt.RepTable peg's
   , peg'memo'MoreMember :: PegRt.Table peg's ((
 {-# LINE 64 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 15 #-}(Text, Value)
-{-# LINE 599 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 600 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Member :: PegRt.Table peg's ((
 {-# LINE 67 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 11 #-}(Text, Value)
-{-# LINE 604 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 605 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Array :: PegRt.Table peg's ((
 {-# LINE 70 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 10 #-}Value
-{-# LINE 609 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 610 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Elements :: PegRt.Table peg's ((
 {-# LINE 74 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 13 #-}[Value]
-{-# LINE 614 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 615 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), [PegRt.Child])
+  , peg'rep'Elements'1 :: PegRt.RepTable peg's
   , peg'memo'MoreElement :: PegRt.Table peg's ((
 {-# LINE 77 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 16 #-}Value
-{-# LINE 619 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 621 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Element :: PegRt.Table peg's ((
 {-# LINE 80 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 12 #-}Value
-{-# LINE 624 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 626 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Number :: PegRt.Table peg's ((
 {-# LINE 83 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 11 #-}Text
-{-# LINE 629 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 631 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), [PegRt.Child])
   , peg'memo'IntPart :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'IntPart'1 :: PegRt.RepTable peg's
   , peg'memo'Frac :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'Frac'1 :: PegRt.RepTable peg's
   , peg'memo'Exp :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'Exp'1 :: PegRt.RepTable peg's
   , peg'memo'String :: PegRt.Table peg's ((
 {-# LINE 93 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 11 #-}Text
-{-# LINE 637 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 642 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), [PegRt.Child])
+  , peg'rep'String'1 :: PegRt.RepTable peg's
   , peg'memo'Unit :: PegRt.Table peg's ((
 {-# LINE 97 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 9 #-}Int
-{-# LINE 642 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 648 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Escape :: PegRt.Table peg's ((
 {-# LINE 101 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 11 #-}Int
-{-# LINE 647 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 653 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Hex :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'Ws :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'Ws'1 :: PegRt.RepTable peg's
   , peg'memo'SkipValue :: PegRt.Table peg's ((
 {-# LINE 117 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 14 #-}Value
-{-# LINE 654 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 661 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), [PegRt.Child])
+  , peg'rep'SkipValue'1 :: PegRt.RepTable peg's
   , peg'memo'SkipMember :: PegRt.Table peg's ((
 {-# LINE 120 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 15 #-}(Text, Value)
-{-# LINE 659 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 667 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), [PegRt.Child])
+  , peg'rep'SkipMember'1 :: PegRt.RepTable peg's
   , peg'memo'InsertColon :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'SkipToBracket :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'SkipToBracket'1 :: PegRt.RepTable peg's
   , peg'memo'SkipToBrace :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'SkipToBrace'1 :: PegRt.RepTable peg's
   , peg'memo'CloseQuote :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'CloseQuote'1 :: PegRt.RepTable peg's
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable
 
 peg'rule'Json :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 45 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 9 #-}Value
-{-# LINE 674 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 686 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), [PegRt.Child])
 peg'rule'Json =
   PegRt.memo peg'memo'Json "Json"
@@ -685,7 +697,7 @@ peg'rule'Json =
 peg'rule'Value :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 48 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 10 #-}Value
-{-# LINE 689 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 701 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), [PegRt.Child])
 peg'rule'Value =
   PegRt.memo peg'memo'Value "Value"
@@ -696,7 +708,7 @@ peg'rule'Value =
           ; PegPrelude.pure ((
 {-# LINE 49 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 18 #-} Null 
-{-# LINE 700 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 712 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), peg'k0)
           }
       , do { peg'start <- PegRt.getOffset
@@ -705,7 +717,7 @@ peg'rule'Value =
           ; PegPrelude.pure ((
 {-# LINE 50 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 17 #-} Bool True 
-{-# LINE 709 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 721 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), peg'k1)
           }
       , do { peg'start <- PegRt.getOffset
@@ -714,7 +726,7 @@ peg'rule'Value =
           ; PegPrelude.pure ((
 {-# LINE 51 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 18 #-} Bool False 
-{-# LINE 718 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 730 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), peg'k2)
           }
       , do { peg'start <- PegRt.getOffset
@@ -724,7 +736,7 @@ peg'rule'Value =
           ; PegPrelude.pure ((
 {-# LINE 52 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 19 #-} Number n 
-{-# LINE 728 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 740 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), peg'k3)
           }
       , do { peg'start <- PegRt.getOffset
@@ -734,7 +746,7 @@ peg'rule'Value =
           ; PegPrelude.pure ((
 {-# LINE 53 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 19 #-} String s 
-{-# LINE 738 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 750 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), peg'k4)
           }
       , do { (peg'v6, peg'k5) <- peg'rule'Array
@@ -748,7 +760,7 @@ peg'rule'Value =
 peg'rule'Object :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 57 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 11 #-}Value
-{-# LINE 752 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 764 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), [PegRt.Child])
 peg'rule'Object =
   PegRt.memo peg'memo'Object "Object"
@@ -763,7 +775,7 @@ peg'rule'Object =
           ; PegPrelude.pure ((
 {-# LINE 58 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 42 #-} Object ms 
-{-# LINE 767 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 779 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3])
           }
       , do { peg'start <- PegRt.getOffset
@@ -774,7 +786,7 @@ peg'rule'Object =
           ; PegPrelude.pure ((
 {-# LINE 59 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 22 #-} Object [] 
-{-# LINE 778 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 790 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), PegPrelude.concat [peg'k4, peg'k5, peg'k6])
           }
       ]))
@@ -782,7 +794,7 @@ peg'rule'Object =
 peg'rule'Members :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 61 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 12 #-}[(Text, Value)]
-{-# LINE 786 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 798 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), [PegRt.Child])
 peg'rule'Members =
   PegRt.memo peg'memo'Members "Members"
@@ -790,13 +802,13 @@ peg'rule'Members =
       [ do { peg'start <- PegRt.getOffset
           ; (m, peg'k0) <- PegRt.label "m" (peg'rule'Member)
           ; PegRt.touch m
-          ; (ms, peg'k1) <- PegRt.label "ms" ((PegRt.manyS) (peg'rule'MoreMember))
+          ; (ms, peg'k1) <- PegRt.label "ms" ((PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'Members'1) "Members*1") (peg'rule'MoreMember))
           ; PegRt.touch ms
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 62 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 37 #-} m : ms 
-{-# LINE 800 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 812 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       ]))
@@ -804,7 +816,7 @@ peg'rule'Members =
 peg'rule'MoreMember :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 64 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 15 #-}(Text, Value)
-{-# LINE 808 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 820 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), [PegRt.Child])
 peg'rule'MoreMember =
   PegRt.memo peg'memo'MoreMember "MoreMember"
@@ -819,7 +831,7 @@ peg'rule'MoreMember =
 peg'rule'Member :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 67 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 11 #-}(Text, Value)
-{-# LINE 823 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 835 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), [PegRt.Child])
 peg'rule'Member =
   PegRt.memo peg'memo'Member "Member"
@@ -837,7 +849,7 @@ peg'rule'Member =
           ; PegPrelude.pure ((
 {-# LINE 68 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 56 #-} (k, v) 
-{-# LINE 841 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 853 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3, peg'k4, peg'k5])
           }
       ]))
@@ -845,7 +857,7 @@ peg'rule'Member =
 peg'rule'Array :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 70 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 10 #-}Value
-{-# LINE 849 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 861 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), [PegRt.Child])
 peg'rule'Array =
   PegRt.memo peg'memo'Array "Array"
@@ -860,7 +872,7 @@ peg'rule'Array =
           ; PegPrelude.pure ((
 {-# LINE 71 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 44 #-} Array vs 
-{-# LINE 864 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 876 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3])
           }
       , do { peg'start <- PegRt.getOffset
@@ -871,7 +883,7 @@ peg'rule'Array =
           ; PegPrelude.pure ((
 {-# LINE 72 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 21 #-} Array [] 
-{-# LINE 875 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 887 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), PegPrelude.concat [peg'k4, peg'k5, peg'k6])
           }
       ]))
@@ -879,7 +891,7 @@ peg'rule'Array =
 peg'rule'Elements :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 74 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 13 #-}[Value]
-{-# LINE 883 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 895 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), [PegRt.Child])
 peg'rule'Elements =
   PegRt.memo peg'memo'Elements "Elements"
@@ -887,13 +899,13 @@ peg'rule'Elements =
       [ do { peg'start <- PegRt.getOffset
           ; (e, peg'k0) <- PegRt.label "e" (peg'rule'Element)
           ; PegRt.touch e
-          ; (es, peg'k1) <- PegRt.label "es" ((PegRt.manyS) (peg'rule'MoreElement))
+          ; (es, peg'k1) <- PegRt.label "es" ((PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'Elements'1) "Elements*1") (peg'rule'MoreElement))
           ; PegRt.touch es
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 75 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 40 #-} e : es 
-{-# LINE 897 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 909 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       ]))
@@ -901,7 +913,7 @@ peg'rule'Elements =
 peg'rule'MoreElement :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 77 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 16 #-}Value
-{-# LINE 905 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 917 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), [PegRt.Child])
 peg'rule'MoreElement =
   PegRt.memo peg'memo'MoreElement "MoreElement"
@@ -916,7 +928,7 @@ peg'rule'MoreElement =
 peg'rule'Element :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 80 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 12 #-}Value
-{-# LINE 920 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 932 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), [PegRt.Child])
 peg'rule'Element =
   PegRt.memo peg'memo'Element "Element"
@@ -930,7 +942,7 @@ peg'rule'Element =
 peg'rule'Number :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 83 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 11 #-}Text
-{-# LINE 934 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 946 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), [PegRt.Child])
 peg'rule'Number =
   PegRt.memo peg'memo'Number "Number"
@@ -953,7 +965,7 @@ peg'rule'IntPart =
           ; PegPrelude.pure ((), peg'k0)
           }
       , do { (_, peg'k1) <- PegRt.plain (PegRt.cls [('1', '9')] "[1-9]")
-          ; (_, peg'k2) <- (PegRt.manyS) (PegRt.plain (PegRt.cls [('0', '9')] "[0-9]"))
+          ; (_, peg'k2) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'IntPart'1) "IntPart*1") (PegRt.plain (PegRt.cls [('0', '9')] "[0-9]"))
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k1, peg'k2])
           }
       ]))
@@ -963,7 +975,7 @@ peg'rule'Frac =
   PegRt.memo peg'memo'Frac "Frac"
     (PegRt.node syntaxKindFrac (PegRt.choice
       [ do { (_, peg'k0) <- PegRt.plain (PegRt.lit "." "'.'")
-          ; (_, peg'k1) <- (PegRt.many1S) (PegRt.plain (PegRt.cls [('0', '9')] "[0-9]"))
+          ; (_, peg'k1) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'Frac'1) "Frac*1") (PegRt.plain (PegRt.cls [('0', '9')] "[0-9]"))
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }
       ]))
@@ -974,7 +986,7 @@ peg'rule'Exp =
     (PegRt.node syntaxKindExp (PegRt.choice
       [ do { (_, peg'k0) <- PegRt.plain (PegRt.cls [('e', 'e'), ('E', 'E')] "[eE]")
           ; (_, peg'k1) <- (PegRt.optionalS) (PegRt.plain (PegRt.cls [('+', '+'), ('-', '-')] "[+\\-]"))
-          ; (_, peg'k2) <- (PegRt.many1S) (PegRt.plain (PegRt.cls [('0', '9')] "[0-9]"))
+          ; (_, peg'k2) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'Exp'1) "Exp*1") (PegRt.plain (PegRt.cls [('0', '9')] "[0-9]"))
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
           }
       ]))
@@ -982,21 +994,21 @@ peg'rule'Exp =
 peg'rule'String :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 93 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 11 #-}Text
-{-# LINE 986 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 998 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), [PegRt.Child])
 peg'rule'String =
   PegRt.memo peg'memo'String "String"
     (PegRt.node syntaxKindString (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
           ; (_, peg'k0) <- PegRt.plain (PegRt.lit "\"" "'\"'")
-          ; (us, peg'k1) <- PegRt.label "us" ((PegRt.manyS) (peg'rule'Unit))
+          ; (us, peg'k1) <- PegRt.label "us" ((PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'String'1) "String*1") (peg'rule'Unit))
           ; PegRt.touch us
           ; (_, peg'k2) <- PegRt.labeledS "quote" (PegPrelude.Just (PegRt.voidS peg'rule'CloseQuote)) (PegRt.voidS (PegRt.plain (PegRt.lit "\"" "'\"'")))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 94 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 36 #-} T.pack (decodeUnits us) 
-{-# LINE 1000 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 1012 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
           }
       ]))
@@ -1004,7 +1016,7 @@ peg'rule'String =
 peg'rule'Unit :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 97 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 9 #-}Int
-{-# LINE 1008 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 1020 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), [PegRt.Child])
 peg'rule'Unit =
   PegRt.memo peg'memo'Unit "Unit"
@@ -1020,7 +1032,7 @@ peg'rule'Unit =
           ; PegPrelude.pure ((
 {-# LINE 99 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 58 #-} ord (T.foldr const ' ' c) 
-{-# LINE 1024 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 1036 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), peg'k3)
           }
       ]))
@@ -1028,7 +1040,7 @@ peg'rule'Unit =
 peg'rule'Escape :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 101 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 11 #-}Int
-{-# LINE 1032 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 1044 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), [PegRt.Child])
 peg'rule'Escape =
   PegRt.memo peg'memo'Escape "Escape"
@@ -1039,7 +1051,7 @@ peg'rule'Escape =
           ; PegPrelude.pure ((
 {-# LINE 102 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 16 #-} 0x22 
-{-# LINE 1043 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 1055 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), peg'k0)
           }
       , do { peg'start <- PegRt.getOffset
@@ -1048,7 +1060,7 @@ peg'rule'Escape =
           ; PegPrelude.pure ((
 {-# LINE 103 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 16 #-} 0x5C 
-{-# LINE 1052 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 1064 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), peg'k1)
           }
       , do { peg'start <- PegRt.getOffset
@@ -1057,7 +1069,7 @@ peg'rule'Escape =
           ; PegPrelude.pure ((
 {-# LINE 104 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 15 #-} 0x2F 
-{-# LINE 1061 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 1073 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), peg'k2)
           }
       , do { peg'start <- PegRt.getOffset
@@ -1066,7 +1078,7 @@ peg'rule'Escape =
           ; PegPrelude.pure ((
 {-# LINE 105 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 15 #-} 0x08 
-{-# LINE 1070 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 1082 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), peg'k3)
           }
       , do { peg'start <- PegRt.getOffset
@@ -1075,7 +1087,7 @@ peg'rule'Escape =
           ; PegPrelude.pure ((
 {-# LINE 106 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 15 #-} 0x0C 
-{-# LINE 1079 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 1091 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), peg'k4)
           }
       , do { peg'start <- PegRt.getOffset
@@ -1084,7 +1096,7 @@ peg'rule'Escape =
           ; PegPrelude.pure ((
 {-# LINE 107 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 15 #-} 0x0A 
-{-# LINE 1088 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 1100 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), peg'k5)
           }
       , do { peg'start <- PegRt.getOffset
@@ -1093,7 +1105,7 @@ peg'rule'Escape =
           ; PegPrelude.pure ((
 {-# LINE 108 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 15 #-} 0x0D 
-{-# LINE 1097 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 1109 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), peg'k6)
           }
       , do { peg'start <- PegRt.getOffset
@@ -1102,7 +1114,7 @@ peg'rule'Escape =
           ; PegPrelude.pure ((
 {-# LINE 109 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 15 #-} 0x09 
-{-# LINE 1106 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 1118 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), peg'k7)
           }
       , do { peg'start <- PegRt.getOffset
@@ -1118,7 +1130,7 @@ peg'rule'Escape =
           ; PegPrelude.pure ((
 {-# LINE 110 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 36 #-} hexValue h 
-{-# LINE 1122 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 1134 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), PegPrelude.concat [peg'k8, peg'k13])
           }
       ]))
@@ -1136,7 +1148,7 @@ peg'rule'Ws :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'Ws =
   PegRt.memo peg'memo'Ws "Ws"
     (PegRt.token syntaxKindWs (PegRt.choice
-      [ do { (_, peg'k0) <- (PegRt.manyS) (PegRt.plain (PegRt.cls [(' ', ' '), ('\t', '\t'), ('\n', '\n'), ('\r', '\r')] "[ \\t\\n\\r]"))
+      [ do { (_, peg'k0) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'Ws'1) "Ws*1") (PegRt.plain (PegRt.cls [(' ', ' '), ('\t', '\t'), ('\n', '\n'), ('\r', '\r')] "[ \\t\\n\\r]"))
           ; PegPrelude.pure ((), peg'k0)
           }
       ]))
@@ -1144,13 +1156,13 @@ peg'rule'Ws =
 peg'rule'SkipValue :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 117 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 14 #-}Value
-{-# LINE 1148 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 1160 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), [PegRt.Child])
 peg'rule'SkipValue =
   PegRt.memo peg'memo'SkipValue "SkipValue"
     (PegRt.node syntaxKindSkipValue (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
-          ; (_, peg'k2) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [(',', ','), (']', ']'), ('}', '}'), ('\n', '\n')] "[,\\]}\\n]"))
+          ; (_, peg'k2) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'SkipValue'1) "SkipValue*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [(',', ','), (']', ']'), ('}', '}'), ('\n', '\n')] "[,\\]}\\n]"))
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -1158,7 +1170,7 @@ peg'rule'SkipValue =
           ; PegPrelude.pure ((
 {-# LINE 118 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 30 #-} Null 
-{-# LINE 1162 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 1174 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), peg'k2)
           }
       ]))
@@ -1166,13 +1178,13 @@ peg'rule'SkipValue =
 peg'rule'SkipMember :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 120 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 15 #-}(Text, Value)
-{-# LINE 1170 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 1182 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), [PegRt.Child])
 peg'rule'SkipMember =
   PegRt.memo peg'memo'SkipMember "SkipMember"
     (PegRt.node syntaxKindSkipMember (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
-          ; (_, peg'k2) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [(',', ','), ('}', '}')] "[,}]"))
+          ; (_, peg'k2) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'SkipMember'1) "SkipMember*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [(',', ','), ('}', '}')] "[,}]"))
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -1180,7 +1192,7 @@ peg'rule'SkipMember =
           ; PegPrelude.pure ((
 {-# LINE 121 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 27 #-} (T.empty, Null) 
-{-# LINE 1184 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 1196 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), peg'k2)
           }
       ]))
@@ -1194,7 +1206,7 @@ peg'rule'InsertColon =
           ; PegPrelude.pure ((
 {-# LINE 123 "bench/JsonRecover.hpeg" #-}
  {-# COLUMN 17 #-} () 
-{-# LINE 1198 "bench/Conformance/Bench/JsonRecover.hs" #-}
+{-# LINE 1210 "bench/Conformance/Bench/JsonRecover.hs" #-}
     ), [])
           }
       ]))
@@ -1203,7 +1215,7 @@ peg'rule'SkipToBracket :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'SkipToBracket =
   PegRt.memo peg'memo'SkipToBracket "SkipToBracket"
     (PegRt.node syntaxKindSkipToBracket (PegRt.choice
-      [ do { (_, peg'k2) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "]" "']'"))
+      [ do { (_, peg'k2) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'SkipToBracket'1) "SkipToBracket*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "]" "']'"))
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -1216,7 +1228,7 @@ peg'rule'SkipToBrace :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'SkipToBrace =
   PegRt.memo peg'memo'SkipToBrace "SkipToBrace"
     (PegRt.node syntaxKindSkipToBrace (PegRt.choice
-      [ do { (_, peg'k2) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "}" "'}'"))
+      [ do { (_, peg'k2) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'SkipToBrace'1) "SkipToBrace*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "}" "'}'"))
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -1229,7 +1241,7 @@ peg'rule'CloseQuote :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'CloseQuote =
   PegRt.memo peg'memo'CloseQuote "CloseQuote"
     (PegRt.node syntaxKindCloseQuote (PegRt.choice
-      [ do { (_, peg'k3) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "\n" "'\\n'"))
+      [ do { (_, peg'k3) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'CloseQuote'1) "CloseQuote*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "\n" "'\\n'"))
           ; (_, peg'k1) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "\"" "'\"'"))
           ; (_, peg'k2) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1, peg'k2])

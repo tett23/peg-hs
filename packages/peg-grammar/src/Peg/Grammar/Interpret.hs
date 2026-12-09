@@ -52,19 +52,21 @@ module Peg.Grammar.Interpret
   , interpretValueRecover
   , interpreterKindName
   , interpretWith
+  , interpretRecoverWith
+  , interpretValueRecoverWith
   ) where
 
 import Data.Char (isAlpha, isAlphaNum, isDigit, isSpace)
 import qualified Data.Map as ML
 import qualified Data.Map.Strict as M
-import Data.List (elemIndex)
+import Data.List (elemIndex, mapAccumL)
 import Data.Maybe (fromMaybe, isJust, listToMaybe)
 import Data.Set (Set)
 import qualified Data.Set as S
 import Data.Text (Text)
 import qualified Data.Text as T
 import Peg.Grammar
-import Peg.Grammar.Check (Analysis (..), Memoisation (..), childLabel, ruleMemoisation)
+import Peg.Grammar.Check (Analysis (..), Memoisation (..), Repetition (..), childLabel, ruleMemoisation, ruleRepetitions)
 import Peg.Grammar.JsonShape (Shape (..), Shapes (..), shapes)
 import Peg.Grammar.Types (Classification (..), Constructor (..), DataType (..), RuleType (..), countedItems, hasValue, isUnit, unitRules)
 import Peg.Runtime.Internal
@@ -72,6 +74,8 @@ import Peg.Runtime.Internal
   , Config (..)
   , P
   , ParseError
+  , RepArgTable
+  , RepTable
   , ST
   , Stats
   , SyntaxError
@@ -85,16 +89,21 @@ import Peg.Runtime.Internal
   , cls
   , defaultConfig
   , expecting
+  , iteration
   , label
   , labeledMessageS
   , labeledS
   , lit
+  , many1MemoS
   , many1S
+  , manyMemoS
   , manyS
   , memo
   , memoArg
   , memoLR
   , newArgTable
+  , newRepArgTable
+  , newRepTable
   , newTable
   , node
   , nomemo
@@ -102,6 +111,8 @@ import Peg.Runtime.Internal
   , optionalS
   , plain
   , predicate
+  , repArgSlot
+  , repSlot
   , runParser
   , runParserRecover
   , runSyntaxRecover
@@ -131,6 +142,7 @@ data Plan = Plan
   , planExpect :: Maybe Text
   , planTree :: Tree
   , planAlts :: [([Step], AltValue)]
+  , planRepetitions :: [Repetition]
   }
 
 -- The value of an alternative, from the values of its steps (ADR 0105):
@@ -154,8 +166,9 @@ data Op
   | -- | The alternatives, each with the step whose value is the value of
     -- the group, if the group has one.
     OGroup [([Step], Maybe Int)]
-  | OStar Op
-  | OPlus Op
+  | -- | A repetition, with its number in the rule (ADR 0122).
+    OStar Int Op
+  | OPlus Int Op
   | OOpt Op
   | OAnd Op
   | ONot Op
@@ -272,35 +285,42 @@ interpreter g an = case M.elems (M.fromList (map keyed errors)) of
             Just k
               | S.member (ruleName r) tokens -> TreeToken (SyntaxKind k)
               | otherwise -> TreeNode (SyntaxKind k)
-        , planAlts = [(altSteps r a, altValue r a) | a <- ruleAlts r]
+        , planAlts = zip (snd (mapAccumL (altSteps r) 0 (ruleAlts r))) [altValue r a | a <- ruleAlts r]
+        , planRepetitions = ruleRepetitions g an r
         }
-    altSteps r a =
-      [ Step (childLabel units i) (op (scopeOf r visible) (itemExpr i))
-      | (visible, i) <- withVisible r (altItems a)
-      ]
-    op scope = \case
-      ELit t o -> OLit (T.unpack t) (T.unpack o)
-      EClass rs o -> OCls rs (T.unpack o)
-      EAny -> OAny
-      ERef _ n args ->
-        let params = maybe [] ruleParams (M.lookup n ruleMap)
-         in ORef n [term scope (unLoc a) | (p, a) <- zip params args, S.member (paramName p) (readOf n)]
-      EGroup alts -> OGroup [([Step Nothing (op scope (itemExpr i)) | i <- is], groupValue alts is) | is <- alts]
-      EStar x -> OStar (op scope x)
-      EPlus x -> OPlus (op scope x)
-      EOpt x -> OOpt (op scope x)
-      EAnd x -> OAnd (op scope x)
-      ENot x -> ONot (op scope x)
-      ECapture x -> OCapture (op scope x)
+    -- The repetitions are numbered as 'ruleRepetitions' numbers them: the
+    -- alternatives and their elements in order, and each expression in
+    -- pre-order. The number is that of the last repetition before.
+    altSteps r n a =
+      mapAccumL
+        (\k (visible, i) -> Step (childLabel units i) <$> op (scopeOf r visible) k (itemExpr i))
+        n
+        (withVisible r (altItems a))
+    op scope n = \case
+      ELit t o -> (n, OLit (T.unpack t) (T.unpack o))
+      EClass rs o -> (n, OCls rs (T.unpack o))
+      EAny -> (n, OAny)
+      ERef _ name args ->
+        let params = maybe [] ruleParams (M.lookup name ruleMap)
+         in (n, ORef name [term scope (unLoc a) | (p, a) <- zip params args, S.member (paramName p) (readOf name)])
+      EGroup alts ->
+        let (n', alts') = mapAccumL (\k is -> (\steps -> (steps, groupValue alts is)) <$> mapAccumL (\k' i -> Step Nothing <$> op scope k' (itemExpr i)) k is) n alts
+         in (n', OGroup alts')
+      EStar x -> OStar (n + 1) <$> op scope (n + 1) x
+      EPlus x -> OPlus (n + 1) <$> op scope (n + 1) x
+      EOpt x -> OOpt <$> op scope n x
+      EAnd x -> OAnd <$> op scope n x
+      ENot x -> ONot <$> op scope n x
+      ECapture x -> OCapture <$> op scope n x
       ELabel _ x l ->
         OLabel
           l
           (listToMaybe [unLoc m | (Located _ l', m) <- grammarMessages g, l' == l])
           (listToMaybe [unLoc x' | (Located _ l', x') <- grammarRecovers g, l' == l])
-          (op scope x)
-      EPred b c -> OPred b (fromMaybe (CConst False) (parseCond scope (unLoc c)))
-      EDiscard x -> ODiscard (op scope x)
-      ETemplate {} -> OPred True (CConst False)
+          <$> op scope n x
+      EPred b c -> (n, OPred b (fromMaybe (CConst False) (parseCond scope (unLoc c))))
+      EDiscard x -> ODiscard <$> op scope n x
+      ETemplate {} -> (n, OPred True (CConst False))
     term scope c = fromMaybe (TAtom (ALit 0)) (parseTerm scope c)
 
 -- | 'interpreter', ignoring the predicates that it cannot evaluate (ADR
@@ -516,10 +536,13 @@ toJson s v = case (s, v) of
   (ShapeData _, VJson j) -> j
   _ -> JNull
 
--- The memo tables of the rules, by name.
+-- The memo tables of the rules, by name, and of the suffixes of the
+-- repetitions memoised (ADR 0122), by name and number.
 data Store s = Store
   { stTables :: M.Map Text (Table s R)
   , stArgTables :: M.Map Text (ArgTable s [Int] R)
+  , stRepTables :: M.Map (Text, Int) (RepTable s)
+  , stRepArgTables :: M.Map (Text, Int) (RepArgTable s [Int])
   }
 
 newStore :: Interpreter -> ST s (Store s)
@@ -527,6 +550,17 @@ newStore ip =
   Store
     <$> traverse (const newTable) (M.filter ((`elem` [Memoised, MemoisedLeftRecursive]) . planMemo) (ipPlans ip))
     <*> traverse (const newArgTable) (M.filter ((== MemoisedWithArguments) . planMemo) (ipPlans ip))
+    <*> traverse (const newRepTable) (repetitions (/= MemoisedWithArguments))
+    <*> traverse (const newRepArgTable) (repetitions (== MemoisedWithArguments))
+  where
+    repetitions which =
+      M.fromList
+        [ ((planName pl, k), ())
+        | pl <- M.elems (ipPlans ip)
+        , which (planMemo pl)
+        , (k, rp) <- zip [1 ..] (planRepetitions pl)
+        , repetitionMemoised rp
+        ]
 
 -- The parsers of the rules, given the values of their parameters read.
 -- The table refers to itself: it is lazy. Without values, every value is
@@ -538,7 +572,7 @@ parsers values ip = table
     rule pl =
       let name = T.unpack (planName pl)
           key = planName pl
-          body args = wrapExpect pl (wrapTree pl (choice (map (sequenceOf args) (planAlts pl))))
+          body args = wrapExpect pl (wrapTree pl (choice (map (sequenceOf pl args) (planAlts pl))))
           shared = case planMemo pl of
             Memoised -> memo ((M.! key) . stTables) name (body [])
             MemoisedLeftRecursive -> memoLR ((M.! key) . stTables) name (body [])
@@ -552,34 +586,50 @@ parsers values ip = table
       TreeNode k -> node k
       TreeToken k -> token k
       TreeInline -> id
-    sequenceOf args (steps, value) = (\rs -> (if values then valueOf value (map fst rs) else VNone, concatMap snd rs)) <$> traverse (step args) steps
+    sequenceOf pl args (steps, value) = (\rs -> (if values then valueOf value (map fst rs) else VNone, concatMap snd rs)) <$> traverse (step pl args) steps
     valueOf value vs = case value of
       AltNone -> VNone
       AltPass k -> vs !! k
       AltCon ty con fields -> VJson (constructorJson (T.unpack ty) (T.unpack con) [toJson sh (vs !! k) | (k, sh) <- fields])
     none = fmap (\(_, kids) -> (VNone, kids))
-    step args (Step l o) = maybe id (label . T.unpack) l (parserOf args o)
+    list = fmap (\(vs, kids) -> (VList vs, kids))
+    step pl args (Step l o) = maybe id (label . T.unpack) l (parserOf pl args o)
     call n = table ML.! n
-    parserOf args = \case
+    -- A repetition of the rule of the plan (ADR 0122): its suffixes are
+    -- memoised in the table of its number, with the arguments of the rule
+    -- as part of the key if it has any, or it is a loop whose iterations
+    -- are counted.
+    repetition pl args k one x =
+      let rp = planRepetitions pl !! (k - 1)
+          name = T.unpack (repetitionName rp)
+          slot
+            | planMemo pl == MemoisedWithArguments = repArgSlot args . (M.! (planName pl, k)) . stRepArgTables
+            | otherwise = repSlot . (M.! (planName pl, k)) . stRepTables
+       in list $ case (repetitionMemoised rp, one) of
+            (True, False) -> manyMemoS slot name x
+            (True, True) -> many1MemoS slot name x
+            (False, False) -> manyS (iteration name x)
+            (False, True) -> many1S (iteration name x)
+    parserOf pl args = \case
       OLit t o -> none (plain (lit t o))
       OCls rs o -> none (plain (cls rs o))
       OAny -> none (plain anyChar)
       ORef n [] -> call n []
       ORef n terms -> withCol (\col -> call n (map (evalTerm args col) terms))
-      OGroup alts -> choice (map (sequenceOf args . fmap (maybe AltNone AltPass)) alts)
-      OStar x -> (\(vs, kids) -> (VList vs, kids)) <$> manyS (parserOf args x)
-      OPlus x -> (\(vs, kids) -> (VList vs, kids)) <$> many1S (parserOf args x)
-      OOpt x -> (\(v, kids) -> (VMaybe v, kids)) <$> optionalS (parserOf args x)
-      OAnd x -> none (plain (andP (parserOf args x)))
-      ONot x -> none (plain (notP (parserOf args x)))
-      OCapture x -> (\(t, kids) -> (VText t, kids)) <$> captureS (parserOf args x)
+      OGroup alts -> choice (map (sequenceOf pl args . fmap (maybe AltNone AltPass)) alts)
+      OStar k x -> repetition pl args k False (parserOf pl args x)
+      OPlus k x -> repetition pl args k True (parserOf pl args x)
+      OOpt x -> (\(v, kids) -> (VMaybe v, kids)) <$> optionalS (parserOf pl args x)
+      OAnd x -> none (plain (andP (parserOf pl args x)))
+      ONot x -> none (plain (notP (parserOf pl args x)))
+      OCapture x -> (\(t, kids) -> (VText t, kids)) <$> captureS (parserOf pl args x)
       OLabel l msg rec x ->
         let recovery = fmap (\r -> none (call r [])) rec
          in case msg of
-              Just m -> labeledMessageS (T.unpack l) (T.unpack m) recovery (parserOf args x)
-              Nothing -> labeledS (T.unpack l) recovery (parserOf args x)
+              Just m -> labeledMessageS (T.unpack l) (T.unpack m) recovery (parserOf pl args x)
+              Nothing -> labeledS (T.unpack l) recovery (parserOf pl args x)
       OPred b c -> none (plain (predicate (\col -> evalCond args col c == b)))
-      ODiscard x -> none (parserOf args x)
+      ODiscard x -> none (parserOf pl args x)
 
 -- The rule to start from, and the kind of the root of the tree.
 startOf :: Interpreter -> Maybe Text -> (Text, SyntaxKind)
@@ -606,9 +656,15 @@ interpret ip entry = fst . interpretWith defaultConfig ip entry
 -- the tree, which covers every input, and the syntax errors recovered from.
 interpretRecover :: Interpreter -> Maybe Text -> Text -> (SyntaxNode, [SyntaxError])
 interpretRecover ip entry input =
-  let (name, k) = startOf ip entry
-      (tree, errs, _) = runSyntaxRecover (config ip defaultConfig) (newStore ip) ((parsers False ip ML.! name) []) k input
+  let (tree, errs, _) = interpretRecoverWith defaultConfig ip entry input
    in (tree, errs)
+
+-- | 'interpretRecover' with a configuration, returning the counters (for
+-- tests, ADR 0122), as 'interpretWith'. 'cfgRecover' has no effect.
+interpretRecoverWith :: Config -> Interpreter -> Maybe Text -> Text -> (SyntaxNode, [SyntaxError], Stats)
+interpretRecoverWith cfg ip entry input =
+  let (name, k) = startOf ip entry
+   in runSyntaxRecover (config ip cfg) (newStore ip) ((parsers False ip ML.! name) []) k input
 
 -- | 'interpretRecover', with the value of the rule as JSON (ADR 0105):
 -- 'Nothing' when there are syntax errors. The value is that of the
@@ -619,10 +675,18 @@ interpretRecover ip entry input =
 -- and @()@, are @null@ (see "Peg.Grammar.JsonShape").
 interpretValueRecover :: Interpreter -> Maybe Text -> Text -> (SyntaxNode, [SyntaxError], Maybe Json)
 interpretValueRecover ip entry input =
-  let (tree, errs) = interpretRecover ip entry input
+  let (tree, errs, value, _) = interpretValueRecoverWith defaultConfig ip entry input
+   in (tree, errs, value)
+
+-- | 'interpretValueRecover' with a configuration, returning the counters
+-- of the parse of the value (for tests, ADR 0122), as 'interpretWith'.
+-- 'cfgRecover' has no effect.
+interpretValueRecoverWith :: Config -> Interpreter -> Maybe Text -> Text -> (SyntaxNode, [SyntaxError], Maybe Json, Stats)
+interpretValueRecoverWith cfg ip entry input =
+  let (tree, errs, _) = interpretRecoverWith cfg ip entry input
       (name, _) = startOf ip entry
-      (value, _, _) = runParserRecover (config ip defaultConfig) (newStore ip) ((parsers True ip ML.! name) []) input
-   in (tree, errs, if null errs then toJson (ruleShape (ipShapes ip) name) . fst <$> value else Nothing)
+      (value, _, st) = runParserRecover (config ip cfg) (newStore ip) ((parsers True ip ML.! name) []) input
+   in (tree, errs, if null errs then toJson (ruleShape (ipShapes ip) name) . fst <$> value else Nothing, st)
 
 -- | The name of a syntax kind: the rule name, or that of the text and error
 -- kinds, as the generated @nameOfSyntaxKind@ of the grammar with

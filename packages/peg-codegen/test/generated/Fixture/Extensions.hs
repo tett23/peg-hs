@@ -77,16 +77,17 @@ data Peg'Store peg's = Peg'Store
  {-# COLUMN 8 #-}Int
 {-# LINE 79 "test/generated/Fixture/Extensions.hs" #-}
     )
+  , peg'rep'Num'1 :: PegRt.RepTable peg's
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable
 
 peg'rule'Expr :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 12 "test/fixtures/Extensions.hpeg" #-}
  {-# COLUMN 9 #-}Int
-{-# LINE 90 "test/generated/Fixture/Extensions.hs" #-}
+{-# LINE 91 "test/generated/Fixture/Extensions.hs" #-}
     )
 peg'rule'Expr =
   PegRt.memoLR peg'memo'Expr "Expr"
@@ -99,7 +100,7 @@ peg'rule'Expr =
           ; PegPrelude.pure (
 {-# LINE 13 "test/fixtures/Extensions.hpeg" #-}
  {-# COLUMN 28 #-} l + r 
-{-# LINE 103 "test/generated/Fixture/Extensions.hs" #-}
+{-# LINE 104 "test/generated/Fixture/Extensions.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -110,7 +111,7 @@ peg'rule'Expr =
           ; PegPrelude.pure (
 {-# LINE 14 "test/fixtures/Extensions.hpeg" #-}
  {-# COLUMN 27 #-} l - r 
-{-# LINE 114 "test/generated/Fixture/Extensions.hs" #-}
+{-# LINE 115 "test/generated/Fixture/Extensions.hs" #-}
     )
           }
       , do { peg'v0 <- peg'rule'Term
@@ -121,7 +122,7 @@ peg'rule'Expr =
 peg'rule'Term :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 17 "test/fixtures/Extensions.hpeg" #-}
  {-# COLUMN 9 #-}Int
-{-# LINE 125 "test/generated/Fixture/Extensions.hs" #-}
+{-# LINE 126 "test/generated/Fixture/Extensions.hs" #-}
     )
 peg'rule'Term =
   PegRt.memoLR peg'memo'Term "Term"
@@ -134,7 +135,7 @@ peg'rule'Term =
           ; PegPrelude.pure (
 {-# LINE 18 "test/fixtures/Extensions.hpeg" #-}
  {-# COLUMN 27 #-} l * r 
-{-# LINE 138 "test/generated/Fixture/Extensions.hs" #-}
+{-# LINE 139 "test/generated/Fixture/Extensions.hs" #-}
     )
           }
       , do { peg'v0 <- peg'rule'Pow
@@ -145,7 +146,7 @@ peg'rule'Term =
 peg'rule'Pow :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 21 "test/fixtures/Extensions.hpeg" #-}
  {-# COLUMN 8 #-}Int
-{-# LINE 149 "test/generated/Fixture/Extensions.hs" #-}
+{-# LINE 150 "test/generated/Fixture/Extensions.hs" #-}
     )
 peg'rule'Pow =
   PegRt.memo peg'memo'Pow "Pow"
@@ -158,7 +159,7 @@ peg'rule'Pow =
           ; PegPrelude.pure (
 {-# LINE 22 "test/fixtures/Extensions.hpeg" #-}
  {-# COLUMN 28 #-} b ^ e 
-{-# LINE 162 "test/generated/Fixture/Extensions.hs" #-}
+{-# LINE 163 "test/generated/Fixture/Extensions.hs" #-}
     )
           }
       , do { peg'v0 <- peg'rule'Factor
@@ -169,7 +170,7 @@ peg'rule'Pow =
 peg'rule'Factor :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 25 "test/fixtures/Extensions.hpeg" #-}
  {-# COLUMN 11 #-}Int
-{-# LINE 173 "test/generated/Fixture/Extensions.hs" #-}
+{-# LINE 174 "test/generated/Fixture/Extensions.hs" #-}
     )
 peg'rule'Factor =
   PegRt.memo peg'memo'Factor "Factor"
@@ -187,18 +188,18 @@ peg'rule'Factor =
 peg'rule'Num :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 29 "test/fixtures/Extensions.hpeg" #-}
  {-# COLUMN 8 #-}Int
-{-# LINE 191 "test/generated/Fixture/Extensions.hs" #-}
+{-# LINE 192 "test/generated/Fixture/Extensions.hs" #-}
     )
 peg'rule'Num =
   PegRt.memo peg'memo'Num "Num"
     (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
-          ; ds <- PegRt.capture (PegRt.skipMany1 (PegRt.cls [('0', '9')] "[0-9]"))
+          ; ds <- PegRt.capture (PegRt.skipMany1Memo (PegRt.repSlot PegPrelude.. peg'rep'Num'1) "Num*1" (PegRt.cls [('0', '9')] "[0-9]"))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 30 "test/fixtures/Extensions.hpeg" #-}
  {-# COLUMN 20 #-} read (unpack ds) 
-{-# LINE 202 "test/generated/Fixture/Extensions.hs" #-}
+{-# LINE 203 "test/generated/Fixture/Extensions.hs" #-}
     )
           }
       ])

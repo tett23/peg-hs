@@ -14,6 +14,10 @@
 -- * I3: the interpreter agrees with the generated parsers of the
 --   differential grammars on random inputs.
 --
+-- It also checks that memoising repetitions does not change the results of
+-- the interpreter and of the generated parsers (ADR 0122 I1), and the case
+-- of ADR 0122 among the regressions.
+--
 -- The limits are 5 seconds and 4,000,000,000 bytes of allocation for each
 -- case. A pull request runs 2,000 cases of each property with a fixed seed
 -- (@ci.yml@); the nightly run runs 100,000 with a new seed
@@ -35,7 +39,9 @@ import GHC.Conc (disableAllocationLimit, enableAllocationLimit, setAllocationCou
 import Peg.Grammar.Interpret (Interpreter, interpretValueRecover, interpreterKindName)
 import Peg.Lsp.Interpret (Predicates (..), interpreted)
 import Peg.Lsp.Json (Value (Array), renderJson)
+import Peg.Runtime.Internal (Config (..), defaultConfig)
 import qualified Peg.Runtime.Json as RJ
+import Repetitions (Boundary (..), bindingResults, boundaries, differentialResults, generatedResults, interpreterOf, interpreterResults)
 import System.Directory (doesDirectoryExist, doesFileExist, listDirectory)
 import System.FilePath (replaceExtension, takeExtension, (</>))
 import System.Timeout (timeout)
@@ -51,6 +57,10 @@ main = do
     testGroup
       "fuzzing of grammar loading and the interpreter (ADR 0121)"
       [ testCase "ADR 0121 A1: the regressions pass" (mapM_ checkRegression regressions)
+      , testCase "ADR 0122 A1: the regression of a repetition in a negative lookahead passes" $
+          case [r | r@(n, _, _) <- regressions, n == "adr0122_repetition_in_negative_lookahead.grammar"] of
+            [r] -> checkRegression r
+            rs -> assertFailure ("the regression is not among the cases: " <> show (length rs))
       , testCase "the seeds of the mutations are read" $ do
           assertBool "no grammars" (length (seedGrammars seeds) > 40)
           [g | (g, xs) <- seedInputs seeds, null xs] @?= []
@@ -61,6 +71,13 @@ main = do
           "ADR 0121 I2: the interpreter ends within the limits without an exception on any input"
           (parsingCases ++ [testProperty "random grammars and inputs" (propParsing seeds)])
       , testProperty "ADR 0121 I3: the interpreter agrees with the generated parsers of the differential grammars on random inputs" propAgreement
+      , adjustOption (\(QuickCheckTests n) -> QuickCheckTests (min n 2000)) $
+          testGroup
+            "ADR 0122 I1: memoising repetitions does not change the result"
+            [ testCase "the grammars of the table of the boundaries" boundaryCases
+            , testProperty "the interpreter on random grammars and inputs of 64 characters or less" (propMemoInterpreter seeds)
+            , testProperty "the generated parsers of the fixtures on random inputs of 64 characters or less" propMemoGenerated
+            ]
       ]
 
 -- The limits of one case ------------------------------------------------------------
@@ -220,6 +237,67 @@ genAgreementCase = do
   n <- choose (0, 64)
   x <- vectorOf n (frequency [(9, elements "abc"), (1, genAnyChar)])
   pure (i, T.pack x)
+
+-- ADR 0122 I1 -------------------------------------------------------------------------
+
+memoOn :: Config
+memoOn = defaultConfig
+
+memoOff :: Config
+memoOff = defaultConfig {cfgMemo = False}
+
+-- | The results of the evaluators with memoisation and without, each
+-- within the limits: 'discard' when the evaluation without memoisation
+-- goes beyond them, which turns off the memoisation of rules too and may
+-- take exponential time.
+sameResults :: (Config -> String) -> IO Property
+sameResults results = do
+  on <- withinLimits (Right <$> evaluate (forceString (results memoOn)))
+  off <- withinLimits (Right <$> evaluate (forceString (results memoOff)))
+  pure $ case (on, off) of
+    (_, Left _) -> discard
+    (Left m, _) -> counterexample ("with memoisation: " <> m) False
+    (Right a, Right b) -> counterexample ("with memoisation:\n" <> a <> "\nwithout:\n" <> b) (a == b)
+  where
+    forceString x = length x `seq` x
+
+boundaryCases :: Assertion
+boundaryCases = do
+  forM_ boundaries $ \b -> forM_ (boundaryInputs b) $ \x -> do
+    let ip = interpreterOf b
+    interpreterResults ip memoOff x @?= interpreterResults ip memoOn x
+    let input = T.cons (boundaryChoice b) x
+    generatedResults memoOff input @?= generatedResults memoOn input
+  -- The repetition whose predicate refers to the binding x (ADR 0122).
+  forM_ ["12ab", "61ab", "1a", "99zz", "123"] $ \x ->
+    bindingResults memoOff x @?= bindingResults memoOn x
+  bindingResults memoOn "12ab" @?= show (Right "" :: Either () Text)
+
+propMemoInterpreter :: Seeds -> Property
+propMemoInterpreter seeds =
+  forAllShrinkShow ((,) <$> elements predicates <*> genGrammarCase seeds) (\(p, c) -> (,) p <$> shrinkGrammarCase c) (\(p, c) -> show p <> "\n" <> showGrammarCase c) $ \(p, c) ->
+    ioProperty $
+      load p (caseGrammar c) <&> \case
+        Left m -> counterexample ("loading: " <> m) False
+        Right (Left _) -> discard
+        Right (Right ip) ->
+          forAllShrinkShow (T.take 64 <$> genInput (caseGrammar c) (caseInputs c)) shrinkText (("input: " <>) . show) $ \x ->
+            ioProperty (sameResults (\cfg -> interpreterResults ip cfg x))
+
+-- | An input of one of the generated fixtures of ADR 0122 and of the
+-- start rule of the fixture of random grammars.
+propMemoGenerated :: Property
+propMemoGenerated =
+  forAllShrinkShow genCase (\(k, x) -> (,) k <$> shrinkText x) (\(k, x) -> "fixture: " <> show k <> "\ninput: " <> show x) $ \(k, x) ->
+    ioProperty (sameResults (\cfg -> (fixtures !! k) cfg x))
+  where
+    fixtures = [generatedResults, bindingResults, differentialResults]
+    genCase = do
+      k <- choose (0, length fixtures - 1)
+      n <- choose (0, 64)
+      let chars = ["0123456789abcx", "0123456789abcxyz", "abc"] !! k
+      x <- vectorOf n (frequency [(9, elements chars), (1, genAnyChar)])
+      pure (k, T.pack x)
 
 -- The seeds ---------------------------------------------------------------------------
 

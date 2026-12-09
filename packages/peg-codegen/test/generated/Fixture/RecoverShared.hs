@@ -41,11 +41,12 @@ peg'config = PegRt.defaultConfig
 data Peg'Store peg's = Peg'Store
   { peg'memo'S :: PegRt.Table peg's (())
   , peg'memo'Skip :: PegRt.Table peg's (())
+  , peg'rep'Skip'1 :: PegRt.RepTable peg's
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable
 
 peg'rule'S :: PegRt.P (Peg'Store peg's) peg's (())
 peg'rule'S =
@@ -66,7 +67,7 @@ peg'rule'Skip :: PegRt.P (Peg'Store peg's) peg's (())
 peg'rule'Skip =
   PegRt.memo peg'memo'Skip "Skip"
     (PegRt.choice
-      [ do { PegRt.skipMany (PegRt.choice [do { PegRt.notP (PegRt.cls [(')', ')')] "[)]")
+      [ do { PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'Skip'1) "Skip*1" (PegRt.choice [do { PegRt.notP (PegRt.cls [(')', ')')] "[)]")
           ; PegRt.anyChar
           ; PegPrelude.pure ()
           }])

@@ -302,6 +302,9 @@ data Env = Env
   , envSyntax :: Bool
   -- ^ @%syntax@: every parser also returns syntax tree children (ADR 0019).
   , envMarker :: Text
+  , envRepetitions :: [(Repetition, Text)]
+  -- ^ The repetitions of the rule being generated, in the order of their
+  -- numbers, each with the expression of its slot (ADR 0122).
   }
 
 fragmentEnv :: Env -> Located Text -> Text
@@ -345,7 +348,7 @@ render opts g an marker =
         ++ decls
     )
   where
-    env = Env opts g an (M.fromList [(ruleName r, r) | r <- grammarRules g]) syntax marker
+    env = Env opts g an (M.fromList [(ruleName r, r) | r <- grammarRules g]) syntax marker []
     src = envSources env
     syntax = isJust (grammarSyntax g)
     start = analysisStart an
@@ -568,12 +571,18 @@ render opts g an marker =
                )
         )
     memoised = [r | r <- grammarRules g, ruleMemoisation g an r /= NotMemoised, keep (ruleVar (ruleName r))]
+    -- The table of each rule memoised, followed by those of its
+    -- repetitions memoised (ADR 0122).
+    storeTables = concat [(memoVar r, tableType r, newTable r) : [(repVar r k, repTableType r, newRepTable r) | k <- memoisedRepetitions g an r] | r <- memoised]
     storeFields =
       [("peg'env", "(" <> envType <> ")") | hasEnv]
-        ++ [(memoVar r, tableType r) | r <- memoised]
+        ++ [(name, ty) | (name, ty, _) <- storeTables]
     tableType r = case ruleParams r of
       [] -> "PegRt.Table peg's " <> resultTypeText env r
       ps -> "PegRt.ArgTable peg's (" <> keyType ps <> ") " <> resultTypeText env r
+    repTableType r = case ruleParams r of
+      [] -> "PegRt.RepTable peg's"
+      ps -> "PegRt.RepArgTable peg's (" <> keyType ps <> ")"
     keyType [p] = keyParamType p
     keyType ps = T.intercalate ", " ["(" <> keyParamType p <> ")" | p <- ps]
     keyParamType p
@@ -608,10 +617,11 @@ render opts g an marker =
             then "  PegPrelude.pure (Peg'Store" <> envArg <> ")"
             else
               "  Peg'Store" <> envArg
-                <> T.concat (zipWith (<>) (" PegPrelude.<$> " : repeat " PegPrelude.<*> ") [newTable r | r <- memoised])
+                <> T.concat (zipWith (<>) (" PegPrelude.<$> " : repeat " PegPrelude.<*> ") [new | (_, _, new) <- storeTables])
         , ""
         ]
     newTable r = if null (ruleParams r) then "PegRt.newTable" else "PegRt.newArgTable"
+    newRepTable r = if null (ruleParams r) then "PegRt.newRepTable" else "PegRt.newRepArgTable"
 
 -- Generated types (ADR 0075) ---------------------------------------------------
 
@@ -822,6 +832,14 @@ ruleVar n = "peg'rule'" <> n
 memoVar :: Rule -> Text
 memoVar r = "peg'memo'" <> ruleName r
 
+-- The field of the store of the suffixes of a repetition (ADR 0122).
+repVar :: Rule -> Int -> Text
+repVar r k = "peg'rep'" <> ruleName r <> "'" <> showT k
+
+-- The numbers of the repetitions of a rule whose suffixes are memoised.
+memoisedRepetitions :: Grammar -> Analysis -> Rule -> [Int]
+memoisedRepetitions g an r = [k | (k, rp) <- zip [1 ..] (ruleRepetitions g an r), repetitionMemoised rp]
+
 -- Rules -----------------------------------------------------------------------
 
 -- The type of a rule's result: its value, and in syntax mode also its tree
@@ -852,11 +870,26 @@ ruleDecl env r =
         <> "PegRt.P (Peg'Store peg's) peg's "
         <> resultTypeText env r
     , ruleVar (ruleName r) <> T.concat [" " <> paramName p | p <- ruleParams r] <> " ="
-    , "  " <> memoCall <> "\n    (" <> expectWrap <> treeWrap <> "PegRt.choice\n      [ " <> T.intercalate "\n      , " alts <> "\n      ])" <> treeClose <> expectClose
+    , keyLet <> "  " <> memoCall <> "\n    (" <> expectWrap <> treeWrap <> "PegRt.choice\n      [ " <> T.intercalate "\n      , " alts <> "\n      ])" <> treeClose <> expectClose
     , ""
     ]
   where
     name = ruleName r
+    an = envAnalysis env
+    reps = ruleRepetitions g an r
+    -- The key of the memo tables of the repetitions of a rule with
+    -- arguments: the arguments, bound before the bindings of the
+    -- alternatives can hide them (ADR 0122).
+    withKey = not (null (ruleParams r)) && any repetitionMemoised reps
+    keyLet
+      | withKey = "  let peg'key = " <> keyOf (ruleParams r) <> " in\n"
+      | otherwise = ""
+    keyOf [p] = keyParam p
+    keyOf ps = "(" <> T.intercalate ", " (map keyParam ps) <> ")"
+    slotOf k
+      | null (ruleParams r) = "(PegRt.repSlot PegPrelude.. " <> repVar r k <> ")"
+      | otherwise = "(PegRt.repArgSlot peg'key PegPrelude.. " <> repVar r k <> ")"
+    env' = env {envRepetitions = [(rp, slotOf k) | (k, rp) <- zip [1 ..] reps]}
     -- The choice is shared with the interpreter (ADR 0090).
     memoCall = case ruleMemoisation (envGrammar env) (envAnalysis env) r of
       NotMemoised -> "PegRt.nomemo " <> hsString name
@@ -869,8 +902,8 @@ ruleDecl env r =
       | paramName p == "_" = "()"
       | otherwise = paramName p
     alts
-      | envSyntax env = fst (runGen (mapM (altCodeS env name) (ruleAlts r)) 0)
-      | otherwise = fst (runGen (mapM (altCode env name) (ruleAlts r)) 0)
+      | envSyntax env = fst (runGen (mapM (altCodeS env' name) (ruleAlts r)) (GenState 0 0))
+      | otherwise = fst (runGen (mapM (altCode env' name) (ruleAlts r)) (GenState 0 0))
     g = envGrammar env
     -- The display name of the rule, inside the memoising function (ADR 0089).
     (expectWrap, expectClose) = case [unLoc d | (Located _ n, d) <- grammarExpects g, n == name] of
@@ -882,8 +915,11 @@ ruleDecl env r =
       | isToken g name = ("PegRt.token " <> kindVar name <> " (", ")")
       | otherwise = ("PegRt.node " <> kindVar name <> " (", ")")
 
--- A counter for fresh variable names.
-newtype Gen a = Gen {runGen :: Natural -> (a, Natural)}
+-- A counter for fresh variable names, and the number of the last
+-- repetition of the rule generated (ADR 0122).
+data GenState = GenState !Natural !Int
+
+newtype Gen a = Gen {runGen :: GenState -> (a, GenState)}
 
 instance Functor Gen where
   fmap f (Gen g) = Gen $ \n -> let (a, n') = g n in (f a, n')
@@ -896,7 +932,19 @@ instance Monad Gen where
   Gen g >>= k = Gen $ \n -> let (a, n') = g n in runGen (k a) n'
 
 fresh :: Gen Text
-fresh = Gen $ \n -> ("peg'v" <> showT n, n + 1)
+fresh = Gen $ \(GenState n k) -> ("peg'v" <> showT n, GenState (n + 1) k)
+
+-- The number of the next repetition of the rule. The repetitions are
+-- numbered as 'ruleRepetitions' numbers them: the code of the alternatives
+-- and of their elements is generated in order, and that of a repetition
+-- takes its number before the code of the expression repeated.
+nextRepetition :: Gen Int
+nextRepetition = Gen $ \(GenState n k) -> (k + 1, GenState n (k + 1))
+
+-- The repetition of the given number of the rule generated, and the
+-- expression of its slot.
+repetitionAt :: Env -> Int -> (Repetition, Text)
+repetitionAt env k = envRepetitions env !! (k - 1)
 
 doBlock :: [Text] -> Text
 doBlock stmts = "do { " <> T.concat (intersperse "\n          ; " stmts) <> "\n          }"
@@ -1037,8 +1085,8 @@ exprCodeU env used expr = case expr of
     | otherwise -> do
         bodies <- mapM (\is -> mapM (itemStmt env False) is >>= \stmts -> pure (doBlock (stmts ++ ["PegPrelude.pure ()"]))) alts
         pure ("PegRt.choice [" <> T.intercalate ", " bodies <> "]")
-  EStar x -> wrap (if valued x then "PegRt.many" else "PegRt.skipMany") used x
-  EPlus x -> wrap (if valued x then "PegRt.many1" else "PegRt.skipMany1") used x
+  EStar x -> repetition (if valued x then "many" else "skipMany") x
+  EPlus x -> repetition (if valued x then "many1" else "skipMany1") x
   EOpt x -> wrap (if valued x then "PegRt.optional" else "PegRt.skipOptional") used x
   EAnd x -> wrap "PegRt.andP" False x
   ENot x -> wrap "PegRt.notP" False x
@@ -1055,6 +1103,17 @@ exprCodeU env used expr = case expr of
     wrap f inner x = do
       e <- exprCodeU env inner x
       pure (f <> " (" <> e <> ")")
+    -- A repetition whose suffixes are memoised, or a loop whose iterations
+    -- are counted (ADR 0122).
+    repetition f x = do
+      k <- nextRepetition
+      e <- exprCodeU env used x
+      let (rp, slot) = repetitionAt env k
+          name = hsString (repetitionName rp)
+      pure $
+        if repetitionMemoised rp
+          then "PegRt." <> f <> "Memo " <> slot <> " " <> name <> " (" <> e <> ")"
+          else "PegRt." <> f <> " (PegRt.iteration " <> name <> " (" <> e <> "))"
 
 -- Syntax trees (ADR 0019) ------------------------------------------------------
 
@@ -1202,7 +1261,7 @@ syntaxDecls env keep
           ]
 
 freshK :: Gen Text
-freshK = Gen $ \n -> ("peg'k" <> showT n, n + 1)
+freshK = Gen $ \(GenState n k) -> ("peg'k" <> showT n, GenState (n + 1) k)
 
 doReturn :: [Text] -> Text -> [Text] -> Text
 doReturn stmts value kids = doBlock (stmts ++ ["PegPrelude.pure (" <> value <> ", " <> kidsExpr kids <> ")"])
@@ -1285,8 +1344,8 @@ exprCodeSU env used expr = case expr of
     | otherwise -> do
         bodies <- mapM (\is -> mapM (itemStmtS env False) is >>= \rs -> pure (doReturn (map fst rs) "()" (map snd rs))) alts
         pure ("PegRt.choice [" <> T.intercalate ", " bodies <> "]")
-  EStar x -> wrap "PegRt.manyS" used x
-  EPlus x -> wrap "PegRt.many1S" used x
+  EStar x -> repetition "manyS" "manyMemoS" x
+  EPlus x -> repetition "many1S" "many1MemoS" x
   EOpt x -> wrap "PegRt.optionalS" used x
   EAnd x -> wrap "PegRt.plain PegPrelude.. PegRt.andP" False x
   ENot x -> wrap "PegRt.plain PegPrelude.. PegRt.notP" False x
@@ -1303,6 +1362,16 @@ exprCodeSU env used expr = case expr of
     wrap f inner x = do
       e <- exprCodeSU env inner x
       pure ("(" <> f <> ") (" <> e <> ")")
+    -- As in 'exprCodeU' (ADR 0122).
+    repetition loop memoised x = do
+      k <- nextRepetition
+      e <- exprCodeSU env used x
+      let (rp, slot) = repetitionAt env k
+          name = hsString (repetitionName rp)
+      pure $
+        if repetitionMemoised rp
+          then "(PegRt." <> memoised <> " " <> slot <> " " <> name <> ") (" <> e <> ")"
+          else "(PegRt." <> loop <> " PegPrelude.. PegRt.iteration " <> name <> ") (" <> e <> ")"
 
 -- The function of a label and its arguments before the recovery: with the
 -- message of the label, if the grammar gives one (ADR 0089).

@@ -101,6 +101,15 @@ Since v0.1.0-rc6:
   code does not change
   ([ADR 0090](https://github.com/tett23/peg-hs/blob/main/docs/adr/0090-grammar-interpreter-without-ghc.md)).
 
+Since v0.1.0-rc10:
+
+- The generated code memoises the rest of each repetition `*` and `+` of a
+  memoised rule per position, and per arguments in a rule with parameters,
+  unless the repetition refers to a binding outside it in a predicate or an
+  argument. A grammar whose repetitions read back what they read before no
+  longer takes time quadratic in the length of the input
+  ([ADR 0122](https://github.com/tett23/peg-hs/blob/main/docs/adr/0122-memoise-repetitions.md)).
+
 ### Fixed
 
 Since v0.1.0-rc1:

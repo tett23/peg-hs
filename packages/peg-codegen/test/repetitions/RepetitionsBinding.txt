@@ -1,0 +1,20 @@
+# A repetition whose predicate refers to a binding outside it (ADR 0122),
+# reached at one offset with two values of the binding: on 12ab, Bound
+# is called at 0 (x = 2) and at 1 (x = 1), and its repetition starts at 2
+# both times. It is not memoised, so the second call matches nothing.
+%module Fixture.RepetitionsBinding
+
+%{
+import Data.Text (Text)
+import qualified Data.Text as T
+}%
+
+Start :: Text
+Start <- b:Bound 'X' { b }
+       / [0-9] b:Bound [a-z]* { b }
+
+Bound :: Text
+Bound <- x:Digits s:$(&{ x > 1 } [a-z])* { s }
+
+Digits :: Int
+Digits <- ds:$[0-9]+ { T.length ds }

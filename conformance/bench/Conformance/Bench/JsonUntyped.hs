@@ -368,26 +368,33 @@ data Peg'Store peg's = Peg'Store
   , peg'memo'Value :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'Object :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'Members :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'Members'1 :: PegRt.RepTable peg's
   , peg'memo'MoreMember :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'Member :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'Array :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'Elements :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'Elements'1 :: PegRt.RepTable peg's
   , peg'memo'MoreElement :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'Element :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'Number :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'IntPart :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'IntPart'1 :: PegRt.RepTable peg's
   , peg'memo'Frac :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'Frac'1 :: PegRt.RepTable peg's
   , peg'memo'Exp :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'Exp'1 :: PegRt.RepTable peg's
   , peg'memo'String :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'String'1 :: PegRt.RepTable peg's
   , peg'memo'Unit :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'Escape :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'Hex :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'Ws :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'Ws'1 :: PegRt.RepTable peg's
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable
 
 peg'rule'Json :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'Json =
@@ -449,7 +456,7 @@ peg'rule'Members =
   PegRt.memo peg'memo'Members "Members"
     (PegRt.node syntaxKindMembers (PegRt.choice
       [ do { (_, peg'k0) <- peg'rule'Member
-          ; (_, peg'k1) <- (PegRt.manyS) (peg'rule'MoreMember)
+          ; (_, peg'k1) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'Members'1) "Members*1") (peg'rule'MoreMember)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }
       ]))
@@ -501,7 +508,7 @@ peg'rule'Elements =
   PegRt.memo peg'memo'Elements "Elements"
     (PegRt.node syntaxKindElements (PegRt.choice
       [ do { (_, peg'k0) <- peg'rule'Element
-          ; (_, peg'k1) <- (PegRt.manyS) (peg'rule'MoreElement)
+          ; (_, peg'k1) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'Elements'1) "Elements*1") (peg'rule'MoreElement)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }
       ]))
@@ -549,7 +556,7 @@ peg'rule'IntPart =
           ; PegPrelude.pure ((), peg'k0)
           }
       , do { (_, peg'k1) <- PegRt.plain (PegRt.cls [('1', '9')] "[1-9]")
-          ; (_, peg'k2) <- (PegRt.manyS) (PegRt.plain (PegRt.cls [('0', '9')] "[0-9]"))
+          ; (_, peg'k2) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'IntPart'1) "IntPart*1") (PegRt.plain (PegRt.cls [('0', '9')] "[0-9]"))
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k1, peg'k2])
           }
       ]))
@@ -559,7 +566,7 @@ peg'rule'Frac =
   PegRt.memo peg'memo'Frac "Frac"
     (PegRt.node syntaxKindFrac (PegRt.choice
       [ do { (_, peg'k0) <- PegRt.plain (PegRt.lit "." "'.'")
-          ; (_, peg'k1) <- (PegRt.many1S) (PegRt.plain (PegRt.cls [('0', '9')] "[0-9]"))
+          ; (_, peg'k1) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'Frac'1) "Frac*1") (PegRt.plain (PegRt.cls [('0', '9')] "[0-9]"))
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }
       ]))
@@ -570,7 +577,7 @@ peg'rule'Exp =
     (PegRt.node syntaxKindExp (PegRt.choice
       [ do { (_, peg'k0) <- PegRt.plain (PegRt.cls [('e', 'e'), ('E', 'E')] "[eE]")
           ; (_, peg'k1) <- (PegRt.optionalS) (PegRt.plain (PegRt.cls [('+', '+'), ('-', '-')] "[+\\-]"))
-          ; (_, peg'k2) <- (PegRt.many1S) (PegRt.plain (PegRt.cls [('0', '9')] "[0-9]"))
+          ; (_, peg'k2) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'Exp'1) "Exp*1") (PegRt.plain (PegRt.cls [('0', '9')] "[0-9]"))
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
           }
       ]))
@@ -580,7 +587,7 @@ peg'rule'String =
   PegRt.memo peg'memo'String "String"
     (PegRt.node syntaxKindString (PegRt.choice
       [ do { (_, peg'k0) <- PegRt.plain (PegRt.lit "\"" "'\"'")
-          ; (_, peg'k1) <- (PegRt.manyS) (peg'rule'Unit)
+          ; (_, peg'k1) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'String'1) "String*1") (peg'rule'Unit)
           ; (_, peg'k2) <- PegRt.plain (PegRt.lit "\"" "'\"'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
           }
@@ -651,7 +658,7 @@ peg'rule'Ws :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'Ws =
   PegRt.memo peg'memo'Ws "Ws"
     (PegRt.token syntaxKindWs (PegRt.choice
-      [ do { (_, peg'k0) <- (PegRt.manyS) (PegRt.plain (PegRt.cls [(' ', ' '), ('\t', '\t'), ('\n', '\n'), ('\r', '\r')] "[ \\t\\n\\r]"))
+      [ do { (_, peg'k0) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'Ws'1) "Ws*1") (PegRt.plain (PegRt.cls [(' ', ' '), ('\t', '\t'), ('\n', '\n'), ('\r', '\r')] "[ \\t\\n\\r]"))
           ; PegPrelude.pure ((), peg'k0)
           }
       ]))

@@ -45,42 +45,53 @@ data Peg'Store peg's = Peg'Store
  {-# COLUMN 8 #-}[Node]
 {-# LINE 47 "test/generated/Fixture/Indent.hs" #-}
     )
+  , peg'rep'Doc'1 :: PegRt.RepTable peg's
   , peg'memo'Node :: PegRt.ArgTable peg's (
 {-# LINE 15 "test/fixtures/Indent.hpeg" #-}
  {-# COLUMN 11 #-}Int
-{-# LINE 52 "test/generated/Fixture/Indent.hs" #-}
+{-# LINE 53 "test/generated/Fixture/Indent.hs" #-}
     ) (
 {-# LINE 15 "test/fixtures/Indent.hpeg" #-}
  {-# COLUMN 19 #-}Node
-{-# LINE 56 "test/generated/Fixture/Indent.hs" #-}
+{-# LINE 57 "test/generated/Fixture/Indent.hs" #-}
+    )
+  , peg'rep'Node'1 :: PegRt.RepArgTable peg's (
+{-# LINE 15 "test/fixtures/Indent.hpeg" #-}
+ {-# COLUMN 11 #-}Int
+{-# LINE 62 "test/generated/Fixture/Indent.hs" #-}
+    )
+  , peg'rep'Node'2 :: PegRt.RepArgTable peg's (
+{-# LINE 15 "test/fixtures/Indent.hpeg" #-}
+ {-# COLUMN 11 #-}Int
+{-# LINE 67 "test/generated/Fixture/Indent.hs" #-}
     )
   , peg'memo'Exactly :: PegRt.ArgTable peg's (
 {-# LINE 19 "test/fixtures/Indent.hpeg" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 61 "test/generated/Fixture/Indent.hs" #-}
+{-# LINE 72 "test/generated/Fixture/Indent.hs" #-}
     ) (
 {-# LINE 19 "test/fixtures/Indent.hpeg" #-}
  {-# COLUMN 22 #-}()
-{-# LINE 65 "test/generated/Fixture/Indent.hs" #-}
+{-# LINE 76 "test/generated/Fixture/Indent.hs" #-}
     )
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable
 
 peg'rule'Doc :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 12 "test/fixtures/Indent.hpeg" #-}
  {-# COLUMN 8 #-}[Node]
-{-# LINE 76 "test/generated/Fixture/Indent.hs" #-}
+{-# LINE 87 "test/generated/Fixture/Indent.hs" #-}
     )
 peg'rule'Doc =
   PegRt.memo peg'memo'Doc "Doc"
     (PegRt.choice
-      [ do { peg'v0 <- PegRt.many (PegRt.withCol (\_col -> peg'rule'Node (
+      [ do { peg'v0 <- PegRt.manyMemo (PegRt.repSlot PegPrelude.. peg'rep'Doc'1) "Doc*1" (PegRt.withCol (\_col -> peg'rule'Node (
 {-# LINE 13 "test/fixtures/Indent.hpeg" #-}
  {-# COLUMN 13 #-}0
-{-# LINE 84 "test/generated/Fixture/Indent.hs" #-}
+{-# LINE 95 "test/generated/Fixture/Indent.hs" #-}
     )))
           ; PegPrelude.pure peg'v0
           }
@@ -89,33 +100,34 @@ peg'rule'Doc =
 peg'rule'Node :: (
 {-# LINE 15 "test/fixtures/Indent.hpeg" #-}
  {-# COLUMN 11 #-}Int
-{-# LINE 93 "test/generated/Fixture/Indent.hs" #-}
+{-# LINE 104 "test/generated/Fixture/Indent.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 15 "test/fixtures/Indent.hpeg" #-}
  {-# COLUMN 19 #-}Node
-{-# LINE 97 "test/generated/Fixture/Indent.hs" #-}
+{-# LINE 108 "test/generated/Fixture/Indent.hs" #-}
     )
 peg'rule'Node d =
+  let peg'key = d in
   PegRt.memoArg peg'memo'Node "Node" d
     (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
           ; _ <- PegRt.withCol (\_col -> peg'rule'Exactly (
 {-# LINE 16 "test/fixtures/Indent.hpeg" #-}
  {-# COLUMN 17 #-}d
-{-# LINE 106 "test/generated/Fixture/Indent.hs" #-}
+{-# LINE 118 "test/generated/Fixture/Indent.hs" #-}
     ))
-          ; n <- PegRt.capture (PegRt.skipMany1 (PegRt.cls [('a', 'z')] "[a-z]"))
+          ; n <- PegRt.capture (PegRt.skipMany1Memo (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'Node'1) "Node*1" (PegRt.cls [('a', 'z')] "[a-z]"))
           ; PegRt.lit "\n" "'\\n'"
-          ; cs <- PegRt.many (PegRt.withCol (\_col -> peg'rule'Node (
+          ; cs <- PegRt.manyMemo (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'Node'2) "Node*2" (PegRt.withCol (\_col -> peg'rule'Node (
 {-# LINE 16 "test/fixtures/Indent.hpeg" #-}
  {-# COLUMN 43 #-}d + 2
-{-# LINE 113 "test/generated/Fixture/Indent.hs" #-}
+{-# LINE 125 "test/generated/Fixture/Indent.hs" #-}
     )))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 16 "test/fixtures/Indent.hpeg" #-}
  {-# COLUMN 52 #-} Node n cs 
-{-# LINE 119 "test/generated/Fixture/Indent.hs" #-}
+{-# LINE 131 "test/generated/Fixture/Indent.hs" #-}
     )
           }
       ])
@@ -123,11 +135,11 @@ peg'rule'Node d =
 peg'rule'Exactly :: (
 {-# LINE 19 "test/fixtures/Indent.hpeg" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 127 "test/generated/Fixture/Indent.hs" #-}
+{-# LINE 139 "test/generated/Fixture/Indent.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 19 "test/fixtures/Indent.hpeg" #-}
  {-# COLUMN 22 #-}()
-{-# LINE 131 "test/generated/Fixture/Indent.hs" #-}
+{-# LINE 143 "test/generated/Fixture/Indent.hs" #-}
     )
 peg'rule'Exactly w =
   PegRt.memoArg peg'memo'Exactly "Exactly" w
@@ -135,7 +147,7 @@ peg'rule'Exactly w =
       [ do { PegRt.predicate (\_col -> 
 {-# LINE 20 "test/fixtures/Indent.hpeg" #-}
  {-# COLUMN 14 #-} _col == w 
-{-# LINE 139 "test/generated/Fixture/Indent.hs" #-}
+{-# LINE 151 "test/generated/Fixture/Indent.hs" #-}
     )
           ; PegRt.notP (PegRt.cls [(' ', ' '), ('\t', '\t')] "[ \\t]")
           ; PegPrelude.pure ()
@@ -143,13 +155,13 @@ peg'rule'Exactly w =
       , do { PegRt.predicate (\_col -> 
 {-# LINE 21 "test/fixtures/Indent.hpeg" #-}
  {-# COLUMN 13 #-} _col < w 
-{-# LINE 147 "test/generated/Fixture/Indent.hs" #-}
+{-# LINE 159 "test/generated/Fixture/Indent.hs" #-}
     )
           ; PegRt.cls [(' ', ' '), ('\t', '\t')] "[ \\t]"
           ; _ <- PegRt.withCol (\_col -> peg'rule'Exactly (
 {-# LINE 21 "test/fixtures/Indent.hpeg" #-}
  {-# COLUMN 39 #-}w
-{-# LINE 153 "test/generated/Fixture/Indent.hs" #-}
+{-# LINE 165 "test/generated/Fixture/Indent.hs" #-}
     ))
           ; PegPrelude.pure ()
           }

@@ -83,18 +83,19 @@ data Peg'Store peg's = Peg'Store
  {-# COLUMN 9 #-}Int
 {-# LINE 85 "test/generated/Fixture/Expect.hs" #-}
     )
+  , peg'rep'Expr'1 :: PegRt.RepTable peg's
   , peg'memo'Odd :: PegRt.Table peg's (())
   , peg'memo'Close :: PegRt.Table peg's (())
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
 
 peg'rule'Sum :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 18 "test/fixtures/Expect.hpeg" #-}
  {-# COLUMN 8 #-}Int
-{-# LINE 98 "test/generated/Fixture/Expect.hs" #-}
+{-# LINE 99 "test/generated/Fixture/Expect.hs" #-}
     )
 peg'rule'Sum =
   PegRt.memo peg'memo'Sum "Sum"
@@ -107,7 +108,7 @@ peg'rule'Sum =
           ; PegPrelude.pure (
 {-# LINE 19 "test/fixtures/Expect.hpeg" #-}
  {-# COLUMN 27 #-} a + b 
-{-# LINE 111 "test/generated/Fixture/Expect.hs" #-}
+{-# LINE 112 "test/generated/Fixture/Expect.hs" #-}
     )
           }
       , do { peg'v0 <- peg'rule'Expr
@@ -118,7 +119,7 @@ peg'rule'Sum =
 peg'rule'Expr :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 22 "test/fixtures/Expect.hpeg" #-}
  {-# COLUMN 9 #-}Int
-{-# LINE 122 "test/generated/Fixture/Expect.hs" #-}
+{-# LINE 123 "test/generated/Fixture/Expect.hs" #-}
     )
 peg'rule'Expr =
   PegRt.memo peg'memo'Expr "Expr"
@@ -131,12 +132,12 @@ peg'rule'Expr =
           ; PegPrelude.pure peg'v0
           }
       , do { peg'start <- PegRt.getOffset
-          ; n <- PegRt.capture (PegRt.skipMany1 (PegRt.cls [('0', '9')] "[0-9]"))
+          ; n <- PegRt.capture (PegRt.skipMany1Memo (PegRt.repSlot PegPrelude.. peg'rep'Expr'1) "Expr*1" (PegRt.cls [('0', '9')] "[0-9]"))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 24 "test/fixtures/Expect.hpeg" #-}
  {-# COLUMN 19 #-} read (T.unpack n) 
-{-# LINE 140 "test/generated/Fixture/Expect.hs" #-}
+{-# LINE 141 "test/generated/Fixture/Expect.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -146,7 +147,7 @@ peg'rule'Expr =
           ; PegPrelude.pure (
 {-# LINE 25 "test/fixtures/Expect.hpeg" #-}
  {-# COLUMN 20 #-} negate e 
-{-# LINE 150 "test/generated/Fixture/Expect.hs" #-}
+{-# LINE 151 "test/generated/Fixture/Expect.hs" #-}
     )
           }
       ]))

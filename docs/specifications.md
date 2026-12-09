@@ -91,6 +91,10 @@ Because of this invariant, the mechanism that remembers and reuses the result of
 - **Parse environment** `%env type`: passes, through the entry point, a value that does not change during the whole parse; `_env` refers to it
 - **Column reference** `_col`: the column of the position of evaluation. `%tabstop N` specifies the width of a tab. It also handles reading only part of a tab as indentation ([ADR 0018](adr/0018-tab-partial-consumption.md))
 
+Memoization also applies to repetitions.
+In a memoized rule, the rest of a repetition `*` or `+` from a position (its suffix) is evaluated at most once at each position, and in a parameterized rule at most once for each combination of arguments, as often as if the repetition were written as a right-recursive rule ([ADR 0122](adr/0122-memoise-repetitions.md)).
+A repetition in a `%nomemo` rule, and a repetition whose expression refers to a binding outside it in a predicate or an argument, are evaluated as loops on every call, and can take time quadratic in the length of the input.
+
 For convenience, the notation has the following three.
 
 - **Unit values**: an alternative without an action returns the value of its element when exactly one element has a value. An unbound `()` value is not counted then ([ADR 0030](adr/0030-unit-values-are-not-counted.md))
