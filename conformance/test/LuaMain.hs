@@ -200,7 +200,9 @@ lexicalTests =
 -- The predicates of the grammar are those that the interpreter evaluates
 -- (ADR 0114): the keywords, the numerals, the escapes and the levels of the
 -- long brackets are rules of characters and parameters of type Int. The
--- same inputs are in lua/cases/, which CI checks with the interpreter.
+-- nine inputs of ADR 0114 I7 (the first nine tests) are also in lua/cases/,
+-- which CI checks with the interpreter. The other tests are boundary inputs
+-- of the same rules that only the generated parser checks (ADR 0114 T7).
 interpretableTests :: TestTree
 interpretableTests =
   testGroup
