@@ -18,6 +18,9 @@
 #   - the timing line "Parsing FILE" followed by "Reading imports": the whole
 #     file was parsed (ProcessIdr.processMod reads the imports only after
 #     runParser returned Right) -> accept;
+#   - "Parsing FILE" followed by "Module name ... does not match file name":
+#     processMod checks the module name after runParser returned Right and
+#     before it reads the imports, so the whole file was parsed -> accept;
 #   - "Parsing FILE" without "Reading imports" after it -> reject;
 #   - FILE was never parsed (an import was not found, a module that it imports
 #     failed, or its header failed): reject when the output has
@@ -91,6 +94,7 @@ for name in logs/*.log.name; do
       next
     }
     seen && /^TIMING \+\+ Reading imports/ { reading = 1 }
+    seen && /^Error: Module name .* does not match file name/ { reading = 1 }
     /Couldn.t parse|Parse error/ { perr = 1 }
     /^EXIT / { st = $2 }
     END {
