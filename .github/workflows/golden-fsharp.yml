@@ -1,10 +1,14 @@
 name: golden-fsharp
 
-# Makes conformance/fsharp/manifest.tsv with the reference parser of ADR 0117
-# (FSharpChecker.ParseFile) and uploads it. The manifest is committed by hand.
+# manifest: makes conformance/fsharp/manifest.tsv with the reference parser of
+# ADR 0117 (FSharpChecker.ParseFile) and uploads it. The manifest is committed
+# by hand.
+# measure: parses every input of the manifest with FSharp.hpeg on the grammar
+# interpreter of a released peg-hs, as an interim stand-in for the
+# conformance-languages job of ADR 0114, and uploads the results.
 on:
   push:
-    branches: [golden/fsharp]
+    branches: [golden/fsharp, measure/fsharp]
   workflow_dispatch:
 
 permissions:
@@ -12,11 +16,14 @@ permissions:
 
 env:
   FSHARP_COMMIT: 4c88e1089dbd15bda273d713940cf8401b2293b5 # tag v15.2.405
+  FSHARP_SHA256: 32ec0ad3674c1ee454f9fe19891d282a56dda54692f27be29ca319ea95371c80
+  PEG_HS_RELEASE: v0.1.0-rc9
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   DOTNET_NOLOGO: "1"
 
 jobs:
   manifest:
+    if: github.ref_name != 'measure/fsharp'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -45,3 +52,41 @@ jobs:
             details.tsv
             counts.txt
             fsharp.sha256
+
+  measure:
+    if: github.ref_name == 'measure/fsharp'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+      - name: Fetch peg-hs and the archive of dotnet/fsharp
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$PEG_HS_RELEASE" -R "$GITHUB_REPOSITORY" -p "peg-hs-*-x86_64-linux.tar.gz" -O peg-hs.tar.gz
+          mkdir peg && tar -xzf peg-hs.tar.gz -C peg
+          echo "PEG_HS=$(find "$PWD/peg" -type f -name peg-hs | head -1)" >> "$GITHUB_ENV"
+          curl -fsSL -o fsharp.tar.gz "https://github.com/dotnet/fsharp/archive/${FSHARP_COMMIT}.tar.gz"
+          echo "${FSHARP_SHA256}  fsharp.tar.gz" | sha256sum -c
+          mkdir src
+          tar -xzf fsharp.tar.gz -C src --strip-components=1
+      - name: Check the cases
+        run: |
+          "$PEG_HS" --version
+          fail=0
+          for f in conformance/fsharp/cases/*.fs conformance/fsharp/cases/*.fsi conformance/fsharp/cases/*.fsx; do
+            [ -e "$f" ] || continue
+            case "$f" in *.reject.*) want=1 ;; *) want=0 ;; esac
+            "$PEG_HS" parse --interpret --format json conformance/fsharp/FSharp.hpeg "$f" > /dev/null 2>&1 && rc=0 || rc=$?
+            echo "$rc $f"
+            [ "$rc" = "$want" ] || fail=1
+          done
+          exit $fail
+      - name: Measure
+        run: |
+          bash conformance/fsharp/golden/measure.sh "$PEG_HS" src results.tsv 4
+          awk -F'\t' '{ print $3, $1 }' results.tsv | sort | uniq -c
+      - uses: actions/upload-artifact@v7
+        with:
+          name: measure-fsharp
+          path: results.tsv
