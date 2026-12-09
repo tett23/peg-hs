@@ -36,6 +36,7 @@ library
   import:           warnings
   exposed-modules:
     Peg.Lsp
+    Peg.Lsp.Interpret
     Peg.Lsp.Json
     Peg.Lsp.Rpc
     Peg.Lsp.Server
