@@ -79,7 +79,7 @@ EndOfStat <- Sp (Newline / !. / [;)\]},])
 K<w> :: ()
 K<w> <- w !IdChar
 
-UnicodeOp <- [\u{AC}\u{B1}\u{D7}\u{F7}\u{2190}-\u{2BFF}\u{3008}-\u{3020}]
+UnicodeOp <- [\u{AC}\u{B1}\u{D7}\u{F7}\u{2190}-\u{2BFF}\u{3008}-\u{3020}\u{1F000}-\u{1FAFF}]
 
 UnicodeLetter <- !UnicodeOp [\u{AA}-\u{10FFFF}]
 
@@ -117,7 +117,7 @@ Reserved <- K<'abstract'>
          / K<'if'>
          / K<'implicit'>
          / K<'import'>
-         / K<'lazy'>
+         / K<'lazy'> &(Sp (Modifier W0)* K<'val'>)
          / K<'match'>
          / K<'new'>
          / K<'null'>
@@ -127,7 +127,7 @@ Reserved <- K<'abstract'>
          / K<'private'>
          / K<'protected'>
          / K<'return'>
-         / K<'sealed'>
+         / K<'sealed'> &(Sp (Modifier W0)* (K<'class'> / K<'trait'> / K<'case'> / K<'enum'> / K<'object'>))
          / K<'super'>
          / K<'then'>
          / K<'throw'>
@@ -147,7 +147,7 @@ ReservedOp <- ('=>>' / '?=>' / '=>' / '<-' / '<:' / '>:' / ':' / '=' / '#' / '@'
 PlainId <- !Reserved AlphaId
         / !ReservedOp Op
 
-BackquotedId <- '`' (!['`\n\r] .)+ '`'
+BackquotedId <- '`' (![`\n\r] .)+ '`'
 
 Id <- PlainId
    / BackquotedId
@@ -181,21 +181,27 @@ FloatingPointLiteral <- (Digits? '.' Digits ExponentPart? FloatType? / Digits Ex
 UnicodeEscape <- '\\' 'u'+ HexDigit HexDigit HexDigit HexDigit
 
 EscapeSeq <- UnicodeEscape
-          / '\\' [btnfr"'\\]
+          / '\\' [btnfrs"'\\]
 
 CharacterLiteral <- '\'' (EscapeSeq / !['\\\n\r] .) '\''
 
-StringLiteral <- '"""' ('"' &'"""' / !'"""' .)* '"""'
+# 字下げを除く文字列 (''')。閉じる引用符は行の初めの空白の後に書く
+DedentedString <- "''''" (Newline !([ \t]* "''''") (!Newline .)*)* Newline [ \t]* "''''"
+               / "'''" (Newline !([ \t]* "'''") (!Newline .)*)* Newline [ \t]* "'''"
+
+StringLiteral <- DedentedString
+              / '"""' ('"' &'"""' / !'"""' .)* '"""'
               / '"' (EscapeSeq / !["\\\n\r] .)* '"'
 
 # 補間した文字列。${ と } の対応は、BlockExpr の再帰で読む
-InterpolatedString <- AlphaId '"""' (IpEscape / '"' &'"""' / !'"""' !'$' .)* '"""'
+InterpolatedString <- AlphaId DedentedString
+                   / AlphaId '"""' (IpEscape / '"' &'"""' / !'"""' !'$' .)* '"""'
                    / AlphaId '"' (IpEscape / '\\' !Newline . / !["\\$\n\r] .)* '"'
 
 IpEscape <- '$$'
          / '$"'
          / '$' '{' BraceBlock W0 '}'
-         / '$' [a-zA-Z_] [a-zA-Z0-9_]*
+         / '$' ([a-zA-Z_] / UnicodeLetter) ([a-zA-Z0-9_] / UnicodeLetter)*
 
 BooleanLiteral <- K<'true'>
                / K<'false'>
@@ -230,11 +236,11 @@ Type <- TypTypeParamClause S(n) '=>>' W(n) Type(n)
      / MatchType(n)
      / InfixType(n)
 
-FunArrow <- ('=>' / '?=>' / '->' / '?->') !OpChar
+FunArrow <- (('=>' / '\u{21D2}') / '?=>' / '->' / '?->') !OpChar
 
 FunType(n :: Int) :: ()
 FunType <- FunTypeArgs(n) S(n) FunArrow CaptureSet? W(n) Type(n)
-        / TypTypeParamClause S(n) ('=>' / '->') !OpChar W(n) Type(n)
+        / TypTypeParamClause S(n) (('=>' / '\u{21D2}') / '->') !OpChar W(n) Type(n)
 
 FunTypeArgs(n :: Int) :: ()
 FunTypeArgs <- FunParamClause
@@ -243,7 +249,7 @@ FunTypeArgs <- FunParamClause
 
 FunParamClause <- '(' W0 TypedFunParam (W0 ',' W0 TypedFunParam)* W0 ')'
 
-TypedFunParam <- (K<'erased'> W0)? Id W0 ':' !OpChar W0 Type(0)
+TypedFunParam <- (K<'erased'> W0 &Id)? Id W0 ':' !OpChar W0 Type(0)
 
 MatchType(n :: Int) :: ()
 MatchType <- InfixType(n) S(n) K<'match'> TypeCaseClauses(n)
@@ -254,12 +260,11 @@ InfixType <- RefinedType(n) InfixTypeTail(n)* (Sp '^' !OpChar CaptureSet?)?
 InfixTypeTail(n :: Int) :: ()
 InfixTypeTail <- S(n) !TypeStop TypeOp W1(n) RefinedType(n)
 
-TypeOp <- !(('*' / '^') !OpChar) Id
+TypeOp <- !('*' !OpChar W0 [),]) !('^' !OpChar !(Sp !('{' / Newline / [)\],=;] / !.))) Id
 
 # 型の中置の演算子にならない名前
 TypeStop <- K<'match'>
-         / K<'as'>
-         / ('=>' / '?=>' / '->' / '?->' / '=>>' / '<-') !OpChar
+         / (('=>' / '\u{21D2}') / '?=>' / '->' / '?->' / '=>>' / ('<-' / '\u{2190}')) !OpChar
          / K<'derives'>
          / K<'with'>
 
@@ -268,9 +273,6 @@ RefinedType <- AnnotType(n) (W1(n) Refinement)* (Sp '^' !OpChar CaptureSet)?
 
 AnnotType(n :: Int) :: ()
 AnnotType <- SimpleType(n) (Sp Annotation(n))*
-
-AnnotType1(n :: Int) :: ()
-AnnotType1 <- SimpleType1(n) (Sp Annotation(n))*
 
 SimpleType(n :: Int) :: ()
 SimpleType <- SimpleLiteral
@@ -295,22 +297,30 @@ SimpleTypeTail <- Sp TypeArgs
 
 TypeSplice <- '$' '{' BraceBlock W0 '}'
 
-FunArgType <- ('=>' / '->') !OpChar CaptureSet? W0 Type(0)
+FunArgType <- (('=>' / '\u{21D2}') / '->') !OpChar CaptureSet? W0 Type(0)
            / Type(0)
 
 FunArgTypes <- FunArgType (W0 ',' W0 FunArgType)*
 
 ParamType(n :: Int, s :: Int) :: ()
-ParamType <- ('=>' !OpChar / '->' !OpChar CaptureSet?) W(n) ParamValueType(n, s)
+ParamType <- (('=>' / '\u{21D2}') !OpChar / '->' !OpChar CaptureSet?) W(n) ParamValueType(n, s)
           / ParamValueType(n, s)
 
 ParamValueType(n :: Int, s :: Int) :: ()
 ParamValueType <- Type(n) (&{ s == 1 } Sp '*' !OpChar)?
 
-TypeArgs <- '[' W0 TypeArg (W0 ',' W0 TypeArg)* (W0 ',')? W0 ']'
+# 末尾のコンマは、改行と閉じ括弧の前だけに書ける
+TrailingComma <- W0 ',' &(Sp Newline)
 
-TypeArg <- Id W0 '=' !OpChar W0 Type(0)
-        / Type(0)
+TypeArgs <- '[' W0 TypeArg (W0 ',' W0 TypeArg)* TrailingComma? W0 ']'
+
+# 式の型の引数は、名前つきの引数 (namedTypeArguments) も書ける
+ExprTypeArgs <- '[' W0 ExprTypeArg (W0 ',' W0 ExprTypeArg)* TrailingComma? W0 ']'
+
+ExprTypeArg <- Id W0 '=' !OpChar W0 Type(0)
+            / TypeArg
+
+TypeArg <- Type(0)
         / CaptureSet
 
 Refinement <- '{' W0 RefineStats? W0 '}'
@@ -332,12 +342,11 @@ RefineDcl <- Annotations(n) Modifiers(n) RefineDef(n)
 RefineDef(n :: Int) :: ()
 RefineDef <- K<'val'> W(n) ValDcl(n)
           / K<'var'> W(n) ValDcl(n)
-          / K<'def'> W(n) DefDef(n)
+          / K<'def'> W(n) Id DefParamClauses(n) W(n) ':' !OpChar W(n) Type(n)
           / K<'type'> W(n) TypeDef(n)
-          / K<'given'> W(n) GivenDef(n)
 
 ValDcl(n :: Int) :: ()
-ValDcl <- Ids(n) S(n) ':' !OpChar W(n) Type(n) (S(n) '=' !OpChar Body(n))?
+ValDcl <- Ids(n) S(n) ':' !OpChar W(n) Type(n)
 
 TypeBounds(n :: Int) :: ()
 TypeBounds <- ('>:' !OpChar W(n) TypeBound(n) (S(n) '<:' !OpChar W(n) TypeBound(n))? / '<:' !OpChar W(n) TypeBound(n))
@@ -357,9 +366,9 @@ ContextBound(n :: Int) :: ()
 ContextBound <- Type(n) (S(n) K<'as'> W(n) Id)?
 
 Types(n :: Int) :: ()
-Types <- Type(n) (S(n) ',' W(n) Type(n))* (W0 ',')?
+Types <- Type(n) (S(n) ',' W(n) Type(n))* TrailingComma?
 
-NamesAndTypes <- NameAndType (W0 ',' W0 NameAndType)* (W0 ',')?
+NamesAndTypes <- NameAndType (W0 ',' W0 NameAndType)* TrailingComma?
 
 NameAndType <- Id W0 ':' !OpChar W0 Type(0)
 
@@ -370,14 +379,16 @@ CaptureRef <- (SimpleRef(0) / '*' / 'cap') (W0 '.' W0 (K<'rd'> / K<'only'> W0 '[
 
 # 式 ------------------------------------------------------------------------------
 Expr(n :: Int) :: ()
-Expr <- FunParams(n) S(n) ('=>' / '?=>') !OpChar Body(n)
-     / TypTypeParamClause S(n) '=>' !OpChar Body(n)
+Expr <- FunParams(n) S(n) (('=>' / '\u{21D2}') / '?=>') !OpChar Body(n)
+     / TypTypeParamClause S(n) ('=>' / '\u{21D2}') !OpChar Body(n)
      / Expr1(n)
 
 # 予約語の後や、=、=> などの後の本体: 字下げした領域か、続く式
 Body(n :: Int) :: ()
 Body <- IndentBlock(n)
+     / Nl &{ _col >= n } &K<'case'> CaseClauses(_col + 1, 0) RegionEnd(n)
      / W(n) Expr(n)
+     / Sp ExprCaseClause(n)
 
 IndentBlock(n :: Int) :: ()
 IndentBlock <- Nl &{ _col >= n } Block(_col + 1, 0) RegionEnd(n)
@@ -388,13 +399,14 @@ RegionEnd <- &{ n == 0 }
           / !(Nl &{ _col >= n } !('.' / K<'case'> / [)\]}]))
 
 FunParams(n :: Int) :: ()
-FunParams <- Bindings
+FunParams <- (K<'implicit'> W(n))? Bindings
+          / K<'implicit'> W(n) Id W0 ':' !OpChar W0 InfixType(0)
           / (K<'implicit'> W(n))? Id
           / '_' !IdChar
 
-Bindings <- '(' W0 ((K<'using'> / K<'implicit'>) W0)? (Binding (W0 ',' W0 Binding)*)? (W0 ',')? W0 ')'
+Bindings <- '(' W0 ((K<'using'> / K<'implicit'>) W0)? (Binding (W0 ',' W0 Binding)*)? TrailingComma? W0 ')'
 
-Binding <- (K<'erased'> W0)? (Id / '_' !IdChar) (W0 ':' !OpChar W0 Type(0))?
+Binding <- (K<'erased'> W0 &(Id / '_'))? (Id / '_' !IdChar) (W0 ':' !OpChar W0 Type(0))?
 
 Expr1(n :: Int) :: ()
 Expr1 <- IfExpr(n)
@@ -404,6 +416,7 @@ Expr1 <- IfExpr(n)
       / K<'return'> (Body(n) / !Sp)?
       / ForExpr(n)
       / K<'inline'> W(n) InfixExpr(n)
+      / K<'macro'> W(n) InfixExpr(n)
       / PostfixExpr(n) (S(n) '=' !OpChar Body(n) / Ascription(n))?
 
 IfExpr(n :: Int) :: ()
@@ -433,7 +446,7 @@ Ascription(n :: Int) :: ()
 Ascription <- S(n) ':' !OpChar W(n) ('_' Sp '*' !OpChar / Annotation(n) (Sp Annotation(n))* / InfixType(n))
 
 PostfixExpr(n :: Int) :: ()
-PostfixExpr <- InfixExpr(n) (Sp !Reserved Id &(EndOfStat / Sp '=' !OpChar))?
+PostfixExpr <- InfixExpr(n) (Sp !Reserved !('*' !OpChar) Id &(EndOfStat / Sp '=' !OpChar))?
 
 InfixExpr(n :: Int) :: ()
 InfixExpr <- PrefixExpr(n) InfixTail(n)*
@@ -459,7 +472,7 @@ CannotStartExpr <- K<'match'>
                 / K<'yield'>
                 / K<'with'>
                 / K<'extends'>
-                / ('=>' / '<-' / '=' / ':') !OpChar
+                / (('=>' / '\u{21D2}') / ('<-' / '\u{2190}') / '=' / ':') !OpChar
                 / [)\]},;.]
                 / !.
 
@@ -467,7 +480,7 @@ InfixOp <- !InfixStop Id
 
 InfixStop <- K<'match'>
           / K<'end'> &EndMarkerFollow
-          / ('=>' / '?=>' / '<-') !OpChar
+          / (('=>' / '\u{21D2}') / '?=>' / ('<-' / '\u{2190}')) !OpChar
           / K<'as'>
           / K<'derives'>
           / K<'extends'>
@@ -490,7 +503,7 @@ SimpleExpr0 <- K<'new'> W(n) NewBody(n)
             / Literal
             / '(' W0 ExprsInParens? W0 ')'
             / '_' !IdChar
-            / SimpleRef(n)
+            / !([\-+~!] '[') !EndMarkerAhead SimpleRef(n)
 
 NewBody(n :: Int) :: ()
 NewBody <- TemplateBody(n)
@@ -498,14 +511,14 @@ NewBody <- TemplateBody(n)
 
 SimpleExprTail(n :: Int) :: ()
 SimpleExprTail <- W(n) '.' W(n) (K<'match'> S(n) MatchCases(n) / Id)
-               / Sp TypeArgs
+               / Sp ExprTypeArgs
                / Sp ArgumentExprs(n)
                / Nl1 &{ _col >= n } ('(' / '[' / '{') ArgumentExprsOrTypes(n)
                / Sp ColonArgument(n)
                / Sp '_' !IdChar !OpChar
 
 ArgumentExprsOrTypes(n :: Int) :: ()
-ArgumentExprsOrTypes <- TypeArgs
+ArgumentExprsOrTypes <- ExprTypeArgs
                      / ArgumentExprs(n)
 
 ColonArgument(n :: Int) :: ()
@@ -514,8 +527,8 @@ ColonArgument <- ':' !OpChar Sp LambdaStart(n)* Nl &{ _col >= n } (CaseClauses(_
               / ':' !OpChar Sp ExprCaseClause(n)
 
 LambdaStart(n :: Int) :: ()
-LambdaStart <- FunParams(n) S(n) ('=>' / '?=>') !OpChar Sp
-            / TypTypeParamClause S(n) '=>' !OpChar Sp
+LambdaStart <- FunParams(n) S(n) (('=>' / '\u{21D2}') / '?=>') !OpChar Sp
+            / TypTypeParamClause S(n) ('=>' / '\u{21D2}') !OpChar Sp
 
 Quoted <- '\'' '{' BraceBlock W0 '}'
        / '\'' '[' W0 TypeBlock W0 ']'
@@ -524,9 +537,10 @@ ExprSplice <- '$' '{' BraceBlock W0 '}'
 
 TypeBlock <- (K<'type'> W0 TypeDef(0) (Sp ';' / Nl) W0)* Type(0)
 
-ExprsInParens <- ExprInParens (W0 ',' W0 ExprInParens)* (W0 ',')?
+ExprsInParens <- ExprInParens (W0 ',' W0 ExprInParens)* TrailingComma?
 
-ExprInParens <- PostfixExpr(0) W0 ':' !OpChar W0 ('_' Sp '*' !OpChar / Type(0))
+ExprInParens <- PostfixExpr(0) Sp '*' !OpChar &(W0 [),])
+             / PostfixExpr(0) W0 ':' !OpChar W0 ('_' Sp '*' !OpChar / Type(0))
              / Expr(0)
 
 ParArgumentExprs <- '(' W0 (K<'using'> W0)? ExprsInParens? W0 ')'
@@ -558,7 +572,7 @@ BlockMore <- Sp ';' Sp (BlockStat(n))?
 
 StatSep(n :: Int, b :: Int) :: ()
 StatSep <- Nl &{ b == 1 }
-        / Nl &{ _col == n - 1 }
+        / Nl &{ _col >= n - 1 }
 
 BlockStat(n :: Int) :: ()
 BlockStat <- Import(n)
@@ -581,7 +595,7 @@ ForTail <- W(n) (K<'do'> / K<'yield'>) Body(n)
         / Body(n)
 
 Enumerators(n :: Int) :: ()
-Enumerators <- Generator(n) EnumeratorMore(n)* (Sp ';')?
+Enumerators <- (Generator(n) / Pattern1(n) S(n) '=' !OpChar Body(n)) EnumeratorMore(n)* (Sp ';')?
 
 EnumeratorMore(n :: Int) :: ()
 EnumeratorMore <- Sp Guard(n)
@@ -593,7 +607,7 @@ Enumerator <- Generator(n)
            / Pattern1(n) S(n) '=' !OpChar Body(n)
 
 Generator(n :: Int) :: ()
-Generator <- (K<'case'> W(n))? Pattern1(n) S(n) '<-' !OpChar Body(n)
+Generator <- (K<'case'> W(n))? Pattern1(n) S(n) ('<-' / '\u{2190}') !OpChar Body(n)
 
 Guard(n :: Int) :: ()
 Guard <- K<'if'> W(n) PostfixExpr(n)
@@ -602,7 +616,7 @@ MatchClause(n :: Int) :: ()
 MatchClause <- K<'match'> MatchCases(n)
 
 MatchCases(n :: Int) :: ()
-MatchCases <- S(n) '{' W0 CaseClauses(1, 1) W0 '}'
+MatchCases <- W(n) '{' W0 CaseClauses(1, 1) W0 '}'
            / IndentCases(n)
 
 IndentCases(n :: Int) :: ()
@@ -616,7 +630,8 @@ CaseMore <- StatSep(n, b) CaseClause(_col + 1, b)
          / (Sp ';' W0 / Sp) CaseClause(n, b)
 
 CaseClause(n :: Int, b :: Int) :: ()
-CaseClause <- K<'case'> W(n) Pattern(n) (W(n) Guard(n))? W(n) '=>' !OpChar CaseBody(n, b)
+CaseClause <- K<'case'> W(n) Pattern(n) (W(n) Guard(n))? W(n) ('=>' / '\u{21D2}') !OpChar CaseBody(n, b)
+           / K<'case'> W(n) Pattern(n) (W(n) Guard(n))+
 
 CaseBody(n :: Int, b :: Int) :: ()
 CaseBody <- IndentBlock(n) (StatSep(n, b) !K<'case'> Block(n, b))?
@@ -624,7 +639,7 @@ CaseBody <- IndentBlock(n) (StatSep(n, b) !K<'case'> Block(n, b))?
          / Sp
 
 ExprCaseClause(n :: Int) :: ()
-ExprCaseClause <- K<'case'> W(n) Pattern(n) (W(n) Guard(n))? W(n) '=>' !OpChar Body(n)
+ExprCaseClause <- K<'case'> W(n) Pattern(n) (W(n) Guard(n))? W(n) ('=>' / '\u{21D2}') !OpChar Body(n)
 
 TypeCaseClauses(n :: Int) :: ()
 TypeCaseClauses <- S(n) '{' W0 TypeCaseClause(1) (TypeCaseSep TypeCaseClause(1))* (Sp ';')? W0 '}'
@@ -632,9 +647,10 @@ TypeCaseClauses <- S(n) '{' W0 TypeCaseClause(1) (TypeCaseSep TypeCaseClause(1))
 
 TypeCaseSep <- Sp ';' W0
             / Nl
+            / Sp &K<'case'>
 
 TypeCaseClause(n :: Int) :: ()
-TypeCaseClause <- K<'case'> W(n) (InfixType(n) / '_' !IdChar) W(n) '=>' !OpChar (IndentType(n) / W(n) Type(n))
+TypeCaseClause <- K<'case'> W(n) (InfixType(n) / '_' !IdChar) W(n) ('=>' / '\u{21D2}') !OpChar (IndentType(n) / W(n) Type(n))
 
 IndentType(n :: Int) :: ()
 IndentType <- Nl &{ _col >= n } Type(_col + 1)
@@ -649,7 +665,7 @@ Pattern1 <- PatVar S(n) ':' !OpChar W(n) RefinedType(n)
          / Pattern2(n) (S(n) ':' !OpChar W(n) RefinedType(n))?
 
 Pattern2(n :: Int) :: ()
-Pattern2 <- Id S(n) '@' !OpChar W(n) InfixPattern(n)
+Pattern2 <- (Id / '_' !IdChar) S(n) '@' !OpChar W(n) InfixPattern(n)
          / InfixPattern(n)
 
 InfixPattern(n :: Int) :: ()
@@ -669,41 +685,42 @@ SimplePattern1 <- SimpleRef(n) (S(n) '.' W(n) Id)*
 PatVar <- VarId
        / '_' !IdChar
 
-Patterns <- PatternItem (W0 ',' W0 PatternItem)* (W0 ',')?
+Patterns <- PatternItem (W0 ',' W0 PatternItem)* TrailingComma?
 
-PatternItem <- (VarId / '_') W0 '@' W0 '_' W0 '*' !OpChar
+PatternItem <- (Id / '_' !IdChar) W0 '@' W0 '_' W0 '*' !OpChar
+            / PatVar W0 ':' W0 '_' W0 '*' !OpChar
             / PatVar W0 '*' !OpChar
             / Id W0 '=' !OpChar W0 Pattern(0)
             / Pattern(0)
 
 ArgumentPatterns <- '(' W0 Patterns? W0 ')'
 
-TuplePatterns <- TuplePattern (W0 ',' W0 TuplePattern)* (W0 ',')?
+TuplePatterns <- TuplePattern (W0 ',' W0 TuplePattern)* TrailingComma?
 
 TuplePattern <- Id W0 '=' !OpChar W0 Pattern(0)
              / Pattern(0)
 
 # 型と値の引数 --------------------------------------------------------------------
-ClsTypeParamClause <- '[' W0 ClsTypeParam (W0 ',' W0 ClsTypeParam)* (W0 ',')? W0 ']'
+ClsTypeParamClause <- '[' W0 ClsTypeParam (W0 ',' W0 ClsTypeParam)* TrailingComma? W0 ']'
 
 ClsTypeParam <- Annotations(0) ([+\-] !OpChar W0)? (Id / '_' !IdChar) (W0 HkTypeParamClause)* (Sp '^')? TypeAndCtxBounds(0)
 
-DefTypeParamClause <- '[' W0 DefTypeParam (W0 ',' W0 DefTypeParam)* (W0 ',')? W0 ']'
+DefTypeParamClause <- '[' W0 DefTypeParam (W0 ',' W0 DefTypeParam)* TrailingComma? W0 ']'
 
 DefTypeParam <- Annotations(0) Id (W0 HkTypeParamClause)* (Sp '^')? TypeAndCtxBounds(0)
 
-TypTypeParamClause <- '[' W0 TypTypeParam (W0 ',' W0 TypTypeParam)* (W0 ',')? W0 ']'
+TypTypeParamClause <- '[' W0 TypTypeParam (W0 ',' W0 TypTypeParam)* TrailingComma? W0 ']'
 
 TypTypeParam <- Annotations(0) (Id / '_' !IdChar) (W0 HkTypeParamClause)* (Sp '^')? TypeAndCtxBounds(0)
 
-HkTypeParamClause <- '[' W0 HkTypeParam (W0 ',' W0 HkTypeParam)* (W0 ',')? W0 ']'
+HkTypeParamClause <- '[' W0 HkTypeParam (W0 ',' W0 HkTypeParam)* TrailingComma? W0 ']'
 
 HkTypeParam <- Annotations(0) ([+\-] !OpChar W0)? (Id / '_' !IdChar) (W0 HkTypeParamClause)* (Sp '^')? (W0 TypeBounds(0))?
 
 ClsParamClauses(n :: Int) :: ()
 ClsParamClauses <- (W1(n) ClsParamClause)*
 
-ClsParamClause <- '(' W0 (K<'using'> W0 (ClsParams / FunArgTypes) / (K<'implicit'> W0)? ClsParams)? (W0 ',')? W0 ')'
+ClsParamClause <- '(' W0 (K<'using'> W0 (ClsParams / FunArgTypes) / (K<'implicit'> W0)? ClsParams)? TrailingComma? W0 ')'
 
 # 可変長の引数は最後の引数だけ
 ClsParams <- (ClsParam(0) W0 ',' W0 !')')* ClsParam(1)
@@ -714,12 +731,16 @@ ClsParam <- Annotations(0) (Modifiers(0) (K<'val'> / K<'var'>) W0)? ParamMods Pa
 ParamMods <- ((K<'erased'> / K<'inline'> / K<'consume'> / K<'tracked'> / K<'into'>) W0 !(':' !OpChar))*
 
 DefParamClauses(n :: Int) :: ()
-DefParamClauses <- (W1(n) DefParamClause)*
+DefParamClauses <- (W1(n) DefTypeParamClause)? (W1(n) DefTermClause (W1(n) DefTypeParamClause &(W1(n) '('))?)*
 
 DefParamClause <- DefTypeParamClause
-               / '(' W0 (K<'using'> W0 (DefTermParams / FunArgTypes) / (K<'implicit'> W0)? DefTermParams)? (W0 ',')? W0 ')'
+               / DefTermClause
+
+DefTermClause <- '(' W0 (K<'using'> W0 (UsingTermParams / FunArgTypes) / (K<'implicit'> W0)? DefTermParams)? TrailingComma? W0 ')'
 
 DefTermParams <- (DefTermParam(0) W0 ',' W0 !')')* DefTermParam(1)
+
+UsingTermParams <- DefTermParam(0) (W0 ',' W0 DefTermParam(0))*
 
 DefTermParam(s :: Int) :: ()
 DefTermParam <- Annotations(0) Modifiers(0) ParamMods Param(s)
@@ -747,7 +768,7 @@ Modifier <- (K<'private'> / K<'protected'>) (Sp '[' W0 (K<'this'> / Id) W0 ']')?
          / K<'override'>
          / SoftModifier &(Sp (Newline Blank)? (Modifier / DefIntro / Annotation(0)))
 
-SoftModifier <- K<'opaque'> &(Sp (Modifier Sp)* K<'type'>)
+SoftModifier <- K<'opaque'>
              / K<'open'>
              / K<'inline'>
              / K<'transparent'>
@@ -784,15 +805,19 @@ ImportSel <- '{' W0 ImportSelectors W0 '}'
           / K<'given'> (Sp InfixType(n))?
           / Id
 
-ImportSelectors <- ImportSelector (W0 ',' W0 ImportSelector)* (W0 ',')?
+ImportSelectors <- NamedSelector (W0 ',' W0 NamedSelector)* (W0 ',' W0 WildCardSelector)* TrailingComma?
+                / WildCardSelector (W0 ',' W0 WildCardSelector)* TrailingComma?
 
-ImportSelector <- K<'given'> (W0 !'}' InfixType(0))?
-               / '*' !OpChar
-               / '_' !IdChar
-               / Id (W0 (K<'as'> / '=>' !OpChar) W0 (Id / '_' !IdChar))?
+WildCardSelector <- K<'given'> (W0 !'}' InfixType(0))?
+                 / '*' !OpChar
+                 / '_' !IdChar
+
+NamedSelector <- Id (W0 (K<'as'> / ('=>' / '\u{21D2}') !OpChar) W0 (Id / '_' !IdChar))?
+
+EndMarkerAhead <- K<'end'> Sp EndMarkerTag Sp (Newline / !. / ';' / '}')
 
 EndMarker(n :: Int) :: ()
-EndMarker <- K<'end'> Sp EndMarkerTag &EndMarkerFollow
+EndMarker <- &EndMarkerAhead K<'end'> Sp EndMarkerTag
 
 EndMarkerTag <- K<'if'>
              / K<'while'>
@@ -817,7 +842,8 @@ Def <- K<'val'> W(n) PatDef(n)
     / TmplDef(n)
 
 PatDef(n :: Int) :: ()
-PatDef <- Pattern2(n) (S(n) ',' W(n) Pattern2(n))* (W(n) ':' !OpChar W(n) Type(n))? (W(n) '=' !OpChar Body(n))?
+PatDef <- Ids(n) (W(n) ':' !OpChar W(n) Type(n))? (W(n) '=' !OpChar Body(n))? &EndOfStat
+       / Pattern2(n) (W(n) ':' !OpChar W(n) Type(n))? W(n) '=' !OpChar Body(n)
 
 DefDef(n :: Int) :: ()
 DefDef <- K<'this'> DefParamClauses(n) S(n) ('=' !OpChar Body(n) / ConstrBlock(n))
@@ -864,21 +890,22 @@ GivenTail(n :: Int) :: ()
 GivenTail <- Sp GivenSig(n)
 
 GivenSig(n :: Int) :: ()
-GivenSig <- (GivenConditional(n) W(n) ('=>' / '?=>') !OpChar W(n))* GivenImpl(n)
+GivenSig <- (GivenConditional(n) W(n) (('=>' / '\u{21D2}') / '?=>') !OpChar W(n))* GivenImpl(n)
 
 GivenConditional(n :: Int) :: ()
 GivenConditional <- DefTypeParamClause
-                 / '(' W0 ((K<'using'> / K<'implicit'>) W0)? (DefTermParams / FunArgTypes)? W0 ')'
+                 / '(' W0 ((K<'using'> / K<'implicit'>) W0)? (DefTermParams / ClsParams / FunArgTypes)? W0 ')'
                  / GivenType(n)
 
 GivenImpl(n :: Int) :: ()
 GivenImpl <- ConstrApps(n) (W(n) K<'with'>)? TemplateBody(n)
           / ConstrApps(n) W(n) K<'with'> &(Sp (Nl Blank)? ('{' / K<'def'> / K<'val'> / Annotation(0) / Modifier / K<'type'> / K<'given'> / K<'extension'> / K<'import'> / K<'export'> / K<'var'> / K<'lazy'> / K<'override'> / K<'final'> / K<'private'> / K<'protected'> / K<'inline'> / K<'transparent'> / K<'opaque'> / K<'implicit'> / K<'case'> / K<'class'> / K<'object'> / K<'trait'> / K<'enum'> / K<'end'>)) WithTemplateBody(n)
           / GivenType(n) S(n) '=' !OpChar Body(n)
+          / GivenType(n) (W(n) K<'with'>)? TemplateBody(n)
           / ConstrApps(n) &EndOfStat
 
 GivenType(n :: Int) :: ()
-GivenType <- AnnotType1(n) (S(n) !TypeStop TypeOp W1(n) AnnotType1(n))*
+GivenType <- AnnotType(n) (S(n) !TypeStop TypeOp W1(n) AnnotType(n))*
 
 WithTemplateBody(n :: Int) :: ()
 WithTemplateBody <- TemplateBody(n)
@@ -887,10 +914,10 @@ WithTemplateBody <- TemplateBody(n)
 Extension(n :: Int) :: ()
 Extension <- K<'extension'> (Sp DefTypeParamClause)? (W1(n) UsingParamClause)* W1(n) '(' W0 DefTermParam(0) W0 ')' (W1(n) UsingParamClause)* ExtMethods(n)
 
-UsingParamClause <- '(' W0 K<'using'> W0 (DefTermParams / FunArgTypes) (W0 ',')? W0 ')'
+UsingParamClause <- '(' W0 K<'using'> W0 (UsingTermParams / FunArgTypes) TrailingComma? W0 ')'
 
 ExtMethods(n :: Int) :: ()
-ExtMethods <- W(n) '{' (Nl ExtStats(_col + 1, 1) / Sp ExtStats(1, 1))? W0 '}'
+ExtMethods <- W(n) '{' (Nl ExtStats(_col + 1, 1) / Sp ExtStats(1, 1)) W0 '}'
            / Nl &{ _col >= n } ExtStats(_col + 1, 0) RegionEnd(n)
            / Sp ExtMethod(n)
 
@@ -923,9 +950,11 @@ TemplateBody(n :: Int) :: ()
 TemplateBody <- W(n) '{' (Nl TemplateStats(_col + 1, 1) / Sp TemplateStats(1, 1))? W0 '}'
              / Sp ':' !OpChar Sp &(Newline / Comment) Nl &{ _col >= n } TemplateStats(_col + 1, 0) RegionEnd(n)
              / Sp ':' !OpChar Blank !.
+             / Sp ':' !OpChar Sp &(Newline / Comment) &(Blank K<'end'>)
 
 TemplateStats(n :: Int, b :: Int) :: ()
-TemplateStats <- SelfType W0 (TemplateStat(n) TemplateMore(n, b)*)?
+TemplateStats <- SelfType Nl &{ _col >= n } TemplateStats(_col + 1, 0) RegionEnd(n)
+              / SelfType (Sp TemplateStat(n))? TemplateMore(n, b)*
               / TemplateStat(n) TemplateMore(n, b)*
               / TemplateMore(n, b)+
 
@@ -934,8 +963,8 @@ TemplateMore <- Sp ';' Sp (TemplateStat(n))?
              / StatSep(n, b) !LeadingInfixOp TemplateStat(_col + 1)
              / StatSep(n, b) &';'
 
-SelfType <- K<'this'> W0 ':' !OpChar W0 InfixType(0) W0 '=>' !OpChar
-         / (Id / '_' !IdChar) (W0 ':' !OpChar W0 InfixType(0))? W0 '=>' !OpChar
+SelfType <- K<'this'> W0 ':' !OpChar W0 InfixType(0) W0 ('=>' / '\u{21D2}') !OpChar
+         / (Id / '_' !IdChar) (W0 ':' !OpChar W0 InfixType(0))? W0 ('=>' / '\u{21D2}') !OpChar
 
 TemplateStat(n :: Int) :: ()
 TemplateStat <- Import(n)
