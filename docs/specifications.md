@@ -756,6 +756,42 @@ The four languages have different roles.
 
 The snapshots of the conformance rate and the classification of failures of CommonMark, the records and measurements of the rewriting of the Lua grammar, and the tallies of the stages of rejection of TOML are in `docs/conformance/`.
 
+## Fuzzing
+
+Grammar loading and the interpreter are fuzzed with generated grammars and inputs ([ADR 0121](adr/0121-fuzzing-of-grammar-loading-and-the-interpreter.md)).
+The targets are the stages that `peg-hs parse --interpret`, the wasm reactor and libpeghs share: `interpreted` of `Peg.Lsp.Interpret`, which goes from the text of a grammar to an interpreter, and `interpretValueRecover`, which parses an input with the interpreter.
+The test suite `fuzz` of peg-codegen checks three invariants on every case.
+
+- **I1**: for any grammar text of 4096 bytes or less of UTF-8, and for each of `RejectPredicates` and `IgnorePredicates`, `interpreted` ends without an exception, and its errors, when it rejects the grammar, are not empty
+- **I2**: for any grammar that I1 loads and any input of 4096 bytes or less of UTF-8, `interpretValueRecover` ends without an exception, with its result evaluated to the JSON that libpeghs writes
+- **I3**: for each of the 50 entries of the differential grammars (`Fixture.Differential`, [ADR 0090](adr/0090-grammar-interpreter-without-ghc.md)) and any input of length 64 or less, the interpreter and the generated parser give the same results
+
+Each case runs within 5 seconds and 4,000,000,000 bytes of allocation of its thread.
+A case that goes beyond either limit, or throws an exception, fails, and the failure shows the case.
+
+Three generators make the grammar texts in equal parts.
+
+- **Random text**: characters of the notation of grammars, with the line `%module M` first in half of the cases
+- **Mutation**: a grammar of the repository (`packages/*/test/fixtures/*.hpeg` and `conformance/**/*.hpeg`) with one to three mutations: the removal of a range, the duplication of a range, the insertion of a range of another grammar, and the replacement of a character
+- **Nesting**: a grammar with one nesting of 0 to 300 levels of groups and prefix and postfix operators, across the limit of 256 levels
+
+The inputs of I2 are made of the characters of the literals and the classes of the grammar, with any Unicode character but the surrogates for one in ten.
+For a grammar made from the JSON, Lua or TOML grammar of the conformance tests, an input may also be a mutation of a file of the test suite of that language.
+The inputs of I3 are strings of `a`, `b` and `c`, with any other character for one in ten.
+A text longer than 4096 bytes is cut at a character boundary.
+
+Pull requests and the nightly run differ in the number of cases and the seed.
+The job `fuzz` of `ci.yml` runs 2,000 cases of each property from a fixed seed, written in `ci.yml`, so that a pull request runs the same cases as long as the generators, the seeds and the libraries are the same.
+`.github/workflows/nightly-fuzz.yml` runs 100,000 cases of each property from a new seed every night at 19:00 UTC on the tip of main.
+When it fails, it writes the option that replays the failure (`--quickcheck-replay=...`) and the shrunk case to the summary of the job, and keeps the log as an artifact.
+A scheduled run that fails opens an issue, and the next one that passes closes it.
+
+The cases that the fuzzing found are kept in `packages/peg-codegen/test/fuzz/regressions/`.
+A case is a grammar `<name>.grammar` and, for I2, an input `<name>.input`, where `<name>` is `adr<NNNN>_<what>` with the number of the ADR that fixed it.
+Their extension is not `.hpeg`, so that broken grammars do not fail `peg-hs fmt --check` and `peg-hs lint`.
+The suite checks every case of the directory with I1 and I2 before the random cases.
+A defect that the fuzzing finds is fixed by an ADR of its own, which adds its case to the directory.
+
 ## Order of development
 
 The order of the first stages is peg-runtime → peg-grammar → peg-codegen (without left recursion) → the JSON conformance tests → benchmarks → support of left recursion → the measurement of the expressiveness with CommonMark → the context-sensitive extensions and the measurement again → self-hosting.

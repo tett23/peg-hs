@@ -250,7 +250,7 @@ feat(cli): take --name=value in every option that takes a value (ADR 0046)
 
 ## CI jobs
 
-CI consists of six workflows.
+CI consists of seven workflows.
 One of them, `.github/workflows/proofs.yml`, is a reusable workflow that checks the Lean proofs with `verification/check.sh`; `ci.yml`, `release.yml` and `nightly-proofs.yml` call it ([ADR 0109](docs/adr/0109-run-the-lean-proofs-nightly.md)).
 
 `.github/workflows/ci.yml` runs on pushes to main and on pull requests.
@@ -277,6 +277,7 @@ The **ci** job gathers the results of the other jobs and is the check that main 
 - **test-grammar-1, test-grammar-2, test-grammar-3**: run peg-grammar-test in parts, `--shard 1/3` to `--shard 3/3` ([ADR 0042](docs/adr/0042-shard-peg-grammar-test.md))
 - **test-conformance**: runs the conformance tests (Lua, TOML, JSON and CommonMark) and the complexity tests
 - **test-packages**: runs the tests of peg-cli, peg-lsp, peg-codegen, peg-runtime and peg-wasm
+- **fuzz**: runs the test suite `fuzz` of peg-codegen, the fuzzing of grammar loading and of the interpreter, with 2,000 cases of each property from the fixed seed `FUZZ_SEED` of `ci.yml`, after the cases of `packages/peg-codegen/test/fuzz/regressions/`. It stops after 30 minutes ([ADR 0121](docs/adr/0121-fuzzing-of-grammar-loading-and-the-interpreter.md))
 - **haddock**: generates the Haddock of the five published libraries, and checks with `scripts/haddock-coverage.sh` that every exposed module is fully documented ([ADR 0044](docs/adr/0044-release-v0-1-0.md))
 - **sdist-1** to **sdist-3**: each makes the sdists of the six published packages, and builds and tests them from the unpacked tarballs alone. Each runs a third of peg-grammar-test with `--shard i/3`, and `sdist-2` also runs the other four suites. Each prints the number of skipped tests and their reasons ([ADR 0046](docs/adr/0046-docs-cli-and-ci-before-v0-1-0.md), [ADR 0051](docs/adr/0051-shard-tests-from-source-tarballs.md))
 - **hooks**: builds and runs the example of a package that uses peg-hooks (`examples/hooks/`) with `examples/hooks/test.sh`. It checks the builds after changing the grammar and without changes, an error of the grammar, a type error of an action, a module name other than `%module`, `cabal check` and `cabal sdist`. The first build builds Cabal and takes a while ([ADR 0085](docs/adr/0085-generate-modules-in-the-build-with-setup-hooks.md))
@@ -303,6 +304,12 @@ A change of Haskell sources or grammars can break the proofs without changing `v
 When a scheduled run fails, it opens an issue titled `Nightly Lean proofs fail on main`, or comments on the one that is open.
 The next scheduled run that passes closes the issue.
 It does not block merging, and a run by hand writes no issue ([ADR 0109](docs/adr/0109-run-the-lean-proofs-nightly.md)).
+
+`.github/workflows/nightly-fuzz.yml` runs the test suite `fuzz` on the tip of main with 100,000 cases of each property from a new seed every night at 19:00 UTC (4:00 in Japan), an hour after the check of the proofs.
+It can also be run by hand.
+When it fails, the summary of the job has the shrunk cases and the options `--quickcheck-replay=...` that replay them, and the log is kept as the artifact `fuzz-log`.
+When a scheduled run fails, it opens an issue titled `Nightly fuzzing fails on main`, or comments on the one that is open, and the next scheduled run that passes closes it.
+It does not block merging, and a run by hand writes no issue ([ADR 0121](docs/adr/0121-fuzzing-of-grammar-loading-and-the-interpreter.md)).
 
 `.github/workflows/release.yml` runs on a push of a tag starting with `v`, and makes a Release.
 What it does is in "Release procedure".
