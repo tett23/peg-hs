@@ -1,0 +1,684 @@
+# Rust 1.100.1 の文法。ADR 0115 の適合性テストに使う。
+# rust-lang/reference の grammar- の節の規則を、できるだけ同じ名前と形で写す。
+# 述語は、インタプリタが評価できる形 (ADR 0114 の述語の決まり) だけを使う。
+%module Conformance.Rust.Parser
+%syntax
+%start Crate
+%token Ident
+%token Lifetime
+%token Literal
+%token Ws
+%token Comment
+%token OuterDoc
+%token InnerDoc
+%trivia Ws
+%trivia Comment
+%inline Sp
+
+# クレート --------------------------------------------------------------------------
+Crate <- '\u{FEFF}'? Shebang? Sp Frontmatter? InnerAttribute* Item* !.
+
+# 一行目の #! は、次の字句が [ でなければ shebang である
+Shebang <- '#!' !(Sp '[') (!'\n' .)*
+
+# cargo script の frontmatter。開きと閉じの - の数を Int の引数で合わせる
+Frontmatter <- FrontmatterOpen(0) Sp
+
+FrontmatterOpen(n :: Int) :: ()
+FrontmatterOpen <- '-' FrontmatterOpen(n + 1)
+                 / &{ n >= 3 } [ \t]* FrontmatterInfo? [ \t]* '\n' FrontmatterBody(n)
+
+FrontmatterInfo <- [a-zA-Z0-9_] [a-zA-Z0-9_\-.,]*
+
+FrontmatterBody(n :: Int) :: ()
+FrontmatterBody <- FrontmatterClose(n)
+                 / (!'\n' .)* '\n' FrontmatterBody(n)
+
+FrontmatterClose(n :: Int) :: ()
+FrontmatterClose <- '-' FrontmatterClose(n - 1)
+                  / &{ n == 0 } [ \t]* ('\n' / !.)
+
+# 属性 ------------------------------------------------------------------------------
+InnerAttribute <- '#' Sp '!' Sp '[' Sp Attr ']' Sp
+                / InnerDoc Sp
+
+OuterAttribute <- '#' Sp '[' Sp Attr ']' Sp
+                / OuterDoc Sp
+
+Attr <- K<'unsafe'> '(' Sp AttrBody ')' Sp
+      / AttrBody
+
+AttrBody <- SimplePath AttrInput?
+
+AttrInput <- DelimTokenTree
+           / '=' !'=' Sp Expression(0)
+
+# 項目 ------------------------------------------------------------------------------
+Item <- OuterAttribute* (MacroItem / VisItem)
+
+MacroItem <- MacroRulesDefinition
+           / MacroInvocationSemi
+
+VisItem <- Visibility? Defaultness? (Module
+                                  / ExternCrate
+                                  / UseDeclaration
+                                  / Function(0)
+                                  / TypeAlias
+                                  / Struct
+                                  / Enumeration
+                                  / Union
+                                  / ConstantItem
+                                  / K<'const'> BlockExpression
+                                  / StaticItem
+                                  / Trait
+                                  / TraitAlias
+                                  / Implementation
+                                  / Delegation
+                                  / DeclMacro
+                                  / ExternBlock)
+
+Defaultness <- K<'default'> &(K<'fn'> / K<'impl'> / K<'type'> / K<'const'> / K<'unsafe'> / K<'async'> / K<'extern'> / K<'pub'>)
+             / K<'final'>
+
+Visibility <- K<'pub'> ('(' Sp (K<'crate'> / K<'self'> / K<'super'> / K<'in'> SimplePath) ')' Sp)?
+            / K<'crate'> !'::'
+
+Module <- K<'unsafe'>? K<'mod'> Ident Sp (';' Sp / '{' Sp InnerAttribute* Item* '}' Sp)
+
+ExternCrate <- K<'extern'> K<'crate'> (Ident Sp / K<'self'>) (K<'as'> (Ident Sp / '_' Sp))? ';' Sp
+
+UseDeclaration <- K<'use'> UseTree ';' Sp
+
+UseTree <- (SimplePath? '::' Sp)? ('*' Sp / '{' Sp (UseTree (',' Sp UseTree)* (',' Sp)?)? '}' Sp)
+         / SimplePath (K<'as'> (Ident Sp / '_' !IdentChar Sp))?
+
+# a が 1 のとき、名前の無い引数 (2015 年版のトレイトのメソッド) を読む
+Function(a :: Int) :: ()
+Function <- FunctionQualifiers K<'fn'> Ident Sp GenericParams? '(' Sp FunctionParameters(a)? ')' Sp FunctionReturnType? WhereClause? FunctionContract* (BlockExpression / ';' Sp)
+
+FunctionQualifiers <- K<'const'>? (K<'async'> K<'gen'>? / K<'gen'>)? ItemSafety? (K<'extern'> Abi?)?
+
+ItemSafety <- K<'unsafe'>
+            / K<'safe'> &(K<'fn'> / K<'static'> / K<'extern'>)
+
+Abi <- (RawStringLiteral / StringLiteral) Sp
+
+FunctionParameters(a :: Int) :: ()
+FunctionParameters <- SelfParam (',' Sp FunctionParam(a))* (',' Sp)?
+                    / FunctionParam(a) (',' Sp FunctionParam(a))* (',' Sp)?
+
+SelfParam <- OuterAttribute* (TypedSelf / ShorthandSelf)
+
+ShorthandSelf <- ('&' Sp (Lifetime Sp)? (K<'pin'> &K<'mut'> / K<'pin'> &K<'const'>)? (K<'mut'> / K<'const'>)?)? K<'mut'>? K<'self'> !':' !'::'
+
+TypedSelf <- K<'mut'>? K<'self'> ':' !':' Sp Type
+
+FunctionParam(a :: Int) :: ()
+FunctionParam <- OuterAttribute* !SelfParam ('...' Sp / PatternNoTopAlt ':' !':' Sp ('...' Sp / Type) / &{ a == 1 } Type)
+
+FunctionReturnType <- '->' Sp Type
+
+TypeAlias <- K<'type'> Ident Sp GenericParams? (':' !':' Sp TypeParamBounds?)? WhereClause? ('=' !'=' Sp Type WhereClause?)? ';' Sp
+
+Struct <- K<'struct'> Ident Sp GenericParams? (WhereClause? ('{' Sp StructFields? '}' Sp / ';' Sp)
+                                             / '(' Sp TupleFields? ')' Sp WhereClause? ';' Sp)
+
+StructFields <- StructField (',' Sp StructField)* (',' Sp)?
+
+StructField <- OuterAttribute* Visibility? K<'unsafe'>? (Ident Sp / '_' !IdentChar Sp) ':' !':' Sp Type ('=' !'=' Sp Expression(0))?
+
+TupleFields <- TupleField (',' Sp TupleField)* (',' Sp)?
+
+TupleField <- OuterAttribute* Visibility? Type
+
+Enumeration <- K<'enum'> Ident Sp GenericParams? WhereClause? '{' Sp EnumItems? '}' Sp
+
+EnumItems <- EnumItem (',' Sp EnumItem)* (',' Sp)?
+
+EnumItem <- OuterAttribute* Visibility? Ident Sp ('(' Sp TupleFields? ')' Sp / '{' Sp StructFields? '}' Sp)? ('=' !'=' Sp Expression(0))?
+
+Union <- K<'union'> Ident Sp GenericParams? WhereClause? '{' Sp StructFields? '}' Sp
+
+ConstantItem <- K<'const'> (Ident Sp / '_' !IdentChar Sp) GenericParams? ':' !':' Sp Type ('=' !'=' Sp Expression(0))? WhereClause? ';' Sp
+
+StaticItem <- ItemSafety? K<'static'> K<'mut'>? Ident Sp ':' !':' Sp Type ('=' !'=' Sp Expression(0))? ';' Sp
+
+Trait <- K<'const'>? K<'unsafe'>? K<'auto'>? K<'const'>? K<'trait'> Ident Sp GenericParams? (':' !':' Sp TypeParamBounds?)? WhereClause? '{' Sp InnerAttribute* AssociatedItem(1)* '}' Sp
+
+TraitAlias <- K<'const'>? K<'trait'> Ident Sp GenericParams? '=' !'=' Sp TypeParamBounds? WhereClause? ';' Sp
+
+Implementation <- K<'const'>? K<'unsafe'>? K<'impl'> GenericParams? K<'const'>? (ImplTraitHead K<'for'>)? Type WhereClause? '{' Sp InnerAttribute* AssociatedItem(0)* '}' Sp
+
+ImplTraitHead <- '!' Sp? TypeNoBounds
+               / TypeNoBounds
+
+ExternBlock <- K<'unsafe'>? K<'extern'> Abi? '{' Sp InnerAttribute* ExternalItem* '}' Sp
+
+AssociatedItem(a :: Int) :: ()
+AssociatedItem <- OuterAttribute* (MacroInvocationSemi / Visibility? Defaultness? (TypeAlias / ConstantItem / Function(a) / Delegation))
+
+ExternalItem <- OuterAttribute* (MacroInvocationSemi / Visibility? (StaticItem / Function(1) / TypeAlias))
+
+# マクロ ----------------------------------------------------------------------------
+MacroRulesDefinition <- 'macro_rules' !IdentChar Sp '!' Sp Ident Sp ('{' Sp TokenTree* '}' Sp / ('(' Sp TokenTree* ')' Sp / '[' Sp TokenTree* ']' Sp) ';' Sp)
+
+DeclMacro <- K<'macro'> Ident Sp ('(' Sp TokenTree* ')' Sp)? '{' Sp TokenTree* '}' Sp
+
+MacroInvocationSemi <- SimplePath '!' Sp ('{' Sp TokenTree* '}' Sp / ('(' Sp TokenTree* ')' Sp / '[' Sp TokenTree* ']' Sp) ';' Sp)
+
+MacroInvocation <- SimplePath '!' Sp DelimTokenTree
+
+DelimTokenTree <- '(' Sp TokenTree* ')' Sp
+                / '[' Sp TokenTree* ']' Sp
+                / '{' Sp TokenTree* '}' Sp
+
+TokenTree <- DelimTokenTree
+           / TokenAtom Sp
+
+TokenAtom <- TokenLiteral
+           / OuterDoc
+           / InnerDoc
+           / LifetimeToken
+           / RawIdent
+           / IdentOrKeyword
+           / [!#$%&*+,\-./:;<=>?@^|~]
+
+# ジェネリクス ----------------------------------------------------------------------
+GenericParams <- '<' Sp (GenericParam (',' Sp GenericParam)* (',' Sp)?)? '>' Sp
+
+GenericParam <- OuterAttribute* (LifetimeParam / ConstParam / TypeParam)
+
+LifetimeParam <- Lifetime Sp (':' !':' Sp LifetimeBounds)?
+
+TypeParam <- Ident Sp (':' !':' Sp TypeParamBounds?)? ('=' !'=' Sp Type)?
+
+ConstParam <- K<'const'> Ident Sp ':' !':' Sp Type ('=' !'=' Sp (BlockExpression / Ident Sp / '-' Sp LiteralExpression / LiteralExpression))?
+
+WhereClause <- K<'where'> (WhereClauseItem (',' Sp WhereClauseItem)* (',' Sp)?)?
+
+WhereClauseItem <- OuterAttribute* (LifetimeWhereClauseItem / TypeBoundWhereClauseItem)
+
+LifetimeWhereClauseItem <- Lifetime Sp ':' !':' Sp LifetimeBounds
+
+TypeBoundWhereClauseItem <- ForLifetimes? Type ':' !':' Sp TypeParamBounds?
+
+ForLifetimes <- K<'for'> GenericParams
+
+LifetimeBounds <- Lifetime Sp ('+' Sp Lifetime Sp)* ('+' Sp)?
+                / ''
+
+TypeParamBounds <- TypeParamBound ('+' Sp TypeParamBound)* ('+' Sp)?
+
+TypeParamBound <- Lifetime Sp
+                / UseBound
+                / '(' Sp TraitBound ')' Sp
+                / TraitBound
+
+UseBound <- K<'use'> '<' Sp ((Lifetime Sp / Ident Sp / K<'Self'>) (',' Sp (Lifetime Sp / Ident Sp / K<'Self'>))* (',' Sp)?)? '>' Sp
+
+TraitBound <- ForLifetimes? BoundModifiers ForLifetimes? TypePath
+
+BoundModifiers <- ('[' Sp K<'const'> ']' Sp / '~' Sp K<'const'> / K<'const'>)? K<'async'>? ('?' Sp / '!' Sp)?
+
+# 型 --------------------------------------------------------------------------------
+Type <- ImplTraitType
+      / TraitObjectType
+      / ForLifetimes TypePath ('+' !'=' Sp TypeParamBounds)?
+      / TypePath '+' !'=' Sp TypeParamBounds
+      / TypeNoBounds
+
+TypeNoBounds <- ParenthesizedType
+              / ImplTraitTypeOneBound
+              / TraitObjectTypeOneBound
+              / MacroInvocation
+              / TupleType
+              / NeverType
+              / RawPointerType
+              / ReferenceType
+              / ArrayType
+              / SliceType
+              / InferredType
+              / QualifiedPathInType
+              / BareFunctionType
+              / UnsafeBinderType
+              / TypePath
+
+ImplTraitType <- K<'impl'> TypeParamBounds
+
+ImplTraitTypeOneBound <- K<'impl'> TypeParamBound
+
+TraitObjectType <- K<'dyn'> !'::' TypeParamBounds
+
+TraitObjectTypeOneBound <- K<'dyn'> !'::' TypeParamBound
+
+ParenthesizedType <- '(' Sp Type ')' Sp
+
+TupleType <- '(' Sp ')' Sp
+           / '(' Sp (Type ',' Sp)+ Type? ')' Sp
+
+NeverType <- '!' Sp
+
+RawPointerType <- '*' Sp (K<'mut'> / K<'const'>) TypeNoBounds
+
+ReferenceType <- '&' Sp (Lifetime Sp)? (K<'pin'> &(K<'mut'> / K<'const'>))? (K<'mut'> / K<'const'>)? TypeNoBounds
+
+ArrayType <- '[' Sp Type ';' Sp Expression(0) ']' Sp
+
+SliceType <- '[' Sp Type ']' Sp
+
+InferredType <- '_' !IdentChar Sp
+
+BareFunctionType <- ForLifetimes? FunctionTypeQualifiers K<'fn'> '(' Sp FunctionParametersMaybeNamedVariadic? ')' Sp ('->' Sp TypeNoBounds)?
+
+FunctionTypeQualifiers <- (K<'unsafe'> / K<'safe'>)? (K<'extern'> Abi?)?
+
+FunctionParametersMaybeNamedVariadic <- MaybeNamedParam (',' Sp MaybeNamedParam)* (',' Sp)?
+
+MaybeNamedParam <- OuterAttribute* ('...' Sp / SelfParam / ((Ident Sp / '_' !IdentChar Sp) ':' !':' Sp)? ('...' Sp / Type))
+
+UnsafeBinderType <- K<'unsafe'> GenericParams Type
+
+# パス ------------------------------------------------------------------------------
+SimplePath <- ('::' Sp)? SimplePathSegment ('::' Sp SimplePathSegment)*
+
+SimplePathSegment <- K<'super'> / K<'self'> / K<'crate'> / '$crate' !IdentChar Sp / Ident Sp
+
+PathInExpression <- ('::' Sp)? PathExprSegment ('::' Sp PathExprSegment)*
+
+PathExprSegment <- PathIdentSegment ('::' Sp GenericArgs)?
+
+PathIdentSegment <- K<'super'> / K<'self'> / K<'Self'> / K<'crate'> / '$crate' !IdentChar Sp / Ident Sp
+
+GenericArgs <- '<' Sp (GenericArg (',' Sp GenericArg)* (',' Sp)?)? '>' Sp
+
+GenericArg <- Lifetime Sp
+            / AssociatedItemConstraint
+            / Type
+            / GenericArgsConst
+
+GenericArgsConst <- BlockExpression
+                  / K<'const'> BlockExpression
+                  / '-' Sp LiteralExpression
+                  / LiteralExpression
+
+AssociatedItemConstraint <- Ident Sp GenericArgs? ('(' Sp '..' Sp ')' Sp)? ('=' ![=>] Sp (Type / GenericArgsConst) / ':' !':' Sp TypeParamBounds)
+
+QualifiedPathInExpression <- QualifiedPathType ('::' Sp PathExprSegment)+
+
+QualifiedPathType <- '<' Sp Type (K<'as'> TypePath)? '>' Sp
+
+QualifiedPathInType <- QualifiedPathType ('::' Sp TypePathSegment)+
+
+TypePath <- ('::' Sp)? TypePathSegment ('::' Sp TypePathSegment)*
+
+TypePathSegment <- PathIdentSegment (('::' Sp)? (GenericArgs / TypePathFn))?
+
+TypePathFn <- '(' Sp '..' Sp ')' Sp
+            / '(' Sp (Type (',' Sp Type)* (',' Sp)?)? ')' Sp ('->' Sp TypeNoBounds)?
+
+# 文 --------------------------------------------------------------------------------
+Statement <- ';' Sp
+           / Item
+           / LetStatement
+           / OuterAttribute* ExpressionWithBlock !('.' !'.' / '?') (';' Sp)?
+           / OuterAttribute* !Kw<'let'> Expression(0) ';' Sp
+
+LetStatement <- OuterAttribute* (K<'super'> &K<'let'>)? K<'let'> Pattern (':' !':' Sp Type)? ('=' !'=' Sp Expression(0) (K<'else'> BlockExpression)?)? ';' Sp
+
+Statements <- Statement* (OuterAttribute* !Kw<'let'> Expression(0))?
+
+# 式 --------------------------------------------------------------------------------
+# ns が 1 のとき、条件などの位置で構造体の式を読まない (reference の「Struct expressions」の除外)
+Expression(ns :: Int) :: ()
+Expression <- OuterAttribute* Assignment(ns)
+
+Assignment(ns :: Int) :: ()
+Assignment <- RangeExpr(ns) (AssignOp Assignment(ns))?
+
+AssignOp <- ('=' ![=>] / '+=' / '-=' / '*=' / '/=' / '%=' / '^=' / '&=' / '|=' / '<<=' / '>>=') Sp
+
+RangeExpr(ns :: Int) :: ()
+RangeExpr <- RangeOp RangeRhs(ns)
+           / '..' !'.' Sp RangeRhs(ns)?
+           / LazyOr(ns) (RangeOp RangeRhs(ns) / '..' !'.' Sp RangeRhs(ns)?)?
+
+# ..= の後には式が要る。... は式の中では誤り
+RangeOp <- '..=' Sp
+
+RangeRhs(ns :: Int) :: ()
+RangeRhs <- !(&{ ns == 1 } '{') LazyOr(ns)
+
+LazyOr(ns :: Int) :: ()
+LazyOr <- LazyAnd(ns) ('||' Sp LazyAnd(ns))*
+
+LazyAnd(ns :: Int) :: ()
+LazyAnd <- Comparison(ns) ('&&' Sp Comparison(ns))*
+
+Comparison(ns :: Int) :: ()
+Comparison <- BitOr(ns) (CompareOp BitOr(ns))?
+
+CompareOp <- ('==' / '!=' / '<=' / '>=' / '<' ![<=] / '>' ![>=]) Sp
+
+BitOr(ns :: Int) :: ()
+BitOr <- BitXor(ns) ('|' ![|=] Sp BitXor(ns))*
+
+BitXor(ns :: Int) :: ()
+BitXor <- BitAnd(ns) ('^' !'=' Sp BitAnd(ns))*
+
+BitAnd(ns :: Int) :: ()
+BitAnd <- Shift(ns) ('&' ![&=] Sp Shift(ns))*
+
+Shift(ns :: Int) :: ()
+Shift <- Additive(ns) (('<<' / '>>') !'=' Sp Additive(ns))*
+
+Additive(ns :: Int) :: ()
+Additive <- Multiplicative(ns) ([+\-] !'=' Sp Multiplicative(ns))*
+
+Multiplicative(ns :: Int) :: ()
+Multiplicative <- Cast(ns) ([*/%] !'=' Sp Cast(ns))*
+
+Cast(ns :: Int) :: ()
+# as の型の後の < は、rustc では型引数の始まりと読まれて誤りになる
+Cast <- Unary(ns) (K<'as'> (&'(' TypeNoBounds / TypeNoBounds !('<' !'=')))*
+
+Unary(ns :: Int) :: ()
+Unary <- '-' Sp Unary(ns)
+       / '!' Sp Unary(ns)
+       / '*' Sp Unary(ns)
+       / '&' Sp K<'raw'> (K<'const'> / K<'mut'>) Unary(ns)
+       / '&' Sp (K<'pin'> &(K<'mut'> / K<'const'>))? (K<'mut'> / K<'const'>)? Unary(ns)
+       / OuterAttribute* Postfix(ns)
+
+Postfix(ns :: Int) :: ()
+Postfix <- Primary(ns) PostfixOp*
+
+PostfixOp <- '?' Sp
+           / '.' !'.' Sp K<'await'>
+           / '.' !'.' Sp K<'match'> MatchBody
+           / '.' !'.' Sp K<'use'>
+           / '.' !'.' Sp K<'yield'>
+           / '.' !'.' Sp PathExprSegment CallParams
+           / '.' !'.' Sp (Ident Sp / TupleIndex Sp)
+           / CallParams
+           / '[' Sp Expression(0) ']' Sp
+
+CallParams <- '(' Sp (Expression(0) (',' Sp Expression(0))* (',' Sp)?)? ')' Sp
+
+TupleIndex <- [0-9]+ !IdentChar
+
+Primary(ns :: Int) :: ()
+Primary <- LiteralExpression
+         / RangeOp RangeRhs(ns)
+         / '..' !'.' Sp RangeRhs(ns)?
+         / ClosureExpression(ns)
+         / ExpressionWithBlock
+         / AsyncBlockExpression
+         / K<'return'> Expression(ns)?
+         / K<'break'> (Lifetime Sp)? (!(&{ ns == 1 } '{') Expression(ns))?
+         / K<'continue'> (Lifetime Sp)?
+         / K<'yield'> Expression(ns)?
+         / K<'become'> Expression(ns)
+         / K<'move'> '(' Sp Expression(0) ')' Sp
+         / K<'do'> K<'yeet'> Expression(ns)?
+         / 'builtin' Sp '#' Sp Ident Sp CallParams
+         / GroupedOrTuple
+         / ArrayExpression
+         / MacroInvocation
+         / &{ ns == 0 } StructExpression
+         / QualifiedPathInExpression
+         / PathInExpression
+         / '_' !IdentChar Sp
+
+LiteralExpression <- Literal / K<'true'> / K<'false'>
+
+GroupedOrTuple <- '(' Sp InnerAttribute* (Expression(0) (',' Sp Expression(0))* (',' Sp)?)? ')' Sp
+
+ArrayExpression <- '[' Sp InnerAttribute* (Expression(0) (';' Sp Expression(0) / (',' Sp Expression(0))* (',' Sp)?))? ']' Sp
+
+StructExpression <- (QualifiedPathInExpression / PathInExpression) '{' Sp InnerAttribute* StructExprFields? '}' Sp
+
+StructExprFields <- StructExprField (',' Sp StructExprField)* (',' Sp (StructBase)?)?
+                  / StructBase
+
+StructExprField <- OuterAttribute* ((Ident Sp / TupleIndex Sp) ':' !':' Sp Expression(0) / Ident Sp)
+
+StructBase <- '..' Sp Expression(0)?
+
+# let の式は if と while の条件と、マッチの腕のガードにだけ書ける。&& でだけつなぎ、|| と混ぜない
+Condition(ns :: Int) :: ()
+Condition <- LetChain(ns) &('{' / '=>')
+           / Expression(ns)
+
+LetChain(ns :: Int) :: ()
+LetChain <- LetChainTerm(ns) ('&&' Sp LetChainTerm(ns))*
+
+LetChainTerm(ns :: Int) :: ()
+LetChainTerm <- K<'let'> Pattern '=' !'=' Sp Comparison(ns)
+              / Comparison(ns)
+
+ClosureExpression(ns :: Int) :: ()
+ClosureExpression <- ForLifetimes? K<'const'>? K<'static'>? (K<'async'> K<'gen'>? / K<'gen'>)? (K<'move'> / K<'use'>)? ('||' Sp / '|' Sp ClosureParameters? '|' Sp) ('->' Sp TypeNoBounds BlockExpression / Expression(ns))
+
+ClosureParameters <- ClosureParam (',' Sp ClosureParam)* (',' Sp)?
+
+ClosureParam <- OuterAttribute* PatternNoTopAlt (':' !':' Sp Type)?
+
+AsyncBlockExpression <- K<'async'> K<'gen'>? (K<'move'> / K<'use'>)? BlockExpression
+                      / K<'gen'> K<'move'>? BlockExpression
+
+ExpressionWithBlock <- BlockExpression
+                     / K<'const'> BlockExpression
+                     / K<'unsafe'> BlockExpression
+                     / K<'try'> ('bikeshed' !IdentChar Sp Type)? BlockExpression
+                     / LoopLabel? LoopExpression
+                     / IfExpression
+                     / MatchExpression
+                     / MacroInvocationBraced
+
+MacroInvocationBraced <- SimplePath '!' Sp '{' Sp TokenTree* '}' Sp
+
+BlockExpression <- '{' Sp InnerAttribute* Statements '}' Sp
+
+LoopLabel <- Lifetime Sp ':' !':' Sp
+
+LoopExpression <- K<'loop'> BlockExpression
+                / K<'while'> Condition(1) BlockExpression
+                / K<'for'> (K<'await'> !K<'in'>)? Pattern K<'in'> Expression(1) BlockExpression
+                / BlockExpression
+
+IfExpression <- K<'if'> Condition(1) BlockExpression (K<'else'> (BlockExpression / IfExpression))?
+
+MatchExpression <- K<'match'> Expression(1) MatchBody
+
+MatchBody <- '{' Sp InnerAttribute* MatchArm* '}' Sp
+
+MatchArm <- OuterAttribute* Pattern MatchArmGuard? ('=>' Sp MatchArmBody / ',' Sp / &'}')
+
+MatchArmGuard <- K<'if'> Condition(0)
+
+MatchArmBody <- ExpressionWithBlock !('.' !'.' / '?') (',' Sp)?
+              / Expression(0) (',' Sp / &'}')
+
+# パターン --------------------------------------------------------------------------
+Pattern <- ('|' !'|' Sp)? PatternNoTopAlt ('|' ![|=] Sp PatternNoTopAlt)*
+
+PatternNoTopAlt <- RangePattern
+                 / PatternWithoutRange
+
+RangePattern <- RangePatternBound ('..=' / '...') Sp RangePatternBound
+              / RangePatternBound '..' !'.' Sp RangePatternBound?
+              / ('..=' / '..' !'.') Sp RangePatternBound
+
+RangePatternBound <- '-' Sp Literal
+                   / Literal
+                   / K<'const'> BlockExpression
+                   / QualifiedPathInExpression
+                   / PathInExpression
+
+PatternWithoutRange <- '_' !IdentChar Sp
+                     / '..' !'.' Sp
+                     / LiteralPattern
+                     / ReferencePattern
+                     / '!' Sp
+                     / '(' Sp (GuardedPattern (',' Sp GuardedPattern)* (',' Sp)?)? ')' Sp
+                     / '[' Sp (GuardedPattern (',' Sp GuardedPattern)* (',' Sp)?)? ']' Sp
+                     / K<'const'> BlockExpression
+                     / (K<'ref'> K<'mut'>? / K<'mut'> (K<'ref'> K<'mut'>?)?) Ident Sp ('@' Sp PatternNoTopAlt)?
+                     / Ident Sp '@' Sp PatternNoTopAlt
+                     / MacroInvocation
+                     / (QualifiedPathInExpression / PathInExpression) '{' Sp StructPatternElements? '}' Sp
+                     / (QualifiedPathInExpression / PathInExpression) '(' Sp (Pattern (',' Sp Pattern)* (',' Sp)?)? ')' Sp
+                     / QualifiedPathInExpression
+                     / PathInExpression
+
+LiteralPattern <- '-' Sp Literal
+                / LiteralExpression
+
+ReferencePattern <- '&' Sp (K<'pin'> &(K<'mut'> / K<'const'>))? (K<'mut'> / K<'const'>)? (RangePatternBound '...' Sp RangePatternBound / PatternWithoutRange)
+
+StructPatternElements <- StructPatternField (',' Sp StructPatternField)* (',' Sp ('..' Sp)?)?
+                       / '..' Sp
+
+StructPatternField <- OuterAttribute* (TupleIndex Sp ':' !':' Sp Pattern
+                                      / Ident Sp ':' !':' Sp Pattern
+                                      / K<'ref'>? K<'mut'>? Ident Sp)
+
+# 字句 ------------------------------------------------------------------------------
+Sp <- (Ws / Comment)*
+
+Ws <- [ \t\n\r\u{0B}\u{0C}\u{85}\u{200E}\u{200F}\u{2028}\u{2029}]+
+
+# ブロックコメントは入れ子になる
+# 文書のコメント (///、//!、/** */、/*! */) は空白ではなく、属性として読む
+Comment <- '//' !('/' !'/') !'!' (!'\n' .)*
+         / '/*' !('*' ![*/]) !'!' BlockCommentRest
+
+BlockCommentRest <- ('/*' BlockCommentRest / !'*/' .)* '*/'
+
+OuterDoc <- '///' !'/' (!'\n' .)*
+          / '/**' ![*/] BlockCommentRest
+
+InnerDoc <- '//!' (!'\n' .)*
+          / '/*!' BlockCommentRest
+
+UnicodeDigits <- Hex '_'* (Hex '_'* (Hex '_'* (Hex '_'* (Hex '_'* (Hex '_'*)?)?)?)?)?
+
+# 名前の文字の近似。空白と、句読点や記号のよく使われる範囲を除く
+NonAscii <- ![\u{80}-\u{A9}\u{AB}-\u{B4}\u{B6}\u{B8}\u{B9}\u{BB}-\u{BF}\u{D7}\u{F7}\u{2000}-\u{206F}\u{2190}-\u{2BFF}\u{3000}-\u{303F}\u{FF01}-\u{FF0F}] [\u{80}-\u{10FFFF}]
+
+IdentStart <- [a-zA-Z_] / NonAscii
+
+IdentChar <- [a-zA-Z0-9_] / NonAscii
+
+IdentOrKeyword <- IdentStart IdentChar*
+
+RawIdent <- 'r#' !((Kw<'self'> / Kw<'Self'> / Kw<'super'> / Kw<'crate'> / Kw<'_'>)) IdentOrKeyword
+
+# 名前。async、await、dyn、try、gen などの版で違う予約語は、名前として読める
+Ident <- RawIdent
+       / !Keyword IdentOrKeyword
+
+Keyword <- Kw<'as'> / Kw<'break'> / Kw<'const'> / Kw<'continue'> / Kw<'crate'>
+         / Kw<'else'> / Kw<'enum'> / Kw<'extern'> / Kw<'false'> / Kw<'fn'> / Kw<'for'>
+         / Kw<'if'> / Kw<'impl'> / Kw<'in'> / Kw<'let'> / Kw<'loop'> / Kw<'match'>
+         / Kw<'mod'> / Kw<'move'> / Kw<'mut'> / Kw<'pub'> / Kw<'ref'> / Kw<'return'>
+         / Kw<'self'> / Kw<'Self'> / Kw<'static'> / Kw<'struct'> / Kw<'super'>
+         / Kw<'trait'> / Kw<'true'> / Kw<'type'> / Kw<'unsafe'> / Kw<'use'> / Kw<'where'>
+         / Kw<'while'> / Kw<'abstract'> / Kw<'become'> / Kw<'box'> / Kw<'do'>
+         / Kw<'final'> / Kw<'macro'> / Kw<'override'> / Kw<'priv'> / Kw<'typeof'>
+         / Kw<'unsized'> / Kw<'virtual'> / Kw<'yield'> / Kw<'_'>
+
+Kw<w> :: ()
+Kw<w> <- w !IdentChar
+
+# 予約語の名前の生存期間は誤り ('static と '_ を除く)
+Lifetime <- '\'' ('r#' IdentOrKeyword / Kw<'static'> / Kw<'_'> / !Keyword IdentOrKeyword) !'\''
+
+LifetimeToken <- '\'' 'r#'? IdentOrKeyword !'\''
+
+Literal <- LiteralToken Sp
+
+# 式の中の字句。接尾辞の妥当さは問わない (rustc -Zunpretty=normal も確かめない)
+LiteralToken <- (RawStringLiteral
+               / 'b' RawStringLiteral
+               / 'c' RawStringLiteral
+               / 'b' ByteStringLiteral
+               / 'c' CStringLiteral
+               / StringLiteral
+               / 'b' ByteLiteral
+               / CharLiteral) Suffix?
+              / FloatLiteral
+              / IntegerLiteral
+
+# トークン木の中の字句。接尾辞を問わない
+TokenLiteral <- (RawStringLiteral
+               / 'b' RawStringLiteral
+               / 'c' RawStringLiteral
+               / 'b' ByteStringLiteral
+               / 'c' CStringLiteral
+               / StringLiteral
+               / 'b' ByteLiteral
+               / CharLiteral) Suffix?
+              / [0-9] IdentChar* ('.' [0-9] IdentChar*)?
+
+StringLiteral <- '"' (Escape / !["\\] .)* '"'
+
+CharLiteral <- '\'' (Escape / !['\\\n\r\t] .) '\''
+
+Escape <- '\\' ([nrt\\0'"] / 'x' [0-7] Hex / 'u{' UnicodeDigits '}' / '\r'? '\n')
+
+CStringLiteral <- '"' (CEscape / !["\\] .)* '"'
+
+CEscape <- '\\' ([nrt\\0'"] / 'x' Hex Hex / 'u{' UnicodeDigits '}' / '\r'? '\n')
+
+ByteStringLiteral <- '"' (ByteEscape / !["\\] [\u{0}-\u{7F}])* '"'
+
+ByteLiteral <- '\'' (ByteEscape / !['\\\n\r\t] [\u{0}-\u{7F}]) '\''
+
+ByteEscape <- '\\' ([nrt\\0'"] / 'x' Hex Hex / '\r'? '\n')
+
+Hex <- [0-9a-fA-F]
+
+# 生の文字列。開きの # を Int の引数で数え、閉じの # を n == 0 まで減らして合わせる
+RawStringLiteral <- 'r' RawOpen(0)
+
+RawOpen(n :: Int) :: ()
+RawOpen <- '#' &{ n < 255 } RawOpen(n + 1)
+         / '"' (!('"' RawClose(n)) .)* '"' RawClose(n)
+
+RawClose(n :: Int) :: ()
+RawClose <- &{ n == 0 }
+          / '#' RawClose(n - 1)
+
+# 接尾辞の妥当さは、rustc -Zunpretty=normal では確かめられない。_ だけの接尾辞は誤り
+Suffix <- !('_' !IdentChar) IdentStart IdentChar*
+
+IntegerLiteral <- ('0b' '_'* [01] [01_]* / '0o' '_'* [0-7] [0-7_]* / '0x' '_'* Hex [0-9a-fA-F_]*) !('.' [0-9]) Suffix?
+               / !('0' [box]) Dec ![eE] Suffix?
+
+FloatLiteral <- Dec '.' !('.' / IdentStart / [0-9])
+              / Dec ('.' Dec)? Exponent Suffix?
+              / Dec '.' Dec Suffix?
+
+Dec <- [0-9] [0-9_]*
+
+Exponent <- [eE] [+\-]? '_'* [0-9] [0-9_]*
+
+# 予約語の後に名前の文字が続かない
+K<w> :: ()
+K<w> <- w !IdentChar Sp
+
+# 委譲 (fn_delegation) --------------------------------------------------------------
+Delegation <- K<'reuse'> K<'impl'> GenericParams? TypeNoBounds K<'for'> Type BlockExpression
+            / K<'reuse'> (QualifiedPathType '::' Sp / '::' Sp)? DelegationTail (K<'as'> Ident Sp)? (BlockExpression / ';' Sp)
+
+DelegationTail <- (PathExprSegment '::' Sp)* ('*' Sp / '{' Sp (DelegationItem (',' Sp DelegationItem)* (',' Sp)?)? '}' Sp)
+                / PathExprSegment ('::' Sp PathExprSegment)*
+
+DelegationItem <- PathIdentSegment (K<'as'> Ident Sp)?
+
+# 契約 (contracts_internals) ----------------------------------------------------------
+FunctionContract <- ('contract_requires' / 'contract_ensures') !IdentChar Sp BlockExpression
+
+# ガードのついたパターン (guard_patterns)。括弧の中の要素にだけ書ける
+GuardedPattern <- Pattern (K<'if'> Expression(0))?
