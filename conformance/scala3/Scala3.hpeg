@@ -117,7 +117,7 @@ Reserved <- K<'abstract'>
          / K<'if'>
          / K<'implicit'>
          / K<'import'>
-         / K<'lazy'> &(Sp (Modifier W0)* K<'val'>)
+         / K<'lazy'>
          / K<'match'>
          / K<'new'>
          / K<'null'>
@@ -127,7 +127,7 @@ Reserved <- K<'abstract'>
          / K<'private'>
          / K<'protected'>
          / K<'return'>
-         / K<'sealed'> &(Sp (Modifier W0)* (K<'class'> / K<'trait'> / K<'case'> / K<'enum'> / K<'object'>))
+         / K<'sealed'>
          / K<'super'>
          / K<'then'>
          / K<'throw'>
@@ -455,11 +455,11 @@ PostfixExpr(n :: Int) :: ()
 PostfixExpr <- InfixExpr(n) (Sp !Reserved !('*' !OpChar) Id &(EndOfStat / Sp '=' !OpChar))?
 
 InfixExpr(n :: Int) :: ()
-InfixExpr <- PrefixExpr(n) InfixTail(n)*
+# match の後には、中置の演算子を書けない
+InfixExpr <- PrefixExpr(n) InfixTail(n)* (S(n) MatchClause(n))*
 
 InfixTail(n :: Int) :: ()
-InfixTail <- S(n) MatchClause(n)
-          / InfixOpSpace(n) InfixOp W1(n) (ColonArgument(n) / PrefixExpr(n))
+InfixTail <- InfixOpSpace(n) InfixOp W1(n) (ColonArgument(n) / PrefixExpr(n))
 
 # 中置の演算子の前: 同じ行か、空行をまたがず演算子で始まる行
 InfixOpSpace(n :: Int) :: ()
@@ -527,7 +527,7 @@ SimpleExpr0 <- K<'new'> W(n) NewBody(n)
             / Quoted
             / ExprSplice
             / Literal
-            / '(' W0 ExprsInParens? W0 ')'
+            / '(' W0 TupleExprs? W0 ')'
             / '_' !IdChar
             / !([\-+~!] '[') !EndMarkerAhead SimpleRef(n)
 
@@ -564,6 +564,11 @@ ExprSplice <- '$' '{' BraceBlock W0 '}'
 TypeBlock <- (K<'type'> W0 TypeDef(0) (Sp ';' / Nl) W0)* Type(0)
 
 ExprsInParens <- ExprInParens (W0 ',' W0 ExprInParens)* TrailingComma?
+
+# 括弧の式とタプルには、可変長の引数 (xs*) を書けない
+TupleExprs <- TupleExpr (W0 ',' W0 TupleExpr)* TrailingComma?
+
+TupleExpr <- !(PostfixExpr(0) Sp '*' !OpChar &(W0 [),])) ExprInParens
 
 ExprInParens <- PostfixExpr(0) Sp '*' !OpChar &(W0 [),])
              / PostfixExpr(0) W0 ':' !OpChar W0 ('_' Sp '*' !OpChar / Type(0))
@@ -788,9 +793,9 @@ Modifiers <- (Modifier W(n))*
 Modifier <- (K<'private'> / K<'protected'>) (Sp '[' W0 (K<'this'> / Id) W0 ']')?
          / K<'abstract'>
          / K<'final'>
-         / K<'sealed'>
+         / K<'sealed'> &(Sp (Modifier W0)* (K<'class'> / K<'trait'> / K<'case'> / K<'enum'> / K<'object'>))
          / K<'implicit'>
-         / K<'lazy'>
+         / K<'lazy'> &(Sp (Modifier W0)* K<'val'>)
          / K<'override'>
          / SoftModifier &(Sp (Newline Blank)? (Modifier / DefIntro / Annotation(0)))
 
@@ -838,7 +843,7 @@ WildCardSelector <- K<'given'> (W0 !'}' InfixType(0))?
                  / '*' !OpChar
                  / '_' !IdChar
 
-NamedSelector <- Id (W0 (K<'as'> / ('=>' / '\u{21D2}') !OpChar) W0 (Id / '_' !IdChar))?
+NamedSelector <- !WildCardSelector Id (W0 (K<'as'> / ('=>' / '\u{21D2}') !OpChar) W0 (Id / '_' !IdChar))?
 
 EndMarkerAhead <- K<'end'> Sp EndMarkerTag Sp (Newline / !. / ';' / '}')
 
