@@ -63,6 +63,7 @@ test-suite peg-codegen-test
   hs-source-dirs:   test test/generated
   other-modules:
     Agreement
+    AgreementCheck
     Differential
     JsonFixtures
     Fixture.Arith
@@ -132,6 +133,34 @@ test-suite peg-codegen-test
     , tasty         >=1.4  && <1.6
     , tasty-golden  >=2.3  && <2.4
     , tasty-hunit   >=0.10 && <0.11
+    , tasty-quickcheck  >=0.10 && <0.12
+    , text
+  default-language: GHC2021
+
+-- The fuzzing of grammar loading and of the interpreter (ADR 0121). A
+-- pull request runs it with a fixed seed (ci.yml), and nightly-fuzz.yml
+-- with a new seed every night. It reads the grammars and the inputs of the
+-- repository as seeds, and the cases of test/fuzz/regressions.
+test-suite fuzz
+  import:           warnings
+  type:             exitcode-stdio-1.0
+  main-is:          Fuzz.hs
+  ghc-options:      -threaded -rtsopts "-with-rtsopts=-N"
+  hs-source-dirs:   test test/generated
+  other-modules:
+    AgreementCheck
+    Differential
+    Fixture.Differential
+  build-depends:
+    , base
+    , bytestring
+    , directory         >=1.3  && <1.4
+    , filepath          >=1.4  && <1.6
+    , peg-grammar
+    , peg-lsp           >=0.1  && <0.2
+    , peg-runtime       >=0.1  && <0.2
+    , tasty             >=1.4  && <1.6
+    , tasty-hunit       >=0.10 && <0.11
     , tasty-quickcheck  >=0.10 && <0.12
     , text
   default-language: GHC2021
