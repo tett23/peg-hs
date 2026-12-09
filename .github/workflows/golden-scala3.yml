@@ -1,0 +1,54 @@
+# Makes conformance/scala3/manifest.tsv with the Scala 3.10.1 compiler (ADR 0116).
+# Runs only on pushes to golden/scala3 and by hand; the result is an artifact to commit.
+name: golden-scala3
+
+on:
+  push:
+    branches: [golden/scala3]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  golden:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      SCALA3_COMMIT: d08f0b68e57ba69dc144df434872ef2b57a74176
+      SCALA_CLI_VERSION: 1.5.0
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install scala-cli
+        run: |
+          curl -fsSL -o scala-cli.gz "https://github.com/VirtusLab/scala-cli/releases/download/v${SCALA_CLI_VERSION}/scala-cli-x86_64-pc-linux.gz"
+          gunzip scala-cli.gz
+          chmod +x scala-cli
+          sudo mv scala-cli /usr/local/bin/scala-cli
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch the tests of scala/scala3
+        run: |
+          curl -fsSL -o scala3.tar.gz "https://github.com/scala/scala3/archive/${SCALA3_COMMIT}.tar.gz"
+          sha256sum scala3.tar.gz | tee sha256.txt
+          mkdir src
+          tar -xzf scala3.tar.gz -C src --strip-components=1 "scala3-${SCALA3_COMMIT}/tests/pos" "scala3-${SCALA3_COMMIT}/tests/run" "scala3-${SCALA3_COMMIT}/tests/neg"
+
+      - name: Make the manifest
+        run: |
+          mkdir out
+          GOLDEN_RESULTS=out/results.tsv conformance/scala3/golden/make-manifest.sh src out/manifest.tsv | tee out/summary.txt
+          cp sha256.txt out/
+
+      - name: Make the manifest again and compare (ADR 0114 I5)
+        run: |
+          conformance/scala3/golden/make-manifest.sh src out/manifest2.tsv
+          cmp out/manifest.tsv out/manifest2.tsv
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: golden-scala3
+          path: out/
