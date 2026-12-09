@@ -1,0 +1,1 @@
+{"grammar":"Sum <- Num ('+' Num)*\u000aNum <- $[0-9]+\u000a"}

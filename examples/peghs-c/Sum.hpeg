@@ -1,0 +1,5 @@
+%module Sum
+
+Sum <- Num ('+' Num)*
+
+Num <- $[0-9]+

@@ -1,0 +1,1 @@
+{"grammar":"%module M\u000aSum <- Num ('+' Num)*\u000aNum <- $[0-9]+\u000a","entry":"Num"}
