@@ -570,7 +570,7 @@ TupleExprs <- TupleExpr (W0 ',' W0 TupleExpr)* TrailingComma?
 
 TupleExpr <- !(PostfixExpr(0) Sp '*' !OpChar &(W0 [),])) ExprInParens
 
-ExprInParens <- PostfixExpr(0) Sp '*' !OpChar &(W0 [),])
+ExprInParens <- (Id W0 '=' !OpChar W0)? PostfixExpr(0) Sp '*' !OpChar &(W0 [),])
              / PostfixExpr(0) W0 ':' !OpChar W0 ('_' Sp '*' !OpChar / Type(0))
              / Expr(0)
 
@@ -762,7 +762,7 @@ ClsParam <- Annotations(0) (Modifiers(0) (K<'val'> / K<'var'>) W0)? ParamMods Pa
 ParamMods <- ((K<'erased'> / K<'inline'> / K<'consume'> / K<'tracked'> / K<'into'>) W0 !(':' !OpChar))*
 
 DefParamClauses(n :: Int) :: ()
-DefParamClauses <- (W1(n) DefTypeParamClause)? (W1(n) DefTermClause (W1(n) DefTypeParamClause &(W1(n) '('))?)*
+DefParamClauses <- (W1(n) DefTypeParamClause)? (W1(n) DefTermClause (W1(n) DefTypeParamClause)?)*
 
 DefParamClause <- DefTypeParamClause
                / DefTermClause
@@ -887,8 +887,7 @@ TypeDef(n :: Int) :: ()
 TypeDef <- Id (Sp HkTypeParamClause)* (Sp FunParamClause)* (Sp '^')? TypeAndCtxBounds(n) (W(n) '=' !OpChar (IndentType(n) / W(n) (Type(n) / CaptureSet)))?
 
 TmplDef(n :: Int) :: ()
-TmplDef <- K<'case'> W(n) K<'class'> W(n) Id (Sp ClsTypeParamClause)? ConstrMods(n) (W1(n) ClsParamClause)+ Template(n)
-        / K<'class'> W(n) ClassDef(n)
+TmplDef <- (K<'case'> W(n))? K<'class'> W(n) ClassDef(n)
         / K<'trait'> W(n) ClassDef(n)
         / (K<'case'> W(n))? K<'object'> W(n) ObjectDef(n)
         / K<'enum'> W(n) EnumDef(n)
