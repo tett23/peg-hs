@@ -128,8 +128,9 @@ ModuleTypeWith <- ModuleTypeWith K<'with'> WithConstraint (KAnd WithConstraint)*
                / MtyLongident
                / Extension
 
-WithConstraint <- K<'type'> TypeParameters LabelLongident Eq K<'private'>? CoreTypeNoAttr Constraints
-               / K<'type'> TypeParameters LabelLongident ColonEq CoreTypeNoAttr
+# 型の後の -> は型の矢印として読む (parser.mly は MINUSGREATER を shift する)
+WithConstraint <- K<'type'> TypeParameters LabelLongident Eq K<'private'>? CoreTypeNoAttr !Arrow Constraints
+               / K<'type'> TypeParameters LabelLongident ColonEq CoreTypeNoAttr !Arrow
                / K<'module'> K<'type'> MtyLongident (Eq / ColonEq) ModuleType
                / K<'module'> ModLongident (Eq / ColonEq) ModExtLongident
 
