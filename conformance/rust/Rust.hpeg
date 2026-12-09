@@ -603,7 +603,7 @@ LiteralToken <- (RawStringLiteral
                / 'b' RawStringLiteral
                / 'c' RawStringLiteral
                / 'b' ByteStringLiteral
-               / 'c' StringLiteral
+               / 'c' CStringLiteral
                / StringLiteral
                / 'b' ByteLiteral
                / CharLiteral) Suffix?
@@ -615,7 +615,7 @@ TokenLiteral <- (RawStringLiteral
                / 'b' RawStringLiteral
                / 'c' RawStringLiteral
                / 'b' ByteStringLiteral
-               / 'c' StringLiteral
+               / 'c' CStringLiteral
                / StringLiteral
                / 'b' ByteLiteral
                / CharLiteral) Suffix?
@@ -626,6 +626,10 @@ StringLiteral <- '"' (Escape / !["\\] .)* '"'
 CharLiteral <- '\'' (Escape / !['\\\n\r\t] .) '\''
 
 Escape <- '\\' ([nrt\\0'"] / 'x' [0-7] Hex / 'u{' UnicodeDigits '}' / '\r'? '\n')
+
+CStringLiteral <- '"' (CEscape / !["\\] .)* '"'
+
+CEscape <- '\\' ([nrt\\0'"] / 'x' Hex Hex / 'u{' UnicodeDigits '}' / '\r'? '\n')
 
 ByteStringLiteral <- '"' (ByteEscape / !["\\] [\u{0}-\u{7F}])* '"'
 
@@ -650,7 +654,7 @@ RawClose <- &{ n == 0 }
 Suffix <- !('_' !IdentChar) IdentStart IdentChar*
 
 IntegerLiteral <- ('0b' '_'* [01] [01_]* / '0o' '_'* [0-7] [0-7_]* / '0x' '_'* Hex [0-9a-fA-F_]*) !('.' [0-9]) Suffix?
-               / Dec ![eE] Suffix?
+               / !('0' [box]) Dec ![eE] Suffix?
 
 FloatLiteral <- Dec '.' !('.' / IdentStart / [0-9])
               / Dec ('.' Dec)? Exponent Suffix?
