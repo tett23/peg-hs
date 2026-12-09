@@ -1,6 +1,6 @@
 # ADR 0119: Idris 2 の文法を、Idris 2 のコンパイラのテストで検証する
 
-Status: proposed
+Status: accepted
 
 ## 文脈
 

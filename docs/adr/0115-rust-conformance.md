@@ -1,6 +1,6 @@
 # ADR 0115: Rust の文法を、rustc のテストで検証する
 
-Status: proposed
+Status: accepted
 
 ## 文脈
 

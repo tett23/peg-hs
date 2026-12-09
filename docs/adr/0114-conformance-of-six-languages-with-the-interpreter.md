@@ -1,6 +1,6 @@
 # ADR 0114: 6 つの言語の文法を、公式のコンパイラのテストコードで、インタプリタの経路で検証する
 
-Status: proposed
+Status: accepted
 
 ## 文脈
 

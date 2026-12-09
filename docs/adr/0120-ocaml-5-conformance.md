@@ -1,6 +1,6 @@
 # ADR 0120: OCaml 5 の文法を、OCaml のコンパイラのテストで検証する
 
-Status: proposed
+Status: accepted
 
 ## 文脈
 

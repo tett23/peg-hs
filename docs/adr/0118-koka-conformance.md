@@ -1,6 +1,6 @@
 # ADR 0118: Koka の文法を、Koka のコンパイラのテストで検証する
 
-Status: proposed
+Status: accepted
 
 ## 文脈
 

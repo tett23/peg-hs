@@ -1,6 +1,6 @@
 # ADR 0117: F# の文法を、F# のコンパイラのテストで検証する
 
-Status: proposed
+Status: accepted
 
 ## 文脈
 

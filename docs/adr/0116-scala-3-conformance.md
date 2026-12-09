@@ -1,6 +1,6 @@
 # ADR 0116: Scala 3 の文法を、Scala 3 のコンパイラのテストで検証する
 
-Status: proposed
+Status: accepted
 
 ## 文脈
 
