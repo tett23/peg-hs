@@ -696,6 +696,27 @@ main = do
               code' @?= ExitFailure 1
               assertBool err' ("does not support grammars with %env" `isInfixOf` err')
           ]
+      , testGroup
+          "parse --interpret --ignore-predicates (ADR 0113)"
+          [ testCase "ADR 0113 I5: a grammar that the interpreter accepts writes the same with and without it" $
+              forM_ (zip [1 :: Int ..] [("1 + 22 + 333", []), ("1 +", []), ("22", ["--entry", "Term"]), ("1 + 2", ["--format", "json"]), ("1 +", ["--format", "json"]), ("1 + 2", ["--format", "cbor"])]) $ \(k, (input, flags)) -> do
+                without <- parseJsonRun ("ignore-same-" <> show k) exprGrammar (BC.pack input) ("--interpret" : flags)
+                with <- parseJsonRun ("ignore-same-" <> show k) exprGrammar (BC.pack input) (["--interpret", "--ignore-predicates"] ++ flags)
+                (input, with) @?= (input, without)
+          , testCase "ADR 0113 I6: a predicate that the interpreter cannot evaluate is ignored with a warning" $ do
+              (code, out, err) <- parseRun "ignore-keyword" "%module M\nS <- n:$[a-z]+ !{ isKeyword n }\n" "if" ["--interpret", "--ignore-predicates"]
+              (code, out, lines err) @?= (ExitSuccess, "S@0..2\n  n: TEXT@0..2 \"if\"\n", ["G.hpeg:2:18: warning: the predicate !{ isKeyword n } is ignored"])
+          , testCase "ADR 0113 I6: the warning does not change the exit status nor the JSON" $ do
+              (code, out, err) <- parseRun "ignore-json" "%module M\nS <- n:$[a-z]+ !{ isKeyword n } ';'\n" "if" ["--interpret", "--ignore-predicates", "--format", "json"]
+              code @?= ExitFailure 1
+              lines err @?= ["G.hpeg:2:18: warning: the predicate !{ isKeyword n } is ignored"]
+              assertBool out ("\"errors\":[{" `isInfixOf` out)
+          , testCase "ADR 0113 I13: --ignore-predicates without --interpret is a usage error" $ do
+              codes <- mapM (\flags -> (\(c, _, _) -> c) <$> parseRun "ignore-usage" exprGrammar "1" ("--ignore-predicates" : flags)) [[], ["--format", "json"], ["--format", "cst"]]
+              codes @?= replicate 3 (ExitFailure 2)
+              (_, _, err) <- parseRun "ignore-usage" exprGrammar "1" ["--ignore-predicates"]
+              assertBool err ("--ignore-predicates needs --interpret" `isInfixOf` err)
+          ]
       , jsonTests
       , cborTests
       , ffiTests

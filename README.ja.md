@@ -513,6 +513,160 @@ PEG_HS=$(cabal list-bin exe:peg-hs) examples/ffi-rust/test.sh
 
 AST は `peg-hs parse --format json` のものと同じで、型注釈とアクションのない規則の値を持ち、Haskell を評価しないと決まらない値は `null` になる。
 
+## ほかの言語から文法のインタプリタを使う
+
+libpeghs は、文法のインタプリタを C のライブラリにしたもので、C の関数を呼べる言語のプログラムから使える（[ADR 0113](docs/adr/0113-c-library-of-the-grammar-interpreter.md)）。
+プログラムは、実行時に `.hpeg` の文法のソースを渡し、入力ごとに CST、AST、構文の誤りを受け取る。
+受け取る値は、`peg-hs parse --interpret --ignore-predicates --format json` か `cbor` が書く JSON か CBOR である。
+文法を変えてもプログラムを作り直さなくてよく、一つのプロセスにいくつでも文法を読み込め、一つの文法で複数のスレッドが同時に解析できる。
+プログラムは GHC を要らない。アーカイブは GHC の RTS を同梱し、ライブラリは最初の呼び出しでそれを起動する。
+
+GitHub の Releases に、`libpeghs-<版>-x86_64-linux.tar.gz` と `libpeghs-<版>-aarch64-macos.tar.gz` がある。
+中身は、ヘッダー `include/peghs.h`、静的ライブラリ `lib/libpeghs.a`、`lib/shared/` の動的ライブラリとそれが読み込むライブラリ、リンクのしかたを書いた `README.md` である。
+チェックアウトからは、`scripts/build-peghs.sh DIR` で同じディレクトリを作れる。
+
+```c
+int peghs_grammar_load(const uint8_t *request, size_t len, peghs_grammar **grammar,
+                       uint8_t **diagnostics, size_t *diagnostics_len);
+void peghs_grammar_free(peghs_grammar *grammar);
+int peghs_parse(const peghs_grammar *grammar, const uint8_t *input, size_t len,
+                int format, uint8_t **out, size_t *out_len); /* PEGHS_JSON or PEGHS_CBOR */
+void peghs_free(uint8_t *bytes);
+const char *peghs_version(void);
+```
+
+- `peghs_grammar_load` は、`peg-hs.wasm` の `parse` の要求（[WebAssembly](#webassembly)）と同じ形の要求 `{"grammar": "...", "entry": null, "imports": {}}` を受け取る。文法を読めれば 0 と文法と警告の JSON の配列を、文法に誤りがあれば 1 と誤りの JSON の配列を、要求がその形のオブジェクトでなければ 2 と `{"error": "..."}` を返す。
+- インタプリタが評価できない意味述語は Haskell の式なので、無視する。無視した述語は成功し、一つずつ警告 `the predicate &{ e } is ignored` を出す。予約語と名前を述語で分ける文法のように、述語に頼る文法では、受けいれる入力が増えることも、正しい入力を拒むこともある。
+- `peghs_parse` は、構文の誤りが無ければ 0 を、あれば 1 を返す。入力が UTF-8 でなければ 2 を返し、頼んだ形式で `{"error":"invalid UTF-8","offset":o,"line":l,"column":c}` を書く。
+- どちらも、引数が不正なら -1 を、Haskell の例外なら -2 を返し、そのときは何も書かない。書いた領域は `peghs_free` で、文法は `peghs_grammar_free` で放す。
+- GHC で作ったプログラムや、`peg-hs ffi` のライブラリのように GHC の RTS を含むほかのライブラリと一緒には使わない。Haskell のプログラムは、peg-grammar の `Peg.Grammar.Interpret` を使う。
+
+### C
+
+[examples/peghs-c](examples/peghs-c) は、文法のファイルを読み、入力の JSON を書く。CI は、Linux と macOS で、これを二つのライブラリのそれぞれとリンクする。
+
+```sh
+# 静的ライブラリ。Linux では、GHC のコードが位置独立でない。
+cc -I libpeghs/include main.c -no-pie libpeghs/lib/libpeghs.a -lgmp -lffi -lm -lrt -ldl -lpthread   # Linux
+cc -I libpeghs/include main.c libpeghs/lib/libpeghs.a -liconv -lffi                                # macOS
+# 動的ライブラリ。lib/shared/ を丸ごと置く。ライブラリは互いをそこで探す。
+cc -I libpeghs/include main.c -L libpeghs/lib/shared -lpeghs -Wl,-rpath,"$PWD/libpeghs/lib/shared"
+```
+
+Linux の `libgmp` と `libffi` は、OS のものを使う。
+
+### Rust（未確認）
+
+関数を宣言し、`build.rs` で動的ライブラリをリンクする。
+
+```rust
+// build.rs
+fn main() {
+    let dir = "/opt/libpeghs/lib/shared";
+    println!("cargo:rustc-link-search=native={dir}");
+    println!("cargo:rustc-link-lib=dylib=peghs");
+    println!("cargo:rustc-link-arg=-Wl,-rpath,{dir}");
+}
+```
+
+```rust
+use std::os::raw::c_int;
+
+const PEGHS_JSON: c_int = 0;
+
+#[repr(C)]
+pub struct PeghsGrammar {
+    _private: [u8; 0],
+}
+
+extern "C" {
+    fn peghs_grammar_load(request: *const u8, len: usize, grammar: *mut *mut PeghsGrammar,
+                          diagnostics: *mut *mut u8, diagnostics_len: *mut usize) -> c_int;
+    fn peghs_parse(grammar: *const PeghsGrammar, input: *const u8, len: usize, format: c_int,
+                   out: *mut *mut u8, out_len: *mut usize) -> c_int;
+    fn peghs_free(bytes: *mut u8);
+    fn peghs_grammar_free(grammar: *mut PeghsGrammar);
+}
+
+/// The code and the JSON of an input; the grammar comes from peghs_grammar_load.
+unsafe fn parse_json(grammar: *const PeghsGrammar, input: &[u8]) -> (c_int, Vec<u8>) {
+    let (mut out, mut len) = (std::ptr::null_mut(), 0);
+    let code = peghs_parse(grammar, input.as_ptr(), input.len(), PEGHS_JSON, &mut out, &mut len);
+    let bytes = if out.is_null() { Vec::new() } else { std::slice::from_raw_parts(out, len).to_vec() };
+    peghs_free(out);
+    (code, bytes)
+}
+```
+
+[examples/ffi-rust](examples/ffi-rust) は、`peg-hs ffi` のライブラリを同じようにリンクする。一つのプロセスに両方は置けない。
+
+### JVM（未確認）
+
+Java 22 からは、Foreign Function and Memory API で動的ライブラリを呼べる。Scala と Kotlin も同じ API を使う。次の文は、例外を投げてよいメソッドからの抜粋である。
+
+```java
+import java.lang.foreign.*;
+import java.lang.invoke.MethodHandle;
+import java.nio.file.Path;
+import static java.lang.foreign.ValueLayout.*;
+
+var linker = Linker.nativeLinker();
+// libpeghs.dylib on macOS.
+var lib = SymbolLookup.libraryLookup(Path.of("/opt/libpeghs/lib/shared/libpeghs.so"), Arena.global());
+MethodHandle load = linker.downcallHandle(lib.find("peghs_grammar_load").orElseThrow(),
+    FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS));
+MethodHandle free = linker.downcallHandle(lib.find("peghs_free").orElseThrow(),
+    FunctionDescriptor.ofVoid(ADDRESS));
+
+try (var arena = Arena.ofConfined()) {
+    byte[] request = "{\"grammar\":\"%module M\\nS <- 'a'\\n\"}".getBytes("UTF-8");
+    var req = arena.allocate(request.length);
+    req.copyFrom(MemorySegment.ofArray(request));
+    var grammar = arena.allocate(ADDRESS);
+    var diagnostics = arena.allocate(ADDRESS);
+    var length = arena.allocate(JAVA_LONG);
+    int code = (int) load.invokeExact(req, (long) request.length, grammar, diagnostics, length);
+    if (code < 0) throw new IllegalStateException("peghs_grammar_load: " + code);
+    var d = diagnostics.get(ADDRESS, 0).reinterpret(length.get(JAVA_LONG, 0));
+    String json = new String(d.toArray(JAVA_BYTE), "UTF-8");
+    free.invokeExact(diagnostics.get(ADDRESS, 0));
+    // peghs_parse and peghs_grammar_free are called in the same way.
+}
+```
+
+### .NET（未確認）
+
+P/Invoke で動的ライブラリを呼ぶ。`lib/shared/` のファイルをアプリケーションの隣に置くか、`NativeLibrary.SetDllImportResolver` で `peghs` を解決する。
+F# は、同じ関数を `[<DllImport("peghs")>]` で宣言する。
+
+```csharp
+using System.Runtime.InteropServices;
+
+static class Peghs
+{
+    const int PEGHS_JSON = 0;
+
+    [DllImport("peghs")]
+    public static extern int peghs_grammar_load(byte[] request, nuint len, out IntPtr grammar,
+                                                out IntPtr diagnostics, out nuint diagnosticsLen);
+    [DllImport("peghs")]
+    public static extern int peghs_parse(IntPtr grammar, byte[] input, nuint len, int format,
+                                         out IntPtr output, out nuint outputLen);
+    [DllImport("peghs")] public static extern void peghs_free(IntPtr bytes);
+    [DllImport("peghs")] public static extern void peghs_grammar_free(IntPtr grammar);
+
+    /// The code and the JSON of an input.
+    public static (int, byte[]) ParseJson(IntPtr grammar, byte[] input)
+    {
+        int code = peghs_parse(grammar, input, (nuint)input.Length, PEGHS_JSON, out var output, out var length);
+        var bytes = new byte[(int)length];
+        if (output != IntPtr.Zero) Marshal.Copy(output, bytes, 0, bytes.Length);
+        peghs_free(output);
+        return (code, bytes);
+    }
+}
+```
+
 ## コマンド
 
 `peg-hs` は、目的ごとのサブコマンドを持つ（[ADR 0037](docs/adr/0037-cli-subcommands.md)）。
@@ -634,6 +788,7 @@ peg-hs parse --interpret grammar/Calc.hpeg input.txt
 - 意味述語と規則の引数は Haskell の式である。インタプリタが評価するのは、`True`、`False` と、項の比較（`==`、`/=`、`<`、`<=`、`>`、`>=`）だけである。項は `a`、`a + b`、`a - b` の形で、`a` と `b` はそれぞれ 10 進の整数、型が `Int` の規則の引数、`_col` のどれかである。述語の読まない引数は、アクションでしか使われないので、どんな実引数でもよい
 - ほかの形の述語を含む文法と、述語の読む引数にほかの形の実引数を渡す文法は、その述語と実引数ごとに位置つきの誤りになる。`--interpret` を外せば、コンパイルして解析できる。インタプリタは、そうした述語を成功とも失敗ともみなさない
 - `%env` の文法は、述語が `_env` を読まなければ `--interpret` で扱える
+- `--ignore-predicates`（`--interpret` と合わせてだけ使う）は、インタプリタが評価できない述語で文法を拒まずに、その述語を無視する。無視した述語は入力を読まずに成功し、警告 `the predicate &{ e } is ignored` を出す（[ADR 0113](docs/adr/0113-c-library-of-the-grammar-interpreter.md)）。受けいれる入力が増えることも、正しい入力を拒むこともある。そうした述語の無い文法では、出力は変わらない
 
 `--format json` は、Haskell 以外の言語の道具から読めるよう、CST、AST、構文の誤りを一行の JSON にして書き、`--interpret` の有無によらず同じ JSON を書く（[ADR 0105](docs/adr/0105-json-output-of-the-parse-command.md)）。誤りから回復して解析し、構文の誤りがあれば終了状態 1 で終わる。AST は型注釈とアクションのない規則の値を持ち、Haskell を評価しないと決まらない値は `null` になる。
 
@@ -997,6 +1152,10 @@ call("analyze", { grammar: "%module Calc\n..." });
 - `"cst"`：`{"diagnostics": [...], "output": "...", "message": null}`。入力を受理したときは、`peg-hs parse --interpret --format cst` が標準出力に書く木を `output` に入れる。拒否したときは、標準エラーに書く行（改行を除く）を `message` に入れる。入れないほうは `null` で、`diagnostics` に誤りがあれば両方とも `null` である。この木は人が読むためのもので、プログラムで読むときは `"json"` か `"cbor"` を使う。
 - `"json"`：`{"diagnostics":[...],"result":R}`。`R` は、`peg-hs parse --interpret --format json` が書く CST、AST、構文エラー（[ADR 0105](docs/adr/0105-json-output-of-the-parse-command.md)）から最後の改行を除いたものである。`diagnostics` に誤りがあれば `R` は `null` である。
 - `"cbor"`：一つの CBOR のデータ項目で、map の `{"diagnostics": [...], "result": R}` である。`R` は `peg-hs parse --interpret --format cbor` が書くバイト列（[ADR 0107](docs/adr/0107-cbor-output-of-the-parse-command.md)）で、`diagnostics` に誤りがあれば `null` である。バイト列は、`0xA2`、文字列の `"diagnostics"`、診断の配列、文字列の `"result"`、`R` をこの順に並べたものである。
+
+`parse` の要求には `predicates` も書ける。省くか `null` にすると、文法を上のとおりに読む。`"ignore"` にすると、`peg-hs parse --interpret --ignore-predicates` と同じく、インタプリタが評価できない述語を無視し、四つの形式の全てで使える（[ADR 0113](docs/adr/0113-c-library-of-the-grammar-interpreter.md)）。
+ほかの値は、誤り `predicates is not "ignore" or null` になる。
+`"ignore"` では、無視した述語ごとの警告を `diagnostics` に入れ、ほかの要素はそうした述語の無い文法と同じ値を持つ。誤りがあるときは、警告を誤りの前に置く。
 
 要求が JSON でない、UTF-8 でない、`grammar`（`parse` では `input` も）がない、欄の型が違う、のどれかのときは、`{"error": "..."}` だけを返す。
 `format` が四つのどれでもなければ、`{"error": "format is not one of tree, cst, json or cbor"}` を返す。

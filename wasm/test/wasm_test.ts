@@ -516,3 +516,69 @@ Deno.test("ADR 0112 I7, I8: an error of a cbor request is a CBOR map, and the wa
   assertEquals(reactor.callBytes("parse", utf8("not json"))[0], 0x7b);
   assertEquals(JSON.parse(reactor.call("parse", encode({ grammar: formatGrammar, input: "ab" }))).accepted, true);
 });
+
+// The results of libpeghs that scripts/test-peghs.sh fixes in
+// packages/peg-clib/test/expected/ (ADR 0113, T4): one line per grammar,
+// entry and input, of the path of the grammar, the entry (- for the start
+// rule), the path of the input, the code of peghs_parse, the JSON and the
+// CBOR in hex, separated by tabs.
+const expectedDir = "packages/peg-clib/test/expected";
+const expectedLines = [...Deno.readDirSync(root + expectedDir)]
+  .filter((e) => e.isFile && e.name.endsWith(".tsv"))
+  .map((e) => e.name)
+  .sort()
+  .flatMap((name) => read(`${expectedDir}/${name}`).split("\n").filter((l) => l !== "").map((l) => [name, l.split("\t")] as const));
+
+const hexBytes = (h: string) => new Uint8Array((h.match(/../g) ?? []).map((b) => parseInt(b, 16)));
+
+Deno.test("ADR 0113 I11: parse with \"predicates\": \"ignore\" has the result of libpeghs", () => {
+  let compared = 0;
+  for (const [file, [grammarPath, entry, inputPath, code, json, cbor]] of expectedLines) {
+    const bytes = Deno.readFileSync(root + inputPath);
+    // An input with a byte order mark, or that is not UTF-8, is not a string of the request.
+    if (code === "2" || (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf)) continue;
+    const r = {
+      grammar: read(grammarPath),
+      input: new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+      ...(entry === "-" ? {} : { entry }),
+      predicates: "ignore",
+    };
+    const where = `${file}: ${entry} ${inputPath}`;
+    const response = reactor.call("parse", encode({ ...r, format: "json" }));
+    const at = response.indexOf(',"result":');
+    assert(at > 0 && response.endsWith("}"), `${where}: ${response.slice(0, 200)}`);
+    assertEquals(response.slice(at + ',"result":'.length, -1), json, where);
+    const expected = hexBytes(cbor);
+    const out = reactor.callBytes("parse", encode({ ...r, format: "cbor" }));
+    assertBytes(out.slice(out.length - expected.length), expected, where);
+    assertBytes(out.slice(out.length - expected.length - cborResult.length, out.length - expected.length), cborResult, where);
+    compared++;
+  }
+  assert(compared >= 100, `only ${compared} results compared`);
+});
+
+Deno.test("ADR 0113 I7: the errors of peghs_grammar_load are the diagnostics of parse", () => {
+  // scripts/test-peghs.sh fixes the requests that peghs_grammar_load
+  // rejects with 1, and the diagnostics that it writes for them.
+  const dir = `${expectedDir}/load`;
+  const names = [...Deno.readDirSync(root + dir)].map((e) => e.name).filter((n) => n.endsWith(".request.json")).sort();
+  assert(names.length > 0);
+  for (const name of names) {
+    const request = JSON.parse(read(`${dir}/${name}`));
+    const diagnostics = read(`${dir}/${name.replace(".request.json", ".diagnostics.json")}`);
+    const response = JSON.parse(reactor.call("parse", encode({ ...request, input: "", predicates: "ignore", format: "json" })));
+    assertEquals(response.diagnostics, JSON.parse(diagnostics), name);
+  }
+});
+
+Deno.test("ADR 0113 I13: predicates that is not \"ignore\" or null is an error", () => {
+  for (const predicates of ["all", true]) {
+    assertEquals(JSON.parse(reactor.call("parse", encode({ grammar: formatGrammar, input: "ab", predicates }))), {
+      error: 'predicates is not "ignore" or null',
+    });
+  }
+  const g = "%module M\nS <- n:$[a-z]+ !{ isKeyword n }\n";
+  const r = JSON.parse(reactor.call("parse", encode({ grammar: g, input: "if", predicates: "ignore" })));
+  assertEquals(r.diagnostics, [{ severity: "warning", line: 2, column: 18, message: "the predicate !{ isKeyword n } is ignored" }]);
+  assertEquals(r.accepted, true);
+});

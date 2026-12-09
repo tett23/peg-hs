@@ -44,6 +44,7 @@ main = do
       , requestTests
       , parseTests
       , outputFormatTests
+      , predicatesTests
       , auditFixTests
       ]
 
@@ -587,13 +588,17 @@ formatted f = parseInput . withFormat (Just (String f))
 -- Run peg-hs parse --interpret with a format on the request put in files:
 -- the exit code, the standard output and the standard error, as bytes.
 runInterpret :: Text -> ParseRequest -> IO (ExitCode, BS.ByteString, BS.ByteString)
-runInterpret fmt r = withSystemTempDirectory "peg-wasm-test" $ \dir -> do
+runInterpret = runInterpretWith []
+
+-- runInterpret with more options of peg-hs parse.
+runInterpretWith :: [String] -> Text -> ParseRequest -> IO (ExitCode, BS.ByteString, BS.ByteString)
+runInterpretWith options fmt r = withSystemTempDirectory "peg-wasm-test" $ \dir -> do
   BS.writeFile (dir </> "G.hpeg") (utf8 (prGrammar r))
   BS.writeFile (dir </> "input.txt") (utf8 (prInput r))
   forM_ (prImports r) $ \(p, t) -> do
     createDirectoryIfMissing True (takeDirectory (dir </> T.unpack p))
     BS.writeFile (dir </> T.unpack p) (utf8 t)
-  let args = ["parse", "--interpret", "--format", T.unpack fmt] ++ maybe [] (\e -> ["--entry", T.unpack e]) (prEntry r) ++ ["G.hpeg", "input.txt"]
+  let args = ["parse", "--interpret", "--format", T.unpack fmt] ++ options ++ maybe [] (\e -> ["--entry", T.unpack e]) (prEntry r) ++ ["G.hpeg", "input.txt"]
   code <-
     withBinaryFile (dir </> "stdout") WriteMode $ \out ->
       withBinaryFile (dir </> "stderr") WriteMode $ \err -> do
@@ -642,6 +647,61 @@ notEntryRequest = (simpleRequest entryGrammar "ab") {prEntry = Just "S"}
 
 entryGrammar :: Text
 entryGrammar = "%module M\n%entry A\nS <- x:A 'b'\nA <- 'a'\n"
+
+-- A grammar whose predicate the interpreter cannot evaluate, and requests
+-- of it (ADR 0113).
+keywordGrammar :: Text
+keywordGrammar = "%module M\nS <- n:$[a-z]+ !{ isKeyword n } ';'\n"
+
+-- A request with the member predicates, or without it for Nothing.
+withPredicates :: Maybe Value -> Text -> ParseRequest -> Text
+withPredicates predicates f r = case parseJson (withFormat (Just (String f)) r) of
+  Just (Object kvs) -> renderJson (Object (kvs ++ maybe [] (\p -> [("predicates", p)]) predicates))
+  _ -> error "not an object"
+
+ignored :: Text -> ParseRequest -> BS.ByteString
+ignored f = parseInput . withPredicates (Just (String "ignore")) f
+
+predicatesTests :: TestTree
+predicatesTests =
+  testGroup
+    "predicates that the interpreter cannot evaluate (ADR 0113)"
+    [ testGroup "ADR 0113 I13: predicates other than \"ignore\" and null is an error" $
+        [ testCase ("ADR 0113 I13: " <> T.unpack f <> " " <> T.unpack (renderJson p)) $
+            parseInput (withPredicates (Just p) f acceptedRequest) @?= errorResponse fmt "predicates is not \"ignore\" or null"
+        | (f, fmt) <- [("tree", Tree), ("cst", Cst), ("json", Json), ("cbor", Cbor)]
+        , p <- [String "all", Bool True, Number "1"]
+        ]
+    , testCase "ADR 0113 I13: predicates left out, null and with a grammar that the interpreter accepts, \"ignore\", give the same bytes" $
+        forM_ ["tree", "cst", "json", "cbor"] $ \f -> forM_ [acceptedRequest, rejectedRequest, entryRequest, importsRequest] $ \r -> do
+          let without = parseInput (withPredicates Nothing f r)
+          parseInput (withPredicates (Just Null) f r) @?= without
+          ignored f r @?= without
+    , testCase "ADR 0113 I6: without \"ignore\", the predicate is an error as before" $
+        map diagnostic (diagnostics (response (TE.decodeUtf8 (parseInput (withPredicates Nothing "tree" (simpleRequest keywordGrammar "if;"))))))
+          @?= [("error", 2, 18, "the interpreter cannot evaluate the predicate !{ isKeyword n }")]
+    , testCase "ADR 0113 I6: the warning is a diagnostic of tree, and the tree is there" $ do
+        let tree = response (TE.decodeUtf8 (ignored "tree" (simpleRequest keywordGrammar "if;")))
+        map diagnostic (diagnostics tree) @?= [("warning", 2, 18, "the predicate !{ isKeyword n } is ignored")]
+        field "accepted" tree @?= Bool True
+    , testGroup "ADR 0113 I6: with the warnings alone, json and cbor have the result of peg-hs parse --interpret --ignore-predicates" $
+        [ testCase ("ADR 0113 I6: " <> name) $ do
+            let w = Array [object [("severity", String "warning"), ("line", int 2), ("column", int 18), ("message", String "the predicate !{ isKeyword n } is ignored")]]
+            (_, json, _) <- runInterpretWith ["--ignore-predicates"] "json" r
+            ignored "json" r @?= "{\"diagnostics\":" <> utf8 (renderJson w) <> ",\"result\":" <> chomp json <> "}"
+            (_, cbor, _) <- runInterpretWith ["--ignore-predicates"] "cbor" r
+            ignored "cbor" r @?= BS.concat [BS.singleton 0xA2, cborText "diagnostics", renderCbor (toRuntimeJson w), cborText "result", cbor]
+            (code, out, err) <- runInterpretWith ["--ignore-predicates"] "cst" r
+            let expected = case code of
+                  ExitSuccess -> object [("diagnostics", w), ("output", String (TE.decodeUtf8 out)), ("message", Null)]
+                  _ -> object [("diagnostics", w), ("output", Null), ("message", String (last (T.lines (TE.decodeUtf8 err))))]
+            ignored "cst" r @?= utf8 (renderJson expected)
+        | (name, r) <- [("an accepted input", simpleRequest keywordGrammar "if;"), ("a rejected input", simpleRequest keywordGrammar "if")]
+        ]
+    , testCase "ADR 0113 I6: errors before the interpreter come without the warnings" $
+        map diagnostic (diagnostics (response (TE.decodeUtf8 (ignored "tree" (simpleRequest "%module M\nS <- T !{ f 1 }\n" "a")))))
+          @?= [("error", 2, 6, "undefined rule T")]
+    ]
 
 outputFormatTests :: TestTree
 outputFormatTests =

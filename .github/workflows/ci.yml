@@ -393,6 +393,86 @@ jobs:
       - name: Build and test the example
         run: PEG_HS=$(cabal list-bin exe:peg-hs) examples/ffi-rust/test.sh
 
+  # libpeghs, the grammar interpreter as a C library (ADR 0113), on Linux
+  # and macOS: scripts/build-peghs.sh builds the static and the dynamic
+  # library, scripts/test-peghs.sh runs the C tests with each one (T2, T3),
+  # and examples/peghs-c/test.sh links the example with both and runs it from
+  # a copy of the dynamic library (A1, A2). On Linux, the grammars of the
+  # conformance tests parse their valid inputs (A4). The macOS runner has no
+  # ghcup, and the step installs it.
+  peghs:
+    name: peghs-${{ matrix.os }}
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            toolchain: /home/runner/toolchain
+          - os: macos-latest
+            toolchain: /Users/runner/toolchain
+    runs-on: ${{ matrix.os }}
+    env:
+      GHCUP_INSTALL_BASE_PREFIX: ${{ matrix.toolchain }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v6
+        with:
+          path: ${{ matrix.toolchain }}/.ghcup
+          key: ghcup-${{ runner.os }}-${{ env.GHC_VERSION }}-${{ env.CABAL_VERSION }}
+      - name: Install GHC and cabal
+        id: toolchain
+        run: |
+          mkdir -p "$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin"
+          export PATH="$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin:$PATH"
+          if ! command -v ghcup > /dev/null; then
+            curl --proto '=https' --tlsv1.2 -sSf https://get-ghcup.haskell.org \
+              | BOOTSTRAP_HASKELL_NONINTERACTIVE=1 BOOTSTRAP_HASKELL_MINIMAL=1 sh
+          fi
+          ghcup install ghc "$GHC_VERSION" --set
+          ghcup install cabal "$CABAL_VERSION" --set
+          echo "$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin" >> "$GITHUB_PATH"
+          # Without a config file, cabal also prints a note before the path.
+          echo "store=$("$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin/cabal" path --store-dir | tail -n 1)" >> "$GITHUB_OUTPUT"
+      - name: Install patchelf
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y patchelf libgmp-dev libffi-dev
+      - uses: actions/cache@v6
+        with:
+          path: dist-newstyle
+          key: dist-peghs-${{ runner.os }}-${{ env.GHC_VERSION }}-${{ hashFiles('cabal.project', '**/*.cabal', '**/*.hs', '**/*.hpeg') }}
+          restore-keys: dist-peghs-${{ runner.os }}-${{ env.GHC_VERSION }}-
+      - name: Resolve dependencies
+        run: |
+          cabal update
+          cabal build all --dry-run
+      - uses: actions/cache@v6
+        with:
+          path: ${{ steps.toolchain.outputs.store }}
+          key: cabal-${{ runner.os }}-${{ hashFiles('dist-newstyle/cache/plan.json') }}
+          restore-keys: cabal-${{ runner.os }}-
+      - name: Build peg-hs and libpeghs
+        run: |
+          cabal build exe:peg-hs peg-clib
+          echo "PEG_HS=$(cabal list-bin exe:peg-hs)" >> "$GITHUB_ENV"
+          scripts/build-peghs.sh "$RUNNER_TEMP/libpeghs"
+          ls -l "$RUNNER_TEMP/libpeghs/lib" "$RUNNER_TEMP/libpeghs/lib/shared" "$RUNNER_TEMP/libpeghs/licenses"
+      - name: Test with the static library
+        run: scripts/test-peghs.sh "$RUNNER_TEMP/libpeghs" static
+      - name: Test with the dynamic library
+        run: scripts/test-peghs.sh "$RUNNER_TEMP/libpeghs" shared
+      - name: Build and run the example, and the copy of the dynamic library
+        run: examples/peghs-c/test.sh "$RUNNER_TEMP/libpeghs"
+      - name: The valid inputs of the conformance tests
+        if: runner.os == 'Linux'
+        run: |
+          cabal build peg-conformance:test:commonmark-conformance
+          (cd conformance && $(cabal list-bin peg-conformance:test:commonmark-conformance) --write-inputs "$RUNNER_TEMP/commonmark")
+          scripts/conformance-peghs.sh "$RUNNER_TEMP/libpeghs" "$RUNNER_TEMP/commonmark" | tee -a "$GITHUB_STEP_SUMMARY"
+
   # The editor grammars (ADR 0034).
   editors:
     needs: changes
@@ -569,7 +649,7 @@ jobs:
   # skipped because the change needs no build (ADR 0101) or no check of the
   # proofs (ADR 0109). A new job goes to needs.
   ci:
-    needs: [changes, haskell, test, haddock, sdist, hooks, ffi, editors, wasm, lsp-latency, proofs]
+    needs: [changes, haskell, test, haddock, sdist, hooks, ffi, peghs, editors, wasm, lsp-latency, proofs]
     if: always()
     runs-on: ubuntu-latest
     steps:

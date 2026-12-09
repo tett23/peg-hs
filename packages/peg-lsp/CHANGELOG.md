@@ -83,6 +83,14 @@ Since v0.1.0-rc6:
   error
   ([ADR 0092](https://github.com/tett23/peg-hs/blob/main/docs/adr/0092-import-rules-from-other-grammars.md)).
 
+Since v0.1.0-rc9:
+
+- `Peg.Lsp.Interpret`: the interpreter of a request of a grammar, its
+  libraries and its entry, the readers of the members `grammar`, `entry`,
+  `imports` and `predicates` of a request, and the JSON of a diagnostic,
+  shared by peg-hs.wasm and libpeghs
+  ([ADR 0113](https://github.com/tett23/peg-hs/blob/main/docs/adr/0113-c-library-of-the-grammar-interpreter.md)).
+
 ### Changed
 
 Since v0.1.0-rc4:

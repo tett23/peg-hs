@@ -10,6 +10,11 @@
 --   --report-v1 FILE the same for the grammars without the ADR 0012
 --                    extensions (the first snapshot of ADR 0011)
 --   --show N         print the input, expected and actual output of example N
+--   --write-inputs DIR
+--                    write the markdown of each example to DIR/block/N.md,
+--                    and the raw inline texts of its leaf blocks, which the
+--                    inline grammar parses, to DIR/inline/N-K.md, as UTF-8
+--                    (the inputs of libpeghs in ADR 0113)
 module Main (main) where
 
 import qualified Conformance.CommonMark as CM
@@ -20,7 +25,7 @@ import Conformance.CommonMark.Emphasis (resolveEmphasis)
 import Conformance.CommonMark.Types (Inline (..))
 import Control.Monad (forM, forM_, unless, when)
 import Data.List (isSuffixOf, sort)
-import System.Directory (listDirectory)
+import System.Directory (createDirectoryIfMissing, listDirectory)
 import qualified Data.ByteString as B
 import Data.List (sortOn)
 import qualified Data.Map.Strict as M
@@ -100,6 +105,14 @@ main = do
       failed = [ex | (ex, Fail _) <- results]
   case args of
     ["--show", n] | Just k <- readMaybe n -> forM_ [r | r@(ex, _) <- results, exNumber ex == k] showExample
+    ["--write-inputs", dir] -> do
+      createDirectoryIfMissing True (dir <> "/block")
+      createDirectoryIfMissing True (dir <> "/inline")
+      forM_ examples $ \ex -> do
+        let n = show (exNumber ex)
+        B.writeFile (dir <> "/block/" <> n <> ".md") (TE.encodeUtf8 (exMarkdown ex))
+        forM_ (zip [1 :: Int ..] (either (const []) snd (CM.leafTexts (exMarkdown ex)))) $ \(k, t) ->
+          B.writeFile (dir <> "/inline/" <> n <> "-" <> show k <> ".md") (TE.encodeUtf8 t)
     ["--accept"] -> do
       TIO.writeFile "commonmark/passing.txt" (T.unlines (map (T.pack . show) (S.toAscList passed)))
       putStrLn ("passing.txt: " <> show (S.size passed) <> " of " <> show (length examples))

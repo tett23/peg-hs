@@ -30,7 +30,7 @@ import qualified Data.Text.Encoding as TE
 import qualified Data.Text.IO as TIO
 import Data.Version (showVersion)
 import Data.Word (Word64)
-import Diagnostics (reportErrors)
+import Diagnostics (reportErrors, reportWarnings)
 import Embedded (prettySource, runtimeSources)
 import FileIO (readUtf8, reportFileError)
 import GhcVersion (supportedGhc, supportedGhcText)
@@ -40,7 +40,7 @@ import Paths_peg_cli (version)
 import Peg.Codegen (Options (..), generate)
 import Peg.Grammar
 import Peg.Grammar.Check (Analysis (..), check)
-import Peg.Grammar.Interpret (interpret, interpretValueRecover, interpreter, interpreterKindName)
+import Peg.Grammar.Interpret (interpret, interpretValueRecover, interpreter, interpreterIgnoringPredicates, interpreterKindName)
 import Peg.Grammar.Templates (expandTemplates, templateNotes)
 import Imports (Loaded (..), loadGrammar)
 import System.Directory
@@ -90,12 +90,19 @@ parseCommand =
         , ">=) of two terms, a term being an atom, atom + atom or atom - atom, and an atom a decimal"
         , "integer, a parameter of type Int or _col. It accepts grammars with %env whose predicates"
         , "do not read _env."
+        , ""
+        , "With --ignore-predicates, which needs --interpret, the predicates that the interpreter"
+        , "cannot evaluate are ignored instead: each one succeeds without reading the input, with a"
+        , "warning on the standard error, and the exit status is the same as without warnings. Such"
+        , "a grammar may accept inputs that the compiled parser rejects, and reject inputs that it"
+        , "accepts."
         ]
     , cmdOptions =
         [ Opt "format" Nothing (Just "ast|cst|all|json|cbor") "what to show (default: ast, or cst with --interpret)"
         , Opt "entry" Nothing (Just "RULE") "parse with a rule of %entry instead of the start rule"
         , Opt "ghc-arg" Nothing (Just "ARG") "pass ARG to ghc, such as -isrc (repeatable)"
         , Opt "interpret" Nothing Nothing "parse by interpreting the grammar, without ghc, and show the CST, the JSON or the CBOR"
+        , Opt "ignore-predicates" Nothing Nothing "with --interpret, ignore the predicates that the interpreter cannot evaluate"
         ]
     , cmdExamples =
         [ ("peg-hs parse Expr.hpeg input.txt", "show the value of the start rule for input.txt")
@@ -104,6 +111,7 @@ parseCommand =
         , ("peg-hs parse --interpret Expr.hpeg input.txt", "show the lossless syntax tree without compiling")
         , ("peg-hs parse --format json Expr.hpeg input.txt", "write the CST, the AST and the syntax errors as JSON")
         , ("peg-hs parse --format cbor Expr.hpeg input.txt", "write the same value as --format json as CBOR")
+        , ("peg-hs parse --interpret --ignore-predicates --format json Lua.hpeg in.lua", "interpret a grammar whose predicates are Haskell code, ignoring them")
         ]
     , cmdRun = run
     }
@@ -118,7 +126,8 @@ run p = case (parsedArguments p, value "format" p) of
         _ | not (null [() | ("ghc-arg", _) <- parsedOptions p]) -> commandUsageError "parse" "--interpret does not compile, so it takes no --ghc-arg"
         Just f | f `elem` ["ast", "all"] -> commandUsageError "parse" "--interpret does not show the AST of --format ast or all: it is the value of the actions, which the interpreter does not run; leave out --interpret, or use --format json or cbor"
         Just f | f `notElem` ["cst", "json", "cbor"] -> commandUsageError "parse" formatError
-        _ -> interpretFile grammarFile input (fromMaybe Cst (fmt >>= formatOf)) (value "entry" p)
+        _ -> interpretFile (flag "ignore-predicates" p) grammarFile input (fromMaybe Cst (fmt >>= formatOf)) (value "entry" p)
+    | flag "ignore-predicates" p -> commandUsageError "parse" "--ignore-predicates needs --interpret"
     | Just format <- maybe (Just Ast) formatOf fmt -> parseWith grammarFile input format (value "entry" p) [v | ("ghc-arg", v) <- parsedOptions p]
     | otherwise -> commandUsageError "parse" formatError
   ([_], _) -> commandUsageError "parse" "parse needs a grammar file and an input file"
@@ -192,8 +201,8 @@ hasAstModule g rule =
 -- Parse with the interpreter (ADR 0090). The output is that of the
 -- compiled parser with the format given: --format cst, --format json (ADR
 -- 0105) or --format cbor (ADR 0107).
-interpretFile :: FilePath -> FilePath -> Format -> Maybe String -> IO ExitCode
-interpretFile grammarFile input format entry =
+interpretFile :: Bool -> FilePath -> FilePath -> Format -> Maybe String -> IO ExitCode
+interpretFile ignore grammarFile input format entry =
   readUtf8 directoryHint grammarFile >>= \case
     Left e -> reportFileError e >> pure (ExitFailure 1)
     Right src ->
@@ -203,19 +212,24 @@ interpretFile grammarFile input format entry =
           Left (imports, diags) -> reportErrors grammarFile imports diags >> pure (ExitFailure 1)
           Right (g0, g, an)
             | Just e <- entry, T.pack e `notElem` map unLoc (grammarEntries g) -> failWith (grammarFile <> ": " <> e <> " is not a rule of %entry")
-            | otherwise -> case interpreter g an of
+            | otherwise -> do
+              -- The predicates ignored (ADR 0113), with a warning each, before
+              -- the errors.
+              let (warnings, prepared) = if ignore then interpreterIgnoringPredicates g an else ([], interpreter g an)
+              reportWarnings grammarFile (grammarImports g0) (templateNotes g0 warnings)
+              case prepared of
                 Left diags -> do
                   reportErrors grammarFile (grammarImports g0) (templateNotes g0 diags)
                   failWith "the interpreter cannot parse with this grammar; leave out --interpret to compile the parser with ghc"
                 Right ip
-                  | format `elem` [Json, Cbor] -> do
-                      let (tree, errs, ast) = interpretValueRecover ip (T.pack <$> entry) text
-                          v = parseResultJson (interpreterKindName ip) tree errs ast
-                      if format == Cbor then BS.hPut stdout (renderCbor v) else TIO.putStrLn (renderJson v)
-                      pure (if null errs then ExitSuccess else ExitFailure 1)
-                  | otherwise -> case interpret ip (T.pack <$> entry) text of
-                      Left err -> TIO.hPutStrLn stderr (renderParseError err) >> pure (ExitFailure 1)
-                      Right tree -> putStr (Pretty.readable (T.unpack (debugTree (interpreterKindName ip) tree))) >> pure ExitSuccess
+                    | format `elem` [Json, Cbor] -> do
+                        let (tree, errs, ast) = interpretValueRecover ip (T.pack <$> entry) text
+                            v = parseResultJson (interpreterKindName ip) tree errs ast
+                        if format == Cbor then BS.hPut stdout (renderCbor v) else TIO.putStrLn (renderJson v)
+                        pure (if null errs then ExitSuccess else ExitFailure 1)
+                    | otherwise -> case interpret ip (T.pack <$> entry) text of
+                        Left err -> TIO.hPutStrLn stderr (renderParseError err) >> pure (ExitFailure 1)
+                        Right tree -> putStr (Pretty.readable (T.unpack (debugTree (interpreterKindName ip) tree))) >> pure ExitSuccess
   where
     directoryHint = "peg-hs parse takes a grammar file and an input file, not a directory"
     failWith msg = hPutStrLn stderr ("peg-hs: " <> msg) >> pure (ExitFailure 1)

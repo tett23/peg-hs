@@ -281,6 +281,7 @@ pull request ではマージベースからヘッドまでの差分を、main �
 - **haddock**：公開する五つのライブラリの Haddock を生成し、公開モジュールがすべて文書化されていることを `scripts/haddock-coverage.sh` で検査する（[ADR 0044](docs/adr/0044-release-v0-1-0.md)）
 - **sdist-1** から **sdist-3**：それぞれ、公開する六つのパッケージの sdist を作り、展開したものだけでビルドとテストを行う。peg-grammar-test を `--shard i/3` で三つに分けて動かし、`sdist-2` はほかの四つのスイートも動かす。飛ばしたテストの数と理由を表示する（[ADR 0046](docs/adr/0046-docs-cli-and-ci-before-v0-1-0.md)、[ADR 0051](docs/adr/0051-shard-tests-from-source-tarballs.md)）
 - **hooks**：peg-hooks を使う利用者のパッケージの例（`examples/hooks/`）を、`examples/hooks/test.sh` でビルドして動かす。文法を変えたときと変えないときの再ビルド、文法の誤り、アクションの型の誤り、`%module` と違うモジュールの名前、`cabal check`、`cabal sdist` を確かめる。最初のビルドで Cabal をビルドするので時間がかかる（[ADR 0085](docs/adr/0085-generate-modules-in-the-build-with-setup-hooks.md)）
+- **peghs-ubuntu-latest、peghs-macos-latest**：`scripts/build-peghs.sh` で libpeghs の静的ライブラリと動的ライブラリを作り、それぞれで `packages/peg-clib/test/` の C のテストを動かす（`scripts/test-peghs.sh`）。結果を `peg-hs parse --interpret --ignore-predicates` と `packages/peg-clib/test/expected/` と比べる。`examples/peghs-c/test.sh` は、例を二つのライブラリのそれぞれとリンクし、`lib/shared/` の写しから動かす。Linux では、適合性テストの正しい入力の全てで、`peghs_parse` が 0 か 1 を返すことを確かめる（`scripts/conformance-peghs.sh`）（[ADR 0113](docs/adr/0113-c-library-of-the-grammar-interpreter.md)）。インタプリタの結果を変える変更の後は、`scripts/build-peghs.sh` で作ったディレクトリ `LIBPEGHS` で `UPDATE=1 PEG_HS=peg-hs scripts/test-peghs.sh LIBPEGHS shared` を動かし、期待のファイルを書き直す
 - **editors**：エディタの文法のテストを動かし、コミットした tree-sitter のパーサーが最新であることを確かめる（[ADR 0034](docs/adr/0034-syntax-highlighting.md)）
 - **wasm**：固定した ghc-wasm-meta の `nix shell` の中で `scripts/build-wasm.sh` により wasm の reactor をビルドし、ネイティブの `peg-hs` もビルドして、`wasm/test` の Deno のテストを動かす（[ADR 0078](docs/adr/0078-grammar-analysis-in-wasm.md)、[ADR 0079](docs/adr/0079-stub-wasi-imports-outside-the-contract.md)）
 - **lsp-latency**：pull request で動く。計測に影響する変更（`scripts/lsp-monitor-changes.mjs` の `shouldMeasure`）があれば、ベースとヘッドを同じ実行環境で `scripts/lsp-measure.sh` により測り、ヘッドの言語サーバーの編集応答時間の 12 件の中央値のどれかが 16 ms を超えるか、12 件がそろわないと失敗する。ベースの値は比べるためだけにジョブサマリーに出す。計測に影響する変更が無ければ、測らずに成功する。両版のビルドと計測で、十数分かかる見込みである（[ADR 0102](docs/adr/0102-judge-performance-budgets-in-ci.md)）
@@ -410,7 +411,8 @@ git push origin v0.1.0-rc1
 - `peg-hs` の実行ファイルを、Linux（x86-64）と macOS（arm64）で作る
 - wasm の reactor `peg-hs.wasm` を `scripts/build-wasm.sh` で作る（[ADR 0078](docs/adr/0078-grammar-analysis-in-wasm.md)）
 - タグのコミットの Lean の証明を `proofs.yml` で検査する。通らなければ Release を作らない（[ADR 0109](docs/adr/0109-run-the-lean-proofs-nightly.md)）
-- GitHub の Release を作り、tarball、実行ファイル、`peg-hs.wasm`、`SHA256SUMS` を添付して公開する。`-` を含むタグでは、プレリリースとして公開する
+- `scripts/build-peghs.sh` で Linux（x86-64）と macOS（arm64）の libpeghs を作り、動的ライブラリを試験し、`libpeghs-<版>-<platform>.tar.gz` にまとめる（[ADR 0113](docs/adr/0113-c-library-of-the-grammar-interpreter.md)）
+- GitHub の Release を作り、tarball、実行ファイル、libpeghs のアーカイブ、`peg-hs.wasm`、`SHA256SUMS` を添付して公開する。`-` を含むタグでは、プレリリースとして公開する
 - Release の本文には、仮の本文として GitHub が自動で作るリリースノート（前のタグからマージした pull request の一覧）を入れる
 
 同じタグでワークフローを再実行すると、既存の Release の添付を置き換える。
@@ -453,7 +455,8 @@ Format:
   https://github.com/tett23/peg-hs/blob/main/README.md#known-limitations
 - A section "Assets" that names the attached files: the sdists and Haddock
   tarballs of the packages, the peg-hs executables for x86_64-linux and
-  aarch64-macos, peg-hs.wasm, and SHA256SUMS.
+  aarch64-macos, the libpeghs archives for the same platforms, peg-hs.wasm,
+  and SHA256SUMS.
 
 If there is no previous tag (the first release), do not list changes; write
 the features of each package, each with absolute links to the ADRs that

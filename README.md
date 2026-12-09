@@ -498,6 +498,158 @@ A build that compiles every file under `src` needs it removed by hand; the comma
 
 The AST is that of `peg-hs parse --format json`: the values of the rules without type annotations and actions, and `null` for the values that only Haskell computes.
 
+## Using the grammar interpreter from other languages
+
+libpeghs is the grammar interpreter as a C library, for programs in any language that calls C functions ([ADR 0113](docs/adr/0113-c-library-of-the-grammar-interpreter.md)).
+A program passes the source of a `.hpeg` grammar at run time, and gets for each input the CST, the AST and the syntax errors as the JSON or CBOR of `peg-hs parse --interpret --ignore-predicates --format json` or `cbor`.
+The grammar can change without rebuilding the program, one process can load any number of grammars, and threads can parse with a grammar at once.
+The program needs no GHC; the archive includes the GHC runtime, which the library starts at the first call.
+
+The GitHub Releases have `libpeghs-<version>-x86_64-linux.tar.gz` and `libpeghs-<version>-aarch64-macos.tar.gz`, with the header `include/peghs.h`, the static library `lib/libpeghs.a`, the dynamic library and the libraries it loads in `lib/shared/`, and a `README.md` on linking.
+From a checkout, `scripts/build-peghs.sh DIR` builds the same directory.
+
+```c
+int peghs_grammar_load(const uint8_t *request, size_t len, peghs_grammar **grammar,
+                       uint8_t **diagnostics, size_t *diagnostics_len);
+void peghs_grammar_free(peghs_grammar *grammar);
+int peghs_parse(const peghs_grammar *grammar, const uint8_t *input, size_t len,
+                int format, uint8_t **out, size_t *out_len); /* PEGHS_JSON or PEGHS_CBOR */
+void peghs_free(uint8_t *bytes);
+const char *peghs_version(void);
+```
+
+- `peghs_grammar_load` takes a request in the form of the `parse` request of `peg-hs.wasm` ([WebAssembly](#webassembly)): `{"grammar": "...", "entry": null, "imports": {}}`. It returns 0 with the grammar and a JSON array of warnings, 1 with a JSON array of errors, and 2 with `{"error": "..."}` for a request that is not such an object.
+- Semantic predicates that the interpreter cannot evaluate are Haskell, and are ignored: they succeed, and each gives the warning `the predicate &{ e } is ignored`. A grammar that relies on them, such as one that tells keywords from names with a predicate, may then accept more inputs or reject valid ones.
+- `peghs_parse` returns 0 without syntax errors, 1 with them, and 2 for an input that is not UTF-8, with `{"error":"invalid UTF-8","offset":o,"line":l,"column":c}` in the format asked.
+- Both return -1 for an invalid argument and -2 for a Haskell exception, and write nothing then. Free each output with `peghs_free`, and each grammar with `peghs_grammar_free`.
+- Do not use the library in a program built with GHC, or with another library that contains the GHC runtime, such as one of `peg-hs ffi`. Haskell programs use `Peg.Grammar.Interpret` of peg-grammar.
+
+### C
+
+[examples/peghs-c](examples/peghs-c) loads a grammar file and prints the JSON of an input, and CI links it with both libraries on Linux and macOS:
+
+```sh
+# The static library. On Linux, the code of GHC is not position independent.
+cc -I libpeghs/include main.c -no-pie libpeghs/lib/libpeghs.a -lgmp -lffi -lm -lrt -ldl -lpthread   # Linux
+cc -I libpeghs/include main.c libpeghs/lib/libpeghs.a -liconv -lffi                                # macOS
+# The dynamic library: keep lib/shared/ as a whole, the libraries find each other there.
+cc -I libpeghs/include main.c -L libpeghs/lib/shared -lpeghs -Wl,-rpath,"$PWD/libpeghs/lib/shared"
+```
+
+On Linux, `libgmp` and `libffi` come from the system.
+
+### Rust (unchecked)
+
+Declare the functions and link the dynamic library in `build.rs`:
+
+```rust
+// build.rs
+fn main() {
+    let dir = "/opt/libpeghs/lib/shared";
+    println!("cargo:rustc-link-search=native={dir}");
+    println!("cargo:rustc-link-lib=dylib=peghs");
+    println!("cargo:rustc-link-arg=-Wl,-rpath,{dir}");
+}
+```
+
+```rust
+use std::os::raw::c_int;
+
+const PEGHS_JSON: c_int = 0;
+
+#[repr(C)]
+pub struct PeghsGrammar {
+    _private: [u8; 0],
+}
+
+extern "C" {
+    fn peghs_grammar_load(request: *const u8, len: usize, grammar: *mut *mut PeghsGrammar,
+                          diagnostics: *mut *mut u8, diagnostics_len: *mut usize) -> c_int;
+    fn peghs_parse(grammar: *const PeghsGrammar, input: *const u8, len: usize, format: c_int,
+                   out: *mut *mut u8, out_len: *mut usize) -> c_int;
+    fn peghs_free(bytes: *mut u8);
+    fn peghs_grammar_free(grammar: *mut PeghsGrammar);
+}
+
+/// The code and the JSON of an input; the grammar comes from peghs_grammar_load.
+unsafe fn parse_json(grammar: *const PeghsGrammar, input: &[u8]) -> (c_int, Vec<u8>) {
+    let (mut out, mut len) = (std::ptr::null_mut(), 0);
+    let code = peghs_parse(grammar, input.as_ptr(), input.len(), PEGHS_JSON, &mut out, &mut len);
+    let bytes = if out.is_null() { Vec::new() } else { std::slice::from_raw_parts(out, len).to_vec() };
+    peghs_free(out);
+    (code, bytes)
+}
+```
+
+[examples/ffi-rust](examples/ffi-rust) links a library of `peg-hs ffi` in the same way; one process cannot have both.
+
+### JVM (unchecked)
+
+From Java 22, the Foreign Function and Memory API calls the dynamic library; Scala and Kotlin use the same API. The statements below are an excerpt from a method that may throw.
+
+```java
+import java.lang.foreign.*;
+import java.lang.invoke.MethodHandle;
+import java.nio.file.Path;
+import static java.lang.foreign.ValueLayout.*;
+
+var linker = Linker.nativeLinker();
+// libpeghs.dylib on macOS.
+var lib = SymbolLookup.libraryLookup(Path.of("/opt/libpeghs/lib/shared/libpeghs.so"), Arena.global());
+MethodHandle load = linker.downcallHandle(lib.find("peghs_grammar_load").orElseThrow(),
+    FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_LONG, ADDRESS, ADDRESS, ADDRESS));
+MethodHandle free = linker.downcallHandle(lib.find("peghs_free").orElseThrow(),
+    FunctionDescriptor.ofVoid(ADDRESS));
+
+try (var arena = Arena.ofConfined()) {
+    byte[] request = "{\"grammar\":\"%module M\\nS <- 'a'\\n\"}".getBytes("UTF-8");
+    var req = arena.allocate(request.length);
+    req.copyFrom(MemorySegment.ofArray(request));
+    var grammar = arena.allocate(ADDRESS);
+    var diagnostics = arena.allocate(ADDRESS);
+    var length = arena.allocate(JAVA_LONG);
+    int code = (int) load.invokeExact(req, (long) request.length, grammar, diagnostics, length);
+    if (code < 0) throw new IllegalStateException("peghs_grammar_load: " + code);
+    var d = diagnostics.get(ADDRESS, 0).reinterpret(length.get(JAVA_LONG, 0));
+    String json = new String(d.toArray(JAVA_BYTE), "UTF-8");
+    free.invokeExact(diagnostics.get(ADDRESS, 0));
+    // peghs_parse and peghs_grammar_free are called in the same way.
+}
+```
+
+### .NET (unchecked)
+
+P/Invoke calls the dynamic library; put the files of `lib/shared/` beside the application, or resolve `peghs` with `NativeLibrary.SetDllImportResolver`.
+F# declares the same functions with `[<DllImport("peghs")>]`.
+
+```csharp
+using System.Runtime.InteropServices;
+
+static class Peghs
+{
+    const int PEGHS_JSON = 0;
+
+    [DllImport("peghs")]
+    public static extern int peghs_grammar_load(byte[] request, nuint len, out IntPtr grammar,
+                                                out IntPtr diagnostics, out nuint diagnosticsLen);
+    [DllImport("peghs")]
+    public static extern int peghs_parse(IntPtr grammar, byte[] input, nuint len, int format,
+                                         out IntPtr output, out nuint outputLen);
+    [DllImport("peghs")] public static extern void peghs_free(IntPtr bytes);
+    [DllImport("peghs")] public static extern void peghs_grammar_free(IntPtr grammar);
+
+    /// The code and the JSON of an input.
+    public static (int, byte[]) ParseJson(IntPtr grammar, byte[] input)
+    {
+        int code = peghs_parse(grammar, input, (nuint)input.Length, PEGHS_JSON, out var output, out var length);
+        var bytes = new byte[(int)length];
+        if (output != IntPtr.Zero) Marshal.Copy(output, bytes, 0, bytes.Length);
+        peghs_free(output);
+        return (code, bytes);
+    }
+}
+```
+
 ## Commands
 
 `peg-hs` has a subcommand for each purpose ([ADR 0037](docs/adr/0037-cli-subcommands.md)).
@@ -612,6 +764,7 @@ peg-hs parse --interpret grammar/Calc.hpeg input.txt
 - Semantic predicates and the arguments of rules are Haskell; the interpreter evaluates only `True`, `False` and comparisons (`==`, `/=`, `<`, `<=`, `>`, `>=`) of terms, a term being `a`, `a + b` or `a - b` where each of `a` and `b` is a decimal integer, a parameter of the rule of type `Int`, or `_col`. A parameter that predicates do not read may take any argument, since only actions use it.
 - A grammar with other predicates, or that passes other arguments to a parameter that predicates read, is an error at each such predicate and argument; leave out `--interpret` to compile it. The interpreter never takes such a predicate as true or false.
 - A grammar with `%env` works with `--interpret` when its predicates do not read `_env`.
+- `--ignore-predicates` (only with `--interpret`) ignores the predicates that the interpreter cannot evaluate instead of rejecting the grammar: each succeeds without reading input, and gives the warning `the predicate &{ e } is ignored` ([ADR 0113](docs/adr/0113-c-library-of-the-grammar-interpreter.md)). The grammar may then accept more inputs, or reject valid ones; a grammar without such predicates gives the same output.
 
 `--format json` writes the CST, the AST and the syntax errors as one line of JSON, for tools written in other languages; the JSON is the same with or without `--interpret` ([ADR 0105](docs/adr/0105-json-output-of-the-parse-command.md)).
 It parses with recovery from syntax errors, and exits with 1 if there are any.
@@ -962,6 +1115,10 @@ The other three give what `peg-hs parse --interpret --format cst`, `json` and `c
 - `"cst"`: `{"diagnostics": [...], "output": "...", "message": null}`. `output` is the tree that `peg-hs parse --interpret --format cst` writes to the standard output when the grammar accepts the input, and `message` the line that it writes to the standard error (without the newline) when the grammar rejects it; the other is `null`, and both are `null` when there are errors in `diagnostics`. The tree is for people to read; read `"json"` or `"cbor"` in programs.
 - `"json"`: `{"diagnostics":[...],"result":R}`, where `R` is what `peg-hs parse --interpret --format json` writes, without its last newline: the CST, the AST and the syntax errors ([ADR 0105](docs/adr/0105-json-output-of-the-parse-command.md)). `R` is `null` when there are errors in `diagnostics`.
 - `"cbor"`: one CBOR data item, the map `{"diagnostics": [...], "result": R}`, where `R` is the bytes that `peg-hs parse --interpret --format cbor` writes ([ADR 0107](docs/adr/0107-cbor-output-of-the-parse-command.md)), or `null` when there are errors in `diagnostics`. Its bytes are `0xA2`, the string `"diagnostics"`, the array of the diagnostics, the string `"result"` and `R`.
+
+The request of `parse` may also have `predicates`: left out or `null`, the grammar is read as above, and `"ignore"` ignores the predicates that the interpreter cannot evaluate, as `peg-hs parse --interpret --ignore-predicates` does, in all four formats ([ADR 0113](docs/adr/0113-c-library-of-the-grammar-interpreter.md)).
+Another value is the error `predicates is not "ignore" or null`.
+With `"ignore"`, `diagnostics` has a warning for each ignored predicate, and the other members are those of a grammar without them; with errors, the warnings come before the errors.
 
 A request that is not JSON or not UTF-8, has no `grammar` (or no `input` for `parse`), or has a member of another type gets `{"error": "..."}` only.
 A `format` that is not one of the four gets `{"error": "format is not one of tree, cst, json or cbor"}`.

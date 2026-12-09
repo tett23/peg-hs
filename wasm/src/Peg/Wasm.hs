@@ -27,7 +27,7 @@ module Peg.Wasm
 import qualified Data.ByteString as BS
 import Data.Char (isSpace)
 import Data.List (sortOn)
-import Data.Maybe (fromMaybe, maybeToList)
+import Data.Maybe (maybeToList)
 import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
@@ -37,11 +37,12 @@ import Peg.Grammar.Assemble (Top (..), advanceLoc)
 import Peg.Grammar.Check (check)
 import Peg.Grammar.Format (formatGrammar)
 import Peg.Grammar.Import (resolveImports)
-import Peg.Grammar.Interpret (Interpreter, interpret, interpretValueRecover, interpreter, interpreterKindName)
+import Peg.Grammar.Interpret (interpret, interpretValueRecover, interpreterKindName)
 import Peg.Grammar.Labels (labelWarnings)
 import Peg.Grammar.Parser (parseGrammar, parseTops)
 import Peg.Grammar.Templates (expandTemplates, templateNotes)
 import Peg.Grammar.Types (Classification (..), classify, dataTypeText)
+import Peg.Lsp.Interpret (Predicates, diagnostic, entryOf, grammarOf, importsOf, interpreted, predicatesOf)
 import Peg.Lsp.Json
 import Peg.Runtime (Expected (..), ParseError (..), Pos (..), renderParseError)
 import Peg.Runtime.Cbor (renderCbor)
@@ -84,14 +85,19 @@ formatJson = respond $ \req -> do
     Right t -> object [("text", String t), ("diagnostics", Array [])]
 
 -- | Parse an input with the interpreter (ADR 0090). The request is
--- @{\"grammar\": TEXT, \"input\": TEXT, \"entry\": NAME, \"imports\": {PATH: TEXT}}@,
+-- @{\"grammar\": TEXT, \"input\": TEXT, \"entry\": NAME, \"imports\": {PATH: TEXT}, \"predicates\": \"ignore\"}@,
 -- where @entry@, a rule of @%entry@, may be left out or @null@ for the
--- start rule, and @imports@ has the texts of the libraries, as for
--- 'analyzeJson' (ADR 0092). The response is
+-- start rule, @imports@ has the texts of the libraries, as for
+-- 'analyzeJson' (ADR 0092), and @predicates@, which may be left out or
+-- @null@, ignores the predicates that the interpreter cannot evaluate
+-- (ADR 0113). The response is
 -- @{\"diagnostics\": [...], \"accepted\": BOOL, \"parseError\": ERROR, \"tree\": NODE}@:
 -- the diagnostics are the errors of the grammar, of the interpreter and
 -- of an @entry@ that is not in @%entry@, in the form of 'analyzeJson';
--- @accepted@ is @null@ with them. The error of a rejected input is
+-- @accepted@ is @null@ with them. With @\"predicates\": \"ignore\"@, the
+-- warnings of the predicates ignored are diagnostics too: alone, they
+-- leave the other members as they are without them, and with the errors
+-- of the interpreter, they come before them. The error of a rejected input is
 -- @{\"line\", \"column\", \"offset\", \"expected\", \"label\", \"message\"}@,
 -- with the line and the column from 1 (in code points), the offset in
 -- bytes of UTF-8, what was expected as 'renderParseError' writes each one,
@@ -110,14 +116,14 @@ parseInputJson = respond treeResponse
 treeResponse :: Value -> Either Text Value
 treeResponse req = do
   _ <- formatOf req
-  (libraries, grammar, input, entry) <- parseRequest req
-  pure $ case interpreted libraries grammar entry of
+  (libraries, grammar, input, entry, predicates) <- parseRequest req
+  pure $ case interpreted predicates libraries grammar entry of
     Left ds -> object [("diagnostics", Array ds), ("accepted", Null), ("parseError", Null), ("tree", Null)]
-    Right ip -> case interpret ip entry input of
-      Left err -> result (Bool False) (parseErrorValue err) Null
-      Right tree -> result (Bool True) Null (treeValue (interpreterKindName ip) tree)
+    Right (ws, ip) -> case interpret ip entry input of
+      Left err -> result ws (Bool False) (parseErrorValue err) Null
+      Right tree -> result ws (Bool True) Null (treeValue (interpreterKindName ip) tree)
   where
-    result accepted err tree = object [("diagnostics", Array []), ("accepted", accepted), ("parseError", err), ("tree", tree)]
+    result ws accepted err tree = object [("diagnostics", Array ws), ("accepted", accepted), ("parseError", err), ("tree", tree)]
 
 -- | The format of the response of 'parseInput' (ADR 0112), the member
 -- @format@ of its request.
@@ -161,18 +167,19 @@ parseInput t = case parseJson t of
     Right Tree -> TE.encodeUtf8 (either errorJson renderJson (treeResponse req))
     Right f -> either (errorResponse f) id (answer f <$> parseRequest req)
   where
-    answer f (libraries, grammar, input, entry) =
-      let prepared = interpreted libraries grammar entry
+    answer f (libraries, grammar, input, entry, predicates) =
+      let prepared = interpreted predicates libraries grammar entry
+          diagnostics = either id fst prepared
        in case f of
-            Cbor -> renderCbor (RJ.JObject [("diagnostics", RJ.JArray (either (map runtimeJson) (const []) prepared)), ("result", either (const RJ.JNull) (\ip -> parseResult ip entry input) prepared)])
+            Cbor -> renderCbor (RJ.JObject [("diagnostics", RJ.JArray (map runtimeJson diagnostics)), ("result", either (const RJ.JNull) (\(_, ip) -> parseResult ip entry input) prepared)])
             Json ->
               TE.encodeUtf8 $
-                "{\"diagnostics\":" <> renderJson (Array (either id (const []) prepared)) <> ",\"result\":" <> either (const "null") (\ip -> RJ.renderJson (parseResult ip entry input)) prepared <> "}"
+                "{\"diagnostics\":" <> renderJson (Array diagnostics) <> ",\"result\":" <> either (const "null") (\(_, ip) -> RJ.renderJson (parseResult ip entry input)) prepared <> "}"
             _ -> TE.encodeUtf8 . renderJson $ case prepared of
               Left ds -> cst ds Null Null
-              Right ip -> case interpret ip entry input of
-                Left err -> cst [] Null (String (renderParseError err))
-                Right tree -> cst [] (String (T.pack (Pretty.readable (T.unpack (debugTree (interpreterKindName ip) tree))))) Null
+              Right (ws, ip) -> case interpret ip entry input of
+                Left err -> cst ws Null (String (renderParseError err))
+                Right tree -> cst ws (String (T.pack (Pretty.readable (T.unpack (debugTree (interpreterKindName ip) tree))))) Null
     cst ds output message = object [("diagnostics", Array ds), ("output", output), ("message", message)]
     -- What peg-hs parse --interpret --format json and cbor write.
     parseResult ip entry input =
@@ -196,17 +203,19 @@ formatOf req = case member "format" req of
   Just (String "cbor") -> Right Cbor
   Just _ -> Left "format is not one of tree, cst, json or cbor"
 
--- The libraries, the grammar, the input and the entry of a request of
--- parse, read in the order grammar, input, entry and imports.
-parseRequest :: Value -> Either Text ([(FilePath, Text)], Text, Text, Maybe Text)
+-- The libraries, the grammar, the input, the entry and the predicates of
+-- a request of parse, read in the order grammar, input, entry, imports and
+-- predicates.
+parseRequest :: Value -> Either Text ([(FilePath, Text)], Text, Text, Maybe Text, Predicates)
 parseRequest req = do
   grammar <- grammarOf req
   input <- case member "input" req of
     Nothing -> Left "the request has no input"
     Just v -> maybe (Left "input is not a string") Right (asText v)
-  entry <- optional "entry" (\v -> case v of Null -> Just Nothing; _ -> Just <$> asText v) "a string or null" Nothing req
+  entry <- entryOf req
   libraries <- importsOf req
-  pure (libraries, grammar, input, entry)
+  predicates <- predicatesOf req
+  pure (libraries, grammar, input, entry, predicates)
 
 -- A value of JSON as one of peg-runtime, for CBOR (ADR 0112). The members
 -- keep their order. A number that is not an integer, which no diagnostic
@@ -219,21 +228,6 @@ runtimeJson = \case
   String s -> RJ.JString s
   Array vs -> RJ.JArray (map runtimeJson vs)
   Object kvs -> RJ.JObject [(k, runtimeJson v) | (k, v) <- kvs]
-
--- The interpreter of a grammar for an entry, or the diagnostics of the
--- grammar, of the interpreter and of an entry that is not in %entry.
-interpreted :: [(FilePath, Text)] -> Text -> Maybe Text -> Either [Value] Interpreter
-interpreted libraries src entry = case parseGrammar src of
-  Left ds -> failed [] ds
-  Right root -> case resolveImports root libraries of
-    Left ds -> failed (grammarImports root) ds
-    Right g0 -> case expandTemplates g0 >>= \g -> (,) g <$> check g of
-      Left ds -> failed (grammarImports g0) (templateNotes g0 ds)
-      Right (g, an)
-        | Just e <- entry, e `notElem` map unLoc (grammarEntries g) -> failed [] [Diagnostic (Loc 0 1 1) (e <> " is not a rule of %entry")]
-        | otherwise -> either (failed (grammarImports g0) . templateNotes g0) Right (interpreter g an)
-  where
-    failed imports ds = Left (map (diagnostic imports "error") ds)
 
 parseErrorValue :: ParseError -> Value
 parseErrorValue e =
@@ -282,25 +276,6 @@ respond f t = case parseJson t of
   Nothing -> errorJson "the request is not JSON"
   Just req -> either errorJson renderJson (f req)
 
--- The grammar, without the byte order mark that peg-hs skips when it reads
--- a file.
-grammarOf :: Value -> Either Text Text
-grammarOf req = case member "grammar" req of
-  Nothing -> Left "the request has no grammar"
-  Just v -> maybe (Left "grammar is not a string") (Right . dropBom) (asText v)
-  where
-    dropBom g = fromMaybe g (T.stripPrefix "\xFEFF" g)
-
--- The texts of the libraries of a request (ADR 0092): the object of
--- @imports@, by path, or none without it.
-importsOf :: Value -> Either Text [(FilePath, Text)]
-importsOf req = case member "imports" req of
-  Nothing -> Right []
-  Just (Object kvs) -> mapM (\(k, v) -> maybe (Left "imports is not an object of strings") (\t -> Right (T.unpack k, dropBom t)) (asText v)) kvs
-  Just _ -> Left "imports is not an object of strings"
-  where
-    dropBom t = fromMaybe t (T.stripPrefix "\xFEFF" t)
-
 -- A member that may be left out.
 optional :: Text -> (Value -> Maybe a) -> Text -> a -> Value -> Either Text a
 optional name as what def req = case member name req of
@@ -337,16 +312,6 @@ analysis opts libraries src = case parseGrammar src of
             , ("module", maybe Null String code)
             ]
     tops = either (const []) id (parseTops src)
-
--- A diagnostic, given the imports of the grammar; one in a library has the
--- path of its import as @file@ (ADR 0092).
-diagnostic :: [Located FilePath] -> Text -> Diagnostic -> Value
-diagnostic imports severity (Diagnostic (Loc f l c) m) =
-  object ([("severity", String severity), ("line", int l), ("column", int c), ("message", String m)] ++ file)
-  where
-    file = case drop (f - 1) imports of
-      Located _ p : _ | f > 0 -> [("file", String (T.pack p))]
-      _ -> []
 
 -- The declarations of the generated types, in the order of their rules.
 types :: Grammar -> Text

@@ -1,0 +1,47 @@
+cabal-version:      3.0
+name:               peg-clib
+-- The version of peg-hs, which peghs_version returns: the same as the six
+-- published packages (scripts/test-peghs.sh compares it with peg-hs
+-- --version).
+version:            0.1.0.0
+synopsis:           The grammar interpreter of peg-hs as a C library
+description:
+  Not published. libpeghs, the interpreter of peg-grammar behind a C ABI
+  (ADR 0113): a grammar is loaded from its source at run time, and an
+  input is parsed into the JSON or the CBOR of peg-hs parse --interpret
+  --ignore-predicates. scripts/build-peghs.sh builds the static and the
+  dynamic library from this package; the header is include/peghs.h.
+license:            MIT
+license-file:       LICENSE
+author:             tett23
+maintainer:         tett23@gmail.com
+category:           Parsing
+build-type:         Simple
+tested-with:        GHC == 9.10.3
+extra-source-files:
+  include/peghs.h
+
+common warnings
+  ghc-options: -Wall -Wcompat -Wincomplete-record-updates -Wincomplete-uni-patterns -Wredundant-constraints
+
+library
+  import:           warnings
+  exposed-modules:  Peg.CLib
+  other-modules:    Paths_peg_clib
+  autogen-modules:  Paths_peg_clib
+  -- The dependencies of the library are only these (ADR 0113): the
+  -- dynamic library ships the shared libraries of what they reach.
+  build-depends:
+    , base         >=4.20 && <4.23
+    , bytestring   >=0.11 && <0.13
+    , containers   >=0.6  && <0.8
+    , peg-grammar  >=0.1  && <0.2
+    , peg-lsp      >=0.1  && <0.2
+    , peg-runtime  >=0.1  && <0.2
+    , text         >=2.0  && <2.2
+  hs-source-dirs:   src
+  c-sources:        cbits/peghs.c
+  include-dirs:     include
+  install-includes: peghs.h
+  default-language: GHC2021
+  default-extensions: LambdaCase OverloadedStrings

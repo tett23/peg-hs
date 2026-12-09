@@ -1,0 +1,148 @@
+#!/bin/sh
+# The tests of libpeghs (ADR 0113): the C programs of packages/peg-clib/test
+# linked with the library of scripts/build-peghs.sh.
+#
+# Usage: PEG_HS=/path/to/peg-hs scripts/test-peghs.sh LIBPEGHS static|shared
+#
+# LIBPEGHS is the directory that scripts/build-peghs.sh made. With static,
+# the programs link lib/libpeghs.a; with shared, they link lib/shared/ and
+# find it by their rpath.
+#
+# T3: check.c checks the boundary inputs, the invalid arguments, the
+# requests, the threads and the handler of SIGINT, and writes the requests
+# that peghs_grammar_load rejects with their diagnostics, which must be
+# those of packages/peg-clib/test/expected/load. peghs_version must be the
+# version of peg-hs --version.
+#
+# T2: run.c parses each input of packages/peg-clib/test/inputs/<grammar>/
+# with the grammar, into JSON and CBOR, and they must be what
+# peg-hs parse --interpret --ignore-predicates writes for the input, with
+# the same exit status; an input that is not UTF-8 gives 2. The grammars are
+# those of packages/peg-codegen/test/fixtures (from the start rule),
+# packages/peg-codegen/test/random/Differential.txt (from the start rule and
+# each rule of %entry) and packages/peg-clib/test/grammars. The results must
+# be those of packages/peg-clib/test/expected/<grammar>.tsv, which the Deno
+# tests of the wasm compare with (T4); UPDATE=1 writes them instead.
+set -eu
+
+if [ $# -ne 2 ]; then
+  echo "usage: PEG_HS=peg-hs $0 LIBPEGHS static|shared" >&2
+  exit 2
+fi
+lib=$(cd "$1" && pwd)
+mode=$2
+root=$(cd "$(dirname "$0")/.." && pwd)
+peg_hs=${PEG_HS:-peg-hs}
+cc=${CC:-cc}
+test_dir="$root/packages/peg-clib/test"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+case "$mode:$(uname -s)" in
+  static:Darwin) link="$lib/lib/libpeghs.a -liconv -lffi -lpthread" ;;
+  static:*) link="-no-pie $lib/lib/libpeghs.a -lgmp -lffi -lm -lrt -ldl -lpthread" ;;
+  shared:*) link="-L$lib/lib/shared -lpeghs -lpthread -Wl,-rpath,$lib/lib/shared" ;;
+  *)
+    echo "$0: static or shared, not $mode" >&2
+    exit 2
+    ;;
+esac
+for p in run check; do
+  # shellcheck disable=SC2086
+  "$cc" -O1 -Wall -Wextra -Werror -I"$lib/include" "$test_dir/$p.c" $link -o "$work/peghs-$p"
+done
+
+failed=0
+fail() {
+  echo "FAIL $*"
+  failed=1
+}
+
+# T3.
+mkdir -p "$work/load"
+"$work/peghs-check" boundary "$root" "$work/load" || failed=1
+"$work/peghs-check" threads || failed=1
+"$work/peghs-check" sigint || failed=1
+if [ "${UPDATE:-}" = 1 ]; then
+  rm -rf "$test_dir/expected/load"
+  cp -R "$work/load" "$test_dir/expected/load"
+elif diff -r "$test_dir/expected/load" "$work/load"; then
+  echo "ok I7: the rejected requests and their diagnostics are those of expected/load"
+else
+  fail "I7: the rejected requests differ from expected/load"
+fi
+version=$("$work/peghs-check" version)
+expected_version=$("$peg_hs" --version | sed 's/^peg-hs /peghs /')
+if [ "$version" = "$expected_version" ]; then
+  echo "ok peghs_version is $version"
+else
+  fail "peghs_version is $version, not $expected_version"
+fi
+
+# T2. One line per input: the paths of the grammar and the input from the
+# root, the entry, the code, the JSON and the CBOR in hex.
+compare() {
+  grammar=$1
+  name=$2
+  shift 2
+  inputs="$test_dir/inputs/$name"
+  if [ ! -d "$inputs" ]; then
+    fail "T2: no inputs for $name"
+    return
+  fi
+  : > "$work/$name.tsv"
+  for entry in "$@"; do
+    for input in "$inputs"/*; do
+      rel_input=${input#"$root"/}
+      if ! codes=$("$work/peghs-run" "$grammar" "$entry" "$input" "$work/out.json" "$work/out.cbor"); then
+        fail "T2: $name $entry: the grammar is not loaded"
+        return
+      fi
+      json_code=${codes% *}
+      cbor_code=${codes#* }
+      if [ "$json_code" != "$cbor_code" ]; then
+        fail "I3: $name $entry $rel_input: the codes of JSON and CBOR are $json_code and $cbor_code"
+      fi
+      if [ "$json_code" != 2 ]; then
+        entry_args=""
+        if [ "$entry" != - ]; then entry_args="--entry $entry"; fi
+        status=0
+        # shellcheck disable=SC2086
+        "$peg_hs" parse --interpret --ignore-predicates --format json $entry_args "$grammar" "$input" > "$work/cli.json" 2> /dev/null || status=$?
+        # shellcheck disable=SC2086
+        "$peg_hs" parse --interpret --ignore-predicates --format cbor $entry_args "$grammar" "$input" > "$work/cli.cbor" 2> /dev/null || true
+        printf '\n' >> "$work/out.json"
+        cmp -s "$work/out.json" "$work/cli.json" || fail "I1: $name $entry $rel_input: the JSON differs"
+        cmp -s "$work/out.cbor" "$work/cli.cbor" || fail "I2: $name $entry $rel_input: the CBOR differs"
+        [ "$status" = "$json_code" ] || fail "I3: $name $entry $rel_input: the code is $json_code and the exit status $status"
+      fi
+      # The JSON without a newline at the end.
+      json=$(cat "$work/out.json")
+      cbor=$(od -An -v -tx1 "$work/out.cbor" | tr -d ' \n')
+      printf '%s\t%s\t%s\t%s\t%s\t%s\n' "${grammar#"$root"/}" "$entry" "$rel_input" "$json_code" "$json" "$cbor" >> "$work/$name.tsv"
+    done
+  done
+  expected="$test_dir/expected/$name.tsv"
+  if [ "${UPDATE:-}" = 1 ]; then
+    cp "$work/$name.tsv" "$expected"
+  elif cmp -s "$work/$name.tsv" "$expected"; then
+    echo "ok T2: $name, $(wc -l < "$expected" | tr -d ' ') results as expected/$name.tsv"
+  else
+    fail "T4: the results of $name differ from expected/$name.tsv"
+    diff "$expected" "$work/$name.tsv" | head -n 5 || true
+  fi
+}
+
+for g in "$root"/packages/peg-codegen/test/fixtures/*.hpeg "$test_dir"/grammars/*.hpeg; do
+  name=$(basename "$g" .hpeg)
+  compare "$g" "$name" -
+done
+differential="$root/packages/peg-codegen/test/random/Differential.txt"
+# shellcheck disable=SC2046
+compare "$differential" Differential - $(sed -n 's/^%entry //p' "$differential")
+
+if [ "$failed" != 0 ]; then
+  echo "libpeghs ($mode): FAILED"
+  exit 1
+fi
+echo "libpeghs ($mode): all passed"

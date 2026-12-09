@@ -49,6 +49,7 @@ interpretTests =
           ip <- prepared (grammar ["S <- ' '* I(_col + 1)", "I(n :: Int) :: ()", "I <- &{ n == 3 } 'x'"])
           map (isRight . interpret ip Nothing) ["  x", " x"] @?= [True, False]
       , uninterpretableTests
+      , ignoredPredicateTests
       , testCase "arguments of parameters that only actions read are not evaluated" $ do
           assertBool "T.length" $ isRight $ prepare (grammar ["S :: Int", "S <- e:$'a'* x:A(T.length e) { x }", "A(n :: Text) :: Int", "A <- 'b' { n }"])
           assertBool "%env" $ isRight $
@@ -162,6 +163,71 @@ uninterpretableTests =
     ]
   where
     messages src = either (Left . map (\(Diagnostic (Loc _ l c) m) -> (l, c, m))) (const (Right ())) (prepare src)
+
+ignoredPredicateTests :: TestTree
+ignoredPredicateTests =
+  testGroup
+    "predicates that the interpreter ignores (ADR 0113)"
+    [ testCase "ADR 0113 I5: a grammar that the interpreter accepts gets no warnings and the same results" $
+        mapM_
+          ( \(src, inputs') -> do
+              ip <- prepared src
+              (warnings, ip') <- ignoring src
+              warnings @?= []
+              map (fmap (debugTree (interpreterKindName ip')) . interpret ip' Nothing) inputs' @?= map (fmap (debugTree (interpreterKindName ip)) . interpret ip Nothing) inputs'
+          )
+          [ (countGrammar, ["", " ", "  ", "   "])
+          , (grammar ["S <- ' '* '\\t'? &{ _col == 4 } 'x'"], ["\tx", "    x", " x"])
+          , (grammar ["S <- ' '* I(_col + 1)", "I(n :: Int) :: ()", "I <- &{ n == 3 } 'x'"], ["  x", " x"])
+          ]
+    , testCase "ADR 0113 I6: a predicate that calls a function is ignored and succeeds" $ do
+        (warnings, ip) <- ignoring (grammar ["S <- n:$[a-z]+ !{ isKeyword n }"])
+        located warnings @?= [(2, 18, "the predicate !{ isKeyword n } is ignored")]
+        isRight (interpret ip Nothing "if") @?= True
+    , testCase "ADR 0113 I6: &{ e } is ignored as well, and reads no input" $ do
+        (warnings, ip) <- ignoring (grammar ["S <- n:$[a-z]+ &{ M.member n keywords } ';'"])
+        located warnings @?= [(2, 18, "the predicate &{ M.member n keywords } is ignored")]
+        map (isRight . interpret ip Nothing) ["ab;", "ab"] @?= [True, False]
+    , testCase "ADR 0113 I6: a predicate that reads _env is ignored in a grammar with %env" $ do
+        (warnings, ip) <- ignoring (T.replace "%module M\n" "%module M\n%env Int\n" (grammar ["S <- 'a' &{ _env > 0 }"]))
+        located warnings @?= [(3, 12, "the predicate &{ _env > 0 } is ignored")]
+        isRight (interpret ip Nothing "a") @?= True
+    , testCase "ADR 0113 I6: a predicate that reads a parameter not of type Int is ignored, and the others are evaluated" $ do
+        (warnings, ip) <- ignoring (grammar ["S <- A(1) B(2)", "A(n :: Integer) :: ()", "A <- &{ n > 0 } 'a'", "B(n :: Int) :: ()", "B <- &{ n == 3 } 'b'"])
+        located warnings @?= [(4, 8, "the predicate &{ n > 0 } is ignored")]
+        isRight (interpret ip Nothing "ab") @?= False
+    , testCase "ADR 0113 I6: a predicate whose parameter gets an argument that the interpreter cannot evaluate is ignored" $ do
+        (warnings, ip) <- ignoring (grammar ["S <- e:$'a'* A(T.length e)", "A(n :: Int) :: ()", "A <- &{ n > 0 } 'b'"])
+        located warnings @?= [(4, 8, "the predicate &{ n > 0 } is ignored")]
+        map (isRight . interpret ip Nothing) ["b", "aab"] @?= [True, True]
+    , testCase "ADR 0113 I6: the argument is followed through the callers, and a predicate that does not read it stays" $ do
+        (warnings, ip) <- ignoring (grammar ["S <- e:$'a'* A(T.length e)", "A(n :: Int) :: ()", "A <- B(n)", "B(m :: Int) :: ()", "B <- &{ m > 0 } 'b' &{ 1 == 2 }"])
+        located warnings @?= [(6, 8, "the predicate &{ m > 0 } is ignored")]
+        isRight (interpret ip Nothing "ab") @?= False
+    , testCase "ADR 0113 I6: a parameter read by an evaluated predicate keeps its argument" $ do
+        (warnings, ip) <- ignoring (grammar ["S <- A(2)", "A(n :: Int) :: ()", "A <- &{ n == 2 } &{ f n } 'a'"])
+        located warnings @?= [(4, 20, "the predicate &{ f n } is ignored")]
+        isRight (interpret ip Nothing "a") @?= True
+    , testCase "ADR 0113 I6: the warnings are one per position and text, in the order of their positions" $ do
+        (warnings, _) <- ignoring (grammar ["S <- A B &{ g 1 }", "A <- 'a' !{ f 1 }", "B <- 'b' &{ f 1 }"])
+        located warnings
+          @?= [ (2, 12, "the predicate &{ g 1 } is ignored")
+              , (3, 12, "the predicate !{ f 1 } is ignored")
+              , (4, 12, "the predicate &{ f 1 } is ignored")
+              ]
+    , testCase "ADR 0113 I6: the warnings of a template name its call" $ do
+        let src = grammar ["S <- T<'a'>", "T<p> :: ()", "T<p> <- p &{ f 1 }"]
+        case parseGrammar src >>= \g0 -> either (Left . templateNotes g0) Right (expandTemplates g0 >>= \g -> (,) g <$> check g) >>= \(g, an) -> pure (g0, interpreterIgnoringPredicates g an) of
+          Right (g0, (ws, Right _)) -> templateNotes g0 ws @?= [Diagnostic (Loc 0 4 13) "the predicate &{ f 1 } is ignored (in the template T, expanded at 2:6)"]
+          _ -> assertFailure "the interpreter rejected the grammar"
+    ]
+  where
+    located = map (\(Diagnostic (Loc _ l c) m) -> (l, c, m))
+    ignoring src = case parseGrammar src >>= \g0 -> either (Left . templateNotes g0) Right (expandTemplates g0 >>= \g -> (,) g <$> check g) of
+      Left ds -> assertFailure (show ds) >> error "unreachable"
+      Right (g, an) -> case interpreterIgnoringPredicates g an of
+        (ws, Right ip) -> pure (ws, ip)
+        (_, Left ds) -> assertFailure (show ds) >> error "unreachable"
 
 -- Parse, expand, check and prepare a grammar, as peg-hs parse --interpret.
 prepare :: Text -> Either [Diagnostic] Interpreter

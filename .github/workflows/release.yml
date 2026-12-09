@@ -123,6 +123,58 @@ jobs:
           path: ${{ runner.temp }}/out/*
           if-no-files-found: error
 
+  # libpeghs, the grammar interpreter as a C library, for Linux (x86-64)
+  # and macOS (arm64) (ADR 0113): the header, the static library, the
+  # dynamic library with the libHS* libraries it needs, and the licenses,
+  # under libpeghs-VERSION-PLATFORM/.
+  libpeghs:
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: x86_64-linux
+          - os: macos-latest
+            platform: aarch64-macos
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install GHC and cabal
+        run: |
+          if ! command -v ghcup >/dev/null; then
+            curl --proto '=https' --tlsv1.2 -sSf https://get-ghcup.haskell.org \
+              | BOOTSTRAP_HASKELL_NONINTERACTIVE=1 BOOTSTRAP_HASKELL_MINIMAL=1 sh
+          fi
+          export PATH="$HOME/.ghcup/bin:$PATH"
+          ghcup install ghc "$GHC_VERSION" --set
+          ghcup install cabal "$CABAL_VERSION" --set
+          echo "$HOME/.ghcup/bin" >> "$GITHUB_PATH"
+      - name: Install patchelf
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y patchelf libgmp-dev libffi-dev
+      - name: Build
+        env:
+          TAG: ${{ github.ref_name }}
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          cabal update
+          name="libpeghs-${TAG#v}-$PLATFORM"
+          scripts/build-peghs.sh "$RUNNER_TEMP/$name"
+          cabal build exe:peg-hs
+          PEG_HS=$(cabal list-bin exe:peg-hs) scripts/test-peghs.sh "$RUNNER_TEMP/$name" shared
+          examples/peghs-c/test.sh "$RUNNER_TEMP/$name"
+          mkdir -p "$RUNNER_TEMP/out"
+          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/out/$name.tar.gz" "$name"
+          tar -tzf "$RUNNER_TEMP/out/$name.tar.gz"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: libpeghs-${{ matrix.platform }}
+          path: ${{ runner.temp }}/out/*
+          if-no-files-found: error
+
   # The TextMate and tree-sitter grammars, for every platform (ADR 0073).
   editors:
     needs: check
@@ -180,7 +232,7 @@ jobs:
     uses: ./.github/workflows/proofs.yml
 
   release:
-    needs: [check, packages, executable, editors, wasm, proofs]
+    needs: [check, packages, executable, libpeghs, editors, wasm, proofs]
     runs-on: ubuntu-latest
     permissions:
       contents: write
