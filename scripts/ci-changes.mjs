@@ -37,17 +37,30 @@ export function needsProofs(paths) {
     path === '.github/workflows/proofs.yml');
 }
 
+// Whether a change needs the conformance tests of the languages with the
+// interpreter (ADR 0114): a path under conformance/ or packages/, one of
+// their two scripts, or the workflow.
+export function needsLanguages(paths) {
+  return paths.some(path =>
+    path.startsWith('conformance/') ||
+    path.startsWith('packages/') ||
+    path === 'scripts/conformance-languages.sh' ||
+    path === 'scripts/fetch-conformance.sh' ||
+    path === '.github/workflows/ci.yml');
+}
+
 const fail = message => {
   console.error(message);
   process.exitCode = 1;
 };
 
 if (import.meta.main) {
-  const proofs = process.argv[2] === '--proofs';
-  const decide = proofs ? needsProofs : needsBuild;
-  const args = process.argv.slice(proofs ? 3 : 2);
+  const modes = { '--proofs': needsProofs, '--languages': needsLanguages };
+  const mode = Object.hasOwn(modes, process.argv[2]) ? modes[process.argv[2]] : undefined;
+  const decide = mode ?? needsBuild;
+  const args = process.argv.slice(mode ? 3 : 2);
   if (args.length !== 2 || args.some(arg => arg === '')) {
-    fail('Usage: node scripts/ci-changes.mjs [--proofs] <before> <after>');
+    fail('Usage: node scripts/ci-changes.mjs [--proofs | --languages] <before> <after>');
   } else if (/^0{40}$/.test(args[0])) {
     // The first push of a branch has no commit before it.
     console.log('true');

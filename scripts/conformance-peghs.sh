@@ -1,7 +1,9 @@
 #!/bin/sh
 # The grammars of the conformance tests with libpeghs (ADR 0113, A4): each
 # grammar is loaded with peghs_grammar_load, and each valid input of its
-# conformance test is parsed with peghs_parse, which must give 0 or 1. The
+# conformance test is parsed with peghs_parse, which must give 0 or 1. Every
+# input of Lua must give 0, and its grammar must load without warnings: it
+# has only the predicates that the interpreter evaluates (ADR 0114). The
 # numbers of the inputs that give 0 are printed, for the snapshots of
 # docs/conformance/.
 #
@@ -31,6 +33,8 @@ trap 'rm -rf "$work"' EXIT
 
 ${CC:-cc} -O1 -Wall -Wextra -Werror -I"$lib/include" "$root/packages/peg-clib/test/count.c" \
   -L"$lib/lib/shared" -lpeghs -Wl,-rpath,"$lib/lib/shared" -o "$work/peghs-count"
+${CC:-cc} -O1 -Wall -Wextra -Werror -I"$lib/include" "$root/packages/peg-clib/test/codes.c" \
+  -L"$lib/lib/shared" -lpeghs -Wl,-rpath,"$lib/lib/shared" -o "$work/peghs-codes"
 
 cd "$root/conformance"
 status=0
@@ -46,6 +50,12 @@ for f in data/lua-5.5.1-tests/*.lua; do
   iconv -f ISO-8859-1 -t UTF-8 "$f" | sed '1s/^#.*$//' > "$work/lua/$(basename "$f")"
 done
 "$work/peghs-count" lua/Lua.hpeg "$work"/lua/*.lua || status=1
+for f in "$work"/lua/*.lua; do printf '%s\t%s\n' - "$f"; done > "$work/lua.txt"
+# codes.c exits with 1 on the warnings of the grammar.
+"$work/peghs-codes" lua/Lua.hpeg < "$work/lua.txt" > "$work/lua.codes" || status=1
+if awk -F '\t' '$1 != "0" { print "lua/Lua.hpeg: " $2 " gives " $1; bad = 1 } END { exit !bad }' "$work/lua.codes"; then
+  status=1
+fi
 
 "$work/peghs-count" commonmark/Block.hpeg "$commonmark"/block/*.md || status=1
 "$work/peghs-count" commonmark/Inline.hpeg "$commonmark"/inline/*.md || status=1

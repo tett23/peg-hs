@@ -25,6 +25,7 @@ Grammars of real languages check the conformance:
 - **CommonMark 0.31.2**: all 652 examples of the specification conform.
 - **Lua 5.5** (the official test suite of Lua 5.5.1): a grammar that keeps the manual's syntax with its indirect left recursion accepts all 34 files. Precedence, associativity and rejection agree with expectations made from the reference implementation.
 - **TOML 1.1.0** ([toml-test](https://github.com/toml-lang/toml-test) v2.2.0): all 214 valid cases match the expected JSON, and all 467 invalid cases are rejected. The recovering mode returns a lossless syntax tree for every case.
+- **Rust, Scala 3, F#, Koka, Idris 2 and OCaml 5** (the sources of the tests of each official compiler): the grammars run on the grammar interpreter, with only the predicates that it evaluates, so that libpeghs and `peg-hs.wasm` give the same results as the CLI. The reference compiler of each language decides which inputs must be accepted and which rejected; the numbers are recorded in `docs/conformance/` ([ADR 0114](docs/adr/0114-conformance-of-six-languages-with-the-interpreter.md)).
 
 **Status**: release candidates (the latest is v0.1.0-rc9) are distributed on GitHub [Releases](https://github.com/tett23/peg-hs/releases).
 It is not on Hackage yet ([ADR 0044](docs/adr/0044-release-v0-1-0.md)).

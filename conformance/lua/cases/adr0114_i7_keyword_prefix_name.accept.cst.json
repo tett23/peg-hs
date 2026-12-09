@@ -1,0 +1,112 @@
+{
+  "type": "rule",
+  "kind": "Chunk",
+  "children": [
+    {
+      "type": "rule",
+      "kind": "Block",
+      "children": [
+        {
+          "type": "rule",
+          "kind": "Stat",
+          "children": [
+            {
+              "type": "rule",
+              "kind": "AttNames",
+              "children": []
+            },
+            {
+              "type": "rule",
+              "kind": "ExpList",
+              "children": [
+                {
+                  "type": "rule",
+                  "kind": "Exp",
+                  "children": [
+                    {
+                      "type": "rule",
+                      "kind": "Or",
+                      "children": [
+                        {
+                          "type": "rule",
+                          "kind": "And",
+                          "children": [
+                            {
+                              "type": "rule",
+                              "kind": "Cmp",
+                              "children": [
+                                {
+                                  "type": "rule",
+                                  "kind": "BOr",
+                                  "children": [
+                                    {
+                                      "type": "rule",
+                                      "kind": "BXor",
+                                      "children": [
+                                        {
+                                          "type": "rule",
+                                          "kind": "BAnd",
+                                          "children": [
+                                            {
+                                              "type": "rule",
+                                              "kind": "Shift",
+                                              "children": [
+                                                {
+                                                  "type": "rule",
+                                                  "kind": "Concat",
+                                                  "children": [
+                                                    {
+                                                      "type": "rule",
+                                                      "kind": "Add",
+                                                      "children": [
+                                                        {
+                                                          "type": "rule",
+                                                          "kind": "Mul",
+                                                          "children": [
+                                                            {
+                                                              "type": "rule",
+                                                              "kind": "Unary",
+                                                              "children": [
+                                                                {
+                                                                  "type": "rule",
+                                                                  "kind": "Pow",
+                                                                  "children": [
+                                                                    {
+                                                                      "type": "rule",
+                                                                      "kind": "Simple",
+                                                                      "children": []
+                                                                    }
+                                                                  ]
+                                                                }
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -19,7 +19,6 @@
 import Conformance.Lua.Ast
 import Data.Maybe (fromMaybe)
 import Data.Text (Text)
-import qualified Data.Text as T
 }%
 
 # チャンクとブロック ------------------------------------------------------------
@@ -215,17 +214,23 @@ Field <- '[' !('='* '[') Sp k:Exp ']' Sp '=' !'=' Sp v:Exp { FKey k v }
       / e:Exp { FPos e }
 
 # 字句 ------------------------------------------------------------------------------
+# 述語は、インタプリタが評価できる形だけで書く (ADR 0114)。予約語は否定の先読みで除く
 Name :: Text
-Name <- n:$([a-zA-Z_] [a-zA-Z0-9_]*) !{ isKeyword n } { n }
+Name <- !LuaKeyword n:$([a-zA-Z_] [a-zA-Z0-9_]*) { n }
 
-# 参照実装の read_numeral と同じく、数の形かどうかを問わずに字句を切り出してから
-# 数に変換できるかを判定する。1..2 は数の誤りになる
+# 参照実装の read_numeral は、数の形かどうかを問わずに [0-9a-fA-F.] と指数の符号を
+# 字句として切り出してから、数に変換できるかを判定する。ここでは数の形を読み、
+# その後に字句の続きになる文字が無いことを確かめる。1..2 は数の誤りになる
 Numeral :: Text
-Numeral <- n:$(HexRaw / DecRaw) ![a-zA-Z_] &{ validNumeral n } { n }
+Numeral <- n:$(HexNum / DecNum) ![0-9a-zA-Z_.] { n }
 
-HexRaw <- '0' [xX] ([pP] [+\-]? / [0-9a-fA-F.])*
+HexNum <- '0' [xX] (HexDigits ('.' HexDigits?)? / '.' HexDigits) ([pP] [+\-]? DecDigits)?
 
-DecRaw <- &([0-9] / '.' [0-9]) ([eE] [+\-]? / [0-9a-fA-F.])*
+DecNum <- (DecDigits ('.' DecDigits?)? / '.' DecDigits) ([eE] [+\-]? DecDigits)?
+
+HexDigits <- [0-9a-fA-F]+
+
+DecDigits <- [0-9]+
 
 LiteralString :: Text
 LiteralString <- s:$('"' DqChar* '"' / '\'' SqChar* '\'' / LongBracket) { s }
@@ -236,19 +241,37 @@ DqChar <- '\\' Escape
 SqChar <- '\\' Escape
        / ![\n\r\\'] .
 
+# \u{XXX} の値は 2^31 未満。10 進の \ddd は 3 桁までを読み、値は 255 以下
 Escape <- [abfnrtv\\"']
        / '\n' '\r'?
        / '\r' '\n'?
        / 'x' [0-9a-fA-F] [0-9a-fA-F]
        / 'z' [ \t\n\r\u{0B}\u{0C}]*
-       / 'u{' h:$[0-9a-fA-F]+ '}' &{ hexValue h < 2 ^ (31 :: Int) } { () }
-       / d:$([0-9] [0-9]? [0-9]?) &{ read (T.unpack d) <= (255 :: Int) } { () }
+       / 'u{' &[0-9a-fA-F] '0'* Utf8Value? '}'
+       / DecimalEscape
 
-# 長括弧。閉じの = の数は開きと一致しなければならない
-LongBracket <- '[' e:$'='* '[' (!LongClose(T.length e) .)* LongClose(T.length e) { () }
+Utf8Value <- [0-7] [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F]
+          / [0-9a-fA-F] [0-9a-fA-F]? [0-9a-fA-F]? [0-9a-fA-F]? [0-9a-fA-F]? [0-9a-fA-F]? [0-9a-fA-F]?
+
+DecimalEscape <- '25' [0-5]
+              / '2' [0-4] [0-9]
+              / [01] [0-9] [0-9]
+              / [0-9] [0-9]? ![0-9]
+
+# 長括弧。閉じの = の数は開きと一致しなければならない。LongOpen が開きの = を数え、
+# LongEq が閉じの = を数え戻す
+LongBracket <- '[' LongOpen(0)
+
+LongOpen(n :: Int) :: ()
+LongOpen <- '=' LongOpen(n + 1)
+         / '[' (!LongClose(n) .)* LongClose(n)
 
 LongClose(n :: Int) :: ()
-LongClose <- ']' e:$'='* &{ T.length e == n } ']' { () }
+LongClose <- ']' LongEq(n)
+
+LongEq(n :: Int) :: ()
+LongEq <- '=' LongEq(n - 1)
+       / &{ n == 0 } ']'
 
 Comment <- '--' &('[' '='* '[') LongBracket
         / '--' !('[' '='* '[') (![\n\r] .)*
@@ -261,3 +284,27 @@ Sp <- (Ws / Comment)*
 # 予約語の後に識別子の文字が続かない。global は予約語ではないが、宣言の始まりを同じ形で読む
 K<w> :: ()
 K<w> <- w ![a-zA-Z0-9_] Sp
+
+# 予約語の一覧。各語の後に識別子の文字が続かないものだけが予約語で、elseif_ は名前になる
+LuaKeyword <- 'and' ![a-zA-Z0-9_]
+           / 'break' ![a-zA-Z0-9_]
+           / 'do' ![a-zA-Z0-9_]
+           / 'else' ![a-zA-Z0-9_]
+           / 'elseif' ![a-zA-Z0-9_]
+           / 'end' ![a-zA-Z0-9_]
+           / 'false' ![a-zA-Z0-9_]
+           / 'for' ![a-zA-Z0-9_]
+           / 'function' ![a-zA-Z0-9_]
+           / 'goto' ![a-zA-Z0-9_]
+           / 'if' ![a-zA-Z0-9_]
+           / 'in' ![a-zA-Z0-9_]
+           / 'local' ![a-zA-Z0-9_]
+           / 'nil' ![a-zA-Z0-9_]
+           / 'not' ![a-zA-Z0-9_]
+           / 'or' ![a-zA-Z0-9_]
+           / 'repeat' ![a-zA-Z0-9_]
+           / 'return' ![a-zA-Z0-9_]
+           / 'then' ![a-zA-Z0-9_]
+           / 'true' ![a-zA-Z0-9_]
+           / 'until' ![a-zA-Z0-9_]
+           / 'while' ![a-zA-Z0-9_]

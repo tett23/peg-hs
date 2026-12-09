@@ -1,0 +1,7 @@
+# The tests of F#, fetched by scripts/fetch-conformance.sh (ADR 0114).
+repository=https://github.com/dotnet/fsharp
+tag=v15.2.405
+commit=4c88e1089dbd15bda273d713940cf8401b2293b5
+sha256=32ec0ad3674c1ee454f9fe19891d282a56dda54692f27be29ca319ea95371c80
+license=MIT
+license-files=License.txt

@@ -1,0 +1,60 @@
+# Makes conformance/ocaml/manifest.tsv with the reference compiler OCaml 5.5.2
+# (root ADR 0114, root ADR 0120). Push a commit to the branch golden/ocaml, or
+# run the workflow by hand, then download the artifact manifest-ocaml and
+# commit its manifest.tsv. The script runs twice and the two manifests are
+# compared, which checks ADR 0114 I5.
+name: golden-ocaml
+
+on:
+  push:
+    branches:
+      - golden/ocaml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  manifest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: 5.5.2
+      - name: Fetch the OCaml 5.5.2 sources
+        run: git clone --depth 1 --branch 5.5.2 https://github.com/ocaml/ocaml.git "$RUNNER_TEMP/ocaml"
+      - name: Make the manifest
+        run: |
+          opam exec -- ocamlc -version
+          git -C "$RUNNER_TEMP/ocaml" rev-parse HEAD | tee commit.txt
+          opam exec -- sh conformance/ocaml/golden/make-manifest.sh "$RUNNER_TEMP/ocaml" \
+            >manifest.tsv 2>make-manifest.log
+          cat make-manifest.log
+          opam exec -- sh conformance/ocaml/golden/make-manifest.sh "$RUNNER_TEMP/ocaml" \
+            >manifest-again.tsv 2>/dev/null
+          cmp manifest.tsv manifest-again.tsv
+      - name: Check the expectations of the cases with ocamlc
+        run: |
+          ocamlc=$(opam exec -- sh -c 'command -v ocamlc')
+          for f in conformance/ocaml/cases/*.ml conformance/ocaml/cases/*.mli; do
+            # The names of the cases are not module names, so parse a copy.
+            mkdir -p "$RUNNER_TEMP/case"
+            cp "$f" "$RUNNER_TEMP/case/case.${f##*.}"
+            if (cd "$RUNNER_TEMP/case" && "$ocamlc" -stop-after parsing -c "case.${f##*.}") >out.txt 2>&1; then
+              got=accept
+            else
+              got=reject
+            fi
+            printf '%s\t%s\t%s\n' "$got" "$f" "$(grep -v '^File' out.txt | head -n 1)" | tee -a cases.tsv
+            rm -f "$RUNNER_TEMP"/case/*
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: manifest-ocaml
+          path: |
+            manifest.tsv
+            make-manifest.log
+            commit.txt
+            cases.tsv

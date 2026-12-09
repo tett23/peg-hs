@@ -1,0 +1,161 @@
+{
+  "type": "rule",
+  "kind": "CompilationUnit",
+  "children": [
+    {
+      "type": "rule",
+      "kind": "TopStats",
+      "children": [
+        {
+          "type": "rule",
+          "kind": "TopStat",
+          "children": [
+            {
+              "type": "rule",
+              "kind": "Annotations",
+              "children": []
+            },
+            {
+              "type": "rule",
+              "kind": "Modifiers",
+              "children": []
+            },
+            {
+              "type": "rule",
+              "kind": "Def",
+              "children": [
+                {
+                  "type": "rule",
+                  "kind": "PatDef",
+                  "children": [
+                    {
+                      "type": "rule",
+                      "kind": "Ids",
+                      "children": [
+                        {
+                          "type": "rule",
+                          "kind": "Id",
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "type": "rule",
+                      "kind": "Body",
+                      "children": [
+                        {
+                          "type": "rule",
+                          "kind": "Expr",
+                          "children": [
+                            {
+                              "type": "rule",
+                              "kind": "Expr1",
+                              "children": [
+                                {
+                                  "type": "rule",
+                                  "kind": "PostfixExpr",
+                                  "children": [
+                                    {
+                                      "type": "rule",
+                                      "kind": "InfixExpr",
+                                      "children": [
+                                        {
+                                          "type": "rule",
+                                          "kind": "PrefixExpr",
+                                          "children": [
+                                            {
+                                              "type": "rule",
+                                              "kind": "SimpleExpr",
+                                              "children": [
+                                                {
+                                                  "type": "rule",
+                                                  "kind": "SimpleExpr0",
+                                                  "children": [
+                                                    {
+                                                      "type": "rule",
+                                                      "kind": "Literal",
+                                                      "children": [
+                                                        {
+                                                          "type": "rule",
+                                                          "kind": "SimpleLiteral",
+                                                          "children": []
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "rule",
+                                          "kind": "InfixTail",
+                                          "children": [
+                                            {
+                                              "type": "rule",
+                                              "kind": "InfixOpSpace",
+                                              "children": []
+                                            },
+                                            {
+                                              "type": "rule",
+                                              "kind": "InfixOp",
+                                              "children": [
+                                                {
+                                                  "type": "rule",
+                                                  "kind": "Id",
+                                                  "children": []
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "type": "rule",
+                                              "kind": "PrefixExpr",
+                                              "children": [
+                                                {
+                                                  "type": "rule",
+                                                  "kind": "SimpleExpr",
+                                                  "children": [
+                                                    {
+                                                      "type": "rule",
+                                                      "kind": "SimpleExpr0",
+                                                      "children": [
+                                                        {
+                                                          "type": "rule",
+                                                          "kind": "Literal",
+                                                          "children": [
+                                                            {
+                                                              "type": "rule",
+                                                              "kind": "SimpleLiteral",
+                                                              "children": []
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

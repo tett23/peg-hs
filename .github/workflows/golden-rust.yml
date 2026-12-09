@@ -1,0 +1,52 @@
+# Make conformance/rust/manifest.tsv with rustc (ADR 0115), off the maintainer's machine.
+# Push a branch named golden/rust, or run it by hand; download the artifact and commit it.
+name: golden-rust
+
+on:
+  push:
+    branches:
+      - golden/rust
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RUST_TAG: 1.100.1
+  RUST_COMMIT: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+
+jobs:
+  manifest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: rust-lang/rust
+          ref: ${{ env.RUST_COMMIT }}
+          path: rust
+          sparse-checkout: tests/ui
+          submodules: false
+      - name: Install rustc
+        run: rustup toolchain install "$RUST_TAG" --profile minimal
+      - name: Show rustc
+        run: rustc "+$RUST_TAG" --version
+      - name: Archive SHA-256
+        run: |
+          curl -sSfL "https://github.com/rust-lang/rust/archive/$RUST_COMMIT.tar.gz" | sha256sum | tee archive.sha256
+      - name: Make the manifest
+        run: |
+          JOBS=$(nproc) RUST_TOOLCHAIN="$RUST_TAG" conformance/rust/golden/make-manifest.sh rust manifest.tsv 2> counts.txt
+          cat counts.txt
+      - name: Check that it is reproducible (ADR 0114 I5)
+        run: |
+          JOBS=$(nproc) RUST_TOOLCHAIN="$RUST_TAG" conformance/rust/golden/make-manifest.sh rust manifest2.tsv 2> /dev/null
+          cmp manifest.tsv manifest2.tsv
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rust-manifest
+          path: |
+            manifest.tsv
+            counts.txt
+            archive.sha256

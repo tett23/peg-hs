@@ -53,16 +53,23 @@ module Conformance.Lua.Parser
   , syntaxKindField
   , syntaxKindName
   , syntaxKindNumeral
-  , syntaxKindHexRaw
-  , syntaxKindDecRaw
+  , syntaxKindHexNum
+  , syntaxKindDecNum
+  , syntaxKindHexDigits
+  , syntaxKindDecDigits
   , syntaxKindLiteralString
   , syntaxKindDqChar
   , syntaxKindSqChar
   , syntaxKindEscape
+  , syntaxKindUtf8Value
+  , syntaxKindDecimalEscape
   , syntaxKindLongBracket
+  , syntaxKindLongOpen
   , syntaxKindLongClose
+  , syntaxKindLongEq
   , syntaxKindComment
   , syntaxKindWs
+  , syntaxKindLuaKeyword
   , ChunkSyntax(..)
   , castChunkSyntax
   , chunkB
@@ -241,24 +248,34 @@ module Conformance.Lua.Parser
   , fieldK
   , fieldN
   , fieldV
-  , HexRawSyntax(..)
-  , castHexRawSyntax
-  , DecRawSyntax(..)
-  , castDecRawSyntax
+  , HexNumSyntax(..)
+  , castHexNumSyntax
+  , DecNumSyntax(..)
+  , castDecNumSyntax
+  , HexDigitsSyntax(..)
+  , castHexDigitsSyntax
+  , DecDigitsSyntax(..)
+  , castDecDigitsSyntax
   , DqCharSyntax(..)
   , castDqCharSyntax
   , SqCharSyntax(..)
   , castSqCharSyntax
   , EscapeSyntax(..)
   , castEscapeSyntax
-  , escapeD
-  , escapeH
+  , Utf8ValueSyntax(..)
+  , castUtf8ValueSyntax
+  , DecimalEscapeSyntax(..)
+  , castDecimalEscapeSyntax
   , LongBracketSyntax(..)
   , castLongBracketSyntax
-  , longBracketE
+  , LongOpenSyntax(..)
+  , castLongOpenSyntax
   , LongCloseSyntax(..)
   , castLongCloseSyntax
-  , longCloseE
+  , LongEqSyntax(..)
+  , castLongEqSyntax
+  , LuaKeywordSyntax(..)
+  , castLuaKeywordSyntax
   , peg'parseWith
   , peg'parseSyntaxWith
   ) where
@@ -271,23 +288,22 @@ import Prelude
 import Conformance.Lua.Ast
 import Data.Maybe (fromMaybe)
 import Data.Text (Text)
-import qualified Data.Text as T
-{-# LINE 276 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 292 "lua/Conformance/Lua/Parser.hs" #-}
 
 -- | Parse the whole input with the rule @Chunk@.
 parse :: PegRt.Text -> PegPrelude.Either PegRt.ParseError (
-{-# LINE 26 "lua/Lua.hpeg" #-}
+{-# LINE 25 "lua/Lua.hpeg" #-}
  {-# COLUMN 10 #-}Block
-{-# LINE 282 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 298 "lua/Conformance/Lua/Parser.hs" #-}
     )
 parse peg'input =
   PegPrelude.fmap PegPrelude.fst (Prelude.fst (PegRt.runParser peg'config (peg'newStore) peg'rule'Chunk peg'input))
 
 -- | Parse the whole input with the rule @Exp@.
 parseExp :: PegRt.Text -> PegPrelude.Either PegRt.ParseError (
-{-# LINE 121 "lua/Lua.hpeg" #-}
+{-# LINE 120 "lua/Lua.hpeg" #-}
  {-# COLUMN 8 #-}Exp
-{-# LINE 291 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 307 "lua/Conformance/Lua/Parser.hs" #-}
     )
 parseExp peg'input =
   PegPrelude.fmap PegPrelude.fst (Prelude.fst (PegRt.runParser peg'config (peg'newStore) peg'rule'Exp peg'input))
@@ -305,9 +321,9 @@ parseSyntaxExp peg'input =
 -- | Run the start rule with a runtime configuration and return statistics.
 -- Only meant for testing the generator.
 peg'parseWith :: PegRt.Config -> PegRt.Text -> (PegPrelude.Either PegRt.ParseError (
-{-# LINE 26 "lua/Lua.hpeg" #-}
+{-# LINE 25 "lua/Lua.hpeg" #-}
  {-# COLUMN 10 #-}Block
-{-# LINE 311 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 327 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegRt.Stats)
 peg'parseWith peg'cfg peg'input =
   let (peg'r, peg's) = PegRt.runParser peg'cfg {PegRt.cfgTabstop = PegRt.cfgTabstop peg'config} (peg'newStore) peg'rule'Chunk peg'input
@@ -499,45 +515,73 @@ syntaxKindName = PegRt.SyntaxKind 45
 syntaxKindNumeral :: PegRt.SyntaxKind
 syntaxKindNumeral = PegRt.SyntaxKind 46
 
--- | The syntax kind of @HexRaw@.
-syntaxKindHexRaw :: PegRt.SyntaxKind
-syntaxKindHexRaw = PegRt.SyntaxKind 47
+-- | The syntax kind of @HexNum@.
+syntaxKindHexNum :: PegRt.SyntaxKind
+syntaxKindHexNum = PegRt.SyntaxKind 47
 
--- | The syntax kind of @DecRaw@.
-syntaxKindDecRaw :: PegRt.SyntaxKind
-syntaxKindDecRaw = PegRt.SyntaxKind 48
+-- | The syntax kind of @DecNum@.
+syntaxKindDecNum :: PegRt.SyntaxKind
+syntaxKindDecNum = PegRt.SyntaxKind 48
+
+-- | The syntax kind of @HexDigits@.
+syntaxKindHexDigits :: PegRt.SyntaxKind
+syntaxKindHexDigits = PegRt.SyntaxKind 49
+
+-- | The syntax kind of @DecDigits@.
+syntaxKindDecDigits :: PegRt.SyntaxKind
+syntaxKindDecDigits = PegRt.SyntaxKind 50
 
 -- | The syntax kind of @LiteralString@.
 syntaxKindLiteralString :: PegRt.SyntaxKind
-syntaxKindLiteralString = PegRt.SyntaxKind 49
+syntaxKindLiteralString = PegRt.SyntaxKind 51
 
 -- | The syntax kind of @DqChar@.
 syntaxKindDqChar :: PegRt.SyntaxKind
-syntaxKindDqChar = PegRt.SyntaxKind 50
+syntaxKindDqChar = PegRt.SyntaxKind 52
 
 -- | The syntax kind of @SqChar@.
 syntaxKindSqChar :: PegRt.SyntaxKind
-syntaxKindSqChar = PegRt.SyntaxKind 51
+syntaxKindSqChar = PegRt.SyntaxKind 53
 
 -- | The syntax kind of @Escape@.
 syntaxKindEscape :: PegRt.SyntaxKind
-syntaxKindEscape = PegRt.SyntaxKind 52
+syntaxKindEscape = PegRt.SyntaxKind 54
+
+-- | The syntax kind of @Utf8Value@.
+syntaxKindUtf8Value :: PegRt.SyntaxKind
+syntaxKindUtf8Value = PegRt.SyntaxKind 55
+
+-- | The syntax kind of @DecimalEscape@.
+syntaxKindDecimalEscape :: PegRt.SyntaxKind
+syntaxKindDecimalEscape = PegRt.SyntaxKind 56
 
 -- | The syntax kind of @LongBracket@.
 syntaxKindLongBracket :: PegRt.SyntaxKind
-syntaxKindLongBracket = PegRt.SyntaxKind 53
+syntaxKindLongBracket = PegRt.SyntaxKind 57
+
+-- | The syntax kind of @LongOpen@.
+syntaxKindLongOpen :: PegRt.SyntaxKind
+syntaxKindLongOpen = PegRt.SyntaxKind 58
 
 -- | The syntax kind of @LongClose@.
 syntaxKindLongClose :: PegRt.SyntaxKind
-syntaxKindLongClose = PegRt.SyntaxKind 54
+syntaxKindLongClose = PegRt.SyntaxKind 59
+
+-- | The syntax kind of @LongEq@.
+syntaxKindLongEq :: PegRt.SyntaxKind
+syntaxKindLongEq = PegRt.SyntaxKind 60
 
 -- | The syntax kind of @Comment@.
 syntaxKindComment :: PegRt.SyntaxKind
-syntaxKindComment = PegRt.SyntaxKind 55
+syntaxKindComment = PegRt.SyntaxKind 61
 
 -- | The syntax kind of @Ws@.
 syntaxKindWs :: PegRt.SyntaxKind
-syntaxKindWs = PegRt.SyntaxKind 56
+syntaxKindWs = PegRt.SyntaxKind 62
+
+-- | The syntax kind of @LuaKeyword@.
+syntaxKindLuaKeyword :: PegRt.SyntaxKind
+syntaxKindLuaKeyword = PegRt.SyntaxKind 63
 
 -- | The name of a syntax kind.
 nameOfSyntaxKind :: PegRt.SyntaxKind -> PegRt.Text
@@ -589,16 +633,23 @@ nameOfSyntaxKind peg'k = PegRt.labelText (case peg'k of
   ; PegRt.SyntaxKind 44 -> "Field"
   ; PegRt.SyntaxKind 45 -> "Name"
   ; PegRt.SyntaxKind 46 -> "Numeral"
-  ; PegRt.SyntaxKind 47 -> "HexRaw"
-  ; PegRt.SyntaxKind 48 -> "DecRaw"
-  ; PegRt.SyntaxKind 49 -> "LiteralString"
-  ; PegRt.SyntaxKind 50 -> "DqChar"
-  ; PegRt.SyntaxKind 51 -> "SqChar"
-  ; PegRt.SyntaxKind 52 -> "Escape"
-  ; PegRt.SyntaxKind 53 -> "LongBracket"
-  ; PegRt.SyntaxKind 54 -> "LongClose"
-  ; PegRt.SyntaxKind 55 -> "Comment"
-  ; PegRt.SyntaxKind 56 -> "Ws"
+  ; PegRt.SyntaxKind 47 -> "HexNum"
+  ; PegRt.SyntaxKind 48 -> "DecNum"
+  ; PegRt.SyntaxKind 49 -> "HexDigits"
+  ; PegRt.SyntaxKind 50 -> "DecDigits"
+  ; PegRt.SyntaxKind 51 -> "LiteralString"
+  ; PegRt.SyntaxKind 52 -> "DqChar"
+  ; PegRt.SyntaxKind 53 -> "SqChar"
+  ; PegRt.SyntaxKind 54 -> "Escape"
+  ; PegRt.SyntaxKind 55 -> "Utf8Value"
+  ; PegRt.SyntaxKind 56 -> "DecimalEscape"
+  ; PegRt.SyntaxKind 57 -> "LongBracket"
+  ; PegRt.SyntaxKind 58 -> "LongOpen"
+  ; PegRt.SyntaxKind 59 -> "LongClose"
+  ; PegRt.SyntaxKind 60 -> "LongEq"
+  ; PegRt.SyntaxKind 61 -> "Comment"
+  ; PegRt.SyntaxKind 62 -> "Ws"
+  ; PegRt.SyntaxKind 63 -> "LuaKeyword"
   ; _ -> "UNKNOWN"
   })
 
@@ -1361,23 +1412,41 @@ fieldN (FieldSyntax peg'n) = PegRt.labeledToken syntaxKindName (PegRt.labelText 
 fieldV :: FieldSyntax -> PegPrelude.Maybe ExpSyntax
 fieldV (FieldSyntax peg'n) = PegPrelude.fmap ExpSyntax (PegRt.labeledNode syntaxKindExp (PegRt.labelText "v") peg'n)
 
--- | A node of the rule @HexRaw@.
-newtype HexRawSyntax = HexRawSyntax PegRt.SyntaxNode
+-- | A node of the rule @HexNum@.
+newtype HexNumSyntax = HexNumSyntax PegRt.SyntaxNode
   deriving (PegPrelude.Eq, PegPrelude.Show)
 
--- | The node, if it is a node of the rule @HexRaw@.
-castHexRawSyntax :: PegRt.SyntaxNode -> PegPrelude.Maybe HexRawSyntax
-castHexRawSyntax peg'n =
-  if PegRt.syntaxKind peg'n PegPrelude.== syntaxKindHexRaw then PegPrelude.Just (HexRawSyntax peg'n) else PegPrelude.Nothing
+-- | The node, if it is a node of the rule @HexNum@.
+castHexNumSyntax :: PegRt.SyntaxNode -> PegPrelude.Maybe HexNumSyntax
+castHexNumSyntax peg'n =
+  if PegRt.syntaxKind peg'n PegPrelude.== syntaxKindHexNum then PegPrelude.Just (HexNumSyntax peg'n) else PegPrelude.Nothing
 
--- | A node of the rule @DecRaw@.
-newtype DecRawSyntax = DecRawSyntax PegRt.SyntaxNode
+-- | A node of the rule @DecNum@.
+newtype DecNumSyntax = DecNumSyntax PegRt.SyntaxNode
   deriving (PegPrelude.Eq, PegPrelude.Show)
 
--- | The node, if it is a node of the rule @DecRaw@.
-castDecRawSyntax :: PegRt.SyntaxNode -> PegPrelude.Maybe DecRawSyntax
-castDecRawSyntax peg'n =
-  if PegRt.syntaxKind peg'n PegPrelude.== syntaxKindDecRaw then PegPrelude.Just (DecRawSyntax peg'n) else PegPrelude.Nothing
+-- | The node, if it is a node of the rule @DecNum@.
+castDecNumSyntax :: PegRt.SyntaxNode -> PegPrelude.Maybe DecNumSyntax
+castDecNumSyntax peg'n =
+  if PegRt.syntaxKind peg'n PegPrelude.== syntaxKindDecNum then PegPrelude.Just (DecNumSyntax peg'n) else PegPrelude.Nothing
+
+-- | A node of the rule @HexDigits@.
+newtype HexDigitsSyntax = HexDigitsSyntax PegRt.SyntaxNode
+  deriving (PegPrelude.Eq, PegPrelude.Show)
+
+-- | The node, if it is a node of the rule @HexDigits@.
+castHexDigitsSyntax :: PegRt.SyntaxNode -> PegPrelude.Maybe HexDigitsSyntax
+castHexDigitsSyntax peg'n =
+  if PegRt.syntaxKind peg'n PegPrelude.== syntaxKindHexDigits then PegPrelude.Just (HexDigitsSyntax peg'n) else PegPrelude.Nothing
+
+-- | A node of the rule @DecDigits@.
+newtype DecDigitsSyntax = DecDigitsSyntax PegRt.SyntaxNode
+  deriving (PegPrelude.Eq, PegPrelude.Show)
+
+-- | The node, if it is a node of the rule @DecDigits@.
+castDecDigitsSyntax :: PegRt.SyntaxNode -> PegPrelude.Maybe DecDigitsSyntax
+castDecDigitsSyntax peg'n =
+  if PegRt.syntaxKind peg'n PegPrelude.== syntaxKindDecDigits then PegPrelude.Just (DecDigitsSyntax peg'n) else PegPrelude.Nothing
 
 -- | A node of the rule @DqChar@.
 newtype DqCharSyntax = DqCharSyntax PegRt.SyntaxNode
@@ -1406,13 +1475,23 @@ castEscapeSyntax :: PegRt.SyntaxNode -> PegPrelude.Maybe EscapeSyntax
 castEscapeSyntax peg'n =
   if PegRt.syntaxKind peg'n PegPrelude.== syntaxKindEscape then PegPrelude.Just (EscapeSyntax peg'n) else PegPrelude.Nothing
 
--- | The children bound to @d@ in the rule @Escape@.
-escapeD :: EscapeSyntax -> [PegRt.SyntaxElement]
-escapeD (EscapeSyntax peg'n) = PegRt.labeledElements isTriviaSyntaxKind (PegRt.labelText "d") peg'n
+-- | A node of the rule @Utf8Value@.
+newtype Utf8ValueSyntax = Utf8ValueSyntax PegRt.SyntaxNode
+  deriving (PegPrelude.Eq, PegPrelude.Show)
 
--- | The children bound to @h@ in the rule @Escape@.
-escapeH :: EscapeSyntax -> [PegRt.SyntaxElement]
-escapeH (EscapeSyntax peg'n) = PegRt.labeledElements isTriviaSyntaxKind (PegRt.labelText "h") peg'n
+-- | The node, if it is a node of the rule @Utf8Value@.
+castUtf8ValueSyntax :: PegRt.SyntaxNode -> PegPrelude.Maybe Utf8ValueSyntax
+castUtf8ValueSyntax peg'n =
+  if PegRt.syntaxKind peg'n PegPrelude.== syntaxKindUtf8Value then PegPrelude.Just (Utf8ValueSyntax peg'n) else PegPrelude.Nothing
+
+-- | A node of the rule @DecimalEscape@.
+newtype DecimalEscapeSyntax = DecimalEscapeSyntax PegRt.SyntaxNode
+  deriving (PegPrelude.Eq, PegPrelude.Show)
+
+-- | The node, if it is a node of the rule @DecimalEscape@.
+castDecimalEscapeSyntax :: PegRt.SyntaxNode -> PegPrelude.Maybe DecimalEscapeSyntax
+castDecimalEscapeSyntax peg'n =
+  if PegRt.syntaxKind peg'n PegPrelude.== syntaxKindDecimalEscape then PegPrelude.Just (DecimalEscapeSyntax peg'n) else PegPrelude.Nothing
 
 -- | A node of the rule @LongBracket@.
 newtype LongBracketSyntax = LongBracketSyntax PegRt.SyntaxNode
@@ -1423,9 +1502,14 @@ castLongBracketSyntax :: PegRt.SyntaxNode -> PegPrelude.Maybe LongBracketSyntax
 castLongBracketSyntax peg'n =
   if PegRt.syntaxKind peg'n PegPrelude.== syntaxKindLongBracket then PegPrelude.Just (LongBracketSyntax peg'n) else PegPrelude.Nothing
 
--- | The children bound to @e@ in the rule @LongBracket@.
-longBracketE :: LongBracketSyntax -> [PegRt.SyntaxElement]
-longBracketE (LongBracketSyntax peg'n) = PegRt.labeledElements isTriviaSyntaxKind (PegRt.labelText "e") peg'n
+-- | A node of the rule @LongOpen@.
+newtype LongOpenSyntax = LongOpenSyntax PegRt.SyntaxNode
+  deriving (PegPrelude.Eq, PegPrelude.Show)
+
+-- | The node, if it is a node of the rule @LongOpen@.
+castLongOpenSyntax :: PegRt.SyntaxNode -> PegPrelude.Maybe LongOpenSyntax
+castLongOpenSyntax peg'n =
+  if PegRt.syntaxKind peg'n PegPrelude.== syntaxKindLongOpen then PegPrelude.Just (LongOpenSyntax peg'n) else PegPrelude.Nothing
 
 -- | A node of the rule @LongClose@.
 newtype LongCloseSyntax = LongCloseSyntax PegRt.SyntaxNode
@@ -1436,252 +1520,268 @@ castLongCloseSyntax :: PegRt.SyntaxNode -> PegPrelude.Maybe LongCloseSyntax
 castLongCloseSyntax peg'n =
   if PegRt.syntaxKind peg'n PegPrelude.== syntaxKindLongClose then PegPrelude.Just (LongCloseSyntax peg'n) else PegPrelude.Nothing
 
--- | The children bound to @e@ in the rule @LongClose@.
-longCloseE :: LongCloseSyntax -> [PegRt.SyntaxElement]
-longCloseE (LongCloseSyntax peg'n) = PegRt.labeledElements isTriviaSyntaxKind (PegRt.labelText "e") peg'n
+-- | A node of the rule @LongEq@.
+newtype LongEqSyntax = LongEqSyntax PegRt.SyntaxNode
+  deriving (PegPrelude.Eq, PegPrelude.Show)
+
+-- | The node, if it is a node of the rule @LongEq@.
+castLongEqSyntax :: PegRt.SyntaxNode -> PegPrelude.Maybe LongEqSyntax
+castLongEqSyntax peg'n =
+  if PegRt.syntaxKind peg'n PegPrelude.== syntaxKindLongEq then PegPrelude.Just (LongEqSyntax peg'n) else PegPrelude.Nothing
+
+-- | A node of the rule @LuaKeyword@.
+newtype LuaKeywordSyntax = LuaKeywordSyntax PegRt.SyntaxNode
+  deriving (PegPrelude.Eq, PegPrelude.Show)
+
+-- | The node, if it is a node of the rule @LuaKeyword@.
+castLuaKeywordSyntax :: PegRt.SyntaxNode -> PegPrelude.Maybe LuaKeywordSyntax
+castLuaKeywordSyntax peg'n =
+  if PegRt.syntaxKind peg'n PegPrelude.== syntaxKindLuaKeyword then PegPrelude.Just (LuaKeywordSyntax peg'n) else PegPrelude.Nothing
 
 peg'config :: PegRt.Config
 peg'config = PegRt.defaultConfig
 
 data Peg'Store peg's = Peg'Store
   { peg'memo'Chunk :: PegRt.Table peg's ((
-{-# LINE 26 "lua/Lua.hpeg" #-}
+{-# LINE 25 "lua/Lua.hpeg" #-}
  {-# COLUMN 10 #-}Block
-{-# LINE 1451 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1549 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Block :: PegRt.Table peg's ((
-{-# LINE 29 "lua/Lua.hpeg" #-}
+{-# LINE 28 "lua/Lua.hpeg" #-}
  {-# COLUMN 10 #-}Block
-{-# LINE 1456 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1554 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'rep'Block'1 :: PegRt.RepTable peg's
   , peg'memo'RetStat :: PegRt.Table peg's ((
-{-# LINE 32 "lua/Lua.hpeg" #-}
+{-# LINE 31 "lua/Lua.hpeg" #-}
  {-# COLUMN 12 #-}[Exp]
-{-# LINE 1462 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1560 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Stat :: PegRt.Table peg's ((
-{-# LINE 36 "lua/Lua.hpeg" #-}
+{-# LINE 35 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}Stat
-{-# LINE 1467 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1565 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'rep'Stat'1 :: PegRt.RepTable peg's
   , peg'memo'ElseIf :: PegRt.Table peg's ((
-{-# LINE 54 "lua/Lua.hpeg" #-}
+{-# LINE 53 "lua/Lua.hpeg" #-}
  {-# COLUMN 11 #-}(Exp, Block)
-{-# LINE 1473 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1571 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Else :: PegRt.Table peg's ((
-{-# LINE 57 "lua/Lua.hpeg" #-}
+{-# LINE 56 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}Block
-{-# LINE 1478 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1576 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'GlobalStat :: PegRt.Table peg's ((
-{-# LINE 62 "lua/Lua.hpeg" #-}
+{-# LINE 61 "lua/Lua.hpeg" #-}
  {-# COLUMN 15 #-}Stat
-{-# LINE 1483 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1581 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'GlobalBody :: PegRt.Table peg's ((
-{-# LINE 65 "lua/Lua.hpeg" #-}
+{-# LINE 64 "lua/Lua.hpeg" #-}
  {-# COLUMN 15 #-}Stat
-{-# LINE 1488 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1586 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Attrib :: PegRt.Table peg's ((
-{-# LINE 70 "lua/Lua.hpeg" #-}
+{-# LINE 69 "lua/Lua.hpeg" #-}
  {-# COLUMN 11 #-}Text
-{-# LINE 1493 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1591 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'AttNames :: PegRt.Table peg's ((
-{-# LINE 73 "lua/Lua.hpeg" #-}
+{-# LINE 72 "lua/Lua.hpeg" #-}
  {-# COLUMN 13 #-}[(Text, Maybe Text)]
-{-# LINE 1498 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1596 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'rep'AttNames'1 :: PegRt.RepTable peg's
   , peg'memo'MoreAttName :: PegRt.Table peg's ((
-{-# LINE 76 "lua/Lua.hpeg" #-}
+{-# LINE 75 "lua/Lua.hpeg" #-}
  {-# COLUMN 16 #-}(Text, Maybe Text)
-{-# LINE 1504 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1602 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'FuncName :: PegRt.Table peg's ((
-{-# LINE 79 "lua/Lua.hpeg" #-}
+{-# LINE 78 "lua/Lua.hpeg" #-}
  {-# COLUMN 13 #-}FuncName
-{-# LINE 1509 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1607 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'rep'FuncName'1 :: PegRt.RepTable peg's
   , peg'memo'VarList :: PegRt.Table peg's ((
-{-# LINE 86 "lua/Lua.hpeg" #-}
+{-# LINE 85 "lua/Lua.hpeg" #-}
  {-# COLUMN 12 #-}[Exp]
-{-# LINE 1515 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1613 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'NameList :: PegRt.Table peg's ((
-{-# LINE 89 "lua/Lua.hpeg" #-}
+{-# LINE 88 "lua/Lua.hpeg" #-}
  {-# COLUMN 13 #-}[Text]
-{-# LINE 1520 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1618 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'rep'NameList'1 :: PegRt.RepTable peg's
   , peg'memo'ExpList :: PegRt.Table peg's ((
-{-# LINE 92 "lua/Lua.hpeg" #-}
+{-# LINE 91 "lua/Lua.hpeg" #-}
  {-# COLUMN 12 #-}[Exp]
-{-# LINE 1526 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1624 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'PrefixExp :: PegRt.Table peg's ((
-{-# LINE 100 "lua/Lua.hpeg" #-}
+{-# LINE 99 "lua/Lua.hpeg" #-}
  {-# COLUMN 14 #-}Exp
-{-# LINE 1531 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1629 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Var :: PegRt.Table peg's ((
-{-# LINE 105 "lua/Lua.hpeg" #-}
+{-# LINE 104 "lua/Lua.hpeg" #-}
  {-# COLUMN 8 #-}Exp
-{-# LINE 1536 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1634 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'rep'Var'1 :: PegRt.RepTable peg's
   , peg'memo'Call :: PegRt.Table peg's ((
-{-# LINE 110 "lua/Lua.hpeg" #-}
+{-# LINE 109 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}Exp
-{-# LINE 1542 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1640 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Args :: PegRt.Table peg's ((
-{-# LINE 114 "lua/Lua.hpeg" #-}
+{-# LINE 113 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}[Exp]
-{-# LINE 1547 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1645 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Exp :: PegRt.Table peg's ((
-{-# LINE 121 "lua/Lua.hpeg" #-}
+{-# LINE 120 "lua/Lua.hpeg" #-}
  {-# COLUMN 8 #-}Exp
-{-# LINE 1552 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1650 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Or :: PegRt.Table peg's ((
-{-# LINE 124 "lua/Lua.hpeg" #-}
+{-# LINE 123 "lua/Lua.hpeg" #-}
  {-# COLUMN 7 #-}Exp
-{-# LINE 1557 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1655 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'And :: PegRt.Table peg's ((
-{-# LINE 128 "lua/Lua.hpeg" #-}
+{-# LINE 127 "lua/Lua.hpeg" #-}
  {-# COLUMN 8 #-}Exp
-{-# LINE 1562 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1660 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Cmp :: PegRt.Table peg's ((
-{-# LINE 132 "lua/Lua.hpeg" #-}
+{-# LINE 131 "lua/Lua.hpeg" #-}
  {-# COLUMN 8 #-}Exp
-{-# LINE 1567 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1665 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'CmpOp :: PegRt.Table peg's ((
-{-# LINE 136 "lua/Lua.hpeg" #-}
+{-# LINE 135 "lua/Lua.hpeg" #-}
  {-# COLUMN 10 #-}Text
-{-# LINE 1572 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1670 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'BOr :: PegRt.Table peg's ((
-{-# LINE 139 "lua/Lua.hpeg" #-}
+{-# LINE 138 "lua/Lua.hpeg" #-}
  {-# COLUMN 8 #-}Exp
-{-# LINE 1577 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1675 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'BXor :: PegRt.Table peg's ((
-{-# LINE 143 "lua/Lua.hpeg" #-}
+{-# LINE 142 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}Exp
-{-# LINE 1582 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1680 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'BAnd :: PegRt.Table peg's ((
-{-# LINE 147 "lua/Lua.hpeg" #-}
+{-# LINE 146 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}Exp
-{-# LINE 1587 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1685 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Shift :: PegRt.Table peg's ((
-{-# LINE 151 "lua/Lua.hpeg" #-}
+{-# LINE 150 "lua/Lua.hpeg" #-}
  {-# COLUMN 10 #-}Exp
-{-# LINE 1592 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1690 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Concat :: PegRt.Table peg's ((
-{-# LINE 155 "lua/Lua.hpeg" #-}
+{-# LINE 154 "lua/Lua.hpeg" #-}
  {-# COLUMN 11 #-}Exp
-{-# LINE 1597 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1695 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Add :: PegRt.Table peg's ((
-{-# LINE 159 "lua/Lua.hpeg" #-}
+{-# LINE 158 "lua/Lua.hpeg" #-}
  {-# COLUMN 8 #-}Exp
-{-# LINE 1602 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1700 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Mul :: PegRt.Table peg's ((
-{-# LINE 163 "lua/Lua.hpeg" #-}
+{-# LINE 162 "lua/Lua.hpeg" #-}
  {-# COLUMN 8 #-}Exp
-{-# LINE 1607 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1705 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Unary :: PegRt.Table peg's ((
-{-# LINE 168 "lua/Lua.hpeg" #-}
+{-# LINE 167 "lua/Lua.hpeg" #-}
  {-# COLUMN 10 #-}Exp
-{-# LINE 1612 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1710 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'UnOp :: PegRt.Table peg's ((
-{-# LINE 172 "lua/Lua.hpeg" #-}
+{-# LINE 171 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}Text
-{-# LINE 1617 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1715 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Pow :: PegRt.Table peg's ((
-{-# LINE 176 "lua/Lua.hpeg" #-}
+{-# LINE 175 "lua/Lua.hpeg" #-}
  {-# COLUMN 8 #-}Exp
-{-# LINE 1622 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1720 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Simple :: PegRt.Table peg's ((
-{-# LINE 180 "lua/Lua.hpeg" #-}
+{-# LINE 179 "lua/Lua.hpeg" #-}
  {-# COLUMN 11 #-}Exp
-{-# LINE 1627 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1725 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'FuncBody :: PegRt.Table peg's ((
-{-# LINE 191 "lua/Lua.hpeg" #-}
+{-# LINE 190 "lua/Lua.hpeg" #-}
  {-# COLUMN 13 #-}FuncBody
-{-# LINE 1632 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1730 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'ParList :: PegRt.Table peg's ((
-{-# LINE 194 "lua/Lua.hpeg" #-}
+{-# LINE 193 "lua/Lua.hpeg" #-}
  {-# COLUMN 12 #-}([Text], Maybe (Maybe Text))
-{-# LINE 1637 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1735 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'VarArg :: PegRt.Table peg's ((
-{-# LINE 198 "lua/Lua.hpeg" #-}
+{-# LINE 197 "lua/Lua.hpeg" #-}
  {-# COLUMN 11 #-}Maybe Text
-{-# LINE 1642 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1740 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Table :: PegRt.Table peg's ((
-{-# LINE 201 "lua/Lua.hpeg" #-}
+{-# LINE 200 "lua/Lua.hpeg" #-}
  {-# COLUMN 10 #-}Exp
-{-# LINE 1647 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1745 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'FieldList :: PegRt.Table peg's ((
-{-# LINE 204 "lua/Lua.hpeg" #-}
+{-# LINE 203 "lua/Lua.hpeg" #-}
  {-# COLUMN 14 #-}[Field]
-{-# LINE 1652 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1750 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'rep'FieldList'1 :: PegRt.RepTable peg's
   , peg'memo'MoreField :: PegRt.Table peg's ((
-{-# LINE 207 "lua/Lua.hpeg" #-}
+{-# LINE 206 "lua/Lua.hpeg" #-}
  {-# COLUMN 14 #-}Field
-{-# LINE 1658 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1756 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'FieldSep :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'Field :: PegRt.Table peg's ((
-{-# LINE 212 "lua/Lua.hpeg" #-}
+{-# LINE 211 "lua/Lua.hpeg" #-}
  {-# COLUMN 10 #-}Field
-{-# LINE 1664 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1762 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'rep'Field'1 :: PegRt.RepTable peg's
   , peg'memo'Name :: PegRt.Table peg's ((
 {-# LINE 218 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}Text
-{-# LINE 1670 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1768 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'rep'Name'1 :: PegRt.RepTable peg's
   , peg'memo'Numeral :: PegRt.Table peg's ((
-{-# LINE 223 "lua/Lua.hpeg" #-}
+{-# LINE 224 "lua/Lua.hpeg" #-}
  {-# COLUMN 12 #-}Text
-{-# LINE 1676 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1774 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
-  , peg'memo'HexRaw :: PegRt.Table peg's ((()), [PegRt.Child])
-  , peg'rep'HexRaw'1 :: PegRt.RepTable peg's
-  , peg'memo'DecRaw :: PegRt.Table peg's ((()), [PegRt.Child])
-  , peg'rep'DecRaw'1 :: PegRt.RepTable peg's
+  , peg'memo'HexNum :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'memo'DecNum :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'memo'HexDigits :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'HexDigits'1 :: PegRt.RepTable peg's
+  , peg'memo'DecDigits :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'DecDigits'1 :: PegRt.RepTable peg's
   , peg'memo'LiteralString :: PegRt.Table peg's ((
-{-# LINE 230 "lua/Lua.hpeg" #-}
+{-# LINE 235 "lua/Lua.hpeg" #-}
  {-# COLUMN 18 #-}Text
-{-# LINE 1685 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1785 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'rep'LiteralString'1 :: PegRt.RepTable peg's
   , peg'rep'LiteralString'2 :: PegRt.RepTable peg's
@@ -1690,8 +1790,32 @@ data Peg'Store peg's = Peg'Store
   , peg'memo'Escape :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'rep'Escape'1 :: PegRt.RepTable peg's
   , peg'rep'Escape'2 :: PegRt.RepTable peg's
+  , peg'memo'Utf8Value :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'memo'DecimalEscape :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'LongBracket :: PegRt.Table peg's ((()), [PegRt.Child])
-  , peg'rep'LongBracket'1 :: PegRt.RepTable peg's
+  , peg'memo'LongOpen :: PegRt.ArgTable peg's (
+{-# LINE 265 "lua/Lua.hpeg" #-}
+ {-# COLUMN 15 #-}Int
+{-# LINE 1800 "lua/Conformance/Lua/Parser.hs" #-}
+    ) ((
+{-# LINE 265 "lua/Lua.hpeg" #-}
+ {-# COLUMN 23 #-}()
+{-# LINE 1804 "lua/Conformance/Lua/Parser.hs" #-}
+    ), [PegRt.Child])
+  , peg'rep'LongOpen'1 :: PegRt.RepArgTable peg's (
+{-# LINE 265 "lua/Lua.hpeg" #-}
+ {-# COLUMN 15 #-}Int
+{-# LINE 1809 "lua/Conformance/Lua/Parser.hs" #-}
+    )
+  , peg'memo'LongEq :: PegRt.ArgTable peg's (
+{-# LINE 272 "lua/Lua.hpeg" #-}
+ {-# COLUMN 13 #-}Int
+{-# LINE 1814 "lua/Conformance/Lua/Parser.hs" #-}
+    ) ((
+{-# LINE 272 "lua/Lua.hpeg" #-}
+ {-# COLUMN 21 #-}()
+{-# LINE 1818 "lua/Conformance/Lua/Parser.hs" #-}
+    ), [PegRt.Child])
   , peg'memo'Comment :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'rep'Comment'1 :: PegRt.RepTable peg's
   , peg'rep'Comment'2 :: PegRt.RepTable peg's
@@ -1700,143 +1824,144 @@ data Peg'Store peg's = Peg'Store
   , peg'rep'Ws'1 :: PegRt.RepTable peg's
   , peg'memo'Sp :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'rep'Sp'1 :: PegRt.RepTable peg's
+  , peg'memo'LuaKeyword :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'K'0 :: PegRt.Table peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 1707 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1832 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'K'1 :: PegRt.Table peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 1712 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1837 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'K'2 :: PegRt.Table peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 1717 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1842 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'K'3 :: PegRt.Table peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 1722 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1847 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'K'4 :: PegRt.Table peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 1727 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1852 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'K'5 :: PegRt.Table peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 1732 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1857 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'K'6 :: PegRt.Table peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 1737 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1862 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'K'7 :: PegRt.Table peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 1742 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1867 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'K'8 :: PegRt.Table peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 1747 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1872 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'K'9 :: PegRt.Table peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 1752 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1877 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'K'10 :: PegRt.Table peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 1757 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1882 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'K'11 :: PegRt.Table peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 1762 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1887 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'K'12 :: PegRt.Table peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 1767 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1892 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'K'13 :: PegRt.Table peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 1772 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1897 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'K'14 :: PegRt.Table peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 1777 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1902 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'K'15 :: PegRt.Table peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 1782 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1907 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'K'16 :: PegRt.Table peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 1787 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1912 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'List'17 :: PegRt.Table peg's ((
-{-# LINE 83 "lua/Lua.hpeg" #-}
+{-# LINE 82 "lua/Lua.hpeg" #-}
  {-# COLUMN 22 #-}[(Exp)]
-{-# LINE 1792 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1917 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'rep'List'17'1 :: PegRt.RepTable peg's
   , peg'memo'List'18 :: PegRt.Table peg's ((
-{-# LINE 83 "lua/Lua.hpeg" #-}
+{-# LINE 82 "lua/Lua.hpeg" #-}
  {-# COLUMN 22 #-}[(Exp)]
-{-# LINE 1798 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1923 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'rep'List'18'1 :: PegRt.RepTable peg's
   , peg'memo'K'19 :: PegRt.Table peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 1804 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1929 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'K'20 :: PegRt.Table peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 1809 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1934 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'K'21 :: PegRt.Table peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 1814 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1939 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'K'22 :: PegRt.Table peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 1819 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1944 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'K'23 :: PegRt.Table peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 1824 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1949 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'K'24 :: PegRt.Table peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 1829 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1954 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
 
 peg'rule'Chunk :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 26 "lua/Lua.hpeg" #-}
+{-# LINE 25 "lua/Lua.hpeg" #-}
  {-# COLUMN 10 #-}Block
-{-# LINE 1840 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1965 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Chunk =
   PegRt.memo peg'memo'Chunk "Chunk"
@@ -1847,17 +1972,17 @@ peg'rule'Chunk =
           ; PegRt.touch b
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 27 "lua/Lua.hpeg" #-}
+{-# LINE 26 "lua/Lua.hpeg" #-}
  {-# COLUMN 22 #-} b 
-{-# LINE 1853 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1978 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       ]))
 
 peg'rule'Block :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 29 "lua/Lua.hpeg" #-}
+{-# LINE 28 "lua/Lua.hpeg" #-}
  {-# COLUMN 10 #-}Block
-{-# LINE 1861 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 1986 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Block =
   PegRt.memo peg'memo'Block "Block"
@@ -1869,17 +1994,17 @@ peg'rule'Block =
           ; PegRt.touch r
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 30 "lua/Lua.hpeg" #-}
+{-# LINE 29 "lua/Lua.hpeg" #-}
  {-# COLUMN 31 #-} Block ss r 
-{-# LINE 1875 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2000 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       ]))
 
 peg'rule'RetStat :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 32 "lua/Lua.hpeg" #-}
+{-# LINE 31 "lua/Lua.hpeg" #-}
  {-# COLUMN 12 #-}[Exp]
-{-# LINE 1883 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2008 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'RetStat =
   PegRt.memo peg'memo'RetStat "RetStat"
@@ -1894,17 +2019,17 @@ peg'rule'RetStat =
           }])
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 33 "lua/Lua.hpeg" #-}
+{-# LINE 32 "lua/Lua.hpeg" #-}
  {-# COLUMN 47 #-} fromMaybe [] es 
-{-# LINE 1900 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2025 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k4])
           }
       ]))
 
 peg'rule'Stat :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 36 "lua/Lua.hpeg" #-}
+{-# LINE 35 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}Stat
-{-# LINE 1908 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2033 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Stat =
   PegRt.memo peg'memo'Stat "Stat"
@@ -1914,9 +2039,9 @@ peg'rule'Stat =
           ; (_, peg'k1) <- peg'rule'Sp
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 37 "lua/Lua.hpeg" #-}
+{-# LINE 36 "lua/Lua.hpeg" #-}
  {-# COLUMN 17 #-} SEmpty 
-{-# LINE 1920 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2045 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       , do { peg'start <- PegRt.getOffset
@@ -1929,18 +2054,18 @@ peg'rule'Stat =
           ; (_, peg'k7) <- peg'rule'Sp
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 38 "lua/Lua.hpeg" #-}
+{-# LINE 37 "lua/Lua.hpeg" #-}
  {-# COLUMN 35 #-} SLabel n 
-{-# LINE 1935 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2060 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k2, peg'k3, peg'k4, peg'k5, peg'k6, peg'k7])
           }
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k8) <- peg'rule'K'1
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 39 "lua/Lua.hpeg" #-}
+{-# LINE 38 "lua/Lua.hpeg" #-}
  {-# COLUMN 20 #-} SBreak 
-{-# LINE 1944 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2069 "lua/Conformance/Lua/Parser.hs" #-}
     ), peg'k8)
           }
       , do { peg'start <- PegRt.getOffset
@@ -1950,9 +2075,9 @@ peg'rule'Stat =
           ; (_, peg'k11) <- peg'rule'Sp
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 40 "lua/Lua.hpeg" #-}
+{-# LINE 39 "lua/Lua.hpeg" #-}
  {-# COLUMN 29 #-} SGoto n 
-{-# LINE 1956 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2081 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k9, peg'k10, peg'k11])
           }
       , do { peg'start <- PegRt.getOffset
@@ -1962,9 +2087,9 @@ peg'rule'Stat =
           ; (_, peg'k14) <- peg'rule'K'4
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 41 "lua/Lua.hpeg" #-}
+{-# LINE 40 "lua/Lua.hpeg" #-}
  {-# COLUMN 34 #-} SDo b 
-{-# LINE 1968 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2093 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k12, peg'k13, peg'k14])
           }
       , do { peg'start <- PegRt.getOffset
@@ -1977,9 +2102,9 @@ peg'rule'Stat =
           ; (_, peg'k19) <- peg'rule'K'4
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 42 "lua/Lua.hpeg" #-}
+{-# LINE 41 "lua/Lua.hpeg" #-}
  {-# COLUMN 51 #-} SWhile c b 
-{-# LINE 1983 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2108 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k15, peg'k16, peg'k17, peg'k18, peg'k19])
           }
       , do { peg'start <- PegRt.getOffset
@@ -1991,9 +2116,9 @@ peg'rule'Stat =
           ; PegRt.touch c
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 43 "lua/Lua.hpeg" #-}
+{-# LINE 42 "lua/Lua.hpeg" #-}
  {-# COLUMN 46 #-} SRepeat b c 
-{-# LINE 1997 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2122 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k20, peg'k21, peg'k22, peg'k23])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2010,9 +2135,9 @@ peg'rule'Stat =
           ; (_, peg'k30) <- peg'rule'K'4
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 44 "lua/Lua.hpeg" #-}
+{-# LINE 43 "lua/Lua.hpeg" #-}
  {-# COLUMN 70 #-} SIf ((c, b) : eis) e 
-{-# LINE 2016 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2141 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k24, peg'k25, peg'k26, peg'k27, peg'k28, peg'k29, peg'k30])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2041,9 +2166,9 @@ peg'rule'Stat =
           ; (_, peg'k48) <- peg'rule'K'4
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 45 "lua/Lua.hpeg" #-}
+{-# LINE 44 "lua/Lua.hpeg" #-}
  {-# COLUMN 100 #-} SForNum n a z s b 
-{-# LINE 2047 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2172 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k31, peg'k32, peg'k33, peg'k34, peg'k35, peg'k36, peg'k37, peg'k38, peg'k39, peg'k40, peg'k45, peg'k46, peg'k47, peg'k48])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2059,9 +2184,9 @@ peg'rule'Stat =
           ; (_, peg'k55) <- peg'rule'K'4
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 46 "lua/Lua.hpeg" #-}
+{-# LINE 45 "lua/Lua.hpeg" #-}
  {-# COLUMN 74 #-} SForIn ns es b 
-{-# LINE 2065 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2190 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k49, peg'k50, peg'k51, peg'k52, peg'k53, peg'k54, peg'k55])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2072,9 +2197,9 @@ peg'rule'Stat =
           ; PegRt.touch f
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 47 "lua/Lua.hpeg" #-}
+{-# LINE 46 "lua/Lua.hpeg" #-}
  {-# COLUMN 45 #-} SFunction n f 
-{-# LINE 2078 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2203 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k56, peg'k57, peg'k58])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2087,9 +2212,9 @@ peg'rule'Stat =
           ; PegRt.touch f
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 48 "lua/Lua.hpeg" #-}
+{-# LINE 47 "lua/Lua.hpeg" #-}
  {-# COLUMN 55 #-} SLocalFunction n f 
-{-# LINE 2093 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2218 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k59, peg'k60, peg'k61, peg'k62, peg'k63])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2107,9 +2232,9 @@ peg'rule'Stat =
           ; PegRt.touch es
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 49 "lua/Lua.hpeg" #-}
+{-# LINE 48 "lua/Lua.hpeg" #-}
  {-# COLUMN 68 #-} SLocal a ns (fromMaybe [] es) 
-{-# LINE 2113 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2238 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k64, peg'k65, peg'k66, peg'k72])
           }
       , do { (peg'v74, peg'k73) <- peg'rule'GlobalStat
@@ -2125,9 +2250,9 @@ peg'rule'Stat =
           ; PegRt.touch es
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 51 "lua/Lua.hpeg" #-}
+{-# LINE 50 "lua/Lua.hpeg" #-}
  {-# COLUMN 43 #-} SAssign vs es 
-{-# LINE 2131 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2256 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k75, peg'k76, peg'k77, peg'k78, peg'k79])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2135,17 +2260,17 @@ peg'rule'Stat =
           ; PegRt.touch c
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 52 "lua/Lua.hpeg" #-}
+{-# LINE 51 "lua/Lua.hpeg" #-}
  {-# COLUMN 16 #-} SCall c 
-{-# LINE 2141 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2266 "lua/Conformance/Lua/Parser.hs" #-}
     ), peg'k80)
           }
       ]))
 
 peg'rule'ElseIf :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 54 "lua/Lua.hpeg" #-}
+{-# LINE 53 "lua/Lua.hpeg" #-}
  {-# COLUMN 11 #-}(Exp, Block)
-{-# LINE 2149 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2274 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'ElseIf =
   PegRt.memo peg'memo'ElseIf "ElseIf"
@@ -2159,17 +2284,17 @@ peg'rule'ElseIf =
           ; PegRt.touch b
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 55 "lua/Lua.hpeg" #-}
+{-# LINE 54 "lua/Lua.hpeg" #-}
  {-# COLUMN 48 #-} (c, b) 
-{-# LINE 2165 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2290 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3])
           }
       ]))
 
 peg'rule'Else :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 57 "lua/Lua.hpeg" #-}
+{-# LINE 56 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}Block
-{-# LINE 2173 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2298 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Else =
   PegRt.memo peg'memo'Else "Else"
@@ -2180,17 +2305,17 @@ peg'rule'Else =
           ; PegRt.touch b
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 58 "lua/Lua.hpeg" #-}
+{-# LINE 57 "lua/Lua.hpeg" #-}
  {-# COLUMN 28 #-} b 
-{-# LINE 2186 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2311 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       ]))
 
 peg'rule'GlobalStat :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 62 "lua/Lua.hpeg" #-}
+{-# LINE 61 "lua/Lua.hpeg" #-}
  {-# COLUMN 15 #-}Stat
-{-# LINE 2194 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2319 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'GlobalStat =
   PegRt.memo peg'memo'GlobalStat "GlobalStat"
@@ -2212,17 +2337,17 @@ peg'rule'GlobalStat =
           ; PegRt.touch s
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 63 "lua/Lua.hpeg" #-}
+{-# LINE 62 "lua/Lua.hpeg" #-}
  {-# COLUMN 87 #-} s 
-{-# LINE 2218 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2343 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k7, peg'k8])
           }
       ]))
 
 peg'rule'GlobalBody :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 65 "lua/Lua.hpeg" #-}
+{-# LINE 64 "lua/Lua.hpeg" #-}
  {-# COLUMN 15 #-}Stat
-{-# LINE 2226 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2351 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'GlobalBody =
   PegRt.memo peg'memo'GlobalBody "GlobalBody"
@@ -2236,9 +2361,9 @@ peg'rule'GlobalBody =
           ; PegRt.touch f
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 66 "lua/Lua.hpeg" #-}
+{-# LINE 65 "lua/Lua.hpeg" #-}
  {-# COLUMN 51 #-} SGlobalFunction n f 
-{-# LINE 2242 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2367 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2248,9 +2373,9 @@ peg'rule'GlobalBody =
           ; (_, peg'k6) <- peg'rule'Sp
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 67 "lua/Lua.hpeg" #-}
+{-# LINE 66 "lua/Lua.hpeg" #-}
  {-# COLUMN 32 #-} SGlobalAll a 
-{-# LINE 2254 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2379 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k4, peg'k5, peg'k6])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2267,17 +2392,17 @@ peg'rule'GlobalBody =
           ; PegRt.touch es
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 68 "lua/Lua.hpeg" #-}
+{-# LINE 67 "lua/Lua.hpeg" #-}
  {-# COLUMN 63 #-} SGlobal a ns (fromMaybe [] es) 
-{-# LINE 2273 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2398 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k7, peg'k8, peg'k14])
           }
       ]))
 
 peg'rule'Attrib :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 70 "lua/Lua.hpeg" #-}
+{-# LINE 69 "lua/Lua.hpeg" #-}
  {-# COLUMN 11 #-}Text
-{-# LINE 2281 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2406 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Attrib =
   PegRt.memo peg'memo'Attrib "Attrib"
@@ -2294,17 +2419,17 @@ peg'rule'Attrib =
           ; (_, peg'k7) <- peg'rule'Sp
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 71 "lua/Lua.hpeg" #-}
+{-# LINE 70 "lua/Lua.hpeg" #-}
  {-# COLUMN 46 #-} n 
-{-# LINE 2300 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2425 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3, peg'k4, peg'k5, peg'k6, peg'k7])
           }
       ]))
 
 peg'rule'AttNames :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 73 "lua/Lua.hpeg" #-}
+{-# LINE 72 "lua/Lua.hpeg" #-}
  {-# COLUMN 13 #-}[(Text, Maybe Text)]
-{-# LINE 2308 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2433 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'AttNames =
   PegRt.memo peg'memo'AttNames "AttNames"
@@ -2319,17 +2444,17 @@ peg'rule'AttNames =
           ; PegRt.touch ns
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 74 "lua/Lua.hpeg" #-}
+{-# LINE 73 "lua/Lua.hpeg" #-}
  {-# COLUMN 50 #-} (n, a) : ns 
-{-# LINE 2325 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2450 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3])
           }
       ]))
 
 peg'rule'MoreAttName :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 76 "lua/Lua.hpeg" #-}
+{-# LINE 75 "lua/Lua.hpeg" #-}
  {-# COLUMN 16 #-}(Text, Maybe Text)
-{-# LINE 2333 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2458 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'MoreAttName =
   PegRt.memo peg'memo'MoreAttName "MoreAttName"
@@ -2344,17 +2469,17 @@ peg'rule'MoreAttName =
           ; PegRt.touch a
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 77 "lua/Lua.hpeg" #-}
+{-# LINE 76 "lua/Lua.hpeg" #-}
  {-# COLUMN 44 #-} (n, a) 
-{-# LINE 2350 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2475 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3, peg'k4])
           }
       ]))
 
 peg'rule'FuncName :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 79 "lua/Lua.hpeg" #-}
+{-# LINE 78 "lua/Lua.hpeg" #-}
  {-# COLUMN 13 #-}FuncName
-{-# LINE 2358 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2483 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'FuncName =
   PegRt.memo peg'memo'FuncName "FuncName"
@@ -2381,17 +2506,17 @@ peg'rule'FuncName =
           ; PegRt.touch m
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 80 "lua/Lua.hpeg" #-}
+{-# LINE 79 "lua/Lua.hpeg" #-}
  {-# COLUMN 75 #-} FuncName (n : ns) m 
-{-# LINE 2387 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2512 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k8, peg'k15])
           }
       ]))
 
 peg'rule'VarList :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 86 "lua/Lua.hpeg" #-}
+{-# LINE 85 "lua/Lua.hpeg" #-}
  {-# COLUMN 12 #-}[Exp]
-{-# LINE 2395 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2520 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'VarList =
   PegRt.memo peg'memo'VarList "VarList"
@@ -2402,9 +2527,9 @@ peg'rule'VarList =
       ]))
 
 peg'rule'NameList :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 89 "lua/Lua.hpeg" #-}
+{-# LINE 88 "lua/Lua.hpeg" #-}
  {-# COLUMN 13 #-}[Text]
-{-# LINE 2408 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2533 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'NameList =
   PegRt.memo peg'memo'NameList "NameList"
@@ -2422,17 +2547,17 @@ peg'rule'NameList =
           ; PegRt.touch ns
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 90 "lua/Lua.hpeg" #-}
+{-# LINE 89 "lua/Lua.hpeg" #-}
  {-# COLUMN 45 #-} n : ns 
-{-# LINE 2428 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2553 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k7])
           }
       ]))
 
 peg'rule'ExpList :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 92 "lua/Lua.hpeg" #-}
+{-# LINE 91 "lua/Lua.hpeg" #-}
  {-# COLUMN 12 #-}[Exp]
-{-# LINE 2436 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2561 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'ExpList =
   PegRt.memo peg'memo'ExpList "ExpList"
@@ -2443,9 +2568,9 @@ peg'rule'ExpList =
       ]))
 
 peg'rule'PrefixExp :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 100 "lua/Lua.hpeg" #-}
+{-# LINE 99 "lua/Lua.hpeg" #-}
  {-# COLUMN 14 #-}Exp
-{-# LINE 2449 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2574 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'PrefixExp =
   PegRt.memoLR peg'memo'PrefixExp "PrefixExp"
@@ -2465,17 +2590,17 @@ peg'rule'PrefixExp =
           ; (_, peg'k8) <- peg'rule'Sp
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 103 "lua/Lua.hpeg" #-}
+{-# LINE 102 "lua/Lua.hpeg" #-}
  {-# COLUMN 34 #-} EParen e 
-{-# LINE 2471 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2596 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k4, peg'k5, peg'k6, peg'k7, peg'k8])
           }
       ]))
 
 peg'rule'Var :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 105 "lua/Lua.hpeg" #-}
+{-# LINE 104 "lua/Lua.hpeg" #-}
  {-# COLUMN 8 #-}Exp
-{-# LINE 2479 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2604 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Var =
   PegRt.memoLR peg'memo'Var "Var"
@@ -2495,9 +2620,9 @@ peg'rule'Var =
           ; (_, peg'k8) <- peg'rule'Sp
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 106 "lua/Lua.hpeg" #-}
+{-# LINE 105 "lua/Lua.hpeg" #-}
  {-# COLUMN 53 #-} EIndex p k 
-{-# LINE 2501 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2626 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k4, peg'k5, peg'k6, peg'k7, peg'k8])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2511,9 +2636,9 @@ peg'rule'Var =
           ; (_, peg'k14) <- peg'rule'Sp
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 107 "lua/Lua.hpeg" #-}
+{-# LINE 106 "lua/Lua.hpeg" #-}
  {-# COLUMN 42 #-} EField p n 
-{-# LINE 2517 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2642 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k9, peg'k10, peg'k11, peg'k12, peg'k13, peg'k14])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2522,17 +2647,17 @@ peg'rule'Var =
           ; (_, peg'k16) <- peg'rule'Sp
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 108 "lua/Lua.hpeg" #-}
+{-# LINE 107 "lua/Lua.hpeg" #-}
  {-# COLUMN 18 #-} EName n 
-{-# LINE 2528 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2653 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k15, peg'k16])
           }
       ]))
 
 peg'rule'Call :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 110 "lua/Lua.hpeg" #-}
+{-# LINE 109 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}Exp
-{-# LINE 2536 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2661 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Call =
   PegRt.memoLR peg'memo'Call "Call"
@@ -2544,9 +2669,9 @@ peg'rule'Call =
           ; PegRt.touch as
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 111 "lua/Lua.hpeg" #-}
+{-# LINE 110 "lua/Lua.hpeg" #-}
  {-# COLUMN 30 #-} ECall p as 
-{-# LINE 2550 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2675 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2562,17 +2687,17 @@ peg'rule'Call =
           ; PegRt.touch as
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 112 "lua/Lua.hpeg" #-}
+{-# LINE 111 "lua/Lua.hpeg" #-}
  {-# COLUMN 51 #-} EMethod p n as 
-{-# LINE 2568 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2693 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k2, peg'k3, peg'k4, peg'k5, peg'k6, peg'k7, peg'k8])
           }
       ]))
 
 peg'rule'Args :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 114 "lua/Lua.hpeg" #-}
+{-# LINE 113 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}[Exp]
-{-# LINE 2576 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2701 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Args =
   PegRt.memo peg'memo'Args "Args"
@@ -2586,9 +2711,9 @@ peg'rule'Args =
           ; (_, peg'k4) <- peg'rule'Sp
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 115 "lua/Lua.hpeg" #-}
+{-# LINE 114 "lua/Lua.hpeg" #-}
  {-# COLUMN 36 #-} fromMaybe [] es 
-{-# LINE 2592 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2717 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3, peg'k4])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2596,9 +2721,9 @@ peg'rule'Args =
           ; PegRt.touch t
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 116 "lua/Lua.hpeg" #-}
+{-# LINE 115 "lua/Lua.hpeg" #-}
  {-# COLUMN 17 #-} [t] 
-{-# LINE 2602 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2727 "lua/Conformance/Lua/Parser.hs" #-}
     ), peg'k5)
           }
       , do { peg'start <- PegRt.getOffset
@@ -2607,17 +2732,17 @@ peg'rule'Args =
           ; (_, peg'k7) <- peg'rule'Sp
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 117 "lua/Lua.hpeg" #-}
+{-# LINE 116 "lua/Lua.hpeg" #-}
  {-# COLUMN 28 #-} [EStr s] 
-{-# LINE 2613 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2738 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k6, peg'k7])
           }
       ]))
 
 peg'rule'Exp :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 121 "lua/Lua.hpeg" #-}
+{-# LINE 120 "lua/Lua.hpeg" #-}
  {-# COLUMN 8 #-}Exp
-{-# LINE 2621 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2746 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Exp =
   PegRt.memo peg'memo'Exp "Exp"
@@ -2628,9 +2753,9 @@ peg'rule'Exp =
       ]))
 
 peg'rule'Or :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 124 "lua/Lua.hpeg" #-}
+{-# LINE 123 "lua/Lua.hpeg" #-}
  {-# COLUMN 7 #-}Exp
-{-# LINE 2634 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2759 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Or =
   PegRt.memoLR peg'memo'Or "Or"
@@ -2643,9 +2768,9 @@ peg'rule'Or =
           ; PegRt.touch r
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 125 "lua/Lua.hpeg" #-}
+{-# LINE 124 "lua/Lua.hpeg" #-}
  {-# COLUMN 27 #-} EBin "or" l r 
-{-# LINE 2649 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2774 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
           }
       , do { (peg'v4, peg'k3) <- peg'rule'And
@@ -2654,9 +2779,9 @@ peg'rule'Or =
       ]))
 
 peg'rule'And :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 128 "lua/Lua.hpeg" #-}
+{-# LINE 127 "lua/Lua.hpeg" #-}
  {-# COLUMN 8 #-}Exp
-{-# LINE 2660 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2785 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'And =
   PegRt.memoLR peg'memo'And "And"
@@ -2669,9 +2794,9 @@ peg'rule'And =
           ; PegRt.touch r
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 129 "lua/Lua.hpeg" #-}
+{-# LINE 128 "lua/Lua.hpeg" #-}
  {-# COLUMN 30 #-} EBin "and" l r 
-{-# LINE 2675 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2800 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
           }
       , do { (peg'v4, peg'k3) <- peg'rule'Cmp
@@ -2680,9 +2805,9 @@ peg'rule'And =
       ]))
 
 peg'rule'Cmp :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 132 "lua/Lua.hpeg" #-}
+{-# LINE 131 "lua/Lua.hpeg" #-}
  {-# COLUMN 8 #-}Exp
-{-# LINE 2686 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2811 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Cmp =
   PegRt.memoLR peg'memo'Cmp "Cmp"
@@ -2696,9 +2821,9 @@ peg'rule'Cmp =
           ; PegRt.touch r
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 133 "lua/Lua.hpeg" #-}
+{-# LINE 132 "lua/Lua.hpeg" #-}
  {-# COLUMN 29 #-} EBin o l r 
-{-# LINE 2702 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2827 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
           }
       , do { (peg'v4, peg'k3) <- peg'rule'BOr
@@ -2707,9 +2832,9 @@ peg'rule'Cmp =
       ]))
 
 peg'rule'CmpOp :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 136 "lua/Lua.hpeg" #-}
+{-# LINE 135 "lua/Lua.hpeg" #-}
  {-# COLUMN 10 #-}Text
-{-# LINE 2713 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2838 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'CmpOp =
   PegRt.memo peg'memo'CmpOp "CmpOp"
@@ -2734,17 +2859,17 @@ peg'rule'CmpOp =
           ; (_, peg'k9) <- peg'rule'Sp
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 137 "lua/Lua.hpeg" #-}
+{-# LINE 136 "lua/Lua.hpeg" #-}
  {-# COLUMN 67 #-} o 
-{-# LINE 2740 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2865 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k8, peg'k9])
           }
       ]))
 
 peg'rule'BOr :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 139 "lua/Lua.hpeg" #-}
+{-# LINE 138 "lua/Lua.hpeg" #-}
  {-# COLUMN 8 #-}Exp
-{-# LINE 2748 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2873 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'BOr =
   PegRt.memoLR peg'memo'BOr "BOr"
@@ -2758,9 +2883,9 @@ peg'rule'BOr =
           ; PegRt.touch r
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 140 "lua/Lua.hpeg" #-}
+{-# LINE 139 "lua/Lua.hpeg" #-}
  {-# COLUMN 29 #-} EBin "|" l r 
-{-# LINE 2764 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2889 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3])
           }
       , do { (peg'v5, peg'k4) <- peg'rule'BXor
@@ -2769,9 +2894,9 @@ peg'rule'BOr =
       ]))
 
 peg'rule'BXor :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 143 "lua/Lua.hpeg" #-}
+{-# LINE 142 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}Exp
-{-# LINE 2775 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2900 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'BXor =
   PegRt.memoLR peg'memo'BXor "BXor"
@@ -2786,9 +2911,9 @@ peg'rule'BXor =
           ; PegRt.touch r
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 144 "lua/Lua.hpeg" #-}
+{-# LINE 143 "lua/Lua.hpeg" #-}
  {-# COLUMN 36 #-} EBin "~" l r 
-{-# LINE 2792 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2917 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3, peg'k4])
           }
       , do { (peg'v6, peg'k5) <- peg'rule'BAnd
@@ -2797,9 +2922,9 @@ peg'rule'BXor =
       ]))
 
 peg'rule'BAnd :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 147 "lua/Lua.hpeg" #-}
+{-# LINE 146 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}Exp
-{-# LINE 2803 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2928 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'BAnd =
   PegRt.memoLR peg'memo'BAnd "BAnd"
@@ -2813,9 +2938,9 @@ peg'rule'BAnd =
           ; PegRt.touch r
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 148 "lua/Lua.hpeg" #-}
+{-# LINE 147 "lua/Lua.hpeg" #-}
  {-# COLUMN 32 #-} EBin "&" l r 
-{-# LINE 2819 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2944 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3])
           }
       , do { (peg'v5, peg'k4) <- peg'rule'Shift
@@ -2824,9 +2949,9 @@ peg'rule'BAnd =
       ]))
 
 peg'rule'Shift :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 151 "lua/Lua.hpeg" #-}
+{-# LINE 150 "lua/Lua.hpeg" #-}
  {-# COLUMN 10 #-}Exp
-{-# LINE 2830 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2955 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Shift =
   PegRt.memoLR peg'memo'Shift "Shift"
@@ -2845,9 +2970,9 @@ peg'rule'Shift =
           ; PegRt.touch r
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 152 "lua/Lua.hpeg" #-}
+{-# LINE 151 "lua/Lua.hpeg" #-}
  {-# COLUMN 48 #-} EBin o l r 
-{-# LINE 2851 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2976 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k3, peg'k4, peg'k5])
           }
       , do { (peg'v7, peg'k6) <- peg'rule'Concat
@@ -2856,9 +2981,9 @@ peg'rule'Shift =
       ]))
 
 peg'rule'Concat :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 155 "lua/Lua.hpeg" #-}
+{-# LINE 154 "lua/Lua.hpeg" #-}
  {-# COLUMN 11 #-}Exp
-{-# LINE 2862 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 2987 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Concat =
   PegRt.memo peg'memo'Concat "Concat"
@@ -2873,9 +2998,9 @@ peg'rule'Concat =
           ; PegRt.touch r
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 156 "lua/Lua.hpeg" #-}
+{-# LINE 155 "lua/Lua.hpeg" #-}
  {-# COLUMN 40 #-} EBin ".." l r 
-{-# LINE 2879 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3004 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3, peg'k4])
           }
       , do { (peg'v6, peg'k5) <- peg'rule'Add
@@ -2884,9 +3009,9 @@ peg'rule'Concat =
       ]))
 
 peg'rule'Add :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 159 "lua/Lua.hpeg" #-}
+{-# LINE 158 "lua/Lua.hpeg" #-}
  {-# COLUMN 8 #-}Exp
-{-# LINE 2890 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3015 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Add =
   PegRt.memoLR peg'memo'Add "Add"
@@ -2901,9 +3026,9 @@ peg'rule'Add =
           ; PegRt.touch r
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 160 "lua/Lua.hpeg" #-}
+{-# LINE 159 "lua/Lua.hpeg" #-}
  {-# COLUMN 33 #-} EBin o l r 
-{-# LINE 2907 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3032 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3])
           }
       , do { (peg'v5, peg'k4) <- peg'rule'Mul
@@ -2912,9 +3037,9 @@ peg'rule'Add =
       ]))
 
 peg'rule'Mul :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 163 "lua/Lua.hpeg" #-}
+{-# LINE 162 "lua/Lua.hpeg" #-}
  {-# COLUMN 8 #-}Exp
-{-# LINE 2918 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3043 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Mul =
   PegRt.memoLR peg'memo'Mul "Mul"
@@ -2937,9 +3062,9 @@ peg'rule'Mul =
           ; PegRt.touch r
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 164 "lua/Lua.hpeg" #-}
+{-# LINE 163 "lua/Lua.hpeg" #-}
  {-# COLUMN 54 #-} EBin o l r 
-{-# LINE 2943 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3068 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k5, peg'k6, peg'k7])
           }
       , do { (peg'v9, peg'k8) <- peg'rule'Unary
@@ -2948,9 +3073,9 @@ peg'rule'Mul =
       ]))
 
 peg'rule'Unary :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 168 "lua/Lua.hpeg" #-}
+{-# LINE 167 "lua/Lua.hpeg" #-}
  {-# COLUMN 10 #-}Exp
-{-# LINE 2954 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3079 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Unary =
   PegRt.memo peg'memo'Unary "Unary"
@@ -2962,9 +3087,9 @@ peg'rule'Unary =
           ; PegRt.touch e
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 169 "lua/Lua.hpeg" #-}
+{-# LINE 168 "lua/Lua.hpeg" #-}
  {-# COLUMN 26 #-} EUn o e 
-{-# LINE 2968 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3093 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       , do { (peg'v3, peg'k2) <- peg'rule'Pow
@@ -2973,9 +3098,9 @@ peg'rule'Unary =
       ]))
 
 peg'rule'UnOp :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 172 "lua/Lua.hpeg" #-}
+{-# LINE 171 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}Text
-{-# LINE 2979 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3104 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'UnOp =
   PegRt.memo peg'memo'UnOp "UnOp"
@@ -2984,9 +3109,9 @@ peg'rule'UnOp =
           ; (_, peg'k0) <- peg'rule'K'21
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 173 "lua/Lua.hpeg" #-}
+{-# LINE 172 "lua/Lua.hpeg" #-}
  {-# COLUMN 19 #-} "not" 
-{-# LINE 2990 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3115 "lua/Conformance/Lua/Parser.hs" #-}
     ), peg'k0)
           }
       , do { peg'start <- PegRt.getOffset
@@ -3002,17 +3127,17 @@ peg'rule'UnOp =
           ; (_, peg'k6) <- peg'rule'Sp
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 174 "lua/Lua.hpeg" #-}
+{-# LINE 173 "lua/Lua.hpeg" #-}
  {-# COLUMN 38 #-} o 
-{-# LINE 3008 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3133 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k5, peg'k6])
           }
       ]))
 
 peg'rule'Pow :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 176 "lua/Lua.hpeg" #-}
+{-# LINE 175 "lua/Lua.hpeg" #-}
  {-# COLUMN 8 #-}Exp
-{-# LINE 3016 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3141 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Pow =
   PegRt.memo peg'memo'Pow "Pow"
@@ -3026,9 +3151,9 @@ peg'rule'Pow =
           ; PegRt.touch e
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 177 "lua/Lua.hpeg" #-}
+{-# LINE 176 "lua/Lua.hpeg" #-}
  {-# COLUMN 33 #-} EBin "^" b e 
-{-# LINE 3032 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3157 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3])
           }
       , do { (peg'v5, peg'k4) <- peg'rule'Simple
@@ -3037,9 +3162,9 @@ peg'rule'Pow =
       ]))
 
 peg'rule'Simple :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 180 "lua/Lua.hpeg" #-}
+{-# LINE 179 "lua/Lua.hpeg" #-}
  {-# COLUMN 11 #-}Exp
-{-# LINE 3043 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3168 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Simple =
   PegRt.memo peg'memo'Simple "Simple"
@@ -3048,27 +3173,27 @@ peg'rule'Simple =
           ; (_, peg'k0) <- peg'rule'K'22
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 181 "lua/Lua.hpeg" #-}
+{-# LINE 180 "lua/Lua.hpeg" #-}
  {-# COLUMN 21 #-} ENil 
-{-# LINE 3054 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3179 "lua/Conformance/Lua/Parser.hs" #-}
     ), peg'k0)
           }
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k1) <- peg'rule'K'23
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 182 "lua/Lua.hpeg" #-}
+{-# LINE 181 "lua/Lua.hpeg" #-}
  {-# COLUMN 22 #-} EFalse 
-{-# LINE 3063 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3188 "lua/Conformance/Lua/Parser.hs" #-}
     ), peg'k1)
           }
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k2) <- peg'rule'K'24
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 183 "lua/Lua.hpeg" #-}
+{-# LINE 182 "lua/Lua.hpeg" #-}
  {-# COLUMN 21 #-} ETrue 
-{-# LINE 3072 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3197 "lua/Conformance/Lua/Parser.hs" #-}
     ), peg'k2)
           }
       , do { peg'start <- PegRt.getOffset
@@ -3077,9 +3202,9 @@ peg'rule'Simple =
           ; (_, peg'k4) <- peg'rule'Sp
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 184 "lua/Lua.hpeg" #-}
+{-# LINE 183 "lua/Lua.hpeg" #-}
  {-# COLUMN 24 #-} ENum n 
-{-# LINE 3083 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3208 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k3, peg'k4])
           }
       , do { peg'start <- PegRt.getOffset
@@ -3088,9 +3213,9 @@ peg'rule'Simple =
           ; (_, peg'k6) <- peg'rule'Sp
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 185 "lua/Lua.hpeg" #-}
+{-# LINE 184 "lua/Lua.hpeg" #-}
  {-# COLUMN 30 #-} EStr s 
-{-# LINE 3094 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3219 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k5, peg'k6])
           }
       , do { peg'start <- PegRt.getOffset
@@ -3098,9 +3223,9 @@ peg'rule'Simple =
           ; (_, peg'k8) <- peg'rule'Sp
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 186 "lua/Lua.hpeg" #-}
+{-# LINE 185 "lua/Lua.hpeg" #-}
  {-# COLUMN 20 #-} EVararg 
-{-# LINE 3104 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3229 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k7, peg'k8])
           }
       , do { peg'start <- PegRt.getOffset
@@ -3109,9 +3234,9 @@ peg'rule'Simple =
           ; PegRt.touch f
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 187 "lua/Lua.hpeg" #-}
+{-# LINE 186 "lua/Lua.hpeg" #-}
  {-# COLUMN 36 #-} EFunction f 
-{-# LINE 3115 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3240 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k9, peg'k10])
           }
       , do { (peg'v12, peg'k11) <- peg'rule'Table
@@ -3123,9 +3248,9 @@ peg'rule'Simple =
       ]))
 
 peg'rule'FuncBody :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 191 "lua/Lua.hpeg" #-}
+{-# LINE 190 "lua/Lua.hpeg" #-}
  {-# COLUMN 13 #-}FuncBody
-{-# LINE 3129 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3254 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'FuncBody =
   PegRt.memo peg'memo'FuncBody "FuncBody"
@@ -3142,17 +3267,17 @@ peg'rule'FuncBody =
           ; (_, peg'k6) <- peg'rule'K'4
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 192 "lua/Lua.hpeg" #-}
+{-# LINE 191 "lua/Lua.hpeg" #-}
  {-# COLUMN 56 #-} let (ns, v) = fromMaybe ([], Nothing) p in FuncBody ns v b 
-{-# LINE 3148 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3273 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3, peg'k4, peg'k5, peg'k6])
           }
       ]))
 
 peg'rule'ParList :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 194 "lua/Lua.hpeg" #-}
+{-# LINE 193 "lua/Lua.hpeg" #-}
  {-# COLUMN 12 #-}([Text], Maybe (Maybe Text))
-{-# LINE 3156 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3281 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'ParList =
   PegRt.memo peg'memo'ParList "ParList"
@@ -3168,9 +3293,9 @@ peg'rule'ParList =
           ; PegRt.touch v
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 195 "lua/Lua.hpeg" #-}
+{-# LINE 194 "lua/Lua.hpeg" #-}
  {-# COLUMN 44 #-} (ns, v) 
-{-# LINE 3174 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3299 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k5])
           }
       , do { peg'start <- PegRt.getOffset
@@ -3178,17 +3303,17 @@ peg'rule'ParList =
           ; PegRt.touch v
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 196 "lua/Lua.hpeg" #-}
+{-# LINE 195 "lua/Lua.hpeg" #-}
  {-# COLUMN 21 #-} ([], Just v) 
-{-# LINE 3184 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3309 "lua/Conformance/Lua/Parser.hs" #-}
     ), peg'k6)
           }
       ]))
 
 peg'rule'VarArg :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 198 "lua/Lua.hpeg" #-}
+{-# LINE 197 "lua/Lua.hpeg" #-}
  {-# COLUMN 11 #-}Maybe Text
-{-# LINE 3192 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3317 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'VarArg =
   PegRt.memo peg'memo'VarArg "VarArg"
@@ -3203,17 +3328,17 @@ peg'rule'VarArg =
           ; PegRt.touch n
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 199 "lua/Lua.hpeg" #-}
+{-# LINE 198 "lua/Lua.hpeg" #-}
  {-# COLUMN 34 #-} n 
-{-# LINE 3209 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3334 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k5])
           }
       ]))
 
 peg'rule'Table :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 201 "lua/Lua.hpeg" #-}
+{-# LINE 200 "lua/Lua.hpeg" #-}
  {-# COLUMN 10 #-}Exp
-{-# LINE 3217 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3342 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Table =
   PegRt.memo peg'memo'Table "Table"
@@ -3227,17 +3352,17 @@ peg'rule'Table =
           ; (_, peg'k4) <- peg'rule'Sp
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 202 "lua/Lua.hpeg" #-}
+{-# LINE 201 "lua/Lua.hpeg" #-}
  {-# COLUMN 39 #-} ETable (fromMaybe [] fs) 
-{-# LINE 3233 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3358 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3, peg'k4])
           }
       ]))
 
 peg'rule'FieldList :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 204 "lua/Lua.hpeg" #-}
+{-# LINE 203 "lua/Lua.hpeg" #-}
  {-# COLUMN 14 #-}[Field]
-{-# LINE 3241 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3366 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'FieldList =
   PegRt.memo peg'memo'FieldList "FieldList"
@@ -3250,17 +3375,17 @@ peg'rule'FieldList =
           ; (_, peg'k2) <- (PegRt.optionalS) (peg'rule'FieldSep)
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 205 "lua/Lua.hpeg" #-}
+{-# LINE 204 "lua/Lua.hpeg" #-}
  {-# COLUMN 47 #-} f : fs 
-{-# LINE 3256 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3381 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
           }
       ]))
 
 peg'rule'MoreField :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 207 "lua/Lua.hpeg" #-}
+{-# LINE 206 "lua/Lua.hpeg" #-}
  {-# COLUMN 14 #-}Field
-{-# LINE 3264 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3389 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'MoreField =
   PegRt.memo peg'memo'MoreField "MoreField"
@@ -3271,9 +3396,9 @@ peg'rule'MoreField =
           ; PegRt.touch f
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 208 "lua/Lua.hpeg" #-}
+{-# LINE 207 "lua/Lua.hpeg" #-}
  {-# COLUMN 32 #-} f 
-{-# LINE 3277 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3402 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       ]))
@@ -3289,9 +3414,9 @@ peg'rule'FieldSep =
       ]))
 
 peg'rule'Field :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 212 "lua/Lua.hpeg" #-}
+{-# LINE 211 "lua/Lua.hpeg" #-}
  {-# COLUMN 10 #-}Field
-{-# LINE 3295 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3420 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Field =
   PegRt.memo peg'memo'Field "Field"
@@ -3314,9 +3439,9 @@ peg'rule'Field =
           ; PegRt.touch v
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 213 "lua/Lua.hpeg" #-}
+{-# LINE 212 "lua/Lua.hpeg" #-}
  {-# COLUMN 61 #-} FKey k v 
-{-# LINE 3320 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3445 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k3, peg'k4, peg'k5, peg'k6, peg'k7, peg'k8, peg'k9, peg'k10, peg'k11])
           }
       , do { peg'start <- PegRt.getOffset
@@ -3330,9 +3455,9 @@ peg'rule'Field =
           ; PegRt.touch v
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 214 "lua/Lua.hpeg" #-}
+{-# LINE 213 "lua/Lua.hpeg" #-}
  {-# COLUMN 38 #-} FName n v 
-{-# LINE 3336 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3461 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k12, peg'k13, peg'k14, peg'k15, peg'k16, peg'k17])
           }
       , do { peg'start <- PegRt.getOffset
@@ -3340,9 +3465,9 @@ peg'rule'Field =
           ; PegRt.touch e
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 215 "lua/Lua.hpeg" #-}
+{-# LINE 214 "lua/Lua.hpeg" #-}
  {-# COLUMN 16 #-} FPos e 
-{-# LINE 3346 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3471 "lua/Conformance/Lua/Parser.hs" #-}
     ), peg'k18)
           }
       ]))
@@ -3350,101 +3475,122 @@ peg'rule'Field =
 peg'rule'Name :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 218 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}Text
-{-# LINE 3354 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3479 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Name =
   PegRt.memo peg'memo'Name "Name"
     (PegRt.token syntaxKindName (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
-          ; (n, peg'k2) <- PegRt.label "n" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k0) <- PegRt.plain (PegRt.cls [('a', 'z'), ('A', 'Z'), ('_', '_')] "[a-zA-Z_]")
-          ; (_, peg'k1) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'Name'1) "Name*1") (PegRt.plain (PegRt.cls [('a', 'z'), ('A', 'Z'), ('0', '9'), ('_', '_')] "[a-zA-Z0-9_]"))
-          ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
+          ; (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (peg'rule'LuaKeyword)
+          ; (n, peg'k3) <- PegRt.label "n" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k1) <- PegRt.plain (PegRt.cls [('a', 'z'), ('A', 'Z'), ('_', '_')] "[a-zA-Z_]")
+          ; (_, peg'k2) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'Name'1) "Name*1") (PegRt.plain (PegRt.cls [('a', 'z'), ('A', 'Z'), ('0', '9'), ('_', '_')] "[a-zA-Z0-9_]"))
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k1, peg'k2])
           }]))
           ; PegRt.touch n
-          ; (_, peg'k3) <- PegRt.plain (PegRt.predicate (\_col -> PegPrelude.not (
-{-# LINE 219 "lua/Lua.hpeg" #-}
- {-# COLUMN 40 #-} isKeyword n 
-{-# LINE 3368 "lua/Conformance/Lua/Parser.hs" #-}
-    )))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 219 "lua/Lua.hpeg" #-}
- {-# COLUMN 56 #-} n 
-{-# LINE 3374 "lua/Conformance/Lua/Parser.hs" #-}
-    ), PegPrelude.concat [peg'k2, peg'k3])
+ {-# COLUMN 51 #-} n 
+{-# LINE 3495 "lua/Conformance/Lua/Parser.hs" #-}
+    ), PegPrelude.concat [peg'k0, peg'k3])
           }
       ]))
 
 peg'rule'Numeral :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 223 "lua/Lua.hpeg" #-}
+{-# LINE 224 "lua/Lua.hpeg" #-}
  {-# COLUMN 12 #-}Text
-{-# LINE 3382 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3503 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Numeral =
   PegRt.memo peg'memo'Numeral "Numeral"
     (PegRt.token syntaxKindNumeral (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
-          ; (n, peg'k2) <- PegRt.label "n" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k0) <- peg'rule'HexRaw
+          ; (n, peg'k2) <- PegRt.label "n" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k0) <- peg'rule'HexNum
           ; PegPrelude.pure ((), peg'k0)
-          }, do { (_, peg'k1) <- peg'rule'DecRaw
+          }, do { (_, peg'k1) <- peg'rule'DecNum
           ; PegPrelude.pure ((), peg'k1)
           }]))
           ; PegRt.touch n
-          ; (_, peg'k3) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [('a', 'z'), ('A', 'Z'), ('_', '_')] "[a-zA-Z_]"))
-          ; (_, peg'k4) <- PegRt.plain (PegRt.predicate (\_col -> 
-{-# LINE 224 "lua/Lua.hpeg" #-}
- {-# COLUMN 46 #-} validNumeral n 
-{-# LINE 3398 "lua/Conformance/Lua/Parser.hs" #-}
-    ))
+          ; (_, peg'k3) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [('0', '9'), ('a', 'z'), ('A', 'Z'), ('_', '_'), ('.', '.')] "[0-9a-zA-Z_.]"))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 224 "lua/Lua.hpeg" #-}
- {-# COLUMN 65 #-} n 
-{-# LINE 3404 "lua/Conformance/Lua/Parser.hs" #-}
-    ), PegPrelude.concat [peg'k2, peg'k3, peg'k4])
+{-# LINE 225 "lua/Lua.hpeg" #-}
+ {-# COLUMN 49 #-} n 
+{-# LINE 3520 "lua/Conformance/Lua/Parser.hs" #-}
+    ), PegPrelude.concat [peg'k2, peg'k3])
           }
       ]))
 
-peg'rule'HexRaw :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
-peg'rule'HexRaw =
-  PegRt.memo peg'memo'HexRaw "HexRaw"
-    (PegRt.node syntaxKindHexRaw (PegRt.choice
+peg'rule'HexNum :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
+peg'rule'HexNum =
+  PegRt.memo peg'memo'HexNum "HexNum"
+    (PegRt.node syntaxKindHexNum (PegRt.choice
       [ do { (_, peg'k0) <- PegRt.plain (PegRt.lit "0" "'0'")
           ; (_, peg'k1) <- PegRt.plain (PegRt.cls [('x', 'x'), ('X', 'X')] "[xX]")
-          ; (_, peg'k5) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'HexRaw'1) "HexRaw*1") (PegRt.choice [do { (_, peg'k2) <- PegRt.plain (PegRt.cls [('p', 'p'), ('P', 'P')] "[pP]")
-          ; (_, peg'k3) <- (PegRt.optionalS) (PegRt.plain (PegRt.cls [('+', '+'), ('-', '-')] "[+\\-]"))
-          ; PegPrelude.pure ((), PegPrelude.concat [peg'k2, peg'k3])
-          }, do { (_, peg'k4) <- PegRt.plain (PegRt.cls [('0', '9'), ('a', 'f'), ('A', 'F'), ('.', '.')] "[0-9a-fA-F.]")
-          ; PegPrelude.pure ((), peg'k4)
+          ; (_, peg'k8) <- PegRt.choice [do { (_, peg'k2) <- peg'rule'HexDigits
+          ; (_, peg'k5) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k3) <- PegRt.plain (PegRt.lit "." "'.'")
+          ; (_, peg'k4) <- (PegRt.optionalS) (peg'rule'HexDigits)
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k3, peg'k4])
           }])
-          ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1, peg'k5])
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k2, peg'k5])
+          }, do { (_, peg'k6) <- PegRt.plain (PegRt.lit "." "'.'")
+          ; (_, peg'k7) <- peg'rule'HexDigits
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k6, peg'k7])
+          }]
+          ; (_, peg'k12) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k9) <- PegRt.plain (PegRt.cls [('p', 'p'), ('P', 'P')] "[pP]")
+          ; (_, peg'k10) <- (PegRt.optionalS) (PegRt.plain (PegRt.cls [('+', '+'), ('-', '-')] "[+\\-]"))
+          ; (_, peg'k11) <- peg'rule'DecDigits
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k9, peg'k10, peg'k11])
+          }])
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1, peg'k8, peg'k12])
           }
       ]))
 
-peg'rule'DecRaw :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
-peg'rule'DecRaw =
-  PegRt.memo peg'memo'DecRaw "DecRaw"
-    (PegRt.node syntaxKindDecRaw (PegRt.choice
-      [ do { (_, peg'k3) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k0) <- PegRt.plain (PegRt.cls [('0', '9')] "[0-9]")
-          ; PegPrelude.pure ((), peg'k0)
-          }, do { (_, peg'k1) <- PegRt.plain (PegRt.lit "." "'.'")
-          ; (_, peg'k2) <- PegRt.plain (PegRt.cls [('0', '9')] "[0-9]")
+peg'rule'DecNum :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
+peg'rule'DecNum =
+  PegRt.memo peg'memo'DecNum "DecNum"
+    (PegRt.node syntaxKindDecNum (PegRt.choice
+      [ do { (_, peg'k6) <- PegRt.choice [do { (_, peg'k0) <- peg'rule'DecDigits
+          ; (_, peg'k3) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k1) <- PegRt.plain (PegRt.lit "." "'.'")
+          ; (_, peg'k2) <- (PegRt.optionalS) (peg'rule'DecDigits)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k1, peg'k2])
           }])
-          ; (_, peg'k7) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'DecRaw'1) "DecRaw*1") (PegRt.choice [do { (_, peg'k4) <- PegRt.plain (PegRt.cls [('e', 'e'), ('E', 'E')] "[eE]")
-          ; (_, peg'k5) <- (PegRt.optionalS) (PegRt.plain (PegRt.cls [('+', '+'), ('-', '-')] "[+\\-]"))
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k3])
+          }, do { (_, peg'k4) <- PegRt.plain (PegRt.lit "." "'.'")
+          ; (_, peg'k5) <- peg'rule'DecDigits
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k4, peg'k5])
-          }, do { (_, peg'k6) <- PegRt.plain (PegRt.cls [('0', '9'), ('a', 'f'), ('A', 'F'), ('.', '.')] "[0-9a-fA-F.]")
-          ; PegPrelude.pure ((), peg'k6)
+          }]
+          ; (_, peg'k10) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k7) <- PegRt.plain (PegRt.cls [('e', 'e'), ('E', 'E')] "[eE]")
+          ; (_, peg'k8) <- (PegRt.optionalS) (PegRt.plain (PegRt.cls [('+', '+'), ('-', '-')] "[+\\-]"))
+          ; (_, peg'k9) <- peg'rule'DecDigits
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k7, peg'k8, peg'k9])
           }])
-          ; PegPrelude.pure ((), PegPrelude.concat [peg'k3, peg'k7])
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k6, peg'k10])
+          }
+      ]))
+
+peg'rule'HexDigits :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
+peg'rule'HexDigits =
+  PegRt.memo peg'memo'HexDigits "HexDigits"
+    (PegRt.node syntaxKindHexDigits (PegRt.choice
+      [ do { (_, peg'k0) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'HexDigits'1) "HexDigits*1") (PegRt.plain (PegRt.cls [('0', '9'), ('a', 'f'), ('A', 'F')] "[0-9a-fA-F]"))
+          ; PegPrelude.pure ((), peg'k0)
+          }
+      ]))
+
+peg'rule'DecDigits :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
+peg'rule'DecDigits =
+  PegRt.memo peg'memo'DecDigits "DecDigits"
+    (PegRt.node syntaxKindDecDigits (PegRt.choice
+      [ do { (_, peg'k0) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'DecDigits'1) "DecDigits*1") (PegRt.plain (PegRt.cls [('0', '9')] "[0-9]"))
+          ; PegPrelude.pure ((), peg'k0)
           }
       ]))
 
 peg'rule'LiteralString :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 230 "lua/Lua.hpeg" #-}
+{-# LINE 235 "lua/Lua.hpeg" #-}
  {-# COLUMN 18 #-}Text
-{-# LINE 3448 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3594 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'LiteralString =
   PegRt.memo peg'memo'LiteralString "LiteralString"
@@ -3464,9 +3610,9 @@ peg'rule'LiteralString =
           ; PegRt.touch s
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 231 "lua/Lua.hpeg" #-}
+{-# LINE 236 "lua/Lua.hpeg" #-}
  {-# COLUMN 74 #-} s 
-{-# LINE 3470 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3616 "lua/Conformance/Lua/Parser.hs" #-}
     ), peg'k7)
           }
       ]))
@@ -3523,41 +3669,65 @@ peg'rule'Escape =
           ; (_, peg'k9) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'Escape'1) "Escape*1") (PegRt.plain (PegRt.cls [(' ', ' '), ('\t', '\t'), ('\n', '\n'), ('\r', '\r'), ('\v', '\v'), ('\f', '\f')] "[ \\t\\n\\r\\u{0B}\\u{0C}]"))
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k8, peg'k9])
           }
-      , do { peg'start <- PegRt.getOffset
-          ; (_, peg'k10) <- PegRt.plain (PegRt.lit "u{" "'u{'")
-          ; (h, peg'k11) <- PegRt.label "h" ((PegRt.captureS) ((PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'Escape'2) "Escape*2") (PegRt.plain (PegRt.cls [('0', '9'), ('a', 'f'), ('A', 'F')] "[0-9a-fA-F]"))))
-          ; PegRt.touch h
-          ; (_, peg'k12) <- PegRt.plain (PegRt.lit "}" "'}'")
-          ; (_, peg'k13) <- PegRt.plain (PegRt.predicate (\_col -> 
-{-# LINE 244 "lua/Lua.hpeg" #-}
- {-# COLUMN 37 #-} hexValue h < 2 ^ (31 :: Int) 
-{-# LINE 3535 "lua/Conformance/Lua/Parser.hs" #-}
-    ))
-          ; _span <- PegRt.spanFrom peg'start
-          ; PegPrelude.pure ((
-{-# LINE 244 "lua/Lua.hpeg" #-}
- {-# COLUMN 70 #-} () 
-{-# LINE 3541 "lua/Conformance/Lua/Parser.hs" #-}
-    ), PegPrelude.concat [peg'k10, peg'k11, peg'k12, peg'k13])
+      , do { (_, peg'k10) <- PegRt.plain (PegRt.lit "u{" "'u{'")
+          ; (_, peg'k11) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.plain (PegRt.cls [('0', '9'), ('a', 'f'), ('A', 'F')] "[0-9a-fA-F]"))
+          ; (_, peg'k12) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'Escape'2) "Escape*2") (PegRt.plain (PegRt.lit "0" "'0'"))
+          ; (_, peg'k13) <- (PegRt.optionalS) (peg'rule'Utf8Value)
+          ; (_, peg'k14) <- PegRt.plain (PegRt.lit "}" "'}'")
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k10, peg'k11, peg'k12, peg'k13, peg'k14])
           }
-      , do { peg'start <- PegRt.getOffset
-          ; (d, peg'k17) <- PegRt.label "d" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k14) <- PegRt.plain (PegRt.cls [('0', '9')] "[0-9]")
-          ; (_, peg'k15) <- (PegRt.optionalS) (PegRt.plain (PegRt.cls [('0', '9')] "[0-9]"))
-          ; (_, peg'k16) <- (PegRt.optionalS) (PegRt.plain (PegRt.cls [('0', '9')] "[0-9]"))
-          ; PegPrelude.pure ((), PegPrelude.concat [peg'k14, peg'k15, peg'k16])
-          }]))
-          ; PegRt.touch d
-          ; (_, peg'k18) <- PegRt.plain (PegRt.predicate (\_col -> 
-{-# LINE 245 "lua/Lua.hpeg" #-}
- {-# COLUMN 37 #-} read (T.unpack d) <= (255 :: Int) 
-{-# LINE 3554 "lua/Conformance/Lua/Parser.hs" #-}
-    ))
-          ; _span <- PegRt.spanFrom peg'start
-          ; PegPrelude.pure ((
-{-# LINE 245 "lua/Lua.hpeg" #-}
- {-# COLUMN 75 #-} () 
-{-# LINE 3560 "lua/Conformance/Lua/Parser.hs" #-}
-    ), PegPrelude.concat [peg'k17, peg'k18])
+      , do { (_, peg'k15) <- peg'rule'DecimalEscape
+          ; PegPrelude.pure ((), peg'k15)
+          }
+      ]))
+
+peg'rule'Utf8Value :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
+peg'rule'Utf8Value =
+  PegRt.memo peg'memo'Utf8Value "Utf8Value"
+    (PegRt.node syntaxKindUtf8Value (PegRt.choice
+      [ do { (_, peg'k0) <- PegRt.plain (PegRt.cls [('0', '7')] "[0-7]")
+          ; (_, peg'k1) <- PegRt.plain (PegRt.cls [('0', '9'), ('a', 'f'), ('A', 'F')] "[0-9a-fA-F]")
+          ; (_, peg'k2) <- PegRt.plain (PegRt.cls [('0', '9'), ('a', 'f'), ('A', 'F')] "[0-9a-fA-F]")
+          ; (_, peg'k3) <- PegRt.plain (PegRt.cls [('0', '9'), ('a', 'f'), ('A', 'F')] "[0-9a-fA-F]")
+          ; (_, peg'k4) <- PegRt.plain (PegRt.cls [('0', '9'), ('a', 'f'), ('A', 'F')] "[0-9a-fA-F]")
+          ; (_, peg'k5) <- PegRt.plain (PegRt.cls [('0', '9'), ('a', 'f'), ('A', 'F')] "[0-9a-fA-F]")
+          ; (_, peg'k6) <- PegRt.plain (PegRt.cls [('0', '9'), ('a', 'f'), ('A', 'F')] "[0-9a-fA-F]")
+          ; (_, peg'k7) <- PegRt.plain (PegRt.cls [('0', '9'), ('a', 'f'), ('A', 'F')] "[0-9a-fA-F]")
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3, peg'k4, peg'k5, peg'k6, peg'k7])
+          }
+      , do { (_, peg'k8) <- PegRt.plain (PegRt.cls [('0', '9'), ('a', 'f'), ('A', 'F')] "[0-9a-fA-F]")
+          ; (_, peg'k9) <- (PegRt.optionalS) (PegRt.plain (PegRt.cls [('0', '9'), ('a', 'f'), ('A', 'F')] "[0-9a-fA-F]"))
+          ; (_, peg'k10) <- (PegRt.optionalS) (PegRt.plain (PegRt.cls [('0', '9'), ('a', 'f'), ('A', 'F')] "[0-9a-fA-F]"))
+          ; (_, peg'k11) <- (PegRt.optionalS) (PegRt.plain (PegRt.cls [('0', '9'), ('a', 'f'), ('A', 'F')] "[0-9a-fA-F]"))
+          ; (_, peg'k12) <- (PegRt.optionalS) (PegRt.plain (PegRt.cls [('0', '9'), ('a', 'f'), ('A', 'F')] "[0-9a-fA-F]"))
+          ; (_, peg'k13) <- (PegRt.optionalS) (PegRt.plain (PegRt.cls [('0', '9'), ('a', 'f'), ('A', 'F')] "[0-9a-fA-F]"))
+          ; (_, peg'k14) <- (PegRt.optionalS) (PegRt.plain (PegRt.cls [('0', '9'), ('a', 'f'), ('A', 'F')] "[0-9a-fA-F]"))
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k8, peg'k9, peg'k10, peg'k11, peg'k12, peg'k13, peg'k14])
+          }
+      ]))
+
+peg'rule'DecimalEscape :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
+peg'rule'DecimalEscape =
+  PegRt.memo peg'memo'DecimalEscape "DecimalEscape"
+    (PegRt.node syntaxKindDecimalEscape (PegRt.choice
+      [ do { (_, peg'k0) <- PegRt.plain (PegRt.lit "25" "'25'")
+          ; (_, peg'k1) <- PegRt.plain (PegRt.cls [('0', '5')] "[0-5]")
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
+          }
+      , do { (_, peg'k2) <- PegRt.plain (PegRt.lit "2" "'2'")
+          ; (_, peg'k3) <- PegRt.plain (PegRt.cls [('0', '4')] "[0-4]")
+          ; (_, peg'k4) <- PegRt.plain (PegRt.cls [('0', '9')] "[0-9]")
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k2, peg'k3, peg'k4])
+          }
+      , do { (_, peg'k5) <- PegRt.plain (PegRt.cls [('0', '0'), ('1', '1')] "[01]")
+          ; (_, peg'k6) <- PegRt.plain (PegRt.cls [('0', '9')] "[0-9]")
+          ; (_, peg'k7) <- PegRt.plain (PegRt.cls [('0', '9')] "[0-9]")
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k5, peg'k6, peg'k7])
+          }
+      , do { (_, peg'k8) <- PegRt.plain (PegRt.cls [('0', '9')] "[0-9]")
+          ; (_, peg'k9) <- (PegRt.optionalS) (PegRt.plain (PegRt.cls [('0', '9')] "[0-9]"))
+          ; (_, peg'k10) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [('0', '9')] "[0-9]"))
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k8, peg'k9, peg'k10])
           }
       ]))
 
@@ -3565,61 +3735,104 @@ peg'rule'LongBracket :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'LongBracket =
   PegRt.memo peg'memo'LongBracket "LongBracket"
     (PegRt.node syntaxKindLongBracket (PegRt.choice
-      [ do { peg'start <- PegRt.getOffset
-          ; (_, peg'k0) <- PegRt.plain (PegRt.lit "[" "'['")
-          ; (e, peg'k1) <- PegRt.label "e" ((PegRt.captureS) ((PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'LongBracket'1) "LongBracket*1") (PegRt.plain (PegRt.lit "=" "'='"))))
-          ; PegRt.touch e
-          ; (_, peg'k2) <- PegRt.plain (PegRt.lit "[" "'['")
-          ; (_, peg'k5) <- (PegRt.manyS PegPrelude.. PegRt.iteration "LongBracket*2") (PegRt.choice [do { (_, peg'k3) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.withCol (\_col -> peg'rule'LongClose (
-{-# LINE 248 "lua/Lua.hpeg" #-}
- {-# COLUMN 44 #-}T.length e
-{-# LINE 3577 "lua/Conformance/Lua/Parser.hs" #-}
+      [ do { (_, peg'k0) <- PegRt.plain (PegRt.lit "[" "'['")
+          ; (_, peg'k1) <- PegRt.withCol (\_col -> peg'rule'LongOpen (
+{-# LINE 263 "lua/Lua.hpeg" #-}
+ {-# COLUMN 29 #-}0
+{-# LINE 3743 "lua/Conformance/Lua/Parser.hs" #-}
+    ))
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
+          }
+      ]))
+
+peg'rule'LongOpen :: (
+{-# LINE 265 "lua/Lua.hpeg" #-}
+ {-# COLUMN 15 #-}Int
+{-# LINE 3752 "lua/Conformance/Lua/Parser.hs" #-}
+    ) -> PegRt.P (Peg'Store peg's) peg's ((
+{-# LINE 265 "lua/Lua.hpeg" #-}
+ {-# COLUMN 23 #-}()
+{-# LINE 3756 "lua/Conformance/Lua/Parser.hs" #-}
+    ), [PegRt.Child])
+peg'rule'LongOpen n =
+  let peg'key = n in
+  PegRt.memoArg peg'memo'LongOpen "LongOpen" n
+    (PegRt.node syntaxKindLongOpen (PegRt.choice
+      [ do { (_, peg'k0) <- PegRt.plain (PegRt.lit "=" "'='")
+          ; (_, peg'k1) <- PegRt.withCol (\_col -> peg'rule'LongOpen (
+{-# LINE 266 "lua/Lua.hpeg" #-}
+ {-# COLUMN 26 #-}n + 1
+{-# LINE 3766 "lua/Conformance/Lua/Parser.hs" #-}
+    ))
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
+          }
+      , do { (_, peg'k2) <- PegRt.plain (PegRt.lit "[" "'['")
+          ; (_, peg'k5) <- (PegRt.manyMemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'LongOpen'1) "LongOpen*1") (PegRt.choice [do { (_, peg'k3) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.withCol (\_col -> peg'rule'LongClose (
+{-# LINE 267 "lua/Lua.hpeg" #-}
+ {-# COLUMN 28 #-}n
+{-# LINE 3774 "lua/Conformance/Lua/Parser.hs" #-}
     )))
           ; (_, peg'k4) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k3, peg'k4])
           }])
           ; (_, peg'k6) <- PegRt.withCol (\_col -> peg'rule'LongClose (
-{-# LINE 248 "lua/Lua.hpeg" #-}
- {-# COLUMN 70 #-}T.length e
-{-# LINE 3585 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 267 "lua/Lua.hpeg" #-}
+ {-# COLUMN 45 #-}n
+{-# LINE 3782 "lua/Conformance/Lua/Parser.hs" #-}
     ))
-          ; _span <- PegRt.spanFrom peg'start
-          ; PegPrelude.pure ((
-{-# LINE 248 "lua/Lua.hpeg" #-}
- {-# COLUMN 83 #-} () 
-{-# LINE 3591 "lua/Conformance/Lua/Parser.hs" #-}
-    ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k5, peg'k6])
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k2, peg'k5, peg'k6])
           }
       ]))
 
 peg'rule'LongClose :: (
-{-# LINE 250 "lua/Lua.hpeg" #-}
+{-# LINE 269 "lua/Lua.hpeg" #-}
  {-# COLUMN 16 #-}Int
-{-# LINE 3599 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3791 "lua/Conformance/Lua/Parser.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 250 "lua/Lua.hpeg" #-}
+{-# LINE 269 "lua/Lua.hpeg" #-}
  {-# COLUMN 24 #-}()
-{-# LINE 3603 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3795 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'LongClose n =
   PegRt.nomemo "LongClose"
     (PegRt.node syntaxKindLongClose (PegRt.choice
-      [ do { peg'start <- PegRt.getOffset
-          ; (_, peg'k0) <- PegRt.plain (PegRt.lit "]" "']'")
-          ; (e, peg'k1) <- PegRt.label "e" ((PegRt.captureS) ((PegRt.manyS PegPrelude.. PegRt.iteration "LongClose*1") (PegRt.plain (PegRt.lit "=" "'='"))))
-          ; PegRt.touch e
-          ; (_, peg'k2) <- PegRt.plain (PegRt.predicate (\_col -> 
-{-# LINE 251 "lua/Lua.hpeg" #-}
- {-# COLUMN 28 #-} T.length e == n 
-{-# LINE 3615 "lua/Conformance/Lua/Parser.hs" #-}
+      [ do { (_, peg'k0) <- PegRt.plain (PegRt.lit "]" "']'")
+          ; (_, peg'k1) <- PegRt.withCol (\_col -> peg'rule'LongEq (
+{-# LINE 270 "lua/Lua.hpeg" #-}
+ {-# COLUMN 25 #-}n
+{-# LINE 3804 "lua/Conformance/Lua/Parser.hs" #-}
+    ))
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
+          }
+      ]))
+
+peg'rule'LongEq :: (
+{-# LINE 272 "lua/Lua.hpeg" #-}
+ {-# COLUMN 13 #-}Int
+{-# LINE 3813 "lua/Conformance/Lua/Parser.hs" #-}
+    ) -> PegRt.P (Peg'Store peg's) peg's ((
+{-# LINE 272 "lua/Lua.hpeg" #-}
+ {-# COLUMN 21 #-}()
+{-# LINE 3817 "lua/Conformance/Lua/Parser.hs" #-}
+    ), [PegRt.Child])
+peg'rule'LongEq n =
+  PegRt.memoArg peg'memo'LongEq "LongEq" n
+    (PegRt.node syntaxKindLongEq (PegRt.choice
+      [ do { (_, peg'k0) <- PegRt.plain (PegRt.lit "=" "'='")
+          ; (_, peg'k1) <- PegRt.withCol (\_col -> peg'rule'LongEq (
+{-# LINE 273 "lua/Lua.hpeg" #-}
+ {-# COLUMN 22 #-}n - 1
+{-# LINE 3826 "lua/Conformance/Lua/Parser.hs" #-}
+    ))
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
+          }
+      , do { (_, peg'k2) <- PegRt.plain (PegRt.predicate (\_col -> 
+{-# LINE 274 "lua/Lua.hpeg" #-}
+ {-# COLUMN 12 #-} n == 0 
+{-# LINE 3833 "lua/Conformance/Lua/Parser.hs" #-}
     ))
           ; (_, peg'k3) <- PegRt.plain (PegRt.lit "]" "']'")
-          ; _span <- PegRt.spanFrom peg'start
-          ; PegPrelude.pure ((
-{-# LINE 251 "lua/Lua.hpeg" #-}
- {-# COLUMN 52 #-} () 
-{-# LINE 3622 "lua/Conformance/Lua/Parser.hs" #-}
-    ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3])
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k2, peg'k3])
           }
       ]))
 
@@ -3672,10 +3885,104 @@ peg'rule'Sp =
           }
       ])
 
+peg'rule'LuaKeyword :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
+peg'rule'LuaKeyword =
+  PegRt.memo peg'memo'LuaKeyword "LuaKeyword"
+    (PegRt.node syntaxKindLuaKeyword (PegRt.choice
+      [ do { (_, peg'k0) <- PegRt.plain (PegRt.lit "and" "'and'")
+          ; (_, peg'k1) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [('a', 'z'), ('A', 'Z'), ('0', '9'), ('_', '_')] "[a-zA-Z0-9_]"))
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
+          }
+      , do { (_, peg'k2) <- PegRt.plain (PegRt.lit "break" "'break'")
+          ; (_, peg'k3) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [('a', 'z'), ('A', 'Z'), ('0', '9'), ('_', '_')] "[a-zA-Z0-9_]"))
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k2, peg'k3])
+          }
+      , do { (_, peg'k4) <- PegRt.plain (PegRt.lit "do" "'do'")
+          ; (_, peg'k5) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [('a', 'z'), ('A', 'Z'), ('0', '9'), ('_', '_')] "[a-zA-Z0-9_]"))
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k4, peg'k5])
+          }
+      , do { (_, peg'k6) <- PegRt.plain (PegRt.lit "else" "'else'")
+          ; (_, peg'k7) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [('a', 'z'), ('A', 'Z'), ('0', '9'), ('_', '_')] "[a-zA-Z0-9_]"))
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k6, peg'k7])
+          }
+      , do { (_, peg'k8) <- PegRt.plain (PegRt.lit "elseif" "'elseif'")
+          ; (_, peg'k9) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [('a', 'z'), ('A', 'Z'), ('0', '9'), ('_', '_')] "[a-zA-Z0-9_]"))
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k8, peg'k9])
+          }
+      , do { (_, peg'k10) <- PegRt.plain (PegRt.lit "end" "'end'")
+          ; (_, peg'k11) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [('a', 'z'), ('A', 'Z'), ('0', '9'), ('_', '_')] "[a-zA-Z0-9_]"))
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k10, peg'k11])
+          }
+      , do { (_, peg'k12) <- PegRt.plain (PegRt.lit "false" "'false'")
+          ; (_, peg'k13) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [('a', 'z'), ('A', 'Z'), ('0', '9'), ('_', '_')] "[a-zA-Z0-9_]"))
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k12, peg'k13])
+          }
+      , do { (_, peg'k14) <- PegRt.plain (PegRt.lit "for" "'for'")
+          ; (_, peg'k15) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [('a', 'z'), ('A', 'Z'), ('0', '9'), ('_', '_')] "[a-zA-Z0-9_]"))
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k14, peg'k15])
+          }
+      , do { (_, peg'k16) <- PegRt.plain (PegRt.lit "function" "'function'")
+          ; (_, peg'k17) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [('a', 'z'), ('A', 'Z'), ('0', '9'), ('_', '_')] "[a-zA-Z0-9_]"))
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k16, peg'k17])
+          }
+      , do { (_, peg'k18) <- PegRt.plain (PegRt.lit "goto" "'goto'")
+          ; (_, peg'k19) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [('a', 'z'), ('A', 'Z'), ('0', '9'), ('_', '_')] "[a-zA-Z0-9_]"))
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k18, peg'k19])
+          }
+      , do { (_, peg'k20) <- PegRt.plain (PegRt.lit "if" "'if'")
+          ; (_, peg'k21) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [('a', 'z'), ('A', 'Z'), ('0', '9'), ('_', '_')] "[a-zA-Z0-9_]"))
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k20, peg'k21])
+          }
+      , do { (_, peg'k22) <- PegRt.plain (PegRt.lit "in" "'in'")
+          ; (_, peg'k23) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [('a', 'z'), ('A', 'Z'), ('0', '9'), ('_', '_')] "[a-zA-Z0-9_]"))
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k22, peg'k23])
+          }
+      , do { (_, peg'k24) <- PegRt.plain (PegRt.lit "local" "'local'")
+          ; (_, peg'k25) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [('a', 'z'), ('A', 'Z'), ('0', '9'), ('_', '_')] "[a-zA-Z0-9_]"))
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k24, peg'k25])
+          }
+      , do { (_, peg'k26) <- PegRt.plain (PegRt.lit "nil" "'nil'")
+          ; (_, peg'k27) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [('a', 'z'), ('A', 'Z'), ('0', '9'), ('_', '_')] "[a-zA-Z0-9_]"))
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k26, peg'k27])
+          }
+      , do { (_, peg'k28) <- PegRt.plain (PegRt.lit "not" "'not'")
+          ; (_, peg'k29) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [('a', 'z'), ('A', 'Z'), ('0', '9'), ('_', '_')] "[a-zA-Z0-9_]"))
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k28, peg'k29])
+          }
+      , do { (_, peg'k30) <- PegRt.plain (PegRt.lit "or" "'or'")
+          ; (_, peg'k31) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [('a', 'z'), ('A', 'Z'), ('0', '9'), ('_', '_')] "[a-zA-Z0-9_]"))
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k30, peg'k31])
+          }
+      , do { (_, peg'k32) <- PegRt.plain (PegRt.lit "repeat" "'repeat'")
+          ; (_, peg'k33) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [('a', 'z'), ('A', 'Z'), ('0', '9'), ('_', '_')] "[a-zA-Z0-9_]"))
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k32, peg'k33])
+          }
+      , do { (_, peg'k34) <- PegRt.plain (PegRt.lit "return" "'return'")
+          ; (_, peg'k35) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [('a', 'z'), ('A', 'Z'), ('0', '9'), ('_', '_')] "[a-zA-Z0-9_]"))
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k34, peg'k35])
+          }
+      , do { (_, peg'k36) <- PegRt.plain (PegRt.lit "then" "'then'")
+          ; (_, peg'k37) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [('a', 'z'), ('A', 'Z'), ('0', '9'), ('_', '_')] "[a-zA-Z0-9_]"))
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k36, peg'k37])
+          }
+      , do { (_, peg'k38) <- PegRt.plain (PegRt.lit "true" "'true'")
+          ; (_, peg'k39) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [('a', 'z'), ('A', 'Z'), ('0', '9'), ('_', '_')] "[a-zA-Z0-9_]"))
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k38, peg'k39])
+          }
+      , do { (_, peg'k40) <- PegRt.plain (PegRt.lit "until" "'until'")
+          ; (_, peg'k41) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [('a', 'z'), ('A', 'Z'), ('0', '9'), ('_', '_')] "[a-zA-Z0-9_]"))
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k40, peg'k41])
+          }
+      , do { (_, peg'k42) <- PegRt.plain (PegRt.lit "while" "'while'")
+          ; (_, peg'k43) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [('a', 'z'), ('A', 'Z'), ('0', '9'), ('_', '_')] "[a-zA-Z0-9_]"))
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k42, peg'k43])
+          }
+      ]))
+
 peg'rule'K'0 :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 3679 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 3986 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'K'0 =
   PegRt.memo peg'memo'K'0 "K'0"
@@ -3688,9 +3995,9 @@ peg'rule'K'0 =
       ])
 
 peg'rule'K'1 :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 3694 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 4001 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'K'1 =
   PegRt.memo peg'memo'K'1 "K'1"
@@ -3703,9 +4010,9 @@ peg'rule'K'1 =
       ])
 
 peg'rule'K'2 :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 3709 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 4016 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'K'2 =
   PegRt.memo peg'memo'K'2 "K'2"
@@ -3718,9 +4025,9 @@ peg'rule'K'2 =
       ])
 
 peg'rule'K'3 :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 3724 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 4031 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'K'3 =
   PegRt.memo peg'memo'K'3 "K'3"
@@ -3733,9 +4040,9 @@ peg'rule'K'3 =
       ])
 
 peg'rule'K'4 :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 3739 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 4046 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'K'4 =
   PegRt.memo peg'memo'K'4 "K'4"
@@ -3748,9 +4055,9 @@ peg'rule'K'4 =
       ])
 
 peg'rule'K'5 :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 3754 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 4061 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'K'5 =
   PegRt.memo peg'memo'K'5 "K'5"
@@ -3763,9 +4070,9 @@ peg'rule'K'5 =
       ])
 
 peg'rule'K'6 :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 3769 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 4076 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'K'6 =
   PegRt.memo peg'memo'K'6 "K'6"
@@ -3778,9 +4085,9 @@ peg'rule'K'6 =
       ])
 
 peg'rule'K'7 :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 3784 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 4091 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'K'7 =
   PegRt.memo peg'memo'K'7 "K'7"
@@ -3793,9 +4100,9 @@ peg'rule'K'7 =
       ])
 
 peg'rule'K'8 :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 3799 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 4106 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'K'8 =
   PegRt.memo peg'memo'K'8 "K'8"
@@ -3808,9 +4115,9 @@ peg'rule'K'8 =
       ])
 
 peg'rule'K'9 :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 3814 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 4121 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'K'9 =
   PegRt.memo peg'memo'K'9 "K'9"
@@ -3823,9 +4130,9 @@ peg'rule'K'9 =
       ])
 
 peg'rule'K'10 :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 3829 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 4136 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'K'10 =
   PegRt.memo peg'memo'K'10 "K'10"
@@ -3838,9 +4145,9 @@ peg'rule'K'10 =
       ])
 
 peg'rule'K'11 :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 3844 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 4151 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'K'11 =
   PegRt.memo peg'memo'K'11 "K'11"
@@ -3853,9 +4160,9 @@ peg'rule'K'11 =
       ])
 
 peg'rule'K'12 :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 3859 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 4166 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'K'12 =
   PegRt.memo peg'memo'K'12 "K'12"
@@ -3868,9 +4175,9 @@ peg'rule'K'12 =
       ])
 
 peg'rule'K'13 :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 3874 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 4181 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'K'13 =
   PegRt.memo peg'memo'K'13 "K'13"
@@ -3883,9 +4190,9 @@ peg'rule'K'13 =
       ])
 
 peg'rule'K'14 :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 3889 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 4196 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'K'14 =
   PegRt.memo peg'memo'K'14 "K'14"
@@ -3898,9 +4205,9 @@ peg'rule'K'14 =
       ])
 
 peg'rule'K'15 :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 3904 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 4211 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'K'15 =
   PegRt.memo peg'memo'K'15 "K'15"
@@ -3913,9 +4220,9 @@ peg'rule'K'15 =
       ])
 
 peg'rule'K'16 :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 3919 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 4226 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'K'16 =
   PegRt.memo peg'memo'K'16 "K'16"
@@ -3928,9 +4235,9 @@ peg'rule'K'16 =
       ])
 
 peg'rule'List'17 :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 83 "lua/Lua.hpeg" #-}
+{-# LINE 82 "lua/Lua.hpeg" #-}
  {-# COLUMN 22 #-}[(Exp)]
-{-# LINE 3934 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 4241 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'List'17 =
   PegRt.memo peg'memo'List'17 "List'17"
@@ -3946,17 +4253,17 @@ peg'rule'List'17 =
           ; PegRt.touch xs
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 84 "lua/Lua.hpeg" #-}
+{-# LINE 83 "lua/Lua.hpeg" #-}
  {-# COLUMN 37 #-} x : xs 
-{-# LINE 3952 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 4259 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k5])
           }
       ])
 
 peg'rule'List'18 :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 83 "lua/Lua.hpeg" #-}
+{-# LINE 82 "lua/Lua.hpeg" #-}
  {-# COLUMN 22 #-}[(Exp)]
-{-# LINE 3960 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 4267 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'List'18 =
   PegRt.memo peg'memo'List'18 "List'18"
@@ -3972,17 +4279,17 @@ peg'rule'List'18 =
           ; PegRt.touch xs
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
-{-# LINE 84 "lua/Lua.hpeg" #-}
+{-# LINE 83 "lua/Lua.hpeg" #-}
  {-# COLUMN 37 #-} x : xs 
-{-# LINE 3978 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 4285 "lua/Conformance/Lua/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k5])
           }
       ])
 
 peg'rule'K'19 :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 3986 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 4293 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'K'19 =
   PegRt.memo peg'memo'K'19 "K'19"
@@ -3995,9 +4302,9 @@ peg'rule'K'19 =
       ])
 
 peg'rule'K'20 :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 4001 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 4308 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'K'20 =
   PegRt.memo peg'memo'K'20 "K'20"
@@ -4010,9 +4317,9 @@ peg'rule'K'20 =
       ])
 
 peg'rule'K'21 :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 4016 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 4323 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'K'21 =
   PegRt.memo peg'memo'K'21 "K'21"
@@ -4025,9 +4332,9 @@ peg'rule'K'21 =
       ])
 
 peg'rule'K'22 :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 4031 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 4338 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'K'22 =
   PegRt.memo peg'memo'K'22 "K'22"
@@ -4040,9 +4347,9 @@ peg'rule'K'22 =
       ])
 
 peg'rule'K'23 :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 4046 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 4353 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'K'23 =
   PegRt.memo peg'memo'K'23 "K'23"
@@ -4055,9 +4362,9 @@ peg'rule'K'23 =
       ])
 
 peg'rule'K'24 :: PegRt.P (Peg'Store peg's) peg's ((
-{-# LINE 262 "lua/Lua.hpeg" #-}
+{-# LINE 285 "lua/Lua.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 4061 "lua/Conformance/Lua/Parser.hs" #-}
+{-# LINE 4368 "lua/Conformance/Lua/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'K'24 =
   PegRt.memo peg'memo'K'24 "K'24"

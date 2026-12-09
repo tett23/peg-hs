@@ -1,0 +1,171 @@
+{
+  "type": "rule",
+  "kind": "Program",
+  "children": [
+    {
+      "type": "rule",
+      "kind": "Ws0",
+      "children": []
+    },
+    {
+      "type": "rule",
+      "kind": "ProgramBody",
+      "children": [
+        {
+          "type": "rule",
+          "kind": "TopItems",
+          "children": [
+            {
+              "type": "rule",
+              "kind": "TopDecl",
+              "children": [
+                {
+                  "type": "rule",
+                  "kind": "PureDecl",
+                  "children": [
+                    {
+                      "type": "rule",
+                      "kind": "TailFip",
+                      "children": []
+                    },
+                    {
+                      "type": "rule",
+                      "kind": "FunDecl",
+                      "children": [
+                        {
+                          "type": "rule",
+                          "kind": "QIdentifier",
+                          "children": []
+                        },
+                        {
+                          "type": "rule",
+                          "kind": "FunDef",
+                          "children": [
+                            {
+                              "type": "rule",
+                              "kind": "Parameters",
+                              "children": []
+                            }
+                          ]
+                        },
+                        {
+                          "type": "rule",
+                          "kind": "BodyExpr",
+                          "children": [
+                            {
+                              "type": "rule",
+                              "kind": "BlockExpr",
+                              "children": [
+                                {
+                                  "type": "rule",
+                                  "kind": "Expr",
+                                  "children": [
+                                    {
+                                      "type": "rule",
+                                      "kind": "Block",
+                                      "children": [
+                                        {
+                                          "type": "rule",
+                                          "kind": "LBraceE",
+                                          "children": []
+                                        },
+                                        {
+                                          "type": "rule",
+                                          "kind": "BlockE",
+                                          "children": [
+                                            {
+                                              "type": "rule",
+                                              "kind": "Statements",
+                                              "children": [
+                                                {
+                                                  "type": "rule",
+                                                  "kind": "StatementSeq",
+                                                  "children": [
+                                                    {
+                                                      "type": "rule",
+                                                      "kind": "ExprStatement",
+                                                      "children": [
+                                                        {
+                                                          "type": "rule",
+                                                          "kind": "BasicExpr",
+                                                          "children": [
+                                                            {
+                                                              "type": "rule",
+                                                              "kind": "OpExpr",
+                                                              "children": [
+                                                                {
+                                                                  "type": "rule",
+                                                                  "kind": "PrefixExpr",
+                                                                  "children": [
+                                                                    {
+                                                                      "type": "rule",
+                                                                      "kind": "AppExpr",
+                                                                      "children": [
+                                                                        {
+                                                                          "type": "rule",
+                                                                          "kind": "Atom",
+                                                                          "children": [
+                                                                            {
+                                                                              "type": "rule",
+                                                                              "kind": "Literal",
+                                                                              "children": []
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                }
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "type": "rule",
+                                              "kind": "RBrace",
+                                              "children": []
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "rule",
+              "kind": "Semis",
+              "children": [
+                {
+                  "type": "rule",
+                  "kind": "Semi",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "rule",
+      "kind": "EndWs",
+      "children": []
+    }
+  ]
+}

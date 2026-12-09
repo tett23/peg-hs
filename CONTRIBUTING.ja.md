@@ -251,7 +251,7 @@ feat(cli): take --name=value in every option that takes a value (ADR 0046)
 
 ## CI のジョブ
 
-CI は七つのワークフローからなる。
+CI は十三のワークフローからなる。
 そのうち `.github/workflows/proofs.yml` は、`verification/check.sh` で Lean の証明を検査する再利用のワークフローで、`ci.yml`、`release.yml`、`nightly-proofs.yml` から呼ばれる（[ADR 0109](docs/adr/0109-run-the-lean-proofs-nightly.md)）。
 
 `.github/workflows/ci.yml` は、main への push と pull request で動く。
@@ -271,6 +271,7 @@ pull request ではマージベースからヘッドまでの差分を、main �
 
 テストかビルドに文書を読ませる変更では、同じ変更で、そのパスを `scripts/ci-changes.mjs` の入力の一覧に足す。
 一覧のパスを読むテストかビルドを消す変更では、同じ変更で、そのパスを一覧から除く。
+また、`scripts/ci-changes.mjs --languages` で、言語の適合性テストが要るかを判定する。`conformance/` か `packages/` の下のパス、`scripts/conformance-languages.sh`、`scripts/fetch-conformance.sh`、`.github/workflows/ci.yml` のどれかが変わったときに要る。要るときは、`scripts/fetch-conformance.sh` のテスト（`scripts/fetch-conformance.test.mjs`）も動かす（[ADR 0114](docs/adr/0114-conformance-of-six-languages-with-the-interpreter.md)）。
 判定のコマンドが失敗すると、**changes** と **ci** のジョブも失敗する。
 **ci** のジョブは、ほかのジョブの結果をまとめ、main の必須の検査になる（[ADR 0072](docs/adr/0072-required-checks-for-auto-merge.md)）。
 
@@ -282,7 +283,8 @@ pull request ではマージベースからヘッドまでの差分を、main �
 - **haddock**：公開する五つのライブラリの Haddock を生成し、公開モジュールがすべて文書化されていることを `scripts/haddock-coverage.sh` で検査する（[ADR 0044](docs/adr/0044-release-v0-1-0.md)）
 - **sdist-1** から **sdist-3**：それぞれ、公開する六つのパッケージの sdist を作り、展開したものだけでビルドとテストを行う。peg-grammar-test を `--shard i/3` で三つに分けて動かし、`sdist-2` はほかの四つのスイートも動かす。飛ばしたテストの数と理由を表示する（[ADR 0046](docs/adr/0046-docs-cli-and-ci-before-v0-1-0.md)、[ADR 0051](docs/adr/0051-shard-tests-from-source-tarballs.md)）
 - **hooks**：peg-hooks を使う利用者のパッケージの例（`examples/hooks/`）を、`examples/hooks/test.sh` でビルドして動かす。文法を変えたときと変えないときの再ビルド、文法の誤り、アクションの型の誤り、`%module` と違うモジュールの名前、`cabal check`、`cabal sdist` を確かめる。最初のビルドで Cabal をビルドするので時間がかかる（[ADR 0085](docs/adr/0085-generate-modules-in-the-build-with-setup-hooks.md)）
-- **peghs-ubuntu-latest、peghs-macos-latest**：`scripts/build-peghs.sh` で libpeghs の静的ライブラリと動的ライブラリを作り、それぞれで `packages/peg-clib/test/` の C のテストを動かす（`scripts/test-peghs.sh`）。結果を `peg-hs parse --interpret --ignore-predicates` と `packages/peg-clib/test/expected/` と比べる。`examples/peghs-c/test.sh` は、例を二つのライブラリのそれぞれとリンクし、`lib/shared/` の写しから動かす。Linux では、適合性テストの正しい入力の全てで、`peghs_parse` が 0 か 1 を返すことを確かめる（`scripts/conformance-peghs.sh`）（[ADR 0113](docs/adr/0113-c-library-of-the-grammar-interpreter.md)）。インタプリタの結果を変える変更の後は、`scripts/build-peghs.sh` で作ったディレクトリ `LIBPEGHS` で `UPDATE=1 PEG_HS=peg-hs scripts/test-peghs.sh LIBPEGHS shared` を動かし、期待のファイルを書き直す
+- **peghs-ubuntu-latest、peghs-macos-latest**：`scripts/build-peghs.sh` で libpeghs の静的ライブラリと動的ライブラリを作り、それぞれで `packages/peg-clib/test/` の C のテストを動かす（`scripts/test-peghs.sh`）。結果を `peg-hs parse --interpret --ignore-predicates` と `packages/peg-clib/test/expected/` と比べる。`examples/peghs-c/test.sh` は、例を二つのライブラリのそれぞれとリンクし、`lib/shared/` の写しから動かす。Linux では、TOML と CommonMark の適合性テストの正しい入力の全てで `peghs_parse` が 0 か 1 を返し、Lua の入力の全てで 0 を返し、Lua の文法が警告なしで読めることを確かめる（`scripts/conformance-peghs.sh`）（[ADR 0113](docs/adr/0113-c-library-of-the-grammar-interpreter.md)、[ADR 0114](docs/adr/0114-conformance-of-six-languages-with-the-interpreter.md)）。また、インタプリタが無視する述語を持つ文法を `codes.c` が拒むこと、`scripts/conformance-languages.sh` のテスト、`conformance/lua/cases/` の入力を確かめる。インタプリタの結果を変える変更の後は、`scripts/build-peghs.sh` で作ったディレクトリ `LIBPEGHS` で `UPDATE=1 PEG_HS=peg-hs scripts/test-peghs.sh LIBPEGHS shared` を動かし、期待のファイルを書き直す
+- **conformance-rust、conformance-scala3、conformance-fsharp、conformance-koka、conformance-idris2、conformance-ocaml**：matrix のジョブ `conformance-languages` で、言語の適合性テストが要る変更で動く。それぞれ libpeghs と `peg-hs` を作り、`conformance/<言語>/SOURCE` のテストのファイルを `scripts/fetch-conformance.sh` で取得し（`SOURCE` を鍵としてキャッシュする）、`scripts/conformance-languages.sh --snapshot` を動かす。出力はジョブの summary と成果物 `conformance-<言語>` に置き、`docs/conformance/<言語>/` の記録はそれから作る。文法を読めないか警告があるとき、`cases/` の入力が期待した戻り値か CST の形を返さないとき、取得に失敗したとき、0、1、2 のほかを返す入力があるとき、最初の 20 の入力で `codes.c` と `peg-hs parse --interpret` が食い違うときに失敗する。`manifest.tsv` の期待と違う入力では失敗しない（[ADR 0114](docs/adr/0114-conformance-of-six-languages-with-the-interpreter.md)）
 - **editors**：エディタの文法のテストを動かし、コミットした tree-sitter のパーサーが最新であることを確かめる（[ADR 0034](docs/adr/0034-syntax-highlighting.md)）
 - **wasm**：固定した ghc-wasm-meta の `nix shell` の中で `scripts/build-wasm.sh` により wasm の reactor をビルドし、ネイティブの `peg-hs` もビルドして、`wasm/test` の Deno のテストを動かす（[ADR 0078](docs/adr/0078-grammar-analysis-in-wasm.md)、[ADR 0079](docs/adr/0079-stub-wasi-imports-outside-the-contract.md)）
 - **lsp-latency**：pull request で動く。計測に影響する変更（`scripts/lsp-monitor-changes.mjs` の `shouldMeasure`）があれば、ベースとヘッドを同じ実行環境で `scripts/lsp-measure.sh` により測り、ヘッドの言語サーバーの編集応答時間の 12 件の中央値のどれかが 16 ms を超えるか、12 件がそろわないと失敗する。ベースの値は比べるためだけにジョブサマリーに出す。計測に影響する変更が無ければ、測らずに成功する。両版のビルドと計測で、十数分かかる見込みである（[ADR 0102](docs/adr/0102-judge-performance-budgets-in-ci.md)）
@@ -311,6 +313,8 @@ Haskell のソースや文法の変更は、`verification/` を変えずに証�
 失敗したときは、縮めたケースとそれを再現するオプション `--quickcheck-replay=...` をジョブの要約に書き、ログを artifact `fuzz-log` に残す。
 定時の実行が失敗すると、題 `Nightly fuzzing fails on main` の issue を作るか、開いている issue にコメントし、次に通った定時の実行がその issue を閉じる。
 マージは止めず、手で動かした実行は issue を書かない（[ADR 0121](docs/adr/0121-fuzzing-of-grammar-loading-and-the-interpreter.md)）。
+
+六つのワークフロー `.github/workflows/golden-<言語>.yml`（`rust`、`scala3`、`fsharp`、`koka`、`idris2`、`ocaml`）は、言語の参照実装で `conformance/<言語>/manifest.tsv` を作る。ブランチ `golden/<言語>` への push と手動の起動でだけ動き、プルリクエストでは動かない。それぞれ参照実装を入れ、`SOURCE` のテストを取得し、`conformance/<言語>/golden/make-manifest.sh` を二回動かして二つの一覧を `cmp` で比べ、一覧を成果物として上げる。期待を変えるときは、ブランチを push し（たとえば `git push -f origin HEAD:golden/koka`）、`gh run download` で成果物を取り、`manifest.tsv` をコミットし、ランの番号を `conformance/<言語>/README.md` に書く（[ADR 0114](docs/adr/0114-conformance-of-six-languages-with-the-interpreter.md)）。
 
 `.github/workflows/release.yml` は、`v` で始まるタグの push で動き、Release を作る。
 内容は「リリースの手順」の節に書く。

@@ -1,0 +1,7 @@
+# The tests of Koka, fetched by scripts/fetch-conformance.sh (ADR 0114).
+repository=https://github.com/koka-lang/koka
+tag=v3.2.9
+commit=facb7932ce6871fdb063f762a304bd8238f35fba
+sha256=7e6844d85f5d9d660f81adef7b91dafbe39bbad1701b95d09d8228be1b230003
+license=Apache-2.0
+license-files=LICENSE

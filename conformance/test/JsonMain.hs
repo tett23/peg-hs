@@ -66,16 +66,23 @@ interpreterTests files =
                 recovered (interpretRecover ip Nothing t) (interpreterKindName ip) @?= recovered (JsonRecover.parseSyntaxRecover t) JsonRecover.nameOfSyntaxKind
         | f <- files
         ]
-    , testCase "the grammars of Lua, TOML and CommonMark have predicates the interpreter cannot evaluate" $
+    , testCase "the grammars of TOML and CommonMark have predicates the interpreter cannot evaluate" $
         mapM_
           ( \file -> do
-              src <- TIO.readFile file
-              let prepared = parseGrammar src >>= \g0 -> either (Left . templateNotes g0) Right (expandTemplates g0 >>= \g -> check g >>= interpreter g)
+              prepared <- prepare file
               assertBool file (either (any (T.isPrefixOf (T.pack "the interpreter cannot") . diagMessage)) (const False) prepared)
           )
-          ["lua/Lua.hpeg", "toml/Toml.hpeg", "commonmark/Block.hpeg", "commonmark/Inline.hpeg"]
+          ["toml/Toml.hpeg", "commonmark/Block.hpeg", "commonmark/Inline.hpeg"]
+    , -- The grammar of Lua has only the predicates that the interpreter
+      -- evaluates (ADR 0114).
+      testCase "ADR 0114 I1: the interpreter evaluates every predicate of the grammar of Lua" $ do
+        prepared <- prepare "lua/Lua.hpeg"
+        either (assertFailure . unlines . map (T.unpack . diagMessage)) (const (pure ())) prepared
     ]
   where
+    prepare file = do
+      src <- TIO.readFile file
+      pure (parseGrammar src >>= \g0 -> either (Left . templateNotes g0) Right (expandTemplates g0 >>= \g -> check g >>= interpreter g))
     -- Not debugTree, whose indentation is quadratic in the depth of the
     -- trees of the deepest files, nor the positions of the errors, whose
     -- columns take time linear in the length of the line: the ranges give

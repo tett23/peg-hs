@@ -1,0 +1,7 @@
+# The tests of Rust, fetched by scripts/fetch-conformance.sh (ADR 0114).
+repository=https://github.com/rust-lang/rust
+tag=1.100.1
+commit=20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+sha256=f998bcb12a22a44cdf14f7e54c8171347ea024fff12137da7ce4e923776faf2a
+license=MIT OR Apache-2.0
+license-files=COPYRIGHT LICENSE-APACHE LICENSE-MIT REUSE.toml
