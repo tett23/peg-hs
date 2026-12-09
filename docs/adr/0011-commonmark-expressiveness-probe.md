@@ -1,6 +1,6 @@
 # ADR 0011: CommonMark パーサーを生成し、表現力の限界を測る
 
-Status: accepted
+Status: superseded [{"part":"テストデータ","by":["docs/adr/0123-fetch-conformance-data-instead-of-committing.md"]}]
 
 ## 文脈
 

@@ -1,6 +1,6 @@
 # ADR 0023: TOML 1.1.0 の文法で構文の後の検査と回復を検証する
 
-Status: superseded [{"by":["docs/adr/0025-lua-toml-implementation-deviations.md"],"part":"回復の規則と複数行の文字列の読み方"}]
+Status: superseded [{"by":["docs/adr/0025-lua-toml-implementation-deviations.md"],"part":"回復の規則と複数行の文字列の読み方"},{"part":"配置とテストデータ","by":["docs/adr/0123-fetch-conformance-data-instead-of-committing.md"]}]
 
 ## 文脈
 

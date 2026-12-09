@@ -1,6 +1,6 @@
 # ADR 0010: JSON パーサーを生成し、適合性テストとする
 
-Status: accepted
+Status: superseded [{"part":"テストデータ","by":["docs/adr/0123-fetch-conformance-data-instead-of-committing.md"]}]
 
 ## 文脈
 
