@@ -51,8 +51,12 @@ jobs:
           "$HOME/.idris2/bin/idris2" --version
       - name: Fetch the tests
         run: |
-          . conformance/idris2/SOURCE
-          curl -sSL -o "$RUNNER_TEMP/src.tar.gz" "$url/archive/$commit.tar.gz"
+          # SOURCE is key=value lines (ADR 0114); read the values, do not run it.
+          repository=$(sed -n 's/^repository=//p' conformance/idris2/SOURCE)
+          commit=$(sed -n 's/^commit=//p' conformance/idris2/SOURCE)
+          sha256=$(sed -n 's/^sha256=//p' conformance/idris2/SOURCE)
+          test -n "$repository" && test -n "$commit" && test -n "$sha256"
+          curl --fail -sSL --retry 3 -o "$RUNNER_TEMP/src.tar.gz" "$repository/archive/$commit.tar.gz"
           echo "$sha256  $RUNNER_TEMP/src.tar.gz" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/src"
           tar -xzf "$RUNNER_TEMP/src.tar.gz" -C "$RUNNER_TEMP/src" --strip-components 1
@@ -62,6 +66,11 @@ jobs:
             sh conformance/idris2/golden/make-manifest.sh "$RUNNER_TEMP/src" "$RUNNER_TEMP/manifest.tsv"
           wc -l "$RUNNER_TEMP/manifest.tsv"
           tar -czf "$RUNNER_TEMP/logs.tar.gz" -C "$RUNNER_TEMP/work" logs results.tsv
+      - name: Make the manifest again and compare (ADR 0114 I5)
+        run: |
+          WORK="$RUNNER_TEMP/work2" JOBS=4 \
+            sh conformance/idris2/golden/make-manifest.sh "$RUNNER_TEMP/src" "$RUNNER_TEMP/manifest2.tsv" 2> /dev/null
+          cmp "$RUNNER_TEMP/manifest.tsv" "$RUNNER_TEMP/manifest2.tsv"
       - uses: actions/upload-artifact@v7
         with:
           name: idris2-manifest

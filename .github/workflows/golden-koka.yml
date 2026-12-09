@@ -49,6 +49,14 @@ jobs:
             conformance/koka/golden/make-manifest.sh "$RUNNER_TEMP/src" "$KOKA" 4 \
             > "$RUNNER_TEMP/out/manifest.tsv" 2> >(tee "$RUNNER_TEMP/out/summary.txt" >&2)
           cut -f 2 "$RUNNER_TEMP/out/manifest.tsv" | sort | uniq -c
+      # The build directories of the first run are removed, so that the second
+      # run compiles every candidate again.
+      - name: Make the manifest again and compare (ADR 0114 I5)
+        run: |
+          rm -rf "$RUNNER_TEMP/src/.koka"
+          conformance/koka/golden/make-manifest.sh "$RUNNER_TEMP/src" "$KOKA" 4 \
+            > "$RUNNER_TEMP/manifest2.tsv" 2> /dev/null
+          cmp "$RUNNER_TEMP/out/manifest.tsv" "$RUNNER_TEMP/manifest2.tsv"
       # The expectations of cases/ come from ADR 0118. This step only shows
       # how the compiler classifies them, with the same strings as the
       # manifest; it does not fail the job.
