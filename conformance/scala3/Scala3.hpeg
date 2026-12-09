@@ -459,7 +459,7 @@ InfixExpr(n :: Int) :: ()
 InfixExpr <- PrefixExpr(n) InfixTail(n)* (S(n) MatchClause(n))*
 
 InfixTail(n :: Int) :: ()
-InfixTail <- InfixOpSpace(n) InfixOp W1(n) (ColonArgument(n) / PrefixExpr(n))
+InfixTail <- InfixOpSpace(n) InfixOp W(n) (ColonArgument(n) / PrefixExpr(n))
 
 # 中置の演算子の前: 同じ行か、空行をまたがず演算子で始まる行
 InfixOpSpace(n :: Int) :: ()
