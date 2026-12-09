@@ -19,31 +19,11 @@
                     {
                       "children": [
                         {
-                          "children": [
-                            {
-                              "children": [
-                                {
-                                  "children": [
-                                    {
-                                      "children": [
-                                        {
-                                          "children": [],
-                                          "kind": "Id"
-                                        }
-                                      ],
-                                      "kind": "SimpleRef"
-                                    }
-                                  ],
-                                  "kind": "SimplePattern1"
-                                }
-                              ],
-                              "kind": "SimplePattern"
-                            }
-                          ],
-                          "kind": "InfixPattern"
+                          "children": [],
+                          "kind": "Id"
                         }
                       ],
-                      "kind": "Pattern2"
+                      "kind": "Ids"
                     },
                     {
                       "children": [

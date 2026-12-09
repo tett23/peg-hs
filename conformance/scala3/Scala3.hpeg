@@ -186,15 +186,21 @@ EscapeSeq <- UnicodeEscape
 CharacterLiteral <- '\'' (EscapeSeq / !['\\\n\r] .) '\''
 
 # 字下げを除く文字列 (''')。閉じる引用符は行の初めの空白の後に書く
-DedentedString <- "''''" (Newline !([ \t]* "''''") (!Newline .)*)* Newline [ \t]* "''''"
-               / "'''" (Newline !([ \t]* "'''") (!Newline .)*)* Newline [ \t]* "'''"
+DedentedString <- "'''''" IdChar* (Newline !([ \t]* "'''''") (!Newline .)*)* Newline [ \t]* "'''''"
+               / "''''" IdChar* (Newline !([ \t]* "''''") (!Newline .)*)* Newline [ \t]* "''''"
+               / "'''" IdChar* (Newline !([ \t]* "'''") (!Newline .)*)* Newline [ \t]* "'''"
+
+# 補間した字下げを除く文字列。${ } の中の改行と引用符は、内容の行に数えない
+DedentedIpString <- "'''''" IdChar* (Newline !([ \t]* "'''''") (IpEscape / !Newline .)*)* Newline [ \t]* "'''''"
+                 / "''''" IdChar* (Newline !([ \t]* "''''") (IpEscape / !Newline .)*)* Newline [ \t]* "''''"
+                 / "'''" IdChar* (Newline !([ \t]* "'''") (IpEscape / !Newline .)*)* Newline [ \t]* "'''"
 
 StringLiteral <- DedentedString
               / '"""' ('"' &'"""' / !'"""' .)* '"""'
               / '"' (EscapeSeq / !["\\\n\r] .)* '"'
 
 # 補間した文字列。${ と } の対応は、BlockExpr の再帰で読む
-InterpolatedString <- AlphaId DedentedString
+InterpolatedString <- AlphaId DedentedIpString
                    / AlphaId '"""' (IpEscape / '"' &'"""' / !'"""' !'$' .)* '"""'
                    / AlphaId '"' (IpEscape / '\\' !Newline . / !["\\$\n\r] .)* '"'
 
@@ -396,7 +402,7 @@ IndentBlock <- Nl &{ _col >= n } Block(_col + 1, 0) RegionEnd(n)
 # 字下げの領域の終わり: 次の行は、外側の領域の列か、それより左から始まる
 RegionEnd(n :: Int) :: ()
 RegionEnd <- &{ n == 0 }
-          / !(Nl &{ _col >= n } !('.' / K<'case'> / [)\]}]))
+          / !(Nl &{ _col >= n } !('.' / K<'case'> / [)\]}] / !.))
 
 FunParams(n :: Int) :: ()
 FunParams <- (K<'implicit'> W(n))? Bindings
@@ -416,7 +422,7 @@ Expr1 <- IfExpr(n)
       / K<'return'> (Body(n) / !Sp)?
       / ForExpr(n)
       / K<'inline'> W(n) InfixExpr(n)
-      / K<'macro'> W(n) InfixExpr(n)
+      / K<'macro'> W(n) PostfixExpr(n)
       / PostfixExpr(n) (S(n) '=' !OpChar Body(n) / Ascription(n))?
 
 IfExpr(n :: Int) :: ()
@@ -473,8 +479,28 @@ CannotStartExpr <- K<'match'>
                 / K<'with'>
                 / K<'extends'>
                 / (('=>' / '\u{21D2}') / ('<-' / '\u{2190}') / '=' / ':') !OpChar
-                / [)\]},;.]
+                / [)\]},;.@]
                 / !.
+                / K<'val'>
+                / K<'var'>
+                / K<'def'>
+                / K<'type'>
+                / K<'class'>
+                / K<'object'>
+                / K<'trait'>
+                / K<'enum'>
+                / K<'given'>
+                / K<'import'>
+                / K<'export'>
+                / K<'package'>
+                / K<'case'>
+                / K<'private'>
+                / K<'protected'>
+                / K<'override'>
+                / K<'abstract'>
+                / K<'final'>
+                / K<'sealed'>
+                / K<'lazy'>
 
 InfixOp <- !InfixStop Id
 
@@ -689,7 +715,7 @@ Patterns <- PatternItem (W0 ',' W0 PatternItem)* TrailingComma?
 
 PatternItem <- (Id / '_' !IdChar) W0 '@' W0 '_' W0 '*' !OpChar
             / PatVar W0 ':' W0 '_' W0 '*' !OpChar
-            / PatVar W0 '*' !OpChar
+            / PatVar W0 '*' !OpChar &(W0 [),])
             / Id W0 '=' !OpChar W0 Pattern(0)
             / Pattern(0)
 
@@ -853,7 +879,7 @@ ConstrBlock(n :: Int) :: ()
 ConstrBlock <- BlockExpr(n)
 
 TypeDef(n :: Int) :: ()
-TypeDef <- Id (Sp HkTypeParamClause)* (Sp FunParamClause)* (Sp '^')? TypeAndCtxBounds(n) (S(n) '=' !OpChar (IndentType(n) / W(n) (Type(n) / CaptureSet)))?
+TypeDef <- Id (Sp HkTypeParamClause)* (Sp FunParamClause)* (Sp '^')? TypeAndCtxBounds(n) (W(n) '=' !OpChar (IndentType(n) / W(n) (Type(n) / CaptureSet)))?
 
 TmplDef(n :: Int) :: ()
 TmplDef <- K<'case'> W(n) K<'class'> W(n) Id (Sp ClsTypeParamClause)? ConstrMods(n) (W1(n) ClsParamClause)+ Template(n)
@@ -900,7 +926,7 @@ GivenConditional <- DefTypeParamClause
 GivenImpl(n :: Int) :: ()
 GivenImpl <- ConstrApps(n) (W(n) K<'with'>)? TemplateBody(n)
           / ConstrApps(n) W(n) K<'with'> &(Sp (Nl Blank)? ('{' / K<'def'> / K<'val'> / Annotation(0) / Modifier / K<'type'> / K<'given'> / K<'extension'> / K<'import'> / K<'export'> / K<'var'> / K<'lazy'> / K<'override'> / K<'final'> / K<'private'> / K<'protected'> / K<'inline'> / K<'transparent'> / K<'opaque'> / K<'implicit'> / K<'case'> / K<'class'> / K<'object'> / K<'trait'> / K<'enum'> / K<'end'>)) WithTemplateBody(n)
-          / GivenType(n) S(n) '=' !OpChar Body(n)
+          / GivenType(n) W(n) '=' !OpChar Body(n)
           / GivenType(n) (W(n) K<'with'>)? TemplateBody(n)
           / ConstrApps(n) &EndOfStat
 
