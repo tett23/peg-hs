@@ -1,0 +1,55 @@
+name: Golden Koka
+
+# Makes conformance/koka/manifest.tsv with the Koka compiler (ADR 0114,
+# ADR 0118). The maintainer or an agent pushes the branch golden/koka, or runs
+# the workflow by hand, downloads the artifact and commits the manifest.
+on:
+  push:
+    branches: [golden/koka]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  KOKA_VERSION: v3.2.9
+  KOKA_COMMIT: facb7932ce6871fdb063f762a304bd8238f35fba
+
+jobs:
+  golden:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install the Koka compiler
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --location --retry 3 -o koka.tar.gz \
+            "https://github.com/koka-lang/koka/releases/download/$KOKA_VERSION/koka-$KOKA_VERSION-linux-x64.tar.gz"
+          sha256sum koka.tar.gz
+          mkdir koka
+          tar -xzf koka.tar.gz -C koka
+          find koka -maxdepth 2
+          echo "KOKA=$(find "$RUNNER_TEMP/koka" -type f -name koka -perm -u+x | head -n 1)" >> "$GITHUB_ENV"
+      - name: Fetch the tests
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --location --retry 3 -o src.tar.gz \
+            "https://github.com/koka-lang/koka/archive/$KOKA_COMMIT.tar.gz"
+          sha256sum src.tar.gz
+          mkdir src
+          tar -xzf src.tar.gz -C src --strip-components=1
+      - name: Make the manifest
+        run: |
+          "$KOKA" --version
+          mkdir -p "$RUNNER_TEMP/out"
+          KOKA_LOG_DIR="$RUNNER_TEMP/out/logs" \
+            conformance/koka/golden/make-manifest.sh "$RUNNER_TEMP/src" "$KOKA" 4 \
+            > "$RUNNER_TEMP/out/manifest.tsv" 2> >(tee "$RUNNER_TEMP/out/summary.txt" >&2)
+          cut -f 2 "$RUNNER_TEMP/out/manifest.tsv" | sort | uniq -c
+      - uses: actions/upload-artifact@v7
+        with:
+          name: golden-koka
+          path: ${{ runner.temp }}/out
