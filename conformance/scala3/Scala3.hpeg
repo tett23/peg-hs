@@ -527,7 +527,7 @@ SimpleExpr0 <- K<'new'> W(n) NewBody(n)
             / Quoted
             / ExprSplice
             / Literal
-            / '(' W0 TupleExprs? W0 ')'
+            / '(' W0 ExprsInParens? W0 ')'
             / '_' !IdChar
             / !([\-+~!] '[') !EndMarkerAhead SimpleRef(n)
 
@@ -564,11 +564,6 @@ ExprSplice <- '$' '{' BraceBlock W0 '}'
 TypeBlock <- (K<'type'> W0 TypeDef(0) (Sp ';' / Nl) W0)* Type(0)
 
 ExprsInParens <- ExprInParens (W0 ',' W0 ExprInParens)* TrailingComma?
-
-# 括弧の式とタプルには、可変長の引数 (xs*) を書けない
-TupleExprs <- TupleExpr (W0 ',' W0 TupleExpr)* TrailingComma?
-
-TupleExpr <- !(PostfixExpr(0) Sp '*' !OpChar &(W0 [),])) ExprInParens
 
 ExprInParens <- (Id W0 '=' !OpChar W0)? PostfixExpr(0) Sp '*' !OpChar &(W0 [),])
              / PostfixExpr(0) W0 ':' !OpChar W0 ('_' Sp '*' !OpChar / Type(0))
@@ -795,7 +790,7 @@ Modifier <- (K<'private'> / K<'protected'>) (Sp '[' W0 (K<'this'> / Id) W0 ']')?
          / K<'final'>
          / K<'sealed'> &(Sp (Modifier W0)* (K<'class'> / K<'trait'> / K<'case'> / K<'enum'> / K<'object'>))
          / K<'implicit'>
-         / K<'lazy'> &(Sp (Modifier W0)* K<'val'>)
+         / K<'lazy'> &(Sp (Modifier W0)* (K<'val'> / K<'given'>))
          / K<'override'>
          / SoftModifier &(Sp (Newline Blank)? (Modifier / DefIntro / Annotation(0)))
 
