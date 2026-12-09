@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 340
     env:
       IDRIS2_TAG: v0.8.0
-      IDRIS2_PREFIX: /home/runner/.idris2
+      SCHEME: scheme
     steps:
       - uses: actions/checkout@v7
       - name: Install Chez Scheme
@@ -35,9 +35,9 @@ jobs:
         run: |
           git clone --depth 1 --branch "$IDRIS2_TAG" https://github.com/idris-lang/Idris2 "$RUNNER_TEMP/Idris2"
           cd "$RUNNER_TEMP/Idris2"
-          # PREFIX is left to config.mk ($HOME/.idris2): a PREFIX on the
-          # command line would also override the prefix of the bootstrap.
-          make bootstrap SCHEME=scheme
+          # PREFIX is left to config.mk ($HOME/.idris2). Setting PREFIX or
+          # IDRIS2_PREFIX would also move the prefix of the bootstrap.
+          make bootstrap
           make install
       - name: Save idris2
         if: steps.cache.outputs.cache-hit != 'true'
@@ -47,8 +47,8 @@ jobs:
           key: idris2-v0.8.0-${{ runner.os }}-${{ runner.arch }}-1
       - name: Show idris2
         run: |
-          echo "$IDRIS2_PREFIX/bin" >> "$GITHUB_PATH"
-          "$IDRIS2_PREFIX/bin/idris2" --version
+          echo "$HOME/.idris2/bin" >> "$GITHUB_PATH"
+          "$HOME/.idris2/bin/idris2" --version
       - name: Fetch the tests
         run: |
           . conformance/idris2/SOURCE
