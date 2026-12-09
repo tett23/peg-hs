@@ -46,8 +46,10 @@ The tests of the editor grammars (see "Tests of the editor grammars") need the L
 ## Building and testing
 
 To build every package and run every test, run the following at the root of the repository.
+The conformance tests, the fuzzing and some tests of peg-cli read the data of the conformance tests, which is not committed; the first line fetches it into `conformance/data/` (see "Data of the conformance tests").
 
 ```sh
+for lang in json toml lua commonmark; do scripts/fetch-conformance.sh "$lang"; done
 cabal build all
 cabal test all
 ```
@@ -81,8 +83,10 @@ cabal haddock peg-runtime peg-grammar peg-codegen peg-lsp 2>&1 | scripts/haddock
 
 The CommonMark conformance test takes options for inspecting its results.
 `--show N` prints the input, the expected output and the actual output of example N, `--report FILE` writes the results per section as Markdown, and `--accept` records the examples that pass now.
+It reads the spec that `scripts/fetch-conformance.sh commonmark` fetches.
 
 ```sh
+scripts/fetch-conformance.sh commonmark
 cd conformance && $(cabal list-bin peg-conformance:test:commonmark-conformance) --show 5
 ```
 
@@ -222,8 +226,11 @@ The tests of peg-codegen check that the range matches the range of the dependenc
 
 ### Data of the conformance tests
 
-Do not modify test data taken from elsewhere (`conformance/data/`).
-Record the version and the source in `SOURCE`, and the license in `LICENSE`.
+The test data taken from elsewhere is not committed ([ADR 0123](docs/adr/0123-fetch-conformance-data-instead-of-committing.md)).
+`conformance/<language>/SOURCE` records the source, the version, the SHA-256 of the archive and the license, and `scripts/fetch-conformance.sh <language>` fetches the archive, checks it, and extracts it into `conformance/data/<language>/`, which Git ignores.
+The archives are kept in `~/.cache/peg-hs-conformance`, so a second fetch does not use the network.
+To change the data, change `SOURCE`, not the files under `conformance/data/`.
+The one exception is the table of character references of WHATWG (`conformance/data/whatwg-entities/`), which stays committed with its `SOURCE` and `LICENSE`.
 
 ### Languages of the documents
 
@@ -276,17 +283,17 @@ The **ci** job gathers the results of the other jobs and is the check that main 
 
 - **haskell**: builds every package, and checks the grammars of the repository with `peg-hs fmt --check` and `peg-hs lint`, that the six packages have one version (`python3 scripts/versions.py check`), and each package with `cabal check`
 - **test-grammar-1, test-grammar-2, test-grammar-3**: run peg-grammar-test in parts, `--shard 1/3` to `--shard 3/3` ([ADR 0042](docs/adr/0042-shard-peg-grammar-test.md))
-- **test-conformance**: runs the conformance tests (Lua, TOML, JSON and CommonMark) and the complexity tests
-- **test-packages**: runs the tests of peg-cli, peg-lsp, peg-codegen, peg-runtime and peg-wasm
-- **fuzz**: runs the test suite `fuzz` of peg-codegen, the fuzzing of grammar loading and of the interpreter, with 2,000 cases of each property from the fixed seed `FUZZ_SEED` of `ci.yml`, after the cases of `packages/peg-codegen/test/fuzz/regressions/`. It stops after 30 minutes ([ADR 0121](docs/adr/0121-fuzzing-of-grammar-loading-and-the-interpreter.md))
+- **test-conformance**: fetches the data of JSON, TOML, Lua and CommonMark with `scripts/fetch-conformance.sh` (cached by their `SOURCE`), and runs the conformance tests (Lua, TOML, JSON and CommonMark) and the complexity tests ([ADR 0123](docs/adr/0123-fetch-conformance-data-instead-of-committing.md))
+- **test-packages**: fetches the data of JSON, which a test of peg-cli reads, and runs the tests of peg-cli, peg-lsp, peg-codegen, peg-runtime and peg-wasm
+- **fuzz**: fetches the data of JSON, TOML and Lua, whose inputs are seeds, and runs the test suite `fuzz` of peg-codegen, the fuzzing of grammar loading and of the interpreter, with 2,000 cases of each property from the fixed seed `FUZZ_SEED` of `ci.yml`, after the cases of `packages/peg-codegen/test/fuzz/regressions/`. It stops after 30 minutes ([ADR 0121](docs/adr/0121-fuzzing-of-grammar-loading-and-the-interpreter.md))
 - **haddock**: generates the Haddock of the five published libraries, and checks with `scripts/haddock-coverage.sh` that every exposed module is fully documented ([ADR 0044](docs/adr/0044-release-v0-1-0.md))
 - **sdist-1** to **sdist-3**: each makes the sdists of the six published packages, and builds and tests them from the unpacked tarballs alone. Each runs a third of peg-grammar-test with `--shard i/3`, and `sdist-2` also runs the other four suites. Each prints the number of skipped tests and their reasons ([ADR 0046](docs/adr/0046-docs-cli-and-ci-before-v0-1-0.md), [ADR 0051](docs/adr/0051-shard-tests-from-source-tarballs.md))
 - **hooks**: builds and runs the example of a package that uses peg-hooks (`examples/hooks/`) with `examples/hooks/test.sh`. It checks the builds after changing the grammar and without changes, an error of the grammar, a type error of an action, a module name other than `%module`, `cabal check` and `cabal sdist`. The first build builds Cabal and takes a while ([ADR 0085](docs/adr/0085-generate-modules-in-the-build-with-setup-hooks.md))
-- **peghs-ubuntu-latest, peghs-macos-latest**: build libpeghs, the static and the dynamic library, with `scripts/build-peghs.sh`, and run the C tests of `packages/peg-clib/test/` with each (`scripts/test-peghs.sh`); they compare the results with `peg-hs parse --interpret --ignore-predicates` and with `packages/peg-clib/test/expected/`. `examples/peghs-c/test.sh` links the example with both libraries, and runs it from a copy of `lib/shared/`. On Linux, `peghs_parse` returns 0 or 1 for every valid input of the conformance tests of TOML and CommonMark, and 0 for every input of Lua, whose grammar must load without warnings (`scripts/conformance-peghs.sh`) ([ADR 0113](docs/adr/0113-c-library-of-the-grammar-interpreter.md), [ADR 0114](docs/adr/0114-conformance-of-six-languages-with-the-interpreter.md)). It also checks that `codes.c` refuses a grammar with a predicate that the interpreter ignores, runs the tests of `scripts/conformance-languages.sh`, and checks the inputs of `conformance/lua/cases/`. After a change of the interpreter that changes its results, `UPDATE=1 PEG_HS=peg-hs scripts/test-peghs.sh LIBPEGHS shared`, with the directory `LIBPEGHS` of `scripts/build-peghs.sh`, rewrites the expected files
+- **peghs-ubuntu-latest, peghs-macos-latest**: build libpeghs, the static and the dynamic library, with `scripts/build-peghs.sh`, and run the C tests of `packages/peg-clib/test/` with each (`scripts/test-peghs.sh`); they compare the results with `peg-hs parse --interpret --ignore-predicates` and with `packages/peg-clib/test/expected/`. `examples/peghs-c/test.sh` links the example with both libraries, and runs it from a copy of `lib/shared/`. On Linux, after fetching the data of TOML, Lua and CommonMark, `peghs_parse` returns 0 or 1 for every valid input of the conformance tests of TOML and CommonMark, and 0 for every input of Lua, whose grammar must load without warnings (`scripts/conformance-peghs.sh`) ([ADR 0113](docs/adr/0113-c-library-of-the-grammar-interpreter.md), [ADR 0114](docs/adr/0114-conformance-of-six-languages-with-the-interpreter.md)). It also checks that `codes.c` refuses a grammar with a predicate that the interpreter ignores, runs the tests of `scripts/conformance-languages.sh`, and checks the inputs of `conformance/lua/cases/`. After a change of the interpreter that changes its results, `UPDATE=1 PEG_HS=peg-hs scripts/test-peghs.sh LIBPEGHS shared`, with the directory `LIBPEGHS` of `scripts/build-peghs.sh`, rewrites the expected files
 - **conformance-rust, conformance-scala3, conformance-fsharp, conformance-koka, conformance-idris2, conformance-ocaml**: the matrix job `conformance-languages`, which runs when the change needs the conformance tests of the languages. Each builds libpeghs and `peg-hs`, fetches the test files of `conformance/<language>/SOURCE` with `scripts/fetch-conformance.sh` (cached by `SOURCE`), and runs `scripts/conformance-languages.sh --snapshot`. The output goes to the job summary and to the artifact `conformance-<language>`, from which a record of `docs/conformance/<language>/` is made. The job fails when the grammar does not load or has a warning, when an input of `cases/` does not give its expected code or CST shape, when the fetch fails, when an input gives a code other than 0, 1 and 2, or when `codes.c` and `peg-hs parse --interpret` disagree on the first 20 inputs; inputs that differ from `manifest.tsv` do not fail it ([ADR 0114](docs/adr/0114-conformance-of-six-languages-with-the-interpreter.md))
 - **editors**: runs the tests of the editor grammars, and checks that the committed tree-sitter parser is up to date ([ADR 0034](docs/adr/0034-syntax-highlighting.md))
 - **wasm**: builds the wasm reactor with `scripts/build-wasm.sh` in the pinned `nix shell` of ghc-wasm-meta, builds the native `peg-hs`, and runs the Deno tests of `wasm/test` ([ADR 0078](docs/adr/0078-grammar-analysis-in-wasm.md), [ADR 0079](docs/adr/0079-stub-wasi-imports-outside-the-contract.md))
-- **lsp-latency**: runs on pull requests. When the change affects the measurement (`shouldMeasure` of `scripts/lsp-monitor-changes.mjs`), it measures the base and the head on the same runner with `scripts/lsp-measure.sh`, and fails when one of the twelve medians of the edit latency of the head is above 16 ms, or when the twelve cases are not all measured. The values of the base are in the job summary for comparison only. When the change does not affect the measurement, it passes without measuring. Building and measuring both revisions is expected to take more than ten minutes ([ADR 0102](docs/adr/0102-judge-performance-budgets-in-ci.md))
+- **lsp-latency**: runs on pull requests. When the change affects the measurement (`shouldMeasure` of `scripts/lsp-monitor-changes.mjs`), it fetches the data of Lua and CommonMark for the head and, when the base has their `SOURCE`, for the base, and measures the base and the head on the same runner with `scripts/lsp-measure.sh`, and fails when one of the twelve medians of the edit latency of the head is above 16 ms, or when the twelve cases are not all measured. The values of the base are in the job summary for comparison only. When the change does not affect the measurement, it passes without measuring. Building and measuring both revisions is expected to take more than ten minutes ([ADR 0102](docs/adr/0102-judge-performance-budgets-in-ci.md))
 - **proofs**: runs `proofs.yml` on pull requests that need the check of the proofs (`needsProofs` of `scripts/ci-changes.mjs`): a change of a path under `verification/` that is not a document, or of `proofs.yml`. Other pull requests and pushes to main skip it. The check takes one and a half to two hours ([ADR 0109](docs/adr/0109-run-the-lean-proofs-nightly.md))
 
 In a test job (`test-*`), the suites run one at a time.
@@ -296,7 +303,7 @@ A new test suite goes to the job that keeps the jobs about the same length, from
 The **adr** job of `.github/workflows/adr.yml` runs on every change, documents included, and checks the ADRs, the benchmark records and duplicate ADR numbers with adr-guard ([ADR 0076](docs/adr/0076-adr-guard-v0.10.0.md)).
 After adr-guard, it runs the tests of `scripts/check-specification-translation.sh` and the script itself, which checks that the two versions of the specification have the same ADR links and the same heading levels outside fences, and that the change from the merge base (or, on a push to main, from the previous commit) does not change only one of them ([ADR 0106](docs/adr/0106-english-specification-with-a-japanese-translation.md)).
 
-`.github/workflows/lsp-latency.yml` runs on pushes to main that affect the measurement (`shouldMeasure`), and measures the edit latency of the language server with `scripts/lsp-measure.sh`.
+`.github/workflows/lsp-latency.yml` runs on pushes to main that affect the measurement (`shouldMeasure`), fetches the data of Lua and CommonMark, and measures the edit latency of the language server with `scripts/lsp-measure.sh`.
 It gathers the cases whose median is above 16 ms into one issue.
 It does not block merging ([ADR 0099](docs/adr/0099-open-an-issue-for-lsp-median-latency.md)).
 
@@ -331,8 +338,10 @@ On your machine, `scripts/lsp-budget.sh diagnostics` or `scripts/lsp-budget.sh s
 An ADR that sets a new budget decides in the same ADR how CI measures it and on which events, and writes the budget both in its acceptance conditions and in `docs/budgets.md`.
 
 For changes touching peg-runtime or peg-codegen, run the following benchmarks before and after the change and compare them.
+The benchmarks read the data of Lua and CommonMark, which the first line fetches.
 
 ```sh
+for lang in lua commonmark; do scripts/fetch-conformance.sh "$lang"; done
 cabal bench peg-conformance
 ```
 

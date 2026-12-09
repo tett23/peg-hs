@@ -1257,4 +1257,5 @@ GHC のランタイムと C ライブラリは、ほかにファイルとポー�
 ## ライセンス
 
 [MIT](LICENSE)。
-`conformance/data/` に取り込んだテストデータは、それぞれのディレクトリの LICENSE に従う。
+適合性テストのデータはコミットせず、使う前に `scripts/fetch-conformance.sh` で `conformance/data/` に取得する。上流とライセンスは、言語ごとの `conformance/<言語>/SOURCE` に書く（[ADR 0123](docs/adr/0123-fetch-conformance-data-instead-of-committing.md)）。
+コミットしてある `conformance/data/whatwg-entities/` の文字参照の表は、そのディレクトリの LICENSE に従う。
