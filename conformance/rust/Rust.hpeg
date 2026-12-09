@@ -181,7 +181,7 @@ TokenAtom <- TokenLiteral
            / LifetimeToken
            / RawIdent
            / IdentOrKeyword
-           / ![()\[\]{}] .
+           / [!#$%&*+,\-./:;<=>?@^|~]
 
 # ジェネリクス ----------------------------------------------------------------------
 GenericParams <- '<' Sp (GenericParam (',' Sp GenericParam)* (',' Sp)?)? '>' Sp
