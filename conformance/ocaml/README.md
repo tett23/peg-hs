@@ -8,7 +8,7 @@
 | パス | 中身 |
 | --- | --- |
 | `OCaml.hpeg` | 文法。開始規則は `Implementation` (`.ml`)、`%entry` は `Interface` (`.mli`) |
-| `SOURCE` | テストを取る ocaml/ocaml のタグ、コミット、アーカイブの SHA-256、`testsuite/tests` の木のハッシュ、ライセンス |
+| `SOURCE` | テストを取る ocaml/ocaml のタグ、コミット、`testsuite/tests` の木のハッシュ、ライセンス。`scripts/fetch-conformance.sh` が読む |
 | `manifest.tsv` | 入力の一覧。パス、期待 (`accept` か `reject`)、入口 (`.mli` は `Interface`、`.ml` は `-`)、群 (`ml` か `mli`) |
 | `golden/make-manifest.sh` | `ocamlc -stop-after parsing -c` で候補を解析し、`manifest.tsv` を書く |
 | `cases/` | ADR 0120 の境界の入力と、CST の形 (`*.cst.json`) |
@@ -34,13 +34,9 @@
 ## cases と CST の形
 
 `cases/` の名前は `adr0120_i<番号>_<内容>[.<入口>].<accept|reject>.<拡張子>` である。
-`*.cst.json` は、`peg-hs parse --interpret --format json` の `cst` を次の jq の式で縮めた値である。
-規則のノードだけを残し、種類 (`kind`) と子の入れ子を書く。
+`*.cst.json` は、`peg-hs parse --interpret --format json` の `cst` を、`scripts/conformance-languages.sh` の縮め方で縮めた値である。
+規則と誤りのノードだけを残し、`type`、種類 (`kind`)、子の入れ子を書く。
 字句 (名前のない字句を含む)、空白、コメント、範囲は落とす。
-
-```sh
-jq -c 'def r: {kind, children: [.children[]? | select(.type == "rule") | r]}; .cst | r'
-```
 
 ## 文脈に依存する構文の書き方
 
@@ -79,6 +75,6 @@ GitHub Actions の `ocamlc -stop-after parsing` も、`cases/` の 15 の期待�
 ## ADR との違い
 
 - `effect`: ADR 0120 I5 は `let effect = 1` を受けいれるとするが、OCaml 5.5.2 の `ocamlc -stop-after parsing` は `Syntax error` で拒む (`effect` は 5.3 から予約語で、`lexer.mll` の表にある)。文法は参照実装に合わせて `effect` を予約語とし、`cases/adr0120_i5_let_effect.reject.ml` を拒む入力にした。
-- テストのファイルの取得: ocaml/ocaml の `.gitattributes` は `testsuite/tests` を `export-ignore` にしているので、GitHub のアーカイブに `testsuite/tests` は無い。`SOURCE` には、アーカイブの SHA-256 に加えて、コミットの `testsuite/tests` の木のハッシュを書いた。ADR 0114 の `fetch-conformance.sh` の取り方 (アーカイブ) は、OCaml では使えない。
+- テストのファイルの取得: ocaml/ocaml の `.gitattributes` は `testsuite/tests` を `export-ignore` にしているので、GitHub のアーカイブに `testsuite/tests` は無い。そのため、`SOURCE` にはアーカイブの SHA-256 の代わりに、`tree-path=testsuite/tests` と、コミットの `testsuite/tests` の木のハッシュ `tree` を書いた。`scripts/fetch-conformance.sh` は、`tree` のある `SOURCE` では、コミットだけを git で取得し (`--depth 1`)、木のハッシュが一致しなければ、何も展開せずに終了コード 1 で終わる。
 - 正解を作る場所: ADR 0114 は CI で参照実装を動かさないとするが、この `manifest.tsv` は GitHub Actions の `golden-ocaml` で作った。ジョブはブランチ `golden/ocaml` への push と手動でだけ動く。
 - ADR 0120 I2 の `a :: b :: c` と `a := b := c` は、ADR の境界の表に無いが、CST の形で確かめるために `cases/` に足した。

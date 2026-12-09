@@ -508,7 +508,7 @@ jobs:
 
   # The grammars of six languages, run by libpeghs on the test files of
   # their compilers (ADR 0114). The job builds libpeghs and peg-hs, fetches
-  # the test files of the commit of SOURCE (cached by its SHA-256), checks
+  # the test files of the commit of SOURCE (cached by SOURCE), checks
   # the inputs of cases/, and counts the results on manifest.tsv. A
   # language whose grammar is not written yet is skipped.
   conformance-languages:
@@ -543,7 +543,6 @@ jobs:
         run: |
           if [ -f "$GRAMMAR" ]; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "sha256=$(sed -n 's/^sha256=//p' "conformance/$LANG_NAME/SOURCE")" >> "$GITHUB_OUTPUT"
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
             echo "No grammar $GRAMMAR yet; the conformance test of $LANG_NAME was skipped." | tee -a "$GITHUB_STEP_SUMMARY"
@@ -594,7 +593,9 @@ jobs:
         if: steps.grammar.outputs.exists == 'true'
         with:
           path: ~/.cache/peg-hs-conformance
-          key: conformance-${{ matrix.lang }}-${{ steps.grammar.outputs.sha256 }}
+          # The archive or the git repository of the commit, by the pin of
+          # SOURCE (the SHA-256 of the archive, or the tree for git).
+          key: conformance-${{ matrix.lang }}-${{ hashFiles(format('conformance/{0}/SOURCE', matrix.lang)) }}
       - name: Fetch the test files
         if: steps.grammar.outputs.exists == 'true'
         run: scripts/fetch-conformance.sh "$LANG_NAME"
