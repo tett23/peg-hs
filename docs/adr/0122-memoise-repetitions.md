@@ -1,6 +1,6 @@
 # ADR 0122: 繰り返しを位置ごとにメモ化する
 
-Status: accepted-pending
+Status: accepted
 
 ## 文脈
 

@@ -46,6 +46,8 @@ module Peg.Grammar.Check
     -- * Decisions shared with the interpreter (ADR 0090)
   , Memoisation (..)
   , ruleMemoisation
+  , Repetition (..)
+  , ruleRepetitions
   , childLabel
   ) where
 
@@ -129,6 +131,68 @@ ruleMemoisation g an r
   | not (null (ruleParams r)) = MemoisedWithArguments
   | S.member (ruleName r) (analysisLeftRecursive an) = MemoisedLeftRecursive
   | otherwise = Memoised
+
+-- | A repetition (@*@ or @+@) of a rule (ADR 0122).
+data Repetition = Repetition
+  { repetitionName :: Text
+  -- ^ The name of the repetition, @<rule>*<n>@: the name of the rule and
+  -- the number of the repetition in the rule. It is the name under which
+  -- the attempts of its iterations are counted and its memo entries are
+  -- reported, and does not collide with the name of a rule, which cannot
+  -- contain @*@.
+  , repetitionMemoised :: Bool
+  -- ^ Whether the suffixes of the repetition are memoised: the rule is
+  -- memoised (not @%nomemo@), and the expression repeated refers to no
+  -- binding of the rule outside the repetition, in a predicate or an
+  -- argument. Such a binding would make the suffix depend on its value,
+  -- which is not part of the key.
+  }
+  deriving (Eq, Show)
+
+-- | The repetitions of a rule of a checked grammar, numbered from 1: the
+-- alternatives of the rule in order, the elements of each alternative in
+-- order, and the expression of each element in pre-order (a repetition
+-- before the repetitions inside it). In @S <- ('a' 'b'*)* 'c'@, @S*1@ is
+-- the outer repetition and @S*2@ the inner one. The code generator and the
+-- interpreter number the repetitions in this order and memoise them as
+-- this says, so that they count and memoise the same repetitions
+-- (ADR 0090, ADR 0122).
+ruleRepetitions :: Grammar -> Analysis -> Rule -> [Repetition]
+ruleRepetitions g an r = zipWith repetition [1 :: Int ..] (concatMap alternative (ruleAlts r))
+  where
+    memoised = ruleMemoisation g an r /= NotMemoised
+    repetition n free = Repetition (ruleName r <> "*" <> T.pack (show n)) (memoised && free)
+    -- The bindings at the top of the alternative on the left of each
+    -- element are those that its code can see (ADR 0082, ADR 0083).
+    alternative a = concat [inExpr visible (itemExpr i) | (visible, i) <- zip (scanl bind S.empty (altItems a)) (altItems a)]
+    bind s i = maybe s (`S.insert` s) (itemBind i)
+    inExpr visible = \case
+      EStar x -> S.disjoint visible (codeNames x) : inExpr visible x
+      EPlus x -> S.disjoint visible (codeNames x) : inExpr visible x
+      EGroup alts -> concat [inExpr visible (itemExpr i) | is <- alts, i <- is]
+      EOpt x -> inExpr visible x
+      EAnd x -> inExpr visible x
+      ENot x -> inExpr visible x
+      ECapture x -> inExpr visible x
+      ELabel _ x _ -> inExpr visible x
+      EDiscard x -> inExpr visible x
+      _ -> []
+    -- The names in the code of the predicates and arguments of an
+    -- expression.
+    codeNames = \case
+      EPred _ c -> names c
+      ERef _ _ args -> S.unions (map names args)
+      EGroup alts -> S.unions [codeNames (itemExpr i) | is <- alts, i <- is]
+      EStar x -> codeNames x
+      EPlus x -> codeNames x
+      EOpt x -> codeNames x
+      EAnd x -> codeNames x
+      ENot x -> codeNames x
+      ECapture x -> codeNames x
+      ELabel _ x _ -> codeNames x
+      EDiscard x -> codeNames x
+      _ -> S.empty
+    names (Located l c) = S.fromList [n | Located _ n <- codeVariables l c]
 
 -- | The name that labels the children of an element of an alternative of a
 -- rule in the syntax tree (ADR 0019), given the rules of type @()@: the

@@ -27,6 +27,7 @@ extra-source-files:
   test/golden/generated/*.golden
   test/derived/*.hpeg
   test/random/*.txt
+  test/repetitions/*.txt
   test/imports/*.hpeg
   test/imports/lex/*.hpeg
 
@@ -66,6 +67,7 @@ test-suite peg-codegen-test
     AgreementCheck
     Differential
     JsonFixtures
+    Repetitions
     Fixture.Arith
     Fixture.Calc
     Fixture.Differential
@@ -97,6 +99,8 @@ test-suite peg-codegen-test
     Fixture.RecoverSharedNoLabels
     Fixture.RecoverVoid
     Fixture.RecoverVoidSyntax
+    Fixture.Repetitions
+    Fixture.RepetitionsBinding
     Fixture.Runs
     Fixture.RunsSyntax
     Fixture.Sum
@@ -151,9 +155,13 @@ test-suite fuzz
     AgreementCheck
     Differential
     Fixture.Differential
+    Fixture.Repetitions
+    Fixture.RepetitionsBinding
+    Repetitions
   build-depends:
     , base              >=4.20 && <4.23
     , bytestring
+    , containers
     , directory         >=1.3  && <1.4
     , filepath          >=1.4  && <1.6
     , peg-grammar

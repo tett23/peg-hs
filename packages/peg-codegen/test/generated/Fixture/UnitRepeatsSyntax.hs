@@ -296,27 +296,32 @@ data Peg'Store peg's = Peg'Store
 {-# LINE 297 "test/generated/Fixture/UnitRepeatsSyntax.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Many :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'Many'1 :: PegRt.RepTable peg's
   , peg'memo'Many1 :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'Many1'1 :: PegRt.RepTable peg's
   , peg'memo'Opt :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'Bound :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'Bound'1 :: PegRt.RepTable peg's
   , peg'memo'Labeled :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'Labeled'1 :: PegRt.RepTable peg's
   , peg'memo'Single :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'Count :: PegRt.Table peg's ((
 {-# LINE 24 "test/fixtures/UnitRepeatsSyntax.hpeg" #-}
  {-# COLUMN 10 #-}[()]
-{-# LINE 308 "test/generated/Fixture/UnitRepeatsSyntax.hs" #-}
+{-# LINE 312 "test/generated/Fixture/UnitRepeatsSyntax.hs" #-}
     ), [PegRt.Child])
+  , peg'rep'Count'1 :: PegRt.RepTable peg's
   , peg'memo'Ws :: PegRt.Table peg's ((()), [PegRt.Child])
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable
 
 peg'rule'Start :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 6 "test/fixtures/UnitRepeatsSyntax.hpeg" #-}
  {-# COLUMN 10 #-}((), (), (), (), (), (), Int)
-{-# LINE 320 "test/generated/Fixture/UnitRepeatsSyntax.hs" #-}
+{-# LINE 325 "test/generated/Fixture/UnitRepeatsSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'Start =
   PegRt.memo peg'memo'Start "Start"
@@ -347,7 +352,7 @@ peg'rule'Start =
           ; PegPrelude.pure ((
 {-# LINE 7 "test/fixtures/UnitRepeatsSyntax.hpeg" #-}
  {-# COLUMN 94 #-} (a, b, c, d, e, f, length n) 
-{-# LINE 351 "test/generated/Fixture/UnitRepeatsSyntax.hs" #-}
+{-# LINE 356 "test/generated/Fixture/UnitRepeatsSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3, peg'k4, peg'k5, peg'k6, peg'k7, peg'k8, peg'k9, peg'k10, peg'k11, peg'k12, peg'k13])
           }
       ]))
@@ -356,7 +361,7 @@ peg'rule'Many :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'Many =
   PegRt.memo peg'memo'Many "Many"
     (PegRt.node syntaxKindMany (PegRt.choice
-      [ do { (_, peg'k0) <- (PegRt.manyS) (peg'rule'Ws)
+      [ do { (_, peg'k0) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'Many'1) "Many*1") (peg'rule'Ws)
           ; PegPrelude.pure ((), peg'k0)
           }
       ]))
@@ -365,7 +370,7 @@ peg'rule'Many1 :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'Many1 =
   PegRt.memo peg'memo'Many1 "Many1"
     (PegRt.node syntaxKindMany1 (PegRt.choice
-      [ do { (_, peg'k0) <- (PegRt.many1S) (peg'rule'Ws)
+      [ do { (_, peg'k0) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'Many1'1) "Many1*1") (peg'rule'Ws)
           ; PegPrelude.pure ((), peg'k0)
           }
       ]))
@@ -383,12 +388,12 @@ peg'rule'Bound :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'Bound =
   PegRt.memo peg'memo'Bound "Bound"
     (PegRt.node syntaxKindBound (PegRt.choice
-      [ do { (x, peg'k0) <- PegRt.label "x" ((PegRt.manyS) (peg'rule'Ws))
+      [ do { (x, peg'k0) <- PegRt.label "x" ((PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'Bound'1) "Bound*1") (peg'rule'Ws))
           ; PegRt.touch x
           ; (_, peg'k1) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 16 "test/fixtures/UnitRepeatsSyntax.hpeg" #-}
  {-# COLUMN 18 #-} length x < 100 
-{-# LINE 392 "test/generated/Fixture/UnitRepeatsSyntax.hs" #-}
+{-# LINE 397 "test/generated/Fixture/UnitRepeatsSyntax.hs" #-}
     ))
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }
@@ -398,7 +403,7 @@ peg'rule'Labeled :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'Labeled =
   PegRt.memo peg'memo'Labeled "Labeled"
     (PegRt.node syntaxKindLabeled (PegRt.choice
-      [ do { (_, peg'k0) <- PegRt.labeledS "ws" PegPrelude.Nothing ((PegRt.manyS) (peg'rule'Ws))
+      [ do { (_, peg'k0) <- PegRt.labeledS "ws" PegPrelude.Nothing ((PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'Labeled'1) "Labeled*1") (peg'rule'Ws))
           ; PegPrelude.pure ((), peg'k0)
           }
       ]))
@@ -415,12 +420,12 @@ peg'rule'Single =
 peg'rule'Count :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 24 "test/fixtures/UnitRepeatsSyntax.hpeg" #-}
  {-# COLUMN 10 #-}[()]
-{-# LINE 419 "test/generated/Fixture/UnitRepeatsSyntax.hs" #-}
+{-# LINE 424 "test/generated/Fixture/UnitRepeatsSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'Count =
   PegRt.memo peg'memo'Count "Count"
     (PegRt.node syntaxKindCount (PegRt.choice
-      [ do { (peg'v1, peg'k0) <- (PegRt.manyS) (peg'rule'Ws)
+      [ do { (peg'v1, peg'k0) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'Count'1) "Count*1") (peg'rule'Ws)
           ; PegPrelude.pure (peg'v1, peg'k0)
           }
       ]))

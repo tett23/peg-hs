@@ -1,0 +1,49 @@
+# The grammars of the table of the boundaries of ADR 0122, as one grammar
+# whose first character chooses the grammar. The tests compare the results
+# with and without memoisation, and count the evaluations (test/Repetitions.hs).
+%module Fixture.Repetitions
+%syntax
+%nomemo NoMemoRep
+%recover g Skip
+
+Start <- '1' Lookahead
+       / '2' Nested
+       / '3' Plus
+       / '4' Inner
+       / '5' NoRep
+       / '6' Thrown
+       / '7' Recovered
+       / '8' Arg
+       / '9' LeftRec
+       / '0' NoMemo
+
+# A repetition in a negative lookahead: S <- (. !S)* 'c'.
+Lookahead <- (. !Lookahead)* 'c'
+
+# A repetition in a lookahead in a repetition: S <- (. &(.*) !S)* 'c'.
+Nested <- (. &(.*) !Nested)* 'c'
+
+Plus <- 'a'+ 'c'
+
+Inner <- ('a' 'b'*)* 'c'
+
+NoRep <- 'a' 'b' / 'c'
+
+# A label that is not recovered from, thrown inside a repetition.
+Thrown <- ('a' 'b' ^t)* 'c'
+
+# A label that is recovered from, inside a repetition.
+Recovered <- ('a' 'b' ^g)* 'c'
+
+Skip <- (!'a' !'c' .)*
+
+Arg <- ArgRep(1) / ArgRep(0) 'x'
+
+ArgRep(n :: Int) :: ()
+ArgRep <- (&{ n > 0 } 'a')* 'c'
+
+LeftRec <- LeftRec 'a'* 'b' / 'c'
+
+NoMemo <- 'a' NoMemoRep
+
+NoMemoRep <- 'b'* 'c'

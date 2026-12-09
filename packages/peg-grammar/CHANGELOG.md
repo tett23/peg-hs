@@ -181,6 +181,15 @@ Since v0.1.0-rc9:
   ignore are decided once for the grammar, as a fixed point
   ([ADR 0113](https://github.com/tett23/peg-hs/blob/main/docs/adr/0113-c-library-of-the-grammar-interpreter.md)).
 
+Since v0.1.0-rc10:
+
+- `Repetition` and `ruleRepetitions` of `Peg.Grammar.Check` number the
+  repetitions `*` and `+` of a rule in pre-order and tell which are
+  memoised. The interpreter of `Peg.Grammar.Interpret` memoises them as the
+  generated code does, and `interpretRecoverWith` and
+  `interpretValueRecoverWith` take a `Config` as `interpretWith` does
+  ([ADR 0122](https://github.com/tett23/peg-hs/blob/main/docs/adr/0122-memoise-repetitions.md)).
+
 ### Changed
 
 Since v0.1.0-rc1:

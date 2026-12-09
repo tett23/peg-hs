@@ -47,33 +47,40 @@ data Peg'Store peg's = Peg'Store
  {-# COLUMN 10 #-}[Item]
 {-# LINE 49 "test/generated/Fixture/Misc.hs" #-}
     )
+  , peg'rep'Items'1 :: PegRt.RepTable peg's
   , peg'memo'Item :: PegRt.Table peg's (
 {-# LINE 17 "test/fixtures/Misc.hpeg" #-}
  {-# COLUMN 9 #-}Item
-{-# LINE 54 "test/generated/Fixture/Misc.hs" #-}
+{-# LINE 55 "test/generated/Fixture/Misc.hs" #-}
     )
+  , peg'rep'Item'1 :: PegRt.RepTable peg's
+  , peg'rep'Item'2 :: PegRt.RepTable peg's
+  , peg'rep'Item'3 :: PegRt.RepTable peg's
   , peg'memo'Key :: PegRt.Table peg's (
 {-# LINE 26 "test/fixtures/Misc.hpeg" #-}
  {-# COLUMN 8 #-}Text
-{-# LINE 59 "test/generated/Fixture/Misc.hs" #-}
+{-# LINE 63 "test/generated/Fixture/Misc.hs" #-}
     )
+  , peg'rep'Key'1 :: PegRt.RepTable peg's
+  , peg'rep'Key'2 :: PegRt.RepTable peg's
   , peg'memo'Spaces :: PegRt.Table peg's (())
+  , peg'rep'Spaces'1 :: PegRt.RepTable peg's
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable
 
 peg'rule'Items :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 14 "test/fixtures/Misc.hpeg" #-}
  {-# COLUMN 10 #-}[Item]
-{-# LINE 71 "test/generated/Fixture/Misc.hs" #-}
+{-# LINE 78 "test/generated/Fixture/Misc.hs" #-}
     )
 peg'rule'Items =
   PegRt.memo peg'memo'Items "Items"
     (PegRt.choice
       [ do { _ <- peg'rule'Spaces
-          ; peg'v0 <- PegRt.many (peg'rule'Item)
+          ; peg'v0 <- PegRt.manyMemo (PegRt.repSlot PegPrelude.. peg'rep'Items'1) "Items*1" (peg'rule'Item)
           ; PegRt.notP (PegRt.anyChar)
           ; PegPrelude.pure peg'v0
           }
@@ -82,14 +89,14 @@ peg'rule'Items =
 peg'rule'Item :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 17 "test/fixtures/Misc.hpeg" #-}
  {-# COLUMN 9 #-}Item
-{-# LINE 86 "test/generated/Fixture/Misc.hs" #-}
+{-# LINE 93 "test/generated/Fixture/Misc.hs" #-}
     )
 peg'rule'Item =
   PegRt.memo peg'memo'Item "Item"
     (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
           ; w <- PegRt.capture (PegRt.choice [do { PegRt.cls [('a', 'z')] "[a-z]"
-          ; PegRt.skipMany (PegRt.cls [('a', 'z'), ('0', '9'), ('_', '_')] "[a-z0-9_]")
+          ; PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'Item'1) "Item*1" (PegRt.cls [('a', 'z'), ('0', '9'), ('_', '_')] "[a-z0-9_]")
           ; PegPrelude.pure ()
           }])
           ; _ <- peg'rule'Spaces
@@ -97,23 +104,23 @@ peg'rule'Item =
           ; PegPrelude.pure (
 {-# LINE 18 "test/fixtures/Misc.hpeg" #-}
  {-# COLUMN 39 #-} Word w 
-{-# LINE 101 "test/generated/Fixture/Misc.hs" #-}
+{-# LINE 108 "test/generated/Fixture/Misc.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
           ; PegRt.andP (PegRt.cls [('0', '9')] "[0-9]")
-          ; n <- PegRt.capture (PegRt.skipMany1 (PegRt.cls [('0', '9')] "[0-9]"))
+          ; n <- PegRt.capture (PegRt.skipMany1Memo (PegRt.repSlot PegPrelude.. peg'rep'Item'2) "Item*2" (PegRt.cls [('0', '9')] "[0-9]"))
           ; _ <- peg'rule'Spaces
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 19 "test/fixtures/Misc.hpeg" #-}
  {-# COLUMN 33 #-} Number (P.read (T.unpack n)) 
-{-# LINE 112 "test/generated/Fixture/Misc.hs" #-}
+{-# LINE 119 "test/generated/Fixture/Misc.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
           ; PegRt.lit "\"" "'\"'"
-          ; s <- PegRt.capture (PegRt.skipMany (PegRt.choice [do { PegRt.notP (PegRt.lit "\"" "'\"'")
+          ; s <- PegRt.capture (PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'Item'3) "Item*3" (PegRt.choice [do { PegRt.notP (PegRt.lit "\"" "'\"'")
           ; PegRt.choice [do { PegRt.lit "\\" "'\\\\'"
           ; PegRt.anyChar
           ; PegPrelude.pure ()
@@ -128,7 +135,7 @@ peg'rule'Item =
           ; PegPrelude.pure (
 {-# LINE 20 "test/fixtures/Misc.hpeg" #-}
  {-# COLUMN 48 #-} Quoted s 
-{-# LINE 132 "test/generated/Fixture/Misc.hs" #-}
+{-# LINE 139 "test/generated/Fixture/Misc.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -142,7 +149,7 @@ peg'rule'Item =
           ; PegPrelude.pure (
 {-# LINE 21 "test/fixtures/Misc.hpeg" #-}
  {-# COLUMN 40 #-} Pair a b 
-{-# LINE 146 "test/generated/Fixture/Misc.hs" #-}
+{-# LINE 153 "test/generated/Fixture/Misc.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -157,7 +164,7 @@ peg'rule'Item =
           ; PegPrelude.pure (
 {-# LINE 22 "test/fixtures/Misc.hpeg" #-}
  {-# COLUMN 35 #-} Word (T.cons 'あ' v) 
-{-# LINE 161 "test/generated/Fixture/Misc.hs" #-}
+{-# LINE 168 "test/generated/Fixture/Misc.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -167,7 +174,7 @@ peg'rule'Item =
           ; PegPrelude.pure (
 {-# LINE 23 "test/fixtures/Misc.hpeg" #-}
  {-# COLUMN 28 #-} Word (T.pack "smile") 
-{-# LINE 171 "test/generated/Fixture/Misc.hs" #-}
+{-# LINE 178 "test/generated/Fixture/Misc.hs" #-}
     )
           }
       ])
@@ -175,13 +182,13 @@ peg'rule'Item =
 peg'rule'Key :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 26 "test/fixtures/Misc.hpeg" #-}
  {-# COLUMN 8 #-}Text
-{-# LINE 179 "test/generated/Fixture/Misc.hs" #-}
+{-# LINE 186 "test/generated/Fixture/Misc.hs" #-}
     )
 peg'rule'Key =
   PegRt.memo peg'memo'Key "Key"
     (PegRt.choice
-      [ do { peg'v2 <- PegRt.choice [do { PegRt.skipMany1 (PegRt.cls [('a', 'z')] "[a-z]")
-          ; peg'v0 <- PegRt.capture (PegRt.skipMany1 (PegRt.cls [('0', '9')] "[0-9]"))
+      [ do { peg'v2 <- PegRt.choice [do { PegRt.skipMany1Memo (PegRt.repSlot PegPrelude.. peg'rep'Key'1) "Key*1" (PegRt.cls [('a', 'z')] "[a-z]")
+          ; peg'v0 <- PegRt.capture (PegRt.skipMany1Memo (PegRt.repSlot PegPrelude.. peg'rep'Key'2) "Key*2" (PegRt.cls [('0', '9')] "[0-9]"))
           ; PegPrelude.pure peg'v0
           }, do { peg'v1 <- PegRt.capture (PegRt.lit "_" "'_'")
           ; PegPrelude.pure peg'v1
@@ -194,7 +201,7 @@ peg'rule'Spaces :: PegRt.P (Peg'Store peg's) peg's (())
 peg'rule'Spaces =
   PegRt.memo peg'memo'Spaces "Spaces"
     (PegRt.choice
-      [ do { PegRt.skipMany (PegRt.cls [(' ', ' '), ('\t', '\t'), ('\n', '\n')] "[ \\t\\n]")
+      [ do { PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'Spaces'1) "Spaces*1" (PegRt.cls [(' ', ' '), ('\t', '\t'), ('\n', '\n')] "[ \\t\\n]")
           ; PegPrelude.pure ()
           }
       ])

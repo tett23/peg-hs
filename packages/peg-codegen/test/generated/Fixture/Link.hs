@@ -55,31 +55,34 @@ data Peg'Store peg's = Peg'Store
  {-# COLUMN 10 #-}[Text]
 {-# LINE 57 "test/generated/Fixture/Link.hs" #-}
     )
+  , peg'rep'Links'1 :: PegRt.RepTable peg's
   , peg'memo'Link :: PegRt.Table peg's (
 {-# LINE 12 "test/fixtures/Link.hpeg" #-}
  {-# COLUMN 9 #-}Text
-{-# LINE 62 "test/generated/Fixture/Link.hs" #-}
+{-# LINE 63 "test/generated/Fixture/Link.hs" #-}
     )
+  , peg'rep'Link'1 :: PegRt.RepTable peg's
+  , peg'rep'Link'2 :: PegRt.RepTable peg's
   }
 
 peg'newStore :: (
 {-# LINE 2 "test/fixtures/Link.hpeg" #-}
  {-# COLUMN 1 #-}Set Text
-{-# LINE 69 "test/generated/Fixture/Link.hs" #-}
+{-# LINE 72 "test/generated/Fixture/Link.hs" #-}
     ) -> PegRt.ST peg's (Peg'Store peg's)
 peg'newStore peg'env =
-  Peg'Store peg'env PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable
+  Peg'Store peg'env PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable
 
 peg'rule'Links :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 9 "test/fixtures/Link.hpeg" #-}
  {-# COLUMN 10 #-}[Text]
-{-# LINE 77 "test/generated/Fixture/Link.hs" #-}
+{-# LINE 80 "test/generated/Fixture/Link.hs" #-}
     )
 peg'rule'Links =
   PegRt.memo peg'memo'Links "Links"
     (PegRt.choice
       [ do { _env <- PegRt.askStore peg'env
-          ; peg'v0 <- PegRt.many (peg'rule'Link)
+          ; peg'v0 <- PegRt.manyMemo (PegRt.repSlot PegPrelude.. peg'rep'Links'1) "Links*1" (peg'rule'Link)
           ; PegPrelude.pure peg'v0
           }
       ])
@@ -87,7 +90,7 @@ peg'rule'Links =
 peg'rule'Link :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 12 "test/fixtures/Link.hpeg" #-}
  {-# COLUMN 9 #-}Text
-{-# LINE 91 "test/generated/Fixture/Link.hs" #-}
+{-# LINE 94 "test/generated/Fixture/Link.hs" #-}
     )
 peg'rule'Link =
   PegRt.memo peg'memo'Link "Link"
@@ -95,23 +98,23 @@ peg'rule'Link =
       [ do { _env <- PegRt.askStore peg'env
           ; peg'start <- PegRt.getOffset
           ; PegRt.lit "[" "'['"
-          ; l <- PegRt.capture (PegRt.skipMany1 (PegRt.cls [('a', 'z')] "[a-z]"))
+          ; l <- PegRt.capture (PegRt.skipMany1Memo (PegRt.repSlot PegPrelude.. peg'rep'Link'1) "Link*1" (PegRt.cls [('a', 'z')] "[a-z]"))
           ; PegRt.lit "]" "']'"
           ; PegRt.predicate (\_col -> 
 {-# LINE 13 "test/fixtures/Link.hpeg" #-}
  {-# COLUMN 29 #-} member l _env 
-{-# LINE 104 "test/generated/Fixture/Link.hs" #-}
+{-# LINE 107 "test/generated/Fixture/Link.hs" #-}
     )
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 13 "test/fixtures/Link.hpeg" #-}
  {-# COLUMN 47 #-} l 
-{-# LINE 110 "test/generated/Fixture/Link.hs" #-}
+{-# LINE 113 "test/generated/Fixture/Link.hs" #-}
     )
           }
       , do { _env <- PegRt.askStore peg'env
           ; PegRt.notP (PegRt.lit "[" "'['")
-          ; peg'v0 <- PegRt.capture (PegRt.skipMany1 (PegRt.cls [('a', 'z'), (' ', ' ')] "[a-z ]"))
+          ; peg'v0 <- PegRt.capture (PegRt.skipMany1Memo (PegRt.repSlot PegPrelude.. peg'rep'Link'2) "Link*2" (PegRt.cls [('a', 'z'), (' ', ' ')] "[a-z ]"))
           ; PegPrelude.pure peg'v0
           }
       ])

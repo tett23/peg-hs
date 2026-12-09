@@ -231,33 +231,36 @@ data Peg'Store peg's = Peg'Store
  {-# COLUMN 9 #-}[Int]
 {-# LINE 233 "test/generated/Fixture/UnitsSyntax.hs" #-}
     ), [PegRt.Child])
+  , peg'rep'List'1 :: PegRt.RepTable peg's
   , peg'memo'Pass :: PegRt.Table peg's ((
 {-# LINE 20 "test/fixtures/UnitsSyntax.hpeg" #-}
  {-# COLUMN 9 #-}Int
-{-# LINE 238 "test/generated/Fixture/UnitsSyntax.hs" #-}
+{-# LINE 239 "test/generated/Fixture/UnitsSyntax.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Opt :: PegRt.Table peg's ((
 {-# LINE 23 "test/fixtures/UnitsSyntax.hpeg" #-}
  {-# COLUMN 8 #-}Maybe Int
-{-# LINE 243 "test/generated/Fixture/UnitsSyntax.hs" #-}
+{-# LINE 244 "test/generated/Fixture/UnitsSyntax.hs" #-}
     ), [PegRt.Child])
+  , peg'rep'Opt'1 :: PegRt.RepTable peg's
   , peg'memo'Spaces :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'Sp :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'Sp'1 :: PegRt.RepTable peg's
   , peg'memo'N :: PegRt.Table peg's ((
 {-# LINE 31 "test/fixtures/UnitsSyntax.hpeg" #-}
  {-# COLUMN 6 #-}Int
-{-# LINE 250 "test/generated/Fixture/UnitsSyntax.hs" #-}
+{-# LINE 253 "test/generated/Fixture/UnitsSyntax.hs" #-}
     ), [PegRt.Child])
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable
 
 peg'rule'Start :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 12 "test/fixtures/UnitsSyntax.hpeg" #-}
  {-# COLUMN 10 #-}Result
-{-# LINE 261 "test/generated/Fixture/UnitsSyntax.hs" #-}
+{-# LINE 264 "test/generated/Fixture/UnitsSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'Start =
   PegRt.memo peg'memo'Start "Start"
@@ -278,7 +281,7 @@ peg'rule'Start =
           ; PegPrelude.pure ((
 {-# LINE 13 "test/fixtures/UnitsSyntax.hpeg" #-}
  {-# COLUMN 52 #-} Result l p o s 
-{-# LINE 282 "test/generated/Fixture/UnitsSyntax.hs" #-}
+{-# LINE 285 "test/generated/Fixture/UnitsSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3, peg'k4, peg'k5, peg'k6])
           }
       ]))
@@ -286,7 +289,7 @@ peg'rule'Start =
 peg'rule'List :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 16 "test/fixtures/UnitsSyntax.hpeg" #-}
  {-# COLUMN 9 #-}[Int]
-{-# LINE 290 "test/generated/Fixture/UnitsSyntax.hs" #-}
+{-# LINE 293 "test/generated/Fixture/UnitsSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'List =
   PegRt.memo peg'memo'List "List"
@@ -294,7 +297,7 @@ peg'rule'List =
       [ do { peg'start <- PegRt.getOffset
           ; (n, peg'k0) <- PegRt.label "n" (peg'rule'N)
           ; PegRt.touch n
-          ; (ns, peg'k5) <- PegRt.label "ns" ((PegRt.manyS) (PegRt.choice [do { (_, peg'k1) <- PegRt.plain (PegRt.lit "," "','")
+          ; (ns, peg'k5) <- PegRt.label "ns" ((PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'List'1) "List*1") (PegRt.choice [do { (_, peg'k1) <- PegRt.plain (PegRt.lit "," "','")
           ; (_, peg'k2) <- (PegRt.optionalS) (peg'rule'Sp)
           ; (peg'v4, peg'k3) <- peg'rule'N
           ; PegPrelude.pure (peg'v4, PegPrelude.concat [peg'k1, peg'k2, peg'k3])
@@ -304,7 +307,7 @@ peg'rule'List =
           ; PegPrelude.pure ((
 {-# LINE 17 "test/fixtures/UnitsSyntax.hpeg" #-}
  {-# COLUMN 30 #-} n : ns 
-{-# LINE 308 "test/generated/Fixture/UnitsSyntax.hs" #-}
+{-# LINE 311 "test/generated/Fixture/UnitsSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k5])
           }
       ]))
@@ -312,7 +315,7 @@ peg'rule'List =
 peg'rule'Pass :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 20 "test/fixtures/UnitsSyntax.hpeg" #-}
  {-# COLUMN 9 #-}Int
-{-# LINE 316 "test/generated/Fixture/UnitsSyntax.hs" #-}
+{-# LINE 319 "test/generated/Fixture/UnitsSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'Pass =
   PegRt.memo peg'memo'Pass "Pass"
@@ -327,12 +330,12 @@ peg'rule'Pass =
 peg'rule'Opt :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 23 "test/fixtures/UnitsSyntax.hpeg" #-}
  {-# COLUMN 8 #-}Maybe Int
-{-# LINE 331 "test/generated/Fixture/UnitsSyntax.hs" #-}
+{-# LINE 334 "test/generated/Fixture/UnitsSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'Opt =
   PegRt.memo peg'memo'Opt "Opt"
     (PegRt.node syntaxKindOpt (PegRt.choice
-      [ do { (peg'v4, peg'k3) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k0) <- (PegRt.manyS) (peg'rule'Sp)
+      [ do { (peg'v4, peg'k3) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k0) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'Opt'1) "Opt*1") (peg'rule'Sp)
           ; (peg'v2, peg'k1) <- peg'rule'N
           ; PegPrelude.pure (peg'v2, PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -353,7 +356,7 @@ peg'rule'Sp :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'Sp =
   PegRt.memo peg'memo'Sp "Sp"
     (PegRt.node syntaxKindSp (PegRt.choice
-      [ do { (_, peg'k0) <- (PegRt.many1S) (PegRt.plain (PegRt.lit " " "' '"))
+      [ do { (_, peg'k0) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'Sp'1) "Sp*1") (PegRt.plain (PegRt.lit " " "' '"))
           ; PegPrelude.pure ((), peg'k0)
           }
       ]))
@@ -361,7 +364,7 @@ peg'rule'Sp =
 peg'rule'N :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 31 "test/fixtures/UnitsSyntax.hpeg" #-}
  {-# COLUMN 6 #-}Int
-{-# LINE 365 "test/generated/Fixture/UnitsSyntax.hs" #-}
+{-# LINE 368 "test/generated/Fixture/UnitsSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'N =
   PegRt.memo peg'memo'N "N"
@@ -373,7 +376,7 @@ peg'rule'N =
           ; PegPrelude.pure ((
 {-# LINE 32 "test/fixtures/UnitsSyntax.hpeg" #-}
  {-# COLUMN 16 #-} fromEnum (T.head d) - 48 
-{-# LINE 377 "test/generated/Fixture/UnitsSyntax.hs" #-}
+{-# LINE 380 "test/generated/Fixture/UnitsSyntax.hs" #-}
     ), peg'k0)
           }
       ]))

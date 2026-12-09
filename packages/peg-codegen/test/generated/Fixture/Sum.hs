@@ -46,16 +46,17 @@ data Peg'Store peg's = Peg'Store
  {-# COLUMN 8 #-}Int
 {-# LINE 48 "test/generated/Fixture/Sum.hs" #-}
     )
+  , peg'rep'Num'1 :: PegRt.RepTable peg's
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable
 
 peg'rule'Sum :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 8 "test/fixtures/Sum.hpeg" #-}
  {-# COLUMN 8 #-}Int
-{-# LINE 59 "test/generated/Fixture/Sum.hs" #-}
+{-# LINE 60 "test/generated/Fixture/Sum.hs" #-}
     )
 peg'rule'Sum =
   PegRt.memoLR peg'memo'Sum "Sum"
@@ -68,7 +69,7 @@ peg'rule'Sum =
           ; PegPrelude.pure (
 {-# LINE 9 "test/fixtures/Sum.hpeg" #-}
  {-# COLUMN 25 #-} l + r 
-{-# LINE 72 "test/generated/Fixture/Sum.hs" #-}
+{-# LINE 73 "test/generated/Fixture/Sum.hs" #-}
     )
           }
       , do { peg'v0 <- peg'rule'Num
@@ -79,18 +80,18 @@ peg'rule'Sum =
 peg'rule'Num :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 12 "test/fixtures/Sum.hpeg" #-}
  {-# COLUMN 8 #-}Int
-{-# LINE 83 "test/generated/Fixture/Sum.hs" #-}
+{-# LINE 84 "test/generated/Fixture/Sum.hs" #-}
     )
 peg'rule'Num =
   PegRt.memo peg'memo'Num "Num"
     (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
-          ; ds <- PegRt.capture (PegRt.skipMany1 (PegRt.cls [('0', '9')] "[0-9]"))
+          ; ds <- PegRt.capture (PegRt.skipMany1Memo (PegRt.repSlot PegPrelude.. peg'rep'Num'1) "Num*1" (PegRt.cls [('0', '9')] "[0-9]"))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 13 "test/fixtures/Sum.hpeg" #-}
  {-# COLUMN 20 #-} read (unpack ds) 
-{-# LINE 94 "test/generated/Fixture/Sum.hs" #-}
+{-# LINE 95 "test/generated/Fixture/Sum.hs" #-}
     )
           }
       ])

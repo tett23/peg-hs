@@ -65,52 +65,59 @@ data Peg'Store peg's = Peg'Store
  {-# COLUMN 6 #-}Int
 {-# LINE 67 "test/generated/Fixture/Templates.hs" #-}
     )
+  , peg'rep'N'1 :: PegRt.RepTable peg's
   , peg'memo'Sp :: PegRt.Table peg's (())
+  , peg'rep'Sp'1 :: PegRt.RepTable peg's
   , peg'memo'K'0 :: PegRt.Table peg's (
 {-# LINE 16 "test/fixtures/Templates.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 73 "test/generated/Fixture/Templates.hs" #-}
+{-# LINE 75 "test/generated/Fixture/Templates.hs" #-}
     )
   , peg'memo'List'1 :: PegRt.Table peg's (
 {-# LINE 20 "test/fixtures/Templates.hpeg" #-}
  {-# COLUMN 22 #-}[(Int)]
-{-# LINE 78 "test/generated/Fixture/Templates.hs" #-}
+{-# LINE 80 "test/generated/Fixture/Templates.hs" #-}
     )
+  , peg'rep'List'1'1 :: PegRt.RepTable peg's
   , peg'memo'List'2 :: PegRt.Table peg's (
 {-# LINE 20 "test/fixtures/Templates.hpeg" #-}
  {-# COLUMN 22 #-}[([(Int)])]
-{-# LINE 83 "test/generated/Fixture/Templates.hs" #-}
+{-# LINE 86 "test/generated/Fixture/Templates.hs" #-}
     )
+  , peg'rep'List'2'1 :: PegRt.RepTable peg's
   , peg'memo'K'3 :: PegRt.Table peg's (
 {-# LINE 16 "test/fixtures/Templates.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 88 "test/generated/Fixture/Templates.hs" #-}
+{-# LINE 92 "test/generated/Fixture/Templates.hs" #-}
     )
   , peg'memo'K'4 :: PegRt.Table peg's (
 {-# LINE 16 "test/fixtures/Templates.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 93 "test/generated/Fixture/Templates.hs" #-}
+{-# LINE 97 "test/generated/Fixture/Templates.hs" #-}
     )
   , peg'memo'Op'5 :: PegRt.Table peg's (
 {-# LINE 31 "test/fixtures/Templates.hpeg" #-}
  {-# COLUMN 10 #-}()
-{-# LINE 98 "test/generated/Fixture/Templates.hs" #-}
+{-# LINE 102 "test/generated/Fixture/Templates.hs" #-}
     )
   , peg'memo'List'6 :: PegRt.Table peg's (
 {-# LINE 20 "test/fixtures/Templates.hpeg" #-}
  {-# COLUMN 22 #-}[(PegRt.Text)]
-{-# LINE 103 "test/generated/Fixture/Templates.hs" #-}
+{-# LINE 107 "test/generated/Fixture/Templates.hs" #-}
     )
+  , peg'rep'List'6'1 :: PegRt.RepTable peg's
+  , peg'rep'List'6'2 :: PegRt.RepTable peg's
+  , peg'rep'List'6'3 :: PegRt.RepTable peg's
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable
 
 peg'rule'Start :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 12 "test/fixtures/Templates.hpeg" #-}
  {-# COLUMN 10 #-}([[Int]], Expr, Expr)
-{-# LINE 114 "test/generated/Fixture/Templates.hs" #-}
+{-# LINE 121 "test/generated/Fixture/Templates.hs" #-}
     )
 peg'rule'Start =
   PegRt.memo peg'memo'Start "Start"
@@ -126,7 +133,7 @@ peg'rule'Start =
           ; PegPrelude.pure (
 {-# LINE 13 "test/fixtures/Templates.hpeg" #-}
  {-# COLUMN 80 #-} (ls, e, v) 
-{-# LINE 130 "test/generated/Fixture/Templates.hs" #-}
+{-# LINE 137 "test/generated/Fixture/Templates.hs" #-}
     )
           }
       ])
@@ -134,7 +141,7 @@ peg'rule'Start =
 peg'rule'E :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 24 "test/fixtures/Templates.hpeg" #-}
  {-# COLUMN 6 #-}Expr
-{-# LINE 138 "test/generated/Fixture/Templates.hs" #-}
+{-# LINE 145 "test/generated/Fixture/Templates.hs" #-}
     )
 peg'rule'E =
   PegRt.memoLR peg'memo'E "E"
@@ -147,7 +154,7 @@ peg'rule'E =
           ; PegPrelude.pure (
 {-# LINE 25 "test/fixtures/Templates.hpeg" #-}
  {-# COLUMN 23 #-} Add l r 
-{-# LINE 151 "test/generated/Fixture/Templates.hs" #-}
+{-# LINE 158 "test/generated/Fixture/Templates.hs" #-}
     )
           }
       , do { peg'v0 <- peg'rule'T
@@ -158,7 +165,7 @@ peg'rule'E =
 peg'rule'T :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 28 "test/fixtures/Templates.hpeg" #-}
  {-# COLUMN 6 #-}Expr
-{-# LINE 162 "test/generated/Fixture/Templates.hs" #-}
+{-# LINE 169 "test/generated/Fixture/Templates.hs" #-}
     )
 peg'rule'T =
   PegRt.memo peg'memo'T "T"
@@ -169,7 +176,7 @@ peg'rule'T =
           ; PegPrelude.pure (
 {-# LINE 29 "test/fixtures/Templates.hpeg" #-}
  {-# COLUMN 11 #-} Num n 
-{-# LINE 173 "test/generated/Fixture/Templates.hs" #-}
+{-# LINE 180 "test/generated/Fixture/Templates.hs" #-}
     )
           }
       ])
@@ -177,7 +184,7 @@ peg'rule'T =
 peg'rule'Vars :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 34 "test/fixtures/Templates.hpeg" #-}
  {-# COLUMN 9 #-}Expr
-{-# LINE 181 "test/generated/Fixture/Templates.hs" #-}
+{-# LINE 188 "test/generated/Fixture/Templates.hs" #-}
     )
 peg'rule'Vars =
   PegRt.memo peg'memo'Vars "Vars"
@@ -188,7 +195,7 @@ peg'rule'Vars =
           ; PegPrelude.pure (
 {-# LINE 35 "test/fixtures/Templates.hpeg" #-}
  {-# COLUMN 32 #-} Vars vs 
-{-# LINE 192 "test/generated/Fixture/Templates.hs" #-}
+{-# LINE 199 "test/generated/Fixture/Templates.hs" #-}
     )
           }
       ])
@@ -196,19 +203,19 @@ peg'rule'Vars =
 peg'rule'N :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 37 "test/fixtures/Templates.hpeg" #-}
  {-# COLUMN 6 #-}Int
-{-# LINE 200 "test/generated/Fixture/Templates.hs" #-}
+{-# LINE 207 "test/generated/Fixture/Templates.hs" #-}
     )
 peg'rule'N =
   PegRt.memo peg'memo'N "N"
     (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
-          ; d <- PegRt.capture (PegRt.skipMany1 (PegRt.cls [('0', '9')] "[0-9]"))
+          ; d <- PegRt.capture (PegRt.skipMany1Memo (PegRt.repSlot PegPrelude.. peg'rep'N'1) "N*1" (PegRt.cls [('0', '9')] "[0-9]"))
           ; _ <- peg'rule'Sp
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 38 "test/fixtures/Templates.hpeg" #-}
  {-# COLUMN 20 #-} read (T.unpack d) 
-{-# LINE 212 "test/generated/Fixture/Templates.hs" #-}
+{-# LINE 219 "test/generated/Fixture/Templates.hs" #-}
     )
           }
       ])
@@ -217,7 +224,7 @@ peg'rule'Sp :: PegRt.P (Peg'Store peg's) peg's (())
 peg'rule'Sp =
   PegRt.memo peg'memo'Sp "Sp"
     (PegRt.choice
-      [ do { PegRt.skipMany (PegRt.lit " " "' '")
+      [ do { PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'Sp'1) "Sp*1" (PegRt.lit " " "' '")
           ; PegPrelude.pure ()
           }
       ])
@@ -225,7 +232,7 @@ peg'rule'Sp =
 peg'rule'K'0 :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 16 "test/fixtures/Templates.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 229 "test/generated/Fixture/Templates.hs" #-}
+{-# LINE 236 "test/generated/Fixture/Templates.hs" #-}
     )
 peg'rule'K'0 =
   PegRt.memo peg'memo'K'0 "K'0"
@@ -240,14 +247,14 @@ peg'rule'K'0 =
 peg'rule'List'1 :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 20 "test/fixtures/Templates.hpeg" #-}
  {-# COLUMN 22 #-}[(Int)]
-{-# LINE 244 "test/generated/Fixture/Templates.hs" #-}
+{-# LINE 251 "test/generated/Fixture/Templates.hs" #-}
     )
 peg'rule'List'1 =
   PegRt.memo peg'memo'List'1 "List'1"
     (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
           ; x <- peg'rule'N
-          ; xs <- PegRt.many (PegRt.choice [do { PegRt.voidP (PegRt.lit "," "','")
+          ; xs <- PegRt.manyMemo (PegRt.repSlot PegPrelude.. peg'rep'List'1'1) "List'1*1" (PegRt.choice [do { PegRt.voidP (PegRt.lit "," "','")
           ; _ <- peg'rule'Sp
           ; peg'v0 <- peg'rule'N
           ; PegPrelude.pure peg'v0
@@ -256,7 +263,7 @@ peg'rule'List'1 =
           ; PegPrelude.pure (
 {-# LINE 21 "test/fixtures/Templates.hpeg" #-}
  {-# COLUMN 37 #-} x : xs 
-{-# LINE 260 "test/generated/Fixture/Templates.hs" #-}
+{-# LINE 267 "test/generated/Fixture/Templates.hs" #-}
     )
           }
       ])
@@ -264,14 +271,14 @@ peg'rule'List'1 =
 peg'rule'List'2 :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 20 "test/fixtures/Templates.hpeg" #-}
  {-# COLUMN 22 #-}[([(Int)])]
-{-# LINE 268 "test/generated/Fixture/Templates.hs" #-}
+{-# LINE 275 "test/generated/Fixture/Templates.hs" #-}
     )
 peg'rule'List'2 =
   PegRt.memo peg'memo'List'2 "List'2"
     (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
           ; x <- peg'rule'List'1
-          ; xs <- PegRt.many (PegRt.choice [do { PegRt.voidP (PegRt.lit ";" "';'")
+          ; xs <- PegRt.manyMemo (PegRt.repSlot PegPrelude.. peg'rep'List'2'1) "List'2*1" (PegRt.choice [do { PegRt.voidP (PegRt.lit ";" "';'")
           ; _ <- peg'rule'Sp
           ; peg'v0 <- peg'rule'List'1
           ; PegPrelude.pure peg'v0
@@ -280,7 +287,7 @@ peg'rule'List'2 =
           ; PegPrelude.pure (
 {-# LINE 21 "test/fixtures/Templates.hpeg" #-}
  {-# COLUMN 37 #-} x : xs 
-{-# LINE 284 "test/generated/Fixture/Templates.hs" #-}
+{-# LINE 291 "test/generated/Fixture/Templates.hs" #-}
     )
           }
       ])
@@ -288,7 +295,7 @@ peg'rule'List'2 =
 peg'rule'K'3 :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 16 "test/fixtures/Templates.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 292 "test/generated/Fixture/Templates.hs" #-}
+{-# LINE 299 "test/generated/Fixture/Templates.hs" #-}
     )
 peg'rule'K'3 =
   PegRt.memo peg'memo'K'3 "K'3"
@@ -303,7 +310,7 @@ peg'rule'K'3 =
 peg'rule'K'4 :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 16 "test/fixtures/Templates.hpeg" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 307 "test/generated/Fixture/Templates.hs" #-}
+{-# LINE 314 "test/generated/Fixture/Templates.hs" #-}
     )
 peg'rule'K'4 =
   PegRt.memo peg'memo'K'4 "K'4"
@@ -318,7 +325,7 @@ peg'rule'K'4 =
 peg'rule'Op'5 :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 31 "test/fixtures/Templates.hpeg" #-}
  {-# COLUMN 10 #-}()
-{-# LINE 322 "test/generated/Fixture/Templates.hs" #-}
+{-# LINE 329 "test/generated/Fixture/Templates.hs" #-}
     )
 peg'rule'Op'5 =
   PegRt.memo peg'memo'Op'5 "Op'5"
@@ -332,23 +339,23 @@ peg'rule'Op'5 =
 peg'rule'List'6 :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 20 "test/fixtures/Templates.hpeg" #-}
  {-# COLUMN 22 #-}[(PegRt.Text)]
-{-# LINE 336 "test/generated/Fixture/Templates.hs" #-}
+{-# LINE 343 "test/generated/Fixture/Templates.hs" #-}
     )
 peg'rule'List'6 =
   PegRt.memo peg'memo'List'6 "List'6"
     (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
-          ; x <- PegRt.capture (PegRt.skipMany1 (PegRt.cls [('a', 'z')] "[a-z]"))
-          ; xs <- PegRt.many (PegRt.choice [do { PegRt.voidP (PegRt.lit "," "','")
+          ; x <- PegRt.capture (PegRt.skipMany1Memo (PegRt.repSlot PegPrelude.. peg'rep'List'6'1) "List'6*1" (PegRt.cls [('a', 'z')] "[a-z]"))
+          ; xs <- PegRt.manyMemo (PegRt.repSlot PegPrelude.. peg'rep'List'6'2) "List'6*2" (PegRt.choice [do { PegRt.voidP (PegRt.lit "," "','")
           ; _ <- peg'rule'Sp
-          ; peg'v0 <- PegRt.capture (PegRt.skipMany1 (PegRt.cls [('a', 'z')] "[a-z]"))
+          ; peg'v0 <- PegRt.capture (PegRt.skipMany1Memo (PegRt.repSlot PegPrelude.. peg'rep'List'6'3) "List'6*3" (PegRt.cls [('a', 'z')] "[a-z]"))
           ; PegPrelude.pure peg'v0
           }])
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 21 "test/fixtures/Templates.hpeg" #-}
  {-# COLUMN 37 #-} x : xs 
-{-# LINE 352 "test/generated/Fixture/Templates.hs" #-}
+{-# LINE 359 "test/generated/Fixture/Templates.hs" #-}
     )
           }
       ])
