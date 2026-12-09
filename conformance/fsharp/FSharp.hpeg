@@ -40,7 +40,7 @@ FileBody <- HashDirective* Namespace+
 
 Namespace <- Attributes? K<'namespace'> K<'rec'>? (K<'global'> / LongIdent) ModuleDeclsAt(_col)?
 
-NamedModule <- Attributes? K<'module'> Access? K<'rec'>? LongIdent !('=' !OpChar) ModuleDeclsAt(_col)?
+NamedModule <- Attributes? K<'module'> Access? K<'rec'>? LongIdent !(EqTok) ModuleDeclsAt(_col)?
 
 # Module declarations -------------------------------------------------------------
 ModuleDeclsAt(c :: Int) :: ()
@@ -74,7 +74,7 @@ LetDecl <- LetAt(_col) !K<'in'>
 ModuleDefn <- ModuleDefnAt(_col)
 
 ModuleDefnAt(k :: Int) :: ()
-ModuleDefnAt <- K<'module'> Access? K<'rec'>? IdentTok '=' !OpChar Sp ModuleBody(k)
+ModuleDefnAt <- K<'module'> Access? K<'rec'>? IdentTok EqTok Sp ModuleBody(k)
 
 ModuleBody(k :: Int) :: ()
 ModuleBody <- K<'begin'> ModuleDeclsAt(_col)? K<'end'>
@@ -90,7 +90,7 @@ HashDirective <- '#' !DirectiveName IdentText Sp HashArg*
 HashArg <- StringLit Sp / Number Sp
 
 ValSig(m :: Int) :: ()
-ValSig <- K<'val'> (K<'mutable'> / K<'inline'> / Access)* IdentOrOp TypeArgsAdj? Sp ':' !':' Sp TypeWithConstraints(m) ('=' !OpChar Sp SConst Sp)?
+ValSig <- K<'val'> (K<'mutable'> / K<'inline'> / Access)* IdentOrOp TypeArgsAdj? Sp ':' !':' Sp TypeWithConstraints(m) (EqTok Sp SConst Sp)?
 
 ExternDecl <- K<'extern'> ExternType IdentTok '(' Sp (ExternArg (',' Sp ExternArg)*)? ')' Sp
 
@@ -99,7 +99,7 @@ ExternArg <- Attributes? ExternType IdentTok?
 ExternType <- (K<'void'> / AtomType(0)) ('[' Sp ']' Sp)? (('*' / '&') Sp)*
 
 ExceptionDefn(m :: Int) :: ()
-ExceptionDefn <- K<'exception'> Attributes? Access? IdentTok (K<'of'> UnionFields(m))? ('=' !OpChar Sp LongIdent)? (K<'with'> MembersAt(_col) EndAt(m)?)?
+ExceptionDefn <- K<'exception'> Attributes? Access? IdentTok (K<'of'> UnionFields(m))? (EqTok Sp LongIdent)? (K<'with'> MembersAt(_col) EndAt(m)?)?
 
 # Let bindings ----------------------------------------------------------------------
 # k is the column of the keyword let. The body of a binding starts right of k.
@@ -111,7 +111,7 @@ LetKw <- 'let!' Sp / 'use!' Sp / K<'let'> / K<'use'>
 AndKw <- 'and!' Sp / K<'and'>
 
 Binding(k :: Int) :: ()
-Binding <- Attributes? (K<'mutable'> / K<'inline'> / Access)* HeadPattern '=' !OpChar Sp Block(k + 1)
+Binding <- Attributes? (K<'mutable'> / K<'inline'> / Access)* HeadPattern EqTok Sp Block(k + 1)
 
 HeadPattern <- Pattern
 
@@ -125,7 +125,7 @@ TypeDefn(k :: Int) :: ()
 TypeDefn <- Attributes? Access? TypeName PrimaryCtor? (K<'as'> IdentTok)? TypeDefnRhs(k)
 
 TypeDefnRhs(k :: Int) :: ()
-TypeDefnRhs <- '=' !OpChar Sp TypeBodyAt(_col)
+TypeDefnRhs <- EqTok Sp TypeBodyAt(_col)
              / K<'with'> MembersAt(_col) (&{ _col >= k } K<'end'>)?
              / ''
 
@@ -154,7 +154,7 @@ TypeRepr <- K<'class'> MembersAt(_col)? K<'end'>
           / RecordRepr
           / UnionCase(m) (Bar UnionCase(m))+
           / Attributes? IdentTok K<'of'> UnionFields(m)
-          / Attributes? IdentTok '=' !OpChar Sp SConst Sp
+          / Attributes? IdentTok EqTok Sp SConst Sp
           / '(#' (!'#)' .)* '#)' Sp
           / Type(m)
 
@@ -162,7 +162,7 @@ UnionRepr(m :: Int) :: ()
 UnionRepr <- Bar UnionCase(m) (Bar UnionCase(m))*
 
 UnionCase(m :: Int) :: ()
-UnionCase <- Attributes? Access? IdentTok (K<'of'> UnionFields(m) / ':' !':' Sp Type(m) / '=' !OpChar Sp SConst Sp)?
+UnionCase <- Attributes? Access? IdentTok (K<'of'> UnionFields(m) / ':' !':' Sp Type(m) / EqTok Sp SConst Sp)?
 
 UnionFields(m :: Int) :: ()
 UnionFields <- UnionField(m) ('*' !')' Sp UnionField(m))*
@@ -207,7 +207,7 @@ MemberCore <- K<'static'>? MemberKw K<'val'> AutoProperty(m)
             / LetAt(_col)
             / K<'static'>? K<'do'> BlockAt(_col)
             / ValSig(m)
-            / HeadPattern '=' !OpChar Sp Block(m)
+            / HeadPattern EqTok Sp Block(m)
 
 # An optional end closes only the construct at its column
 EndAt(m :: Int) :: ()
@@ -216,24 +216,24 @@ EndAt <- &{ _col + 1 >= m } K<'end'>
 MemberKw <- K<'member'> / K<'override'> / K<'default'>
 
 MemberBinding(m :: Int) :: ()
-MemberBinding <- HeadPattern '=' !OpChar Sp Block(m)
+MemberBinding <- HeadPattern EqTok Sp Block(m)
                / HeadPattern K<'with'> Accessor(m) (K<'and'> Accessor(m))*
                / IdentOrOp TypeArgsAdj? Sp ':' !':' Sp TypeWithConstraints(m) (K<'with'> AccessorSig)?
 
 Accessor(m :: Int) :: ()
-Accessor <- Attributes? Access? HeadPattern '=' !OpChar Sp Block(m)
+Accessor <- Attributes? Access? HeadPattern EqTok Sp Block(m)
 
 AccessorSig <- IdentTok (',' Sp IdentTok)?
 
 AutoProperty(m :: Int) :: ()
-AutoProperty <- Access? IdentTok (':' !':' Sp Type(m))? '=' !OpChar Sp TypedExpr(m) (K<'with'> AccessorSig)?
+AutoProperty <- Access? IdentTok (':' !':' Sp Type(m))? EqTok Sp TypedExpr(m) (K<'with'> AccessorSig)?
 
 AbstractSig(m :: Int) :: ()
 AbstractSig <- Access? IdentOrOp TypeArgsAdj? Sp ':' !':' Sp TypeWithConstraints(m) (K<'with'> AccessorSig)?
 
 CtorBody(m :: Int) :: ()
 CtorBody <- ':' !':' Sp TypeWithConstraints(m)
-          / Pattern '=' !OpChar Sp Block(m) (K<'then'> BlockAt(_col))?
+          / Pattern EqTok Sp Block(m) (K<'then'> BlockAt(_col))?
 
 # Attributes ---------------------------------------------------------------------------
 Attributes <- AttributeList+
@@ -346,6 +346,9 @@ PrefixOp <- '~' OpChar* Sp
 
 OpChar <- [!$%&*+\-./<=>?@^|~]
 
+# '=' as a token; '=$"' starts an interpolated string after '='
+EqTok <- '=' (!OpChar / &('$' [$"@]))
+
 # An infix token may be offside by its length plus one
 Infix(m :: Int) :: ()
 Infix <- &{ _col + 4 >= m }
@@ -387,7 +390,7 @@ TryExpr <- K<'try'> BlockAt(_col) Ctx(k, m) K<'with'> Clauses(m)
          / K<'try'> BlockAt(_col) Ctx(k, m) K<'finally'> BlockAt(_col)
 
 ForExpr(m :: Int) :: ()
-ForExpr <- K<'for'> Pattern '=' !OpChar Sp TypedExpr(0) (K<'to'> / K<'downto'>) TypedExpr(0) ForBody
+ForExpr <- K<'for'> Pattern EqTok Sp TypedExpr(0) (K<'to'> / K<'downto'>) TypedExpr(0) ForBody
          / K<'for'> Pattern K<'in'> BlockAt(_col) ForBody
 
 ForBody <- K<'do'> BlockAt(_col) K<'done'>?
@@ -453,7 +456,7 @@ AtomCore <- '(' Sp ')'
           / '(*)'
           / '(' Sp OpName Sp ')'
           / ActivePatternName
-          / '(' Sp ConstraintTypars ':' !':' Sp '(' Sp K<'static'>? K<'member'> IdentOrOp ':' !':' Sp Type(0) ')' Sp Atomic(0)? ')'
+          / '(' Sp ConstraintTypars ':' !':' Sp '(' Sp K<'static'>? K<'member'> IdentOrOp ':' !':' Sp Type(0) ')' Sp TypedExpr(0)? ')'
           / '(' Sp ParenBody ')'
           / '[|' Sp '|]'
           / '[|' Sp BlockAt(_col) '|]'
@@ -465,6 +468,7 @@ AtomCore <- '(' Sp ')'
           / '<@@' Sp BlockAt(_col) '@@>'
           / '<@' Sp BlockAt(_col) '@>'
           / 'struct' !IdChar Sp '(' Sp ParenBody ')'
+          / 'struct' !IdChar Sp '{|' Sp AnonRecordBody '|}'
           / Const
           / KeywordAtom
           / '?' IdentText
@@ -481,6 +485,7 @@ AnonRecordBody <- AppExpr(0) K<'with'> RecordExprFieldsAt(_col)
                 / ''
 
 BraceBody <- ObjectExpr
+           / K<'inherit'> AppType(0) Atomic(0)? (';' Sp)? RecordExprFieldsAt(_col)?
            / AppExpr(0) K<'with'> RecordExprFieldsAt(_col)
            / RecordExprFieldsAt(_col)
            / BlockAt(_col)
@@ -490,7 +495,7 @@ RecordExprFieldsAt(c :: Int) :: ()
 RecordExprFieldsAt <- RecordExprField (FieldSep(c) RecordExprField)* (';' Sp)?
 
 RecordExprField <- '...' Sp TypedExpr(0)
-                / LongIdent '=' !OpChar Sp ValueAt(_col)
+                / LongIdent EqTok Sp ValueAt(_col)
 
 ObjectExpr <- K<'new'> AppType(0) Atomic(0)? (K<'as'> IdentTok)? (K<'with'> MembersAt(_col))? InterfaceImpl*
 
@@ -546,13 +551,13 @@ AtomicPattern <- '(' Sp ')' Sp
 
 NamedFieldPatterns <- NamedFieldPattern ((';' / ',') Sp NamedFieldPattern)* (';' Sp)?
 
-NamedFieldPattern <- IdentTok '=' !OpChar Sp Pattern
+NamedFieldPattern <- IdentTok EqTok Sp Pattern
 
 PatternList <- Pattern (';' Sp Pattern)* (';' Sp)?
 
 FieldPatterns <- FieldPattern ((';' Sp)? FieldPattern)* (';' Sp)?
 
-FieldPattern <- LongIdent '=' !OpChar Sp Pattern
+FieldPattern <- LongIdent EqTok Sp Pattern
 
 # Types ----------------------------------------------------------------------------------
 TypeWithConstraints(m :: Int) :: ()
@@ -580,6 +585,7 @@ AtomType(m :: Int) :: ()
 AtomType <- '(' Sp Type(0) (',' Sp Type(0))* ')' Sp
           / K<'struct'> '(' Sp Type(0) ')' Sp
           / '{|' Sp RecordFieldsAt(_col)? '|}' Sp
+          / K<'struct'> '{|' Sp RecordFieldsAt(_col)? '|}' Sp
           / '#' AtomType(m)
           / Typar Sp
           / K<'_'>
