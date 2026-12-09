@@ -64,6 +64,7 @@ ghc -shared -dynamic -fPIC -flink-rts -outputdir "$work/shared" -o "$shared/libp
 # each other in their directory.
 case "$so" in
   so)
+    ldd "$shared/libpeghs.$so" >&2
     ldd "$shared/libpeghs.$so" | awk '$1 ~ /^libHS/ { print $3 }' | while read -r lib; do
       if [ ! -f "$lib" ]; then
         echo "$0: not found: $lib" >&2

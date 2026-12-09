@@ -323,6 +323,30 @@ static int boundary(const char *root, const char *loaddir)
         free(link);
     }
 
+    /* I5: Indent.hpeg has no predicates to ignore, and parses its input. */
+    {
+        snprintf(path, sizeof path, "%s/packages/peg-codegen/test/fixtures/Indent.hpeg", root);
+        char *indent = slurp(path);
+        snprintf(path, sizeof path, "%s/packages/peg-clib/test/inputs/Indent/accepted.txt", root);
+        char *input = slurp(path);
+        char *r = request_of(indent, NULL);
+        peghs_grammar *ig = NULL;
+        uint8_t *d = NULL;
+        size_t dlen = 0;
+        int c = peghs_grammar_load((const uint8_t *)r, strlen(r), &ig, &d, &dlen);
+        int pc = -9;
+        if (c == 0) {
+            pc = parse(ig, input, strlen(input), PEGHS_JSON, &out, &olen);
+            peghs_free(out);
+            peghs_grammar_free(ig);
+        }
+        check(c == 0 && equal(d, dlen, "[]", 2) && pc == 0, "I5: Indent.hpeg gives 0 and no warnings, and its input gives 0");
+        peghs_free(d);
+        free(r);
+        free(input);
+        free(indent);
+    }
+
     /* I7: the requests rejected with 1. */
     rejected(loaddir, "no-module", "Sum <- Num ('+' Num)*\nNum <- $[0-9]+\n", NULL, "a grammar without %module");
     rejected(loaddir, "not-entry", sum, "Num", "an entry that is not in %entry");
