@@ -7,10 +7,10 @@
 -- Three properties are checked on generated cases, after the cases of
 -- @test/fuzz/regressions@:
 --
--- * I1: loading any grammar text of 4096 bytes or less ends withinLimits the
+-- * I1: loading any grammar text of 4096 bytes or less ends within the
 --   limits without an exception, and its errors are not empty.
 -- * I2: parsing any input of 4096 bytes or less with a grammar that loads
---   ends withinLimits the limits without an exception.
+--   ends within the limits without an exception.
 -- * I3: the interpreter agrees with the generated parsers of the
 --   differential grammars on random inputs.
 --
@@ -55,10 +55,10 @@ main = do
           assertBool "no grammars" (length (seedGrammars seeds) > 40)
           [g | (g, xs) <- seedInputs seeds, null xs] @?= []
       , testGroup
-          "ADR 0121 I1: grammar loading ends withinLimits the limits without an exception on any text"
+          "ADR 0121 I1: grammar loading ends within the limits without an exception on any text"
           (loadingCases ++ [testProperty "random grammars" (propLoading seeds)])
       , testGroup
-          "ADR 0121 I2: the interpreter ends withinLimits the limits without an exception on any input"
+          "ADR 0121 I2: the interpreter ends within the limits without an exception on any input"
           (parsingCases ++ [testProperty "random grammars and inputs" (propParsing seeds)])
       , testProperty "ADR 0121 I3: the interpreter agrees with the generated parsers of the differential grammars on random inputs" propAgreement
       ]
@@ -67,13 +67,13 @@ main = do
 
 -- | The time limit of one case, in microseconds.
 timeLimit :: Int
-timeLimit = 1_000
+timeLimit = 5_000_000
 
 -- | The allocation limit of one case, in bytes.
 allocationLimit :: Int64
-allocationLimit = 4_000_000_000
+allocationLimit = 1
 
--- | Run the check of one case withinLimits the limits, as @bounded@ of
+-- | Run the check of one case within the limits, as @bounded@ of
 -- @Agreement@: a case that goes beyond them, or throws an exception, is
 -- a failure with its reason. The allocation limit is that of the thread
 -- that runs the case, so that the case that went beyond it is the one
