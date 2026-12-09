@@ -16,10 +16,14 @@ let oneLine (s: string) =
 let parse (root: string) (path: string) =
     let text = File.ReadAllText(Path.Combine(root, path))
     let isScript = path.EndsWith(".fsx", StringComparison.Ordinal)
+    // Each input is parsed as the last file of an executable, so that a file
+    // without a namespace or module declaration is not an error (FS0222). That
+    // error is about the place of the file in a project, not about its syntax.
     let options =
         { FSharpParsingOptions.Default with
             SourceFiles = [| path |]
-            IsInteractive = isScript }
+            IsInteractive = isScript
+            IsExe = true }
     let job = checker.ParseFile(path, SourceText.ofString text, options, cache = false)
     let result = Async.RunSynchronously(job, timeout = 60000)
     let firstError =
