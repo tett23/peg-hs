@@ -1,0 +1,5 @@
+url=https://github.com/scala/scala3
+tag=3.10.1
+commit=d08f0b68e57ba69dc144df434872ef2b57a74176
+sha256=842dee4c5335a7d877083cc4004f34a63b1c13371fbe41653e460227545d28f3
+license=Apache-2.0
