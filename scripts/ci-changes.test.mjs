@@ -118,7 +118,7 @@ const changesCalls = workflow => {
   };
 };
 
-test('ADR 0110 I2, ADR 0114: ci.yml decides with two calls of ci-changes.mjs, one with --proofs and two with --languages, and has no paths-ignore', () => {
+test('ADR 0110 I2, ADR 0114 I8: ci.yml decides with two calls of ci-changes.mjs, one with --proofs and two with --languages, and has no paths-ignore', () => {
   const workflow = readFileSync(join(root, '.github', 'workflows', 'ci.yml'), 'utf8');
   assert.equal(workflow.includes('paths-ignore'), false);
   assert.deepEqual(changesCalls(workflow), { plain: 2, proofs: 1, languages: 2, gitDiff: false });
@@ -204,11 +204,11 @@ test('ADR 0109 I1, ADR 0110 I1: --proofs with wrong arguments fails and prints n
   }
 });
 
-test('ADR 0114: no paths do not need the conformance tests of the languages', () => {
+test('ADR 0114 I8: no paths do not need the conformance tests of the languages', () => {
   assert.equal(needsLanguages([]), false);
 });
 
-test('ADR 0114: conformance/, packages/, the two scripts and ci.yml need the conformance tests of the languages', () => {
+test('ADR 0114 I8: conformance/, packages/, the two scripts and ci.yml need the conformance tests of the languages', () => {
   for (const path of [
     'conformance/rust/Rust.hpeg',
     'conformance/lua/cases/adr0114_i7_keyword_as_name.reject.lua',
@@ -221,7 +221,7 @@ test('ADR 0114: conformance/, packages/, the two scripts and ci.yml need the con
   ]) assert.equal(needsLanguages([path]), true, path);
 });
 
-test('ADR 0114: other paths do not need the conformance tests of the languages', () => {
+test('ADR 0114 I8: other paths do not need the conformance tests of the languages', () => {
   for (const path of [
     'docs/conformance/rust/2026-12-09-1.100.1.md',
     'scripts/conformance-peghs.sh',
@@ -233,7 +233,7 @@ test('ADR 0114: other paths do not need the conformance tests of the languages',
   ]) assert.equal(needsLanguages([path]), false, path);
 });
 
-test('ADR 0114: --languages prints the decision of needsLanguages for a range of commits', t => {
+test('ADR 0114 I8: --languages prints the decision of needsLanguages for a range of commits', t => {
   const dir = mkdtempSync(join(tmpdir(), 'ci-changes-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const git = (...args) =>
@@ -258,7 +258,7 @@ test('ADR 0114: --languages prints the decision of needsLanguages for a range of
   assert.equal(change('conformance/Rust.hpeg', 'r\n'), 'true\n');
 });
 
-test('ADR 0114: --languages with wrong arguments fails and prints nothing', () => {
+test('ADR 0114 I8: --languages with wrong arguments fails and prints nothing', () => {
   for (const args of [['--languages'], ['--languages', 'HEAD'], ['--languages', '', 'HEAD'], ['--languages', 'HEAD', 'HEAD', 'HEAD'], ['--proofs', '--languages', 'HEAD']]) {
     const result = run(args, { cwd: root });
     assert.notEqual(result.status, 0, JSON.stringify(args));

@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-// The tests of scripts/conformance-languages.sh (ADR 0114 T4). They need
+// The tests of scripts/conformance-languages.sh (ADR 0114 T4, T9). They need
 // libpeghs and peg-hs: LIBPEGHS is the directory of scripts/build-peghs.sh,
 // and PEG_HS the executable. Without them, the tests are skipped.
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -101,7 +101,7 @@ test('ADR 0114 I4: the numbers by group and in total, with the entries, add up t
   assert.match(result.stdout, /\| 1 \| 'b' \| `empty\.txt` \|/);
 });
 
-test('ADR 0114 I4: cases with the expected codes and CST shape pass', { skip }, t => {
+test('ADR 0114 I10: cases with the expected codes and CST shape pass', { skip }, t => {
   const cases = {
     'adr0114_i1_two.accept.txt': 'aa',
     'adr0114_i1_b.B.accept.txt': 'b',
@@ -113,18 +113,44 @@ test('ADR 0114 I4: cases with the expected codes and CST shape pass', { skip }, 
   assert.match(result.stdout, /Cases: 3 inputs, 0 failed\./);
 });
 
-test('ADR 0114 I4: a case with another code or another CST shape fails', { skip }, t => {
-  const code = setup(t, { cases: { 'adr0114_i1_b.accept.txt': 'b' } })('--cases');
-  assert.equal(code.status, 1);
-  assert.match(code.stdout, /adr0114_i1_b\.accept`: 1 instead of 0/);
-  const shape = setup(t, {
+test('ADR 0114 I10: a case that returns another code than its name expects fails with 1', { skip }, t => {
+  const result = setup(t, { cases: { 'adr0114_i1_b.accept.txt': 'b' } })('--cases');
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stdout, /adr0114_i1_b\.accept`: 1 instead of 0/);
+});
+
+test('ADR 0114 I10: a case whose CST shape differs from its cst.json fails with 1', { skip }, t => {
+  const result = setup(t, {
     cases: {
       'adr0114_i1_a.accept.txt': 'a',
       'adr0114_i1_a.accept.cst.json': '{"type": "rule", "kind": "B", "children": []}',
     },
   })('--cases');
-  assert.equal(shape.status, 1);
-  assert.match(shape.stdout, /CST shape differs/);
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stdout, /CST shape differs/);
+});
+
+test('ADR 0114 I10: without --cases, a failed case also fails the run with 1', { skip }, t => {
+  const result = setup(t, {
+    manifest: [['a.txt', 'accept', '-', 'g']],
+    inputs: { 'a.txt': 'a' },
+    cases: { 'adr0114_i1_b.accept.txt': 'b' },
+  })();
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+});
+
+test('ADR 0114 I2, I4: an empty input file gives the exit status of peg-hs parse --interpret', { skip }, t => {
+  // A accepts the empty input, and the entry B rejects it.
+  const manifest = [
+    ['empty.txt', 'accept', '-', 'g'],
+    ['empty.txt', 'accept', 'B', 'g'],
+  ];
+  const result = setup(t, { manifest, inputs: { 'empty.txt': '' } })();
+  // The check of I2 compares both inputs, which do not give 2, and passes.
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.doesNotMatch(result.stdout, /codes\.c gives/);
+  assert.deepEqual(row(result.stdout, 'Total'), [2, 1, 0, 0, 1, 0, 0]);
+  assert.equal(sum(row(result.stdout, 'Total')), manifest.length);
 });
 
 test('ADR 0114 I1: a grammar with a predicate that the interpreter ignores fails', { skip }, t => {
@@ -134,7 +160,7 @@ test('ADR 0114 I1: a grammar with a predicate that the interpreter ignores fails
   assert.match(result.stderr, /ignored/);
 });
 
-test('ADR 0114: a language without a grammar is skipped', { skip }, t => {
+test('ADR 0114 I9: a language without a grammar is skipped and exits with 0', { skip }, t => {
   const result = setup(t, { source: null })();
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /No grammar of t/);
