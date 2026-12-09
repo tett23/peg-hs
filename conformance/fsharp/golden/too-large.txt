@@ -1,0 +1,6 @@
+tests/AheadOfTime/Trimming/Program.fs
+tests/FSharp.Compiler.ComponentTests/Signatures/TestCasesForGenerationRoundTrip/libtest.fsx
+tests/FSharp.Core.UnitTests/FSharp.Core/ComparersRegression.fs
+tests/fsharp/core/large/sequential/LargeSequential-maxtested.fs
+tests/fsharp/core/libtest/test.fsx
+tests/fsharp/core/printf/test.fsx

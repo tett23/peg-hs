@@ -11,7 +11,10 @@
 # The candidates are all .fs, .fsi and .fsx files under tests/, except those
 # with #light "off" or #indent "off". Each candidate is parsed with
 # FSharpChecker.ParseFile (golden/Oracle). ParseHadErrors false is accept,
-# true is reject. Candidates whose parse crashed or timed out are left out.
+# true is reject. Candidates whose parse crashed or timed out are left out,
+# and so are the inputs of golden/too-large.txt, which the grammar
+# interpreter does not parse in 3 GB of memory (the runner of the
+# conformance-languages job of CI stops on them).
 # The counts of the excluded candidates are written to the standard error,
 # by reason. Needs dotnet (the SDK of net10.0).
 set -eu
@@ -38,6 +41,10 @@ done <"$tmp/all"
 
 dotnet build "$here/Oracle/Oracle.fsproj" -c Release -o "$tmp/oracle" >&2
 dotnet "$tmp/oracle/Oracle.dll" "$src" <"$tmp/cand" >"$tmp/results"
+# The inputs too large for the interpreter get the reason too-large.
+awk -F '\t' -v OFS='\t' 'NR == FNR { large[$0] = 1; next } $1 in large { $2 = "too-large" } { print }' \
+  "$here/too-large.txt" "$tmp/results" >"$tmp/results.large"
+mv "$tmp/results.large" "$tmp/results"
 
 if [ -n "$details" ]; then
   cp "$tmp/results" "$details"

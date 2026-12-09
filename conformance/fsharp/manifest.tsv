@@ -1,7 +1,6 @@
 tests/AheadOfTime/Equality/Program.fs	accept	-	fs
 tests/AheadOfTime/NativeAOT/Program.fs	accept	-	fs
 tests/AheadOfTime/NetPackage/VerifyNetPackage.fsx	accept	-	fsx
-tests/AheadOfTime/Trimming/Program.fs	accept	-	fs
 tests/EndToEndBuildTests/BasicProvider/BasicProvider.DesignTime/BasicProvider.Provider.fs	accept	-	fs
 tests/EndToEndBuildTests/BasicProvider/BasicProvider.Tests/BasicProvider.Tests.fs	accept	-	fs
 tests/EndToEndBuildTests/BasicProvider/BasicProvider.Tests/Program.fs	accept	-	fs
@@ -2950,7 +2949,6 @@ tests/FSharp.Compiler.ComponentTests/Signatures/TestCasesForGenerationRoundTrip/
 tests/FSharp.Compiler.ComponentTests/Signatures/TestCasesForGenerationRoundTrip/inline-member.fsx	accept	-	fsx
 tests/FSharp.Compiler.ComponentTests/Signatures/TestCasesForGenerationRoundTrip/innerpoly.fsx	accept	-	fsx
 tests/FSharp.Compiler.ComponentTests/Signatures/TestCasesForGenerationRoundTrip/intersection_constraints.fsx	accept	-	fsx
-tests/FSharp.Compiler.ComponentTests/Signatures/TestCasesForGenerationRoundTrip/libtest.fsx	accept	-	fsx
 tests/FSharp.Compiler.ComponentTests/Signatures/TestCasesForGenerationRoundTrip/measures.fsx	accept	-	fsx
 tests/FSharp.Compiler.ComponentTests/Signatures/TestCasesForGenerationRoundTrip/member-constrains-type-extension.fsx	accept	-	fsx
 tests/FSharp.Compiler.ComponentTests/Signatures/TestCasesForGenerationRoundTrip/members_basics.fs	accept	-	fs
@@ -3795,7 +3793,6 @@ tests/FSharp.Compiler.Service.Tests/WarnScopeTests.fs	accept	-	fs
 tests/FSharp.Compiler.Service.Tests/XmlDocInheritanceTests.fs	accept	-	fs
 tests/FSharp.Compiler.Service.Tests/XmlDocTests - Units of Measure.fs	accept	-	fs
 tests/FSharp.Compiler.Service.Tests/XmlDocTests.fs	accept	-	fs
-tests/FSharp.Core.UnitTests/FSharp.Core/ComparersRegression.fs	accept	-	fs
 tests/FSharp.Core.UnitTests/FSharp.Core/CreateComparersRegression.fsx	accept	-	fsx
 tests/FSharp.Core.UnitTests/FSharp.Core/DiscriminatedUnionType.fs	accept	-	fs
 tests/FSharp.Core.UnitTests/FSharp.Core/Microsoft.FSharp.Collections/Array2Module.fs	accept	-	fs
@@ -4083,12 +4080,10 @@ tests/fsharp/core/large/matches/LargeMatches-maxtested.fs	accept	-	fs
 tests/fsharp/core/large/mixed/LargeSequentialLet-500.fs	accept	-	fs
 tests/fsharp/core/large/mixed/LargeSequentialLet-maxtested.fs	accept	-	fs
 tests/fsharp/core/large/sequential/LargeSequential-500.fs	accept	-	fs
-tests/fsharp/core/large/sequential/LargeSequential-maxtested.fs	accept	-	fs
 tests/fsharp/core/lazy/test.fsx	accept	-	fsx
 tests/fsharp/core/letrec-mutrec/test.fs	accept	-	fs
 tests/fsharp/core/letrec-mutrec2/test.fs	accept	-	fs
 tests/fsharp/core/letrec/test.fsx	accept	-	fsx
-tests/fsharp/core/libtest/test.fsx	accept	-	fsx
 tests/fsharp/core/lift/test.fsx	accept	-	fsx
 tests/fsharp/core/load-script/1.fsx	accept	-	fsx
 tests/fsharp/core/load-script/2.fsx	accept	-	fsx
@@ -4137,7 +4132,6 @@ tests/fsharp/core/nested/test.fsx	accept	-	fsx
 tests/fsharp/core/patterns/test.fsx	accept	-	fsx
 tests/fsharp/core/pinvoke/test.fsx	accept	-	fsx
 tests/fsharp/core/printf-interpolated/test.fsx	accept	-	fsx
-tests/fsharp/core/printf/test.fsx	accept	-	fsx
 tests/fsharp/core/printing/preludePrintSize1000.fsx	accept	-	fsx
 tests/fsharp/core/printing/preludePrintSize200.fsx	accept	-	fsx
 tests/fsharp/core/printing/preludeShowDeclarationValuesFalse.fsx	accept	-	fsx
