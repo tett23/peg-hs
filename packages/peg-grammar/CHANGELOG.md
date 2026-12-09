@@ -172,6 +172,15 @@ Since v0.1.0-rc6:
   the interpreter and the generator alike
   ([ADR 0105](https://github.com/tett23/peg-hs/blob/main/docs/adr/0105-json-output-of-the-parse-command.md)).
 
+Since v0.1.0-rc9:
+
+- `interpreterIgnoringPredicates` of `Peg.Grammar.Interpret`: an interpreter
+  that ignores the semantic predicates it cannot evaluate instead of
+  rejecting the grammar. An ignored predicate succeeds without reading input,
+  and gives the warning `the predicate &{ e } is ignored`; the predicates to
+  ignore are decided once for the grammar, as a fixed point
+  ([ADR 0113](https://github.com/tett23/peg-hs/blob/main/docs/adr/0113-c-library-of-the-grammar-interpreter.md)).
+
 ### Changed
 
 Since v0.1.0-rc1:

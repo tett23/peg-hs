@@ -111,6 +111,14 @@ Since v0.1.0-rc8:
   in lower case with `_` for `.`. On an error, `DIR` is not created
   ([ADR 0111](https://github.com/tett23/peg-hs/blob/main/docs/adr/0111-c-library-of-a-grammar-for-ffi.md)).
 
+Since v0.1.0-rc9:
+
+- `peg-hs parse --interpret --ignore-predicates`: ignore the semantic
+  predicates that the interpreter cannot evaluate, with a warning for each,
+  instead of rejecting the grammar. Without `--interpret`, the flag is a
+  usage error
+  ([ADR 0113](https://github.com/tett23/peg-hs/blob/main/docs/adr/0113-c-library-of-the-grammar-interpreter.md)).
+
 ### Changed
 
 Since v0.1.0-rc1:

@@ -280,6 +280,7 @@ The **ci** job gathers the results of the other jobs and is the check that main 
 - **haddock**: generates the Haddock of the five published libraries, and checks with `scripts/haddock-coverage.sh` that every exposed module is fully documented ([ADR 0044](docs/adr/0044-release-v0-1-0.md))
 - **sdist-1** to **sdist-3**: each makes the sdists of the six published packages, and builds and tests them from the unpacked tarballs alone. Each runs a third of peg-grammar-test with `--shard i/3`, and `sdist-2` also runs the other four suites. Each prints the number of skipped tests and their reasons ([ADR 0046](docs/adr/0046-docs-cli-and-ci-before-v0-1-0.md), [ADR 0051](docs/adr/0051-shard-tests-from-source-tarballs.md))
 - **hooks**: builds and runs the example of a package that uses peg-hooks (`examples/hooks/`) with `examples/hooks/test.sh`. It checks the builds after changing the grammar and without changes, an error of the grammar, a type error of an action, a module name other than `%module`, `cabal check` and `cabal sdist`. The first build builds Cabal and takes a while ([ADR 0085](docs/adr/0085-generate-modules-in-the-build-with-setup-hooks.md))
+- **peghs-ubuntu-latest, peghs-macos-latest**: build libpeghs, the static and the dynamic library, with `scripts/build-peghs.sh`, and run the C tests of `packages/peg-clib/test/` with each (`scripts/test-peghs.sh`); they compare the results with `peg-hs parse --interpret --ignore-predicates` and with `packages/peg-clib/test/expected/`. `examples/peghs-c/test.sh` links the example with both libraries, and runs it from a copy of `lib/shared/`. On Linux, `peghs_parse` returns 0 or 1 for every valid input of the conformance tests (`scripts/conformance-peghs.sh`) ([ADR 0113](docs/adr/0113-c-library-of-the-grammar-interpreter.md)). After a change of the interpreter that changes its results, `UPDATE=1 PEG_HS=peg-hs scripts/test-peghs.sh LIBPEGHS shared`, with the directory `LIBPEGHS` of `scripts/build-peghs.sh`, rewrites the expected files
 - **editors**: runs the tests of the editor grammars, and checks that the committed tree-sitter parser is up to date ([ADR 0034](docs/adr/0034-syntax-highlighting.md))
 - **wasm**: builds the wasm reactor with `scripts/build-wasm.sh` in the pinned `nix shell` of ghc-wasm-meta, builds the native `peg-hs`, and runs the Deno tests of `wasm/test` ([ADR 0078](docs/adr/0078-grammar-analysis-in-wasm.md), [ADR 0079](docs/adr/0079-stub-wasi-imports-outside-the-contract.md))
 - **lsp-latency**: runs on pull requests. When the change affects the measurement (`shouldMeasure` of `scripts/lsp-monitor-changes.mjs`), it measures the base and the head on the same runner with `scripts/lsp-measure.sh`, and fails when one of the twelve medians of the edit latency of the head is above 16 ms, or when the twelve cases are not all measured. The values of the base are in the job summary for comparison only. When the change does not affect the measurement, it passes without measuring. Building and measuring both revisions is expected to take more than ten minutes ([ADR 0102](docs/adr/0102-judge-performance-budgets-in-ci.md))
@@ -406,9 +407,10 @@ Pushing the tag runs `.github/workflows/release.yml`, which does the following.
 - Checks that the version of the tag matches the versions of the six `.cabal` files. If not, it fails and makes no Release
 - Makes the sdists and the Haddock tarballs of the six packages, in the form that Hackage takes. The Haddock of peg-cli, which has executables only, is made with `--haddock-executables` ([ADR 0048](docs/adr/0048-release-commands-and-haddock-of-peg-cli.md))
 - Builds the `peg-hs` executable for Linux (x86-64) and macOS (arm64)
+- Builds libpeghs for Linux (x86-64) and macOS (arm64) with `scripts/build-peghs.sh`, tests the dynamic library, and packs `libpeghs-<version>-<platform>.tar.gz` ([ADR 0113](docs/adr/0113-c-library-of-the-grammar-interpreter.md))
 - Builds the wasm reactor `peg-hs.wasm` with `scripts/build-wasm.sh` ([ADR 0078](docs/adr/0078-grammar-analysis-in-wasm.md))
 - Checks the Lean proofs on the commit of the tag with `proofs.yml`. If they do not pass, it makes no Release ([ADR 0109](docs/adr/0109-run-the-lean-proofs-nightly.md))
-- Creates a GitHub Release with the tarballs, the executables, `peg-hs.wasm` and `SHA256SUMS` attached, and publishes it. A tag containing `-` is published as a pre-release
+- Creates a GitHub Release with the tarballs, the executables, the libpeghs archives, `peg-hs.wasm` and `SHA256SUMS` attached, and publishes it. A tag containing `-` is published as a pre-release
 - Puts GitHub's generated release notes (the pull requests merged since the previous tag) in the body as a placeholder
 
 Running the workflow again for the same tag replaces the files of the existing Release.
@@ -451,7 +453,8 @@ Format:
   https://github.com/tett23/peg-hs/blob/main/README.md#known-limitations
 - A section "Assets" that names the attached files: the sdists and Haddock
   tarballs of the packages, the peg-hs executables for x86_64-linux and
-  aarch64-macos, peg-hs.wasm, and SHA256SUMS.
+  aarch64-macos, the libpeghs archives for the same platforms, peg-hs.wasm,
+  and SHA256SUMS.
 
 If there is no previous tag (the first release), do not list changes; write
 the features of each package, each with absolute links to the ADRs that

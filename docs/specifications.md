@@ -253,6 +253,23 @@ A grammar with predicates outside these forms, or a grammar that passes actual a
 A predicate that cannot be interpreted is never regarded as success or failure.
 `_env` is not an atom, so a `%env` grammar is interpreted without the value of the environment only when the predicates and the arguments that matter do not read `_env`.
 
+`interpreterIgnoringPredicates` of `Peg.Grammar.Interpret` ignores the predicates that cannot be interpreted instead of rejecting the grammar ([ADR 0113](adr/0113-c-library-of-the-grammar-interpreter.md)).
+An ignored predicate, `&{ e }` or `!{ e }`, succeeds without reading input.
+The predicates to ignore are decided once for the whole grammar, as a fixed point.
+The set starts with the predicates that are of the forms above when every argument not hidden by a binding on its left is an atom, and the arguments that they read are found by the same fixed point as above.
+A predicate leaves the set when an argument that it reads, also through callers, does not have the type `Int`, or is passed an actual argument that cannot be interpreted in some call.
+This is repeated until the set does not change, and the predicates outside it are ignored.
+The predicates that read `_env` are ignored, so a `%env` grammar is not rejected for them.
+Templates that are not expanded and the other errors of a grammar are errors with this setting too.
+Each ignored predicate gives a warning `the predicate &{ e } is ignored` (`!{ e }` for a negative one) at its position; the warnings are merged by position and text, and sorted by position.
+The result with ignored predicates is neither a subset nor a superset of that with the Haskell predicates.
+It may accept an input that a predicate rejects, and it may reject a valid input, for example when an optional element reads a keyword as a name that a predicate would have refused.
+
+`peg-hs parse --interpret --ignore-predicates` uses this setting.
+The warnings go to the standard error in the same form as the other diagnostics, and do not change the exit status.
+`--ignore-predicates` without `--interpret` is a usage error (exit status 2).
+For a grammar that the interpreter accepts, the flag changes neither the outputs nor the exit status.
+
 ### JSON of a parse
 
 `peg-hs parse --format json` writes the CST, the AST and the syntax errors as one JSON value to the standard output ([ADR 0105](adr/0105-json-output-of-the-parse-command.md)).
@@ -432,6 +449,80 @@ Shared libraries, 32-bit systems and Windows are not checked, and the exceptions
 Besides the static library, the link needs `iconv` and `ffi` on macOS, and `gmp`, `m`, `rt`, `dl` and `pthread` on Linux. On Linux, the code of GHC is not position independent, so the executable is linked with `-no-pie`.
 CI checks on Linux that the program writes the same bytes as `peg-hs parse --format cbor` for several inputs.
 
+### C library of the grammar interpreter
+
+libpeghs is the grammar interpreter as a C library, so that a program in any language that calls C functions (C, Rust, the JVM, .NET and others) gets the results of a grammar passed as source text at run time, without GHC ([ADR 0113](adr/0113-c-library-of-the-grammar-interpreter.md)).
+It is built from the private package `peg-clib` (`packages/peg-clib/`) and distributed in the GitHub Releases.
+Unlike the library of [C library of a grammar](#c-library-of-a-grammar), it reads the grammar when it runs, holds any number of grammars in one process, may be called from several threads at once, and accepts `%env` grammars.
+`peg-hs ffi` is unchanged.
+
+The header `include/peghs.h` declares the following, and does not include `HsFFI.h`.
+
+```c
+typedef struct peghs_grammar peghs_grammar;
+
+enum { PEGHS_JSON = 0, PEGHS_CBOR = 1 };
+
+int peghs_grammar_load(const uint8_t *request, size_t len, peghs_grammar **grammar,
+                       uint8_t **diagnostics, size_t *diagnostics_len);
+void peghs_grammar_free(peghs_grammar *grammar);
+int peghs_parse(const peghs_grammar *grammar, const uint8_t *input, size_t len,
+                int format, uint8_t **out, size_t *out_len);
+void peghs_free(uint8_t *bytes);
+const char *peghs_version(void);
+```
+
+Each function starts the threaded GHC runtime once, with `pthread_once`, with the RTS option `--install-signal-handlers=no` and no `argv`, so the handlers of signals such as `SIGINT` stay as they were.
+The program does not call `hs_init` or `hs_exit`, and the runtime is not stopped.
+
+`peghs_grammar_load` reads `request`, a JSON object in UTF-8.
+It reads `grammar` (required, a string), `entry` (omitted, `null` or a string) and `imports` (omitted, or an object from paths to strings), as `parse` of the wasm does, and no other member.
+The grammar is read with the predicates that cannot be interpreted ignored, as `--ignore-predicates` does.
+With `entry`, the grammar parses from that rule of `%entry` instead of the start rule.
+
+`peghs_parse` reads the input as UTF-8 after a byte order mark at the start, as `decodeInput` of peg-runtime does.
+The result is the line that `peg-hs parse --interpret --ignore-predicates --format json` (with the same `--entry`) writes for the same input without the LF at the end, or the bytes that `--format cbor` writes.
+
+| Function | Value | Case | Written |
+| --- | --- | --- | --- |
+| `peghs_grammar_load` | 0 | The grammar is loaded | `*grammar`, and `*diagnostics`: a JSON array of the warnings of the ignored predicates, maybe empty |
+| `peghs_grammar_load` | 1 | The grammar has errors, or `entry` is not in `%entry` | `*diagnostics`: a JSON array of the errors, the same as the `diagnostics` of `parse` of the wasm for the same grammar, `entry` and `imports` with `"predicates": "ignore"` |
+| `peghs_grammar_load` | 2 | `request` is not a JSON object in UTF-8, or a member is missing or of another type | `*diagnostics`: `{"error": reason}` |
+| `peghs_parse` | 0 | No syntax errors | `*out` |
+| `peghs_parse` | 1 | Syntax errors | `*out` |
+| `peghs_parse` | 2 | The input is not UTF-8 | `*out`: `{"error":"invalid UTF-8","offset":o,"line":l,"column":c}` in JSON or CBOR, with the position of the error of `decodeInput` |
+| both | -1 | An invalid argument | nothing |
+| both | -2 | A Haskell exception | nothing |
+
+The reason of 2 is one of `the request is not UTF-8`, `the request is not JSON`, `the request has no grammar`, `grammar is not a string`, `entry is not a string or null` and `imports is not an object of strings`.
+An argument is invalid when `grammar`, `out`, `out_len`, `diagnostics` or `diagnostics_len` is NULL, when `request` or `input` is NULL with a length other than 0, or when `format` is neither 0 nor 1.
+A `request` of NULL and length 0 is the empty request, and gives 2; an `input` of NULL and length 0 is the empty input.
+The lengths of the outputs are written with them; the outputs do not end with NUL, and are freed with `peghs_free` whatever the value.
+`peghs_free(NULL)` and `peghs_grammar_free(NULL)` do nothing.
+The results are evaluated fully before they are returned; the runtime stopping the process when memory runs out is not handled.
+`peghs_version` returns `peghs <version>`, with the version of `peg-hs --version`, as a string that ends with NUL and is not freed.
+One grammar may be passed to `peghs_parse` from any number of threads at once, and a process may load any number of grammars; freeing a grammar while another thread parses with it is not defined.
+
+The archive `libpeghs-<version>-<platform>.tar.gz` (`x86_64-linux` and `aarch64-macos`) has the directory `libpeghs-<version>-<platform>/` with the following, made by `scripts/build-peghs.sh`.
+
+- `include/peghs.h`
+- `lib/libpeghs.a`: the static library, built with `-staticlib -threaded`.
+- `lib/shared/`: `libpeghs.so` (`libpeghs.dylib` on macOS), built with `-shared -dynamic -threaded`, and all the `libHS*` shared libraries of GHC and the packages that it loads. Each looks for the others in its own directory (`$ORIGIN` on Linux, `@loader_path` on macOS), so the directory is used as a whole.
+- `LICENSE`, `README.md`, and `licenses/` with the licenses of the packages in the libraries.
+
+The packages in the libraries are only those reachable from the `build-depends` of `peg-clib` (`base`, `bytestring`, `text`, `containers`, `peg-runtime`, `peg-grammar` and `peg-lsp`).
+The C libraries of the system, `libgmp` and `libffi` on Linux included, are not included.
+Linking the static library needs `gmp`, `ffi`, `m`, `rt`, `dl`, `pthread` and `-no-pie` on Linux, and `iconv` and `ffi` on macOS.
+A program built with GHC, and a process with another library that contains the GHC runtime (such as one made by `peg-hs ffi`), cannot use libpeghs, because the symbols of the runtime collide; Haskell programs use `Peg.Grammar.Interpret` directly.
+Windows, musl and `wasm32` are not built.
+
+CI builds both libraries on Linux and macOS, and runs the C programs of `packages/peg-clib/test/` with each (`scripts/test-peghs.sh`).
+They compare the results with those of `peg-hs parse --interpret --ignore-predicates` for the grammars of `packages/peg-codegen/test/fixtures/`, the 50 entries of `packages/peg-codegen/test/random/Differential.txt` and the inputs of `packages/peg-clib/test/inputs/`.
+They also check the boundary inputs, the invalid arguments, eight threads that make the first calls at once, an input nested 100,000 deep on a stack of 256 KiB, and the handler of `SIGINT`.
+The results are kept in `packages/peg-clib/test/expected/`, and the tests of the wasm compare its `parse` with `"predicates": "ignore"` with them.
+[examples/peghs-c](../examples/peghs-c) links a C program with the static and the dynamic library, and runs it from a copy of `lib/shared/`.
+On Linux, `peghs_parse` returns 0 or 1 for every valid input of the conformance tests of TOML, Lua and CommonMark (`scripts/conformance-peghs.sh`).
+
 ### Tools for grammar files
 
 peg-hs has tools for writing grammar files, as `peg-hs` commands and as editor support.
@@ -531,7 +622,7 @@ The fourth component is used for re-releases without a tag.
 A pre-release tag has a mark after `-`, such as `v0.1.0-rc1`, and its cabal version is the same as the part before `-` (`0.1.0.0`).
 This is because PVP versions cannot express rc.
 
-A release is published as a GitHub Release, with the source archives and the Haddock archives of the six packages (including peg-cli, which has only an executable; [ADR 0048](adr/0048-release-commands-and-haddock-of-peg-cli.md)), the executables of `peg-hs` (Linux x86-64 and macOS arm64), the archive of the editor grammars, the wasm (`peg-hs.wasm`), and their checksums attached.
+A release is published as a GitHub Release, with the source archives and the Haddock archives of the six packages (including peg-cli, which has only an executable; [ADR 0048](adr/0048-release-commands-and-haddock-of-peg-cli.md)), the executables of `peg-hs` (Linux x86-64 and macOS arm64), the archive of the editor grammars, the wasm (`peg-hs.wasm`), the archives of libpeghs (`libpeghs-<version>-x86_64-linux.tar.gz` and `libpeghs-<version>-aarch64-macos.tar.gz`; [C library of the grammar interpreter](#c-library-of-the-grammar-interpreter)), and their checksums attached.
 Release notes divide the changes into "Added", "Changed", "Removed", "Fixed", and so on, and each change comes with links to its commits and ADRs.
 Each package records the changes of each version in an English `CHANGELOG.md`.
 
@@ -554,6 +645,7 @@ Input text is parsed with the grammar interpreter that does not use GHC ([ADR 00
 - **`format`**: returns the same result of formatting as `peg-hs fmt`.
 - **`parse`**: takes the texts of a grammar and of input, and an optional name of a rule of `%entry`, and parses with the interpreter. The response has the errors of the grammar and the interpreter (in the same form as the errors of `analyze`), whether the input was accepted, the error on rejection (the line, the column counted in code points, the UTF-8 byte position, the expected things, the thrown label, and the message of `renderParseError`), and the CST on acceptance. Nodes and tokens of the CST are objects of one shape that have the name of the kind, the range of byte positions, the name of the binding, the string of the token, and a list of children. The response of this form does not recover from syntax errors ([ADR 0090](adr/0090-grammar-interpreter-without-ghc.md)). Libraries are passed in `"imports"`, as with `analyze` ([ADR 0092](adr/0092-import-rules-from-other-grammars.md)).
 - **The formats of `parse`**: the request may have `"format"`, one of `"tree"`, `"cst"`, `"json"`, and `"cbor"`. Omitting it or `null` means `"tree"`, the response above, which does not change. The other three have the same errors of the grammar as `"tree"` and return what `peg-hs parse --interpret --format cst`, `json`, and `cbor` write for the same grammar, input, entry, and libraries: `"cst"` is the JSON object of `diagnostics`, `output` (the tree on the standard output, as characters), and `message` (the line on the standard error); `"json"` is `{"diagnostics":D,"result":R}` with the JSON of `--format json` without its last newline as `R`; `"cbor"` is the CBOR map of `diagnostics` and `result` with the bytes of `--format cbor` as the value of `result`. The result, the output, and the message are `null` when the grammar has errors. A `format` that is not one of the four gets the JSON `{"error": "format is not one of tree, cst, json or cbor"}`. `format` is read first: once it is `"cbor"`, the errors of the rest of the request and the exceptions are the CBOR map `{"error": ...}`. The first byte of a response tells JSON (`{`, 0x7B) from CBOR (0xA1 or 0xA2) ([ADR 0112](adr/0112-output-formats-of-the-wasm-parse.md)).
+- **Predicates of `parse`**: the request may have `"predicates"`, which is omitted, `null` or `"ignore"`; another value is the error `predicates is not "ignore" or null`. `"ignore"` reads the grammar with the predicates that cannot be interpreted ignored, as `peg-hs parse --interpret --ignore-predicates` does, in all four formats ([ADR 0113](adr/0113-c-library-of-the-grammar-interpreter.md)). With warnings only, `diagnostics` has the warnings and the other members are those without warnings. With errors, the warnings of the ignored predicates come before the errors when the grammar reached the stage that makes the interpreter, and the other members are `null` as before. The playground passes `"predicates": "ignore"` with the format `"json"` or `"cbor"`.
 - **import**: only `args_get`, `args_sizes_get`, `environ_get`, `environ_sizes_get`, `clock_time_get`, `clock_res_get`, `random_get`, `fd_write` (only the standard output and the standard error), and `proc_exit` of `wasi_snapshot_preview1` may be imported. The 13 functions outside this list (files and polling) that the GHC runtime and the C library import are replaced after the build with functions inside the wasm. The replaced functions return an error number without reading their arguments: `EBADF` (8) for `fd_prestat_get`, and `ENOSYS` (52) for the others ([ADR 0079](adr/0079-stub-wasi-imports-outside-the-contract.md)).
 
 The wasm is built from the private package `peg-wasm` (`wasm/`) by `scripts/build-wasm.sh`, with the ghc-wasm-meta toolchain at a pinned commit.
@@ -616,11 +708,13 @@ packages/
   peg-lsp       -- the language server
   peg-cli       -- the command peg-hs (gen, fmt, lint, label, lsp, parse, test, help)
   peg-hooks     -- SetupHooks that generate modules in the build of the user's package
+  peg-clib      -- libpeghs, the grammar interpreter as a C library (private)
 ```
 
 ```
 examples/
-  hooks  -- an example of a user's package that uses peg-hooks. CI builds and runs it
+  hooks    -- an example of a user's package that uses peg-hooks. CI builds and runs it
+  peghs-c  -- an example of a C program that uses libpeghs. CI builds and runs it
 ```
 
 ```
@@ -641,6 +735,7 @@ conformance/
 ```
 
 peg-conformance is placed apart from the published packages and is not published on Hackage.
+peg-clib is not published on Hackage either; it is distributed as the built libraries of libpeghs ([ADR 0113](adr/0113-c-library-of-the-grammar-interpreter.md)).
 
 ```
 wasm/

@@ -253,6 +253,23 @@ lint や formatter のように、空白とコメントを扱う用途のため�
 解釈できない述語を成功や失敗とみなすことはしない。
 `_env` は原子に含まれないので、`%env` の文法は、述語と関わる引数が `_env` を読まないときに限り、環境の値なしで解釈する。
 
+`Peg.Grammar.Interpret` の `interpreterIgnoringPredicates` は、解釈できない述語で文法を拒まずに、その述語を無視する（[ADR 0113](adr/0113-c-library-of-the-grammar-interpreter.md)）。
+無視した述語は、`&{ e }` も `!{ e }` も、入力を読まずに成功する。
+無視する述語は、文法の全体で一度だけ、不動点として決める。
+集合の初めは、左の束縛に隠されていない全ての引数を原子に含めたときに上の形になる述語で、それらが読む引数は上と同じ不動点で求める。
+読む引数 (呼び出し元を通して読むものを含む) の型が `Int` でないか、どこかの呼び出しで解釈できない実引数を渡される述語は、集合から除く。
+集合が変わらなくなるまでこれを繰り返し、集合に残らなかった述語を無視する。
+`_env` を読む述語は無視するので、`%env` の文法もそれでは拒まない。
+展開していない雛形と、ほかの文法の誤りは、この設定でも誤りである。
+無視した述語の一つずつに、その位置で警告 `the predicate &{ e } is ignored`（否定の述語では `!{ e }`）を出す。警告は位置と文の組ごとに一つにまとめ、位置の順に並べる。
+述語を無視した結果は、Haskell の述語で解析した結果と包含の関係に無い。
+述語が退ける入力を受けいれることも、正しい入力を誤りにすることもある。たとえば、省略できる要素が、述語なら退ける予約語を名前として読むときである。
+
+`peg-hs parse --interpret --ignore-predicates` は、この設定を使う。
+警告は、ほかの診断と同じ形で標準エラーに書き、終了コードを変えない。
+`--interpret` の無い `--ignore-predicates` は使い方の誤り（終了コード 2）である。
+インタプリタが拒まない文法では、このフラグで出力も終了コードも変わらない。
+
 ### 解析の JSON
 
 `peg-hs parse --format json` は、CST、AST、構文の誤りを一つの JSON の値にして標準出力に書く（[ADR 0105](adr/0105-json-output-of-the-parse-command.md)）。
@@ -433,6 +450,80 @@ void <prefix>_free(uint8_t *p);
 リンクには、静的ライブラリのほかに、macOS では `iconv` と `ffi` が、Linux では `gmp`、`m`、`rt`、`dl`、`pthread` が要る。Linux では、GHC のコードが位置独立でないので、実行ファイルを `-no-pie` でリンクする。
 CI は Linux で、いくつかの入力について、そのプログラムが `peg-hs parse --format cbor` と同じバイト列を書くことを確かめる。
 
+### 文法のインタプリタの C のライブラリ
+
+libpeghs は、文法のインタプリタを C のライブラリにしたものである。C の関数を呼べる言語（C、Rust、JVM、.NET など）のプログラムが、実行時にソースで渡した文法の結果を、GHC なしで受け取るためである（[ADR 0113](adr/0113-c-library-of-the-grammar-interpreter.md)）。
+公開しないパッケージ `peg-clib`（`packages/peg-clib/`）から作り、GitHub の Release で配る。
+[文法の C のライブラリ](#文法の-c-のライブラリ)と違い、文法を実行時に読み、一つのプロセスにいくつでも文法を置け、複数のスレッドから同時に呼べ、`%env` の文法も受けいれる。
+`peg-hs ffi` は変えない。
+
+ヘッダー `include/peghs.h` は次のものを宣言し、`HsFFI.h` を読み込まない。
+
+```c
+typedef struct peghs_grammar peghs_grammar;
+
+enum { PEGHS_JSON = 0, PEGHS_CBOR = 1 };
+
+int peghs_grammar_load(const uint8_t *request, size_t len, peghs_grammar **grammar,
+                       uint8_t **diagnostics, size_t *diagnostics_len);
+void peghs_grammar_free(peghs_grammar *grammar);
+int peghs_parse(const peghs_grammar *grammar, const uint8_t *input, size_t len,
+                int format, uint8_t **out, size_t *out_len);
+void peghs_free(uint8_t *bytes);
+const char *peghs_version(void);
+```
+
+どの関数も、`pthread_once` で一度だけ、`-threaded` の GHC の RTS を、RTS のオプション `--install-signal-handlers=no` で `argv` を渡さずに初期化する。そのため、`SIGINT` などのシグナルのハンドラーは元のままである。
+プログラムは `hs_init` と `hs_exit` を呼ばず、RTS は終了しない。
+
+`peghs_grammar_load` は、UTF-8 の JSON のオブジェクト `request` を読む。
+wasm の `parse` と同じく、`grammar`（必須、文字列）、`entry`（省略か `null` か文字列）、`imports`（省略か、パスから文字列へのオブジェクト）を読み、ほかの要素は読まない。
+文法は、`--ignore-predicates` と同じく、解釈できない述語を無視して読む。
+`entry` があれば、開始規則の代わりに `%entry` のその規則から解析する。
+
+`peghs_parse` は、peg-runtime の `decodeInput` と同じく、先頭のバイト順マークを除いて入力を UTF-8 として読む。
+結果は、`peg-hs parse --interpret --ignore-predicates --format json`（同じ `--entry` を付ける）が同じ入力に書く一行から末尾の LF を除いたもの、または `--format cbor` が書くバイト列である。
+
+| 関数 | 戻り値 | 場合 | 書くもの |
+| --- | --- | --- | --- |
+| `peghs_grammar_load` | 0 | 文法を読めた | `*grammar` と、`*diagnostics`（無視した述語の警告の JSON の配列。空でもよい） |
+| `peghs_grammar_load` | 1 | 文法に誤りがある。`entry` が `%entry` に無い | `*diagnostics`（誤りの JSON の配列。wasm の `parse` に同じ文法と `entry` と `imports` と `"predicates": "ignore"` を渡した応答の `diagnostics` と同じ） |
+| `peghs_grammar_load` | 2 | `request` が UTF-8 の JSON のオブジェクトでない。要素が無いか型が違う | `*diagnostics`（`{"error": 理由}`） |
+| `peghs_parse` | 0 | 構文エラーが無い | `*out` |
+| `peghs_parse` | 1 | 構文エラーがある | `*out` |
+| `peghs_parse` | 2 | 入力が UTF-8 でない | `*out`（`decodeInput` の誤りの位置を持つ `{"error":"invalid UTF-8","offset":o,"line":l,"column":c}` の JSON か CBOR） |
+| どちらも | -1 | 引数が不正 | なし |
+| どちらも | -2 | Haskell の例外 | なし |
+
+2 の理由は、`the request is not UTF-8`、`the request is not JSON`、`the request has no grammar`、`grammar is not a string`、`entry is not a string or null`、`imports is not an object of strings` のどれかである。
+引数が不正なのは、`grammar`、`out`、`out_len`、`diagnostics`、`diagnostics_len` のどれかが NULL のとき、長さが 0 でないのに `request` か `input` が NULL のとき、`format` が 0 と 1 のどちらでもないときである。
+NULL で長さ 0 の `request` は空の要求として 2 を返し、NULL で長さ 0 の `input` は空の入力である。
+書いた領域にはその長さも書く。領域は NUL で終わらず、戻り値にかかわらず `peghs_free` で放す。
+`peghs_free(NULL)` と `peghs_grammar_free(NULL)` は何もしない。
+結果は評価し切ってから返す。メモリーを使い切って RTS がプロセスを止める場合は扱わない。
+`peghs_version` は、`peg-hs --version` と同じ版を `peghs <版>` の形で、NUL で終わる文字列として返す。返した文字列は放さない。
+一つの文法を、いくつのスレッドから同時に `peghs_parse` に渡してもよく、一つのプロセスにいくつの文法を読み込んでもよい。ほかのスレッドが解析に使っている最中の文法を放したときの振る舞いは決めない。
+
+アーカイブ `libpeghs-<版>-<platform>.tar.gz`（`x86_64-linux` と `aarch64-macos`）は、`scripts/build-peghs.sh` が作る次のものを、ディレクトリ `libpeghs-<版>-<platform>/` に持つ。
+
+- `include/peghs.h`
+- `lib/libpeghs.a`：`-staticlib -threaded` で作った静的ライブラリ。
+- `lib/shared/`：`-shared -dynamic -threaded` で作った `libpeghs.so`（macOS では `libpeghs.dylib`）と、それが読み込む GHC とパッケージの `libHS*` の共有ライブラリの全て。どれもほかのものを自分の置かれたディレクトリ（Linux では `$ORIGIN`、macOS では `@loader_path`）で探すので、ディレクトリを丸ごと使う。
+- `LICENSE` と `README.md`、ライブラリに含むパッケージのライセンスを置く `licenses/`。
+
+ライブラリに含むパッケージは、`peg-clib` の `build-depends`（`base`、`bytestring`、`text`、`containers`、`peg-runtime`、`peg-grammar`、`peg-lsp`）から辿れるものだけである。
+OS の C のライブラリ（Linux の `libgmp` と `libffi` を含む）は含まない。
+静的ライブラリのリンクには、Linux では `gmp`、`ffi`、`m`、`rt`、`dl`、`pthread` と `-no-pie` が、macOS では `iconv` と `ffi` が要る。
+GHC で作ったプログラムと、RTS を含むほかのライブラリ（`peg-hs ffi` で作ったものを含む）を持つプロセスでは、RTS のシンボルがぶつかるので libpeghs を使えない。Haskell のプログラムは `Peg.Grammar.Interpret` を直接使う。
+Windows、musl、`wasm32` のものは作らない。
+
+CI は、Linux と macOS で二つのライブラリを作り、それぞれで `packages/peg-clib/test/` の C のプログラムを動かす（`scripts/test-peghs.sh`）。
+その結果を、`packages/peg-codegen/test/fixtures/` の文法、`packages/peg-codegen/test/random/Differential.txt` の 50 の入口、`packages/peg-clib/test/inputs/` の入力で、`peg-hs parse --interpret --ignore-predicates` の結果と比べる。
+境界の入力、不正な引数、最初の呼び出しを同時にする 8 つのスレッド、スタックが 256 KiB のスレッドでの 100,000 段の入れ子の入力、`SIGINT` のハンドラーも確かめる。
+結果は `packages/peg-clib/test/expected/` に置き、wasm のテストは、`"predicates": "ignore"` の `parse` をそれと比べる。
+[examples/peghs-c](../examples/peghs-c) は、C のプログラムを静的ライブラリとも動的ライブラリともリンクし、`lib/shared/` の写しから動かす。
+Linux では、TOML、Lua、CommonMark の適合性テストの正しい入力の全てで、`peghs_parse` が 0 か 1 を返すことを確かめる（`scripts/conformance-peghs.sh`）。
+
 ### 文法ファイルの道具
 
 文法ファイルを書くための道具を、`peg-hs` のコマンドとエディタの支援として持つ。
@@ -532,7 +623,7 @@ TextMate と tree-sitter の文法は、GitHub の Releases の文法のアー�
 プレリリースのタグは `v0.1.0-rc1` のように `-` の後に印を付け、cabal の版は `-` の前と同じ（`0.1.0.0`）とする。
 PVP の版は rc を表せないためである。
 
-リリースは GitHub の Release として公開し、六つのパッケージのソースのアーカイブと Haddock のアーカイブ（実行ファイルだけの peg-cli も含む。[ADR 0048](adr/0048-release-commands-and-haddock-of-peg-cli.md)）、`peg-hs` の実行ファイル（Linux の x86-64 と macOS の arm64）、エディタの文法のアーカイブ、wasm（`peg-hs.wasm`）、それらのチェックサムを添付する。
+リリースは GitHub の Release として公開し、六つのパッケージのソースのアーカイブと Haddock のアーカイブ（実行ファイルだけの peg-cli も含む。[ADR 0048](adr/0048-release-commands-and-haddock-of-peg-cli.md)）、`peg-hs` の実行ファイル（Linux の x86-64 と macOS の arm64）、エディタの文法のアーカイブ、wasm（`peg-hs.wasm`）、libpeghs のアーカイブ（`libpeghs-<版>-x86_64-linux.tar.gz` と `libpeghs-<版>-aarch64-macos.tar.gz`。[文法のインタプリタの C のライブラリ](#文法のインタプリタの-c-のライブラリ)）、それらのチェックサムを添付する。
 リリースノートは変更を「追加」「変更」「削除」「修正」などに分け、各変更にコミットと ADR へのリンクを添える。
 各パッケージは、版ごとの変更を英語の `CHANGELOG.md` に記録する。
 
@@ -555,6 +646,7 @@ Hackage に一度公開した版は取り消せないためである。
 - **`format`**：`peg-hs fmt` と同じ整形の結果を返す。
 - **`parse`**：文法と入力のテキストと、省略できる `%entry` の規則の名前を受け取り、インタプリタで解析する。応答は、文法とインタプリタの誤り（`analyze` の誤りと同じ形）、受理したか、拒否したときの誤り（行、コードポイントで数えた桁、UTF-8 のバイトの位置、期待したもの、送出されたラベル、`renderParseError` の文言）、受理したときの CST である。CST のノードとトークンは、種類の名前、バイトの位置の範囲、束縛の名前、トークンの文字列、子の並びを持つ同じ形のオブジェクトである。この形の応答は、構文エラーから回復しない（[ADR 0090](adr/0090-grammar-interpreter-without-ghc.md)）。ライブラリは `analyze` と同じく `"imports"` で渡す（[ADR 0092](adr/0092-import-rules-from-other-grammars.md)）。
 - **`parse` の形**：要求には `"format"` に `"tree"`、`"cst"`、`"json"`、`"cbor"` のどれかを書ける。省くか `null` なら `"tree"` で、上の応答を変えずに返す。ほかの三つは、`"tree"` と同じ文法の誤りを持ち、同じ文法、入力、entry、ライブラリで `peg-hs parse --interpret --format cst`、`json`、`cbor` が書くものを返す。`"cst"` は、`diagnostics`、`output`（標準出力の木を文字のまま）、`message`（標準エラーの行）の JSON の object である。`"json"` は `{"diagnostics":D,"result":R}` で、`R` は `--format json` の JSON から最後の改行を除いたものである。`"cbor"` は `diagnostics` と `result` の CBOR の map で、`result` の値は `--format cbor` のバイト列である。文法に誤りがあれば、result、output、message は `null` である。`format` が四つのどれでもなければ、JSON の `{"error": "format is not one of tree, cst, json or cbor"}` を返す。`format` は最初に読み、`"cbor"` と読めた後の要求の誤りと例外は CBOR の map の `{"error": ...}` で返す。応答の最初のバイトで、JSON（`{`、0x7B）と CBOR（0xA1 か 0xA2）を見分けられる（[ADR 0112](adr/0112-output-formats-of-the-wasm-parse.md)）。
+- **`parse` の述語**：要求は `"predicates"` を持てる。値は、省略、`null`、`"ignore"` のどれかで、ほかは誤り `predicates is not "ignore" or null` である。`"ignore"` は、`peg-hs parse --interpret --ignore-predicates` と同じく、解釈できない述語を無視して文法を読み、四つの形式の全てで使える（[ADR 0113](adr/0113-c-library-of-the-grammar-interpreter.md)）。警告だけのときは、`diagnostics` に警告を入れ、ほかの要素は警告が無いときと同じ値を持つ。誤りがあるときは、インタプリタを作る段まで進んだときだけ、無視した述語の警告を誤りの前に置き、ほかの要素は今までと同じく `null` にする。プレイグラウンドは、形式 `"json"` か `"cbor"` に `"predicates": "ignore"` を付けて渡す。
 - **import**：`wasi_snapshot_preview1` の `args_get`、`args_sizes_get`、`environ_get`、`environ_sizes_get`、`clock_time_get`、`clock_res_get`、`random_get`、`fd_write`（標準出力と標準エラーだけ）、`proc_exit` だけを import してよい。GHC のランタイムと C ライブラリが import する、この一覧の外の 13 個の関数（ファイルとポーリング）は、ビルドの後に wasm の中の関数で置きかえる。置きかえた関数は引数を読まずに誤りの番号を返す。`fd_prestat_get` は `EBADF`（8）、ほかは `ENOSYS`（52）である（[ADR 0079](adr/0079-stub-wasi-imports-outside-the-contract.md)）。
 
 wasm は非公開のパッケージ `peg-wasm`（`wasm/`）から、コミットを固定した ghc-wasm-meta のツールチェーンで `scripts/build-wasm.sh` がビルドする。
@@ -617,11 +709,13 @@ packages/
   peg-lsp       -- 言語サーバー
   peg-cli       -- コマンド peg-hs（gen、fmt、lint、label、lsp、parse、test、help）
   peg-hooks     -- 利用者のパッケージのビルドの中で生成する SetupHooks
+  peg-clib      -- libpeghs。文法のインタプリタの C のライブラリ（非公開）
 ```
 
 ```
 examples/
-  hooks  -- peg-hooks を使う利用者のパッケージの例。CI でビルドして動かす
+  hooks    -- peg-hooks を使う利用者のパッケージの例。CI でビルドして動かす
+  peghs-c  -- libpeghs を使う C のプログラムの例。CI でビルドして動かす
 ```
 
 ```
@@ -642,6 +736,7 @@ conformance/
 ```
 
 peg-conformance は公開パッケージ群とは分けて置き、Hackage には公開しない。
+peg-clib も Hackage には公開せず、作った libpeghs のライブラリとして配る（[ADR 0113](adr/0113-c-library-of-the-grammar-interpreter.md)）。
 
 ```
 wasm/
