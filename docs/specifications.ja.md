@@ -763,7 +763,7 @@ peg-wasm も Hackage には公開しない（[ADR 0078](adr/0078-grammar-analysi
 CommonMark の適合率と失敗分類、Lua の文法の書き換えの記録と計測、TOML の拒否の段階の集計のスナップショットは `docs/conformance/` に置く。
 
 四つの言語のテストのデータは、コミットしない（[ADR 0123](adr/0123-fetch-conformance-data-instead-of-committing.md)）。
-`conformance/json/`、`conformance/toml/`、`conformance/lua/`、`conformance/commonmark/` はそれぞれ `SOURCE` を持ち、`scripts/fetch-conformance.sh`（後で述べる）がデータを `conformance/data/<言語>/` に取得する。取得するものは、nst/JSONTestSuite の `test_parsing/`、toml-lang/toml-test v2.2.0 の `tests/`、www.lua.org の Lua 5.5.1 のテストスイート、commonmark/commonmark-spec 0.31.2 の `spec.txt` である。
+`conformance/json/`、`conformance/toml/`、`conformance/lua/`、`conformance/commonmark/` はそれぞれ `SOURCE` を持ち、`scripts/fetch-conformance.sh`（「文法のインタプリタで検証する 6 つの言語」の節で述べる）がデータを `conformance/data/<言語>/` に取得する。取得するものは、nst/JSONTestSuite の `test_parsing/`、toml-lang/toml-test v2.2.0 の `tests/`、www.lua.org の Lua 5.5.1 のテストスイート、commonmark/commonmark-spec 0.31.2 の `spec.txt` である。
 テストは、TOML では `tests/files-toml-1.1.0` に載っているファイルを、Lua では一番上の `.lua` のファイルだけを読む。
 [ADR 0121](adr/0121-fuzzing-of-grammar-loading-and-the-interpreter.md) の fuzzing は、JSON、Lua、TOML の入力を種に使い、そのディレクトリのどれかが無ければ失敗する。
 WHATWG の文字参照の表（`conformance/data/whatwg-entities/`）だけは、コミットしたまま残す。これはテストの入力ではなく、`scripts/gen-entities.py` の入力である。
@@ -794,13 +794,13 @@ WHATWG の文字参照の表（`conformance/data/whatwg-entities/`）だけは�
 
 `conformance/<言語>/` には、文法と次のファイルを置く。
 
-- `SOURCE`：テストを取得する場所。`キー=値` の行で、`repository`、`tag`、`commit`、`sha256`（そのコミットの GitHub のアーカイブの SHA-256）、`license` を書き、`license-files` と `include` は書かなくてもよい。GitHub にないアーカイブは、`repository` と `commit` の代わりに `url` を持ち、そのアーカイブの `sha256` を添える。`url` と、`repository`、`commit`、`tree` のどれかを両方書くと誤りである。ocaml/ocaml のアーカイブは `testsuite/tests` を含まないので、OCaml の `SOURCE` は、`sha256` の代わりに `tree-path` と `tree`（そのコミットでのその木の SHA-1）を持つ。
+- `SOURCE`：テストを取得する場所。`キー=値` の行で、`repository`、`commit`、`sha256`（そのコミットの GitHub のアーカイブの SHA-256）、`license` を書き、`tag`（読み手のためのもの）、`license-files`、`include` は書かなくてもよい。JSON、TOML、Lua、CommonMark の `SOURCE` も同じキーを持つ。ただし、これらの言語には `manifest.tsv`、`golden/`、`cases/` は無い。GitHub にないアーカイブは、`repository` と `commit` の代わりに `url` を持ち、そのアーカイブの `sha256` を添える。`url` と、`repository`、`commit`、`tree` のどれかを両方書くと誤りである。ocaml/ocaml のアーカイブは `testsuite/tests` を含まないので、OCaml の `SOURCE` は、`sha256` の代わりに `tree-path` と `tree`（そのコミットでのその木の SHA-1）を持つ。
 - `manifest.tsv`：入力の一覧。一行に一つの入力を、パスの順に書く。列は、リポジトリの根からのパス、`accept` か `reject`、入口の規則（開始規則は `-`）、記録を分ける群である。
 - `golden/make-manifest.sh`：言語の参照実装で `manifest.tsv` を作る。参照実装が構文の誤りを報告しなければ `accept`、報告すれば `reject` とする。結果の決まらない入力（異常な終了、時間切れ、言語ごとの ADR が除くもの）は入れず、その数を理由ごとに書く。
 - `cases/`：言語ごとの ADR の不変条件を確かめる小さな入力。名前は `adr<NNNN>_i<番号>_<内容>[.<入口>].<accept|reject>.<拡張子>` である。同じ名前で拡張子が `cst.json` のファイルは、期待する CST の形を持つ。CST の形は、`peg-hs parse --interpret --format json` の `cst` の、型が `rule` と `error` のノードを `{"type", "kind", "children"}` にしたもので、字句と範囲とラベルを除く。
 
 テストのファイルはコミットしない。
-`scripts/fetch-conformance.sh [--all] <言語>` は、`SOURCE` のコミットのアーカイブをキャッシュのディレクトリ（`PEGHS_CONFORMANCE_CACHE`、既定は `$HOME/.cache/peg-hs-conformance`）に取得し、SHA-256 を `SOURCE` と比べる。
+`scripts/fetch-conformance.sh [--all] <言語>` は、`SOURCE` が指すアーカイブ（コミットのもの、または `url` のもの）をキャッシュのディレクトリ（`PEGHS_CONFORMANCE_CACHE`、既定は `$HOME/.cache/peg-hs-conformance`）に取得し、SHA-256 を `SOURCE` と比べる。
 `tree-path` と `tree` があるときは、そのコミットだけを `git fetch --depth 1` でキャッシュの bare リポジトリに取り、木の SHA-1 を比べる。
 一致しなければ、取得したものを消し、何も展開せずに終了コード 1 で終わる。
 一致すれば、アーカイブの一番上のディレクトリを除いて、次のうち最初に当てはまるものを `conformance/data/<言語>/` に展開する。`--all` を付けると、手元で `golden/make-manifest.sh` を動かすために、全体を展開する。`manifest.tsv` があれば、そのファイルと `license-files` のファイルを展開する。`include` があれば、空白で区切ったそのパス（ディレクトリならその下の全て）と `license-files` のファイルを展開する。どれも無ければ、全体を展開する。

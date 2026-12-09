@@ -1215,5 +1215,5 @@ Grammar files were `.peg` until v0.1.0-rc1; they are `.hpeg` now, and the langua
 ## License
 
 [MIT](LICENSE).
-The data of the conformance tests is not committed: `scripts/fetch-conformance.sh` fetches it into `conformance/data/` before use, and `conformance/<language>/SOURCE` names its source and its license ([ADR 0123](docs/adr/0123-fetch-conformance-data-instead-of-committing.md)).
+The upstream data of the conformance tests is not committed: `scripts/fetch-conformance.sh` fetches it into `conformance/data/` before use, and `conformance/<language>/SOURCE` names its source and its license ([ADR 0123](docs/adr/0123-fetch-conformance-data-instead-of-committing.md)).
 The table of character references in `conformance/data/whatwg-entities/`, which stays committed, follows its LICENSE.
