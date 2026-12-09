@@ -67,7 +67,7 @@ main = do
 
 -- | The time limit of one case, in microseconds.
 timeLimit :: Int
-timeLimit = 5_000_000
+timeLimit = 1_000
 
 -- | The allocation limit of one case, in bytes.
 allocationLimit :: Int64
