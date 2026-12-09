@@ -1,0 +1,401 @@
+{
+  "kind": "ImplementationFile",
+  "children": [
+    {
+      "kind": "FileBody",
+      "children": [
+        {
+          "kind": "ModuleDeclsAt",
+          "children": [
+            {
+              "kind": "DeclSemis",
+              "children": []
+            },
+            {
+              "kind": "ModuleDecl",
+              "children": [
+                {
+                  "kind": "ModuleDeclCore",
+                  "children": [
+                    {
+                      "kind": "LetDecl",
+                      "children": [
+                        {
+                          "kind": "LetAt",
+                          "children": [
+                            {
+                              "kind": "LetKw",
+                              "children": []
+                            },
+                            {
+                              "kind": "Binding",
+                              "children": [
+                                {
+                                  "kind": "HeadPattern",
+                                  "children": [
+                                    {
+                                      "kind": "Pattern",
+                                      "children": [
+                                        {
+                                          "kind": "PatternOr",
+                                          "children": [
+                                            {
+                                              "kind": "PatternAnd",
+                                              "children": [
+                                                {
+                                                  "kind": "PatternTuple",
+                                                  "children": [
+                                                    {
+                                                      "kind": "PatternTyped",
+                                                      "children": [
+                                                        {
+                                                          "kind": "PatternCons",
+                                                          "children": [
+                                                            {
+                                                              "kind": "PatternApp",
+                                                              "children": [
+                                                                {
+                                                                  "kind": "AtomicPattern",
+                                                                  "children": [
+                                                                    {
+                                                                      "kind": "LongIdent",
+                                                                      "children": [
+                                                                        {
+                                                                          "kind": "LongIdentNoSp",
+                                                                          "children": []
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                }
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "kind": "Block",
+                                  "children": [
+                                    {
+                                      "kind": "BlockAt",
+                                      "children": [
+                                        {
+                                          "kind": "SeqItem",
+                                          "children": [
+                                            {
+                                              "kind": "TypedExpr",
+                                              "children": [
+                                                {
+                                                  "kind": "AssignExpr",
+                                                  "children": [
+                                                    {
+                                                      "kind": "TupleExpr",
+                                                      "children": [
+                                                        {
+                                                          "kind": "RangeExpr",
+                                                          "children": [
+                                                            {
+                                                              "kind": "OrExpr",
+                                                              "children": [
+                                                                {
+                                                                  "kind": "AndExpr",
+                                                                  "children": [
+                                                                    {
+                                                                      "kind": "CompareExpr",
+                                                                      "children": [
+                                                                        {
+                                                                          "kind": "HatExpr",
+                                                                          "children": [
+                                                                            {
+                                                                              "kind": "ConsExpr",
+                                                                              "children": [
+                                                                                {
+                                                                                  "kind": "TypeTestExpr",
+                                                                                  "children": [
+                                                                                    {
+                                                                                      "kind": "AddExpr",
+                                                                                      "children": [
+                                                                                        {
+                                                                                          "kind": "MulExpr",
+                                                                                          "children": [
+                                                                                            {
+                                                                                              "kind": "PowExpr",
+                                                                                              "children": [
+                                                                                                {
+                                                                                                  "kind": "PrefixExpr",
+                                                                                                  "children": [
+                                                                                                    {
+                                                                                                      "kind": "AppExpr",
+                                                                                                      "children": [
+                                                                                                        {
+                                                                                                          "kind": "AppHead",
+                                                                                                          "children": [
+                                                                                                            {
+                                                                                                              "kind": "Atomic",
+                                                                                                              "children": [
+                                                                                                                {
+                                                                                                                  "kind": "AtomCore",
+                                                                                                                  "children": []
+                                                                                                                }
+                                                                                                              ]
+                                                                                                            }
+                                                                                                          ]
+                                                                                                        }
+                                                                                                      ]
+                                                                                                    }
+                                                                                                  ]
+                                                                                                }
+                                                                                              ]
+                                                                                            }
+                                                                                          ]
+                                                                                        }
+                                                                                      ]
+                                                                                    }
+                                                                                  ]
+                                                                                }
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        },
+                                                                        {
+                                                                          "kind": "Infix",
+                                                                          "children": []
+                                                                        },
+                                                                        {
+                                                                          "kind": "CompareOp",
+                                                                          "children": []
+                                                                        },
+                                                                        {
+                                                                          "kind": "HatExpr",
+                                                                          "children": [
+                                                                            {
+                                                                              "kind": "ConsExpr",
+                                                                              "children": [
+                                                                                {
+                                                                                  "kind": "TypeTestExpr",
+                                                                                  "children": [
+                                                                                    {
+                                                                                      "kind": "AddExpr",
+                                                                                      "children": [
+                                                                                        {
+                                                                                          "kind": "MulExpr",
+                                                                                          "children": [
+                                                                                            {
+                                                                                              "kind": "PowExpr",
+                                                                                              "children": [
+                                                                                                {
+                                                                                                  "kind": "PrefixExpr",
+                                                                                                  "children": [
+                                                                                                    {
+                                                                                                      "kind": "AppExpr",
+                                                                                                      "children": [
+                                                                                                        {
+                                                                                                          "kind": "AppHead",
+                                                                                                          "children": [
+                                                                                                            {
+                                                                                                              "kind": "Atomic",
+                                                                                                              "children": [
+                                                                                                                {
+                                                                                                                  "kind": "AtomCore",
+                                                                                                                  "children": []
+                                                                                                                }
+                                                                                                              ]
+                                                                                                            }
+                                                                                                          ]
+                                                                                                        }
+                                                                                                      ]
+                                                                                                    }
+                                                                                                  ]
+                                                                                                }
+                                                                                              ]
+                                                                                            }
+                                                                                          ]
+                                                                                        }
+                                                                                      ]
+                                                                                    }
+                                                                                  ]
+                                                                                }
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        },
+                                                                        {
+                                                                          "kind": "Infix",
+                                                                          "children": []
+                                                                        },
+                                                                        {
+                                                                          "kind": "CompareOp",
+                                                                          "children": [
+                                                                            {
+                                                                              "kind": "OpChar",
+                                                                              "children": []
+                                                                            }
+                                                                          ]
+                                                                        },
+                                                                        {
+                                                                          "kind": "HatExpr",
+                                                                          "children": [
+                                                                            {
+                                                                              "kind": "ConsExpr",
+                                                                              "children": [
+                                                                                {
+                                                                                  "kind": "TypeTestExpr",
+                                                                                  "children": [
+                                                                                    {
+                                                                                      "kind": "AddExpr",
+                                                                                      "children": [
+                                                                                        {
+                                                                                          "kind": "MulExpr",
+                                                                                          "children": [
+                                                                                            {
+                                                                                              "kind": "PowExpr",
+                                                                                              "children": [
+                                                                                                {
+                                                                                                  "kind": "PrefixExpr",
+                                                                                                  "children": [
+                                                                                                    {
+                                                                                                      "kind": "AppExpr",
+                                                                                                      "children": [
+                                                                                                        {
+                                                                                                          "kind": "AppHead",
+                                                                                                          "children": [
+                                                                                                            {
+                                                                                                              "kind": "Atomic",
+                                                                                                              "children": [
+                                                                                                                {
+                                                                                                                  "kind": "AtomCore",
+                                                                                                                  "children": []
+                                                                                                                }
+                                                                                                              ]
+                                                                                                            }
+                                                                                                          ]
+                                                                                                        }
+                                                                                                      ]
+                                                                                                    }
+                                                                                                  ]
+                                                                                                }
+                                                                                              ]
+                                                                                            }
+                                                                                          ]
+                                                                                        }
+                                                                                      ]
+                                                                                    }
+                                                                                  ]
+                                                                                }
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        },
+                                                                        {
+                                                                          "kind": "Infix",
+                                                                          "children": []
+                                                                        },
+                                                                        {
+                                                                          "kind": "CompareOp",
+                                                                          "children": []
+                                                                        },
+                                                                        {
+                                                                          "kind": "HatExpr",
+                                                                          "children": [
+                                                                            {
+                                                                              "kind": "ConsExpr",
+                                                                              "children": [
+                                                                                {
+                                                                                  "kind": "TypeTestExpr",
+                                                                                  "children": [
+                                                                                    {
+                                                                                      "kind": "AddExpr",
+                                                                                      "children": [
+                                                                                        {
+                                                                                          "kind": "MulExpr",
+                                                                                          "children": [
+                                                                                            {
+                                                                                              "kind": "PowExpr",
+                                                                                              "children": [
+                                                                                                {
+                                                                                                  "kind": "PrefixExpr",
+                                                                                                  "children": [
+                                                                                                    {
+                                                                                                      "kind": "AppExpr",
+                                                                                                      "children": [
+                                                                                                        {
+                                                                                                          "kind": "AppHead",
+                                                                                                          "children": [
+                                                                                                            {
+                                                                                                              "kind": "Atomic",
+                                                                                                              "children": [
+                                                                                                                {
+                                                                                                                  "kind": "AtomCore",
+                                                                                                                  "children": []
+                                                                                                                }
+                                                                                                              ]
+                                                                                                            }
+                                                                                                          ]
+                                                                                                        }
+                                                                                                      ]
+                                                                                                    }
+                                                                                                  ]
+                                                                                                }
+                                                                                              ]
+                                                                                            }
+                                                                                          ]
+                                                                                        }
+                                                                                      ]
+                                                                                    }
+                                                                                  ]
+                                                                                }
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                }
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "kind": "DeclSemis",
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

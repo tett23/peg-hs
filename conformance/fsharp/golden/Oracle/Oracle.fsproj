@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The reference parser of ADR 0117: FSharpChecker.ParseFile of
+       FSharp.Compiler.Service. 43.13.405 is the package of the release
+       that the tag v15.2.405 of dotnet/fsharp belongs to. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <DisableImplicitFSharpCoreReference>true</DisableImplicitFSharpCoreReference>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Program.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FSharp.Core" Version="10.1.405" />
+    <PackageReference Include="FSharp.Compiler.Service" Version="43.13.405" />
+  </ItemGroup>
+
+</Project>
