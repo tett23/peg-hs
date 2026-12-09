@@ -1,6 +1,6 @@
 # ADR 0113: 文法のインタプリタを C の ABI のライブラリにし、CST と AST を JSON と CBOR で返す
 
-Status: proposed
+Status: accepted-pending
 
 ## 文脈
 
