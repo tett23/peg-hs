@@ -47,7 +47,7 @@ adr-guard の版は、CI（`.github/workflows/adr.yml`）の版にそろえる�
 ## ビルドとテスト
 
 すべてのパッケージをビルドし、すべてのテストを動かすには、リポジトリの直下で次を実行する。
-適合性テスト、fuzzing、peg-cli の一部のテストは、コミットしていない適合性テストのデータを読む。最初の行で、それを `conformance/data/` に取得する（「適合性テストのデータ」の節）。
+適合性テスト、fuzzing、peg-cli のテストの一つは、コミットしていない適合性テストのデータを読む。最初の行で、それを `conformance/data/` に取得する（「適合性テストのデータ」の節）。
 
 ```sh
 for lang in json toml lua commonmark; do scripts/fetch-conformance.sh "$lang"; done
@@ -284,7 +284,7 @@ pull request ではマージベースからヘッドまでの差分を、main �
 
 - **haskell**：すべてのパッケージをビルドし、リポジトリの文法の `peg-hs fmt --check` と `peg-hs lint`、六つのパッケージの版の一致（`python3 scripts/versions.py check`）、各パッケージの `cabal check` を検査する
 - **test-grammar-1、test-grammar-2、test-grammar-3**：peg-grammar-test を `--shard 1/3` から `--shard 3/3` に分けて動かす（[ADR 0042](docs/adr/0042-shard-peg-grammar-test.md)）
-- **test-conformance**：JSON、TOML、Lua、CommonMark のデータを `scripts/fetch-conformance.sh` で取得し（それぞれの `SOURCE` を鍵としてキャッシュする）、適合性テスト（Lua、TOML、JSON、CommonMark）と計算量のテストを動かす（[ADR 0123](docs/adr/0123-fetch-conformance-data-instead-of-committing.md)）
+- **test-conformance**：JSON、TOML、Lua、CommonMark のデータを `scripts/fetch-conformance.sh` で取得し（4 つの `SOURCE` を鍵として一つにキャッシュする）、適合性テスト（Lua、TOML、JSON、CommonMark）と計算量のテストを動かす（[ADR 0123](docs/adr/0123-fetch-conformance-data-instead-of-committing.md)）
 - **test-packages**：peg-cli のテストが読む JSON のデータを取得し、peg-cli、peg-lsp、peg-codegen、peg-runtime、peg-wasm のテストを動かす
 - **fuzz**：入力が種になる JSON、TOML、Lua のデータを取得し、文法の読み込みとインタープリターの fuzzing である peg-codegen のテストスイート `fuzz` を、`packages/peg-codegen/test/fuzz/regressions/` のケースの後に、`ci.yml` の固定のシード `FUZZ_SEED` からプロパティごとに 2,000 ケース動かす。30 分で止まる（[ADR 0121](docs/adr/0121-fuzzing-of-grammar-loading-and-the-interpreter.md)）
 - **haddock**：公開する五つのライブラリの Haddock を生成し、公開モジュールがすべて文書化されていることを `scripts/haddock-coverage.sh` で検査する（[ADR 0044](docs/adr/0044-release-v0-1-0.md)）
@@ -315,7 +315,7 @@ Haskell のソースや文法の変更は、`verification/` を変えずに証�
 次に通った定時の実行が、その issue を閉じる。
 マージは止めず、手で動かした実行は issue を書かない（[ADR 0109](docs/adr/0109-run-the-lean-proofs-nightly.md)）。
 
-`.github/workflows/nightly-fuzz.yml` は、毎日 19:00 UTC（日本時間の 4:00）、証明の検査の 1 時間後に、main の先端でテストスイート `fuzz` を、毎回新しいシードからプロパティごとに 100,000 ケース動かす。
+`.github/workflows/nightly-fuzz.yml` は、毎日 19:00 UTC（日本時間の 4:00）、証明の検査の 1 時間後に、JSON、TOML、Lua のデータを取得し、main の先端でテストスイート `fuzz` を、毎回新しいシードからプロパティごとに 100,000 ケース動かす。
 手でも動かせる。
 失敗したときは、縮めたケースとそれを再現するオプション `--quickcheck-replay=...` をジョブの要約に書き、ログを artifact `fuzz-log` に残す。
 定時の実行が失敗すると、題 `Nightly fuzzing fails on main` の issue を作るか、開いている issue にコメントし、次に通った定時の実行がその issue を閉じる。

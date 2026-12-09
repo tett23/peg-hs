@@ -46,7 +46,7 @@ The tests of the editor grammars (see "Tests of the editor grammars") need the L
 ## Building and testing
 
 To build every package and run every test, run the following at the root of the repository.
-The conformance tests, the fuzzing and some tests of peg-cli read the data of the conformance tests, which is not committed; the first line fetches it into `conformance/data/` (see "Data of the conformance tests").
+The conformance tests, the fuzzing and a test of peg-cli read the data of the conformance tests, which is not committed; the first line fetches it into `conformance/data/` (see "Data of the conformance tests").
 
 ```sh
 for lang in json toml lua commonmark; do scripts/fetch-conformance.sh "$lang"; done
@@ -283,7 +283,7 @@ The **ci** job gathers the results of the other jobs and is the check that main 
 
 - **haskell**: builds every package, and checks the grammars of the repository with `peg-hs fmt --check` and `peg-hs lint`, that the six packages have one version (`python3 scripts/versions.py check`), and each package with `cabal check`
 - **test-grammar-1, test-grammar-2, test-grammar-3**: run peg-grammar-test in parts, `--shard 1/3` to `--shard 3/3` ([ADR 0042](docs/adr/0042-shard-peg-grammar-test.md))
-- **test-conformance**: fetches the data of JSON, TOML, Lua and CommonMark with `scripts/fetch-conformance.sh` (cached by their `SOURCE`), and runs the conformance tests (Lua, TOML, JSON and CommonMark) and the complexity tests ([ADR 0123](docs/adr/0123-fetch-conformance-data-instead-of-committing.md))
+- **test-conformance**: fetches the data of JSON, TOML, Lua and CommonMark with `scripts/fetch-conformance.sh` (cached together, keyed by the four `SOURCE` files), and runs the conformance tests (Lua, TOML, JSON and CommonMark) and the complexity tests ([ADR 0123](docs/adr/0123-fetch-conformance-data-instead-of-committing.md))
 - **test-packages**: fetches the data of JSON, which a test of peg-cli reads, and runs the tests of peg-cli, peg-lsp, peg-codegen, peg-runtime and peg-wasm
 - **fuzz**: fetches the data of JSON, TOML and Lua, whose inputs are seeds, and runs the test suite `fuzz` of peg-codegen, the fuzzing of grammar loading and of the interpreter, with 2,000 cases of each property from the fixed seed `FUZZ_SEED` of `ci.yml`, after the cases of `packages/peg-codegen/test/fuzz/regressions/`. It stops after 30 minutes ([ADR 0121](docs/adr/0121-fuzzing-of-grammar-loading-and-the-interpreter.md))
 - **haddock**: generates the Haddock of the five published libraries, and checks with `scripts/haddock-coverage.sh` that every exposed module is fully documented ([ADR 0044](docs/adr/0044-release-v0-1-0.md))
@@ -314,7 +314,7 @@ When a scheduled run fails, it opens an issue titled `Nightly Lean proofs fail o
 The next scheduled run that passes closes the issue.
 It does not block merging, and a run by hand writes no issue ([ADR 0109](docs/adr/0109-run-the-lean-proofs-nightly.md)).
 
-`.github/workflows/nightly-fuzz.yml` runs the test suite `fuzz` on the tip of main with 100,000 cases of each property from a new seed every night at 19:00 UTC (4:00 in Japan), an hour after the check of the proofs.
+`.github/workflows/nightly-fuzz.yml` fetches the data of JSON, TOML and Lua, and runs the test suite `fuzz` on the tip of main with 100,000 cases of each property from a new seed every night at 19:00 UTC (4:00 in Japan), an hour after the check of the proofs.
 It can also be run by hand.
 When it fails, the summary of the job has the shrunk cases and the options `--quickcheck-replay=...` that replay them, and the log is kept as the artifact `fuzz-log`.
 When a scheduled run fails, it opens an issue titled `Nightly fuzzing fails on main`, or comments on the one that is open, and the next scheduled run that passes closes it.
