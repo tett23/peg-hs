@@ -35,8 +35,10 @@ jobs:
         run: |
           git clone --depth 1 --branch "$IDRIS2_TAG" https://github.com/idris-lang/Idris2 "$RUNNER_TEMP/Idris2"
           cd "$RUNNER_TEMP/Idris2"
-          make bootstrap SCHEME=scheme PREFIX="$IDRIS2_PREFIX"
-          make install PREFIX="$IDRIS2_PREFIX"
+          # PREFIX is left to config.mk ($HOME/.idris2): a PREFIX on the
+          # command line would also override the prefix of the bootstrap.
+          make bootstrap SCHEME=scheme
+          make install
       - name: Save idris2
         if: steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
