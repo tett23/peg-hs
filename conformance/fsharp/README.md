@@ -27,6 +27,7 @@ Each input is parsed alone, as the only and last file of an executable (`SourceF
 Without `IsExe`, every `.fs` file without a `namespace` or `module` declaration is an error (FS0222), which is about the place of a file in a project and not about its syntax.
 
 The workflow `.github/workflows/golden-fsharp.yml` runs the script on a push to the branch `golden/fsharp`, runs it twice and compares the two manifests (ADR 0114 I5), and uploads the manifest as an artifact.
+The two manifests of run 48254503460 (commit 239f0f8) were the same (ADR 0114 T5).
 
 ## The CST shape
 

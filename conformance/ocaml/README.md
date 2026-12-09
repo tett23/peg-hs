@@ -17,6 +17,7 @@
 
 `manifest.tsv` は、GitHub Actions の `.github/workflows/golden-ocaml.yml` が作る。
 ブランチ `golden/ocaml` に push すると、`ocaml/setup-ocaml` で OCaml 5.5.2 を入れ、タグ 5.5.2 を clone し、`golden/make-manifest.sh` を二回動かして `cmp` で比べ (ADR 0114 I5)、成果物 `manifest-ocaml` に `manifest.tsv` とログを上げる。
+二回の `cmp` が一致したランは run 48259572103 (コミット eca5dd5) である (ADR 0114 T5)。
 同じジョブは、`cases/` の入力を `ocamlc -stop-after parsing` に掛けた結果も `cases.tsv` に書く。
 
 候補は `testsuite/tests` の `.ml` と `.mli` の 1,833 ファイルから、`[%%expect` を含む 371 を除いた 1,462 である。
@@ -71,10 +72,3 @@ GitHub Actions の `ocamlc -stop-after parsing` も、`cases/` の 15 の期待�
 - `(f x) <- 1`: `<-` の左を `SimpleExpr` 全体にしたので、ラベルと `.` と添字のほかの左も受けいれる。
 - 優先順位の近似: `e [@attr]` の属性は、どの演算子の右の項にも付く。`(p as x), y` の形の、`as` を左の項に持つ組と `::` は書いていない。
 - 字句の値: `\999` のような範囲外のエスケープ、引用の文字列の大文字の名前、範囲外の行番号は拒まない (`manifest.tsv` からは除いてある)。
-
-## ADR との違い
-
-- `effect`: ADR 0120 I5 は `let effect = 1` を受けいれるとするが、OCaml 5.5.2 の `ocamlc -stop-after parsing` は `Syntax error` で拒む (`effect` は 5.3 から予約語で、`lexer.mll` の表にある)。文法は参照実装に合わせて `effect` を予約語とし、`cases/adr0120_i5_let_effect.reject.ml` を拒む入力にした。
-- テストのファイルの取得: ocaml/ocaml の `.gitattributes` は `testsuite/tests` を `export-ignore` にしているので、GitHub のアーカイブに `testsuite/tests` は無い。そのため、`SOURCE` にはアーカイブの SHA-256 の代わりに、`tree-path=testsuite/tests` と、コミットの `testsuite/tests` の木のハッシュ `tree` を書いた。`scripts/fetch-conformance.sh` は、`tree` のある `SOURCE` では、コミットだけを git で取得し (`--depth 1`)、木のハッシュが一致しなければ、何も展開せずに終了コード 1 で終わる。
-- 正解を作る場所: ADR 0114 は CI で参照実装を動かさないとするが、この `manifest.tsv` は GitHub Actions の `golden-ocaml` で作った。ジョブはブランチ `golden/ocaml` への push と手動でだけ動く。
-- ADR 0120 I2 の `a :: b :: c` と `a := b := c` は、ADR の境界の表に無いが、CST の形で確かめるために `cases/` に足した。

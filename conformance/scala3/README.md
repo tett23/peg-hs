@@ -1,8 +1,7 @@
 # Scala 3 の適合性テスト
 
 このディレクトリは、Scala 3 の文法 `Scala3.hpeg` を、Scala 3.10.1 のコンパイラのテストコードで検証するための文法、入力の一覧、正解、境界の入力を置く。
-決まりは、共通の ADR 0114 と Scala 3 の ADR 0116 の草案に従う。
-二つの ADR はまだ採択されておらず、この README の「ADR との違い」の節に、草案と違うところを挙げる。
+決まりは、共通の ADR 0114 と Scala 3 の ADR 0116 に従う。
 
 ## ファイル
 
@@ -38,6 +37,7 @@
 正解は、GitHub Actions のワークフロー `.github/workflows/golden-scala3.yml` で作る。
 このワークフローは、ブランチ `golden/scala3` への push で動く。
 `golden` のジョブは、`make-manifest.sh` を二度動かして結果が同じであることを確かめ、`manifest.tsv` を成果物 `golden-scala3` に上げる。
+二度の結果を `cmp` で比べて一致したランは run 48267337839 (コミット df2c127) である (ADR 0114 T5)。
 手元で作るときは、scala-cli と JDK を入れて次を動かす。
 
 ```sh
@@ -56,7 +56,9 @@ conformance/scala3/golden/make-manifest.sh SRC conformance/scala3/manifest.tsv
 
 `cases/` の入力の名前は `adr0116_i<n>_<内容>.<accept|reject>.scala` である。
 `scripts/conformance-languages.sh` は、各入力の戻り値が名前の期待と合うことを確かめる。
-`golden` のジョブでは、コンパイラも同じ入力を判定し、10 の入力の全てで名前の期待と合った。
+`golden` のジョブでは、コンパイラも同じ入力を判定する。
+run 48267337839 では、そのときの 10 の入力の全てで名前の期待と合った。
+`adr0116_i3_deeper_statement.accept.scala` (I3 の、一行目の文より右から始まる二行目の文) は、その後に足したので、コンパイラではまだ判定していない。
 
 I5 の入力には、CST の形を `<同じ名前>.cst.json` に置く。
 形は、`peg-hs parse --interpret --format json` の出力の `cst` を、`scripts/conformance-languages.sh` の縮め方で縮めたものである。
@@ -107,18 +109,3 @@ accept の列は受けいれた数、reject の列は拒んだ数である。
 
 `reject` の入力のうち受けいれてしまうものの多くは、コンパイラが構文の解析の中で行う意味の検査である。
 例は、修飾子の組み合わせ (`tests/neg/i2712.scala` の `lazy var` は拒むが、`tests/neg/i17981.scala` の `final final` は受けいれる)、束縛のない `_` の型 (`tests/neg/unboundWildcard.scala`)、`-source future` や `language.future` で変わる規則 (`tests/neg/i22440.scala`)、実験の機能のフラグ (`tests/neg/tracked.scala`) である。
-
-## ADR との違い
-
-ADR 0114 と ADR 0116 の草案と違うところは、次のとおりである。
-
-- 正解は手元ではなく GitHub Actions で作った。
-- コンパイラは scala-cli 1.5.0 と JDK 21 で動かした。
-- 移行の版は、`-source` の値だけで除いた。`import language.\`3.0-migration\`` を含む入力は除いていない。
-- `cases/` の入力は、文法に加えてコンパイラでも判定した。
-- ADR 0116 は、領域の中の文が領域の字下げと等しい列から始まると書く。文法は、コンパイラと同じく、領域の列以上の列から始まる文を受けいれる。
-- 波括弧の領域で、`{` と同じ行に最初の文があるときは、領域の列を 0 (`n` を 1) とする。
-- ADR 0116 は、`syntax.md` に無い実験の機能を書かないとする。コンパイラが `-Ystop-after:parser` で受けいれるため、副 case (`if x match`)、字下げを除く文字列 (`'''`)、`given A is B` の形の型、`tracked` の修飾子は書いた。
-- Unicode の文字と演算子の文字の区分は、文字の範囲で近似した。
-- 後置の演算子は、文の終わりか `=` の前だけで認める。
-- 引用の識別子 (`'x`) は、引用の文脈を追わずにどこでも受けいれる。

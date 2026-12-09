@@ -34,6 +34,8 @@ conformance/koka/golden/make-manifest.sh SRC KOKA 4 > conformance/koka/manifest.
 
 v3.2.9 では、729 件のうち 652 件が `accept`、77 件が `reject` で、除外は 0 件だった。
 同じワークフローを三度動かし、三つの `manifest.tsv` がバイト単位で同じことを `cmp` で確かめた。
+ワークフローは、スクリプトを二回動かし、二つの一覧を `cmp` で比べる (ADR 0114 I5)。
+run 48291536073 (コミット 1df7d09) では二つの一覧が一致し、コミットした `manifest.tsv` ともバイト単位で同じだった (ADR 0114 T5)。
 
 `test/syntax/wrong/` の下で `accept` になった 3 件は、手で確かめた。
 `eta-expand1.kk`、`eta-expand2.kk`、`utf1.kk` は、どれも型のエラーで止まり、上流の期待の出力 (`.kk.out`) も型のエラーである。
