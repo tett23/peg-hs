@@ -62,7 +62,7 @@ MacroItem <- MacroRulesDefinition
 VisItem <- Visibility? Defaultness? (Module
                                   / ExternCrate
                                   / UseDeclaration
-                                  / Function
+                                  / Function(0)
                                   / TypeAlias
                                   / Struct
                                   / Enumeration
@@ -90,7 +90,9 @@ UseDeclaration <- K<'use'> UseTree ';' Sp
 UseTree <- (SimplePath? '::' Sp)? ('*' Sp / '{' Sp (UseTree (',' Sp UseTree)* (',' Sp)?)? '}' Sp)
          / SimplePath (K<'as'> (Ident Sp / '_' !IdentChar Sp))?
 
-Function <- FunctionQualifiers K<'fn'> Ident Sp GenericParams? '(' Sp FunctionParameters? ')' Sp FunctionReturnType? WhereClause? (BlockExpression / ';' Sp)
+# a が 1 のとき、名前の無い引数 (2015 年版のトレイトのメソッド) を読む
+Function(a :: Int) :: ()
+Function <- FunctionQualifiers K<'fn'> Ident Sp GenericParams? '(' Sp FunctionParameters(a)? ')' Sp FunctionReturnType? WhereClause? (BlockExpression / ';' Sp)
 
 FunctionQualifiers <- K<'const'>? (K<'async'> K<'gen'>? / K<'gen'>)? ItemSafety? (K<'extern'> Abi?)?
 
@@ -99,8 +101,9 @@ ItemSafety <- K<'unsafe'>
 
 Abi <- (RawStringLiteral / StringLiteral) Sp
 
-FunctionParameters <- SelfParam (',' Sp FunctionParam)* (',' Sp)?
-                    / FunctionParam (',' Sp FunctionParam)* (',' Sp)?
+FunctionParameters(a :: Int) :: ()
+FunctionParameters <- SelfParam (',' Sp FunctionParam(a))* (',' Sp)?
+                    / FunctionParam(a) (',' Sp FunctionParam(a))* (',' Sp)?
 
 SelfParam <- OuterAttribute* (TypedSelf / ShorthandSelf)
 
@@ -108,7 +111,8 @@ ShorthandSelf <- ('&' Sp (Lifetime Sp)? (K<'pin'> &K<'mut'> / K<'pin'> &K<'const
 
 TypedSelf <- K<'mut'>? K<'self'> ':' !':' Sp Type
 
-FunctionParam <- OuterAttribute* ('...' Sp / PatternNoTopAlt ':' !':' Sp ('...' Sp / Type) / Type)
+FunctionParam(a :: Int) :: ()
+FunctionParam <- OuterAttribute* !SelfParam ('...' Sp / PatternNoTopAlt ':' !':' Sp ('...' Sp / Type) / &{ a == 1 } Type)
 
 FunctionReturnType <- '->' Sp Type
 
@@ -137,20 +141,21 @@ ConstantItem <- K<'const'> (Ident Sp / '_' !IdentChar Sp) GenericParams? ':' !':
 
 StaticItem <- ItemSafety? K<'static'> K<'mut'>? Ident Sp ':' !':' Sp Type ('=' !'=' Sp Expression(0))? ';' Sp
 
-Trait <- K<'const'>? K<'unsafe'>? K<'auto'>? K<'const'>? K<'trait'> Ident Sp GenericParams? (':' !':' Sp TypeParamBounds?)? WhereClause? '{' Sp InnerAttribute* AssociatedItem* '}' Sp
+Trait <- K<'const'>? K<'unsafe'>? K<'auto'>? K<'const'>? K<'trait'> Ident Sp GenericParams? (':' !':' Sp TypeParamBounds?)? WhereClause? '{' Sp InnerAttribute* AssociatedItem(1)* '}' Sp
 
 TraitAlias <- K<'trait'> Ident Sp GenericParams? '=' !'=' Sp TypeParamBounds? WhereClause? ';' Sp
 
-Implementation <- K<'const'>? K<'unsafe'>? K<'impl'> GenericParams? K<'const'>? (ImplTraitHead K<'for'>)? Type WhereClause? '{' Sp InnerAttribute* AssociatedItem* '}' Sp
+Implementation <- K<'const'>? K<'unsafe'>? K<'impl'> GenericParams? K<'const'>? (ImplTraitHead K<'for'>)? Type WhereClause? '{' Sp InnerAttribute* AssociatedItem(0)* '}' Sp
 
 ImplTraitHead <- '!' Sp? TypeNoBounds
                / TypeNoBounds
 
 ExternBlock <- K<'unsafe'>? K<'extern'> Abi? '{' Sp InnerAttribute* ExternalItem* '}' Sp
 
-AssociatedItem <- OuterAttribute* (MacroInvocationSemi / Visibility? Defaultness? (TypeAlias / ConstantItem / Function / Delegation))
+AssociatedItem(a :: Int) :: ()
+AssociatedItem <- OuterAttribute* (MacroInvocationSemi / Visibility? Defaultness? (TypeAlias / ConstantItem / Function(a) / Delegation))
 
-ExternalItem <- OuterAttribute* (MacroInvocationSemi / Visibility? (StaticItem / Function / TypeAlias))
+ExternalItem <- OuterAttribute* (MacroInvocationSemi / Visibility? (StaticItem / Function(1) / TypeAlias))
 
 # マクロ ----------------------------------------------------------------------------
 MacroRulesDefinition <- 'macro_rules' !IdentChar Sp '!' Sp Ident Sp ('{' Sp TokenTree* '}' Sp / ('(' Sp TokenTree* ')' Sp / '[' Sp TokenTree* ']' Sp) ';' Sp)
@@ -193,14 +198,14 @@ WhereClauseItem <- OuterAttribute* (LifetimeWhereClauseItem / TypeBoundWhereClau
 
 LifetimeWhereClauseItem <- Lifetime Sp ':' !':' Sp LifetimeBounds
 
-TypeBoundWhereClauseItem <- ForLifetimes? Type (':' !':' Sp TypeParamBounds? / ('==' / '=') Sp Type)
+TypeBoundWhereClauseItem <- ForLifetimes? Type ':' !':' Sp TypeParamBounds?
 
 ForLifetimes <- K<'for'> GenericParams
 
 LifetimeBounds <- Lifetime Sp ('+' Sp Lifetime Sp)* ('+' Sp)?
                 / ''
 
-TypeParamBounds <- TypeParamBound ('+' !'=' Sp TypeParamBound)* ('+' !'=' Sp)?
+TypeParamBounds <- TypeParamBound ('+' Sp TypeParamBound)* ('+' Sp)?
 
 TypeParamBound <- Lifetime Sp
                 / UseBound
@@ -209,7 +214,7 @@ TypeParamBound <- Lifetime Sp
 
 UseBound <- K<'use'> '<' Sp ((Lifetime Sp / Ident Sp / K<'Self'>) (',' Sp (Lifetime Sp / Ident Sp / K<'Self'>))* (',' Sp)?)? '>' Sp
 
-TraitBound <- BoundModifiers ForLifetimes? TypePath
+TraitBound <- ForLifetimes? BoundModifiers ForLifetimes? TypePath
 
 BoundModifiers <- ('[' Sp K<'const'> ']' Sp / '~' Sp K<'const'> / K<'const'>)? K<'async'>? ('?' Sp / '!' Sp)?
 
@@ -267,7 +272,7 @@ FunctionTypeQualifiers <- (K<'unsafe'> / K<'safe'>)? (K<'extern'> Abi?)?
 
 FunctionParametersMaybeNamedVariadic <- MaybeNamedParam (',' Sp MaybeNamedParam)* (',' Sp)?
 
-MaybeNamedParam <- OuterAttribute* ('...' Sp / ((Ident Sp / '_' !IdentChar Sp) ':' !':' Sp)? ('...' Sp / Type))
+MaybeNamedParam <- OuterAttribute* ('...' Sp / SelfParam / ((Ident Sp / '_' !IdentChar Sp) ':' !':' Sp)? ('...' Sp / Type))
 
 UnsafeBinderType <- K<'unsafe'> GenericParams Type
 
@@ -330,10 +335,12 @@ Assignment <- RangeExpr(ns) (AssignOp Assignment(ns))?
 AssignOp <- ('=' ![=>] / '+=' / '-=' / '*=' / '/=' / '%=' / '^=' / '&=' / '|=' / '<<=' / '>>=') Sp
 
 RangeExpr(ns :: Int) :: ()
-RangeExpr <- RangeOp RangeRhs(ns)?
-           / LazyOr(ns) (RangeOp RangeRhs(ns)?)?
+RangeExpr <- RangeOp RangeRhs(ns)
+           / '..' !'.' Sp RangeRhs(ns)?
+           / LazyOr(ns) (RangeOp RangeRhs(ns) / '..' !'.' Sp RangeRhs(ns)?)?
 
-RangeOp <- ('..=' / '...' / '..') Sp
+# ..= の後には式が要る。... は式の中では誤り
+RangeOp <- '..=' Sp
 
 RangeRhs(ns :: Int) :: ()
 RangeRhs <- !(&{ ns == 1 } '{') LazyOr(ns)
@@ -368,7 +375,8 @@ Multiplicative(ns :: Int) :: ()
 Multiplicative <- Cast(ns) ([*/%] !'=' Sp Cast(ns))*
 
 Cast(ns :: Int) :: ()
-Cast <- Unary(ns) (K<'as'> TypeNoBounds)*
+# as の型の後の < は、rustc では型引数の始まりと読まれて誤りになる
+Cast <- Unary(ns) (K<'as'> TypeNoBounds !('<' !'='))*
 
 Unary(ns :: Int) :: ()
 Unary <- '-' Sp Unary(ns)
@@ -469,7 +477,7 @@ LoopLabel <- Lifetime Sp ':' !':' Sp
 
 LoopExpression <- K<'loop'> BlockExpression
                 / K<'while'> Condition(1) BlockExpression
-                / K<'for'> Pattern K<'in'> Expression(1) BlockExpression
+                / K<'for'> K<'await'>? Pattern K<'in'> Expression(1) BlockExpression
                 / BlockExpression
 
 IfExpression <- K<'if'> Condition(1) BlockExpression (K<'else'> (BlockExpression / IfExpression))?
@@ -510,7 +518,7 @@ PatternWithoutRange <- '_' !IdentChar Sp
                      / '(' Sp (Pattern (',' Sp Pattern)* (',' Sp)?)? ')' Sp
                      / '[' Sp (Pattern (',' Sp Pattern)* (',' Sp)?)? ']' Sp
                      / K<'const'> BlockExpression
-                     / (K<'ref'> K<'mut'>? / K<'mut'>) Ident Sp ('@' Sp PatternNoTopAlt)?
+                     / (K<'ref'> K<'mut'>? / K<'mut'> (K<'ref'> K<'mut'>?)?) Ident Sp ('@' Sp PatternNoTopAlt)?
                      / Ident Sp '@' Sp PatternNoTopAlt
                      / MacroInvocation
                      / (QualifiedPathInExpression / PathInExpression) '{' Sp StructPatternElements? '}' Sp
@@ -523,8 +531,8 @@ LiteralPattern <- '-' Sp Literal
 
 ReferencePattern <- '&' Sp K<'mut'>? PatternWithoutRange
 
-StructPatternElements <- StructPatternField (',' Sp StructPatternField)* (',' Sp (OuterAttribute* '..' Sp)?)?
-                       / OuterAttribute* '..' Sp
+StructPatternElements <- StructPatternField (',' Sp StructPatternField)* (',' Sp ('..' Sp)?)?
+                       / '..' Sp
 
 StructPatternField <- OuterAttribute* (TupleIndex Sp ':' !':' Sp Pattern
                                       / Ident Sp ':' !':' Sp Pattern
@@ -550,7 +558,8 @@ InnerDoc <- '//!' (!'\n' .)*
 
 UnicodeDigits <- Hex '_'* (Hex '_'* (Hex '_'* (Hex '_'* (Hex '_'* (Hex '_'*)?)?)?)?)?
 
-NonAscii <- ![\u{85}\u{200E}\u{200F}\u{2028}\u{2029}] [\u{80}-\u{10FFFF}]
+# 名前の文字の近似。空白と、句読点や記号のよく使われる範囲を除く
+NonAscii <- ![\u{80}-\u{BF}\u{D7}\u{F7}\u{2000}-\u{206F}\u{2190}-\u{2BFF}\u{3000}-\u{303F}\u{FF01}-\u{FF0F}] [\u{80}-\u{10FFFF}]
 
 IdentStart <- [a-zA-Z_] / NonAscii
 
@@ -558,7 +567,7 @@ IdentChar <- [a-zA-Z0-9_] / NonAscii
 
 IdentOrKeyword <- IdentStart IdentChar*
 
-RawIdent <- 'r#' IdentOrKeyword
+RawIdent <- 'r#' !((Kw<'self'> / Kw<'Self'> / Kw<'super'> / Kw<'crate'> / Kw<'_'>)) IdentOrKeyword
 
 # 名前。async、await、dyn、try、gen などの版で違う予約語は、名前として読める
 Ident <- RawIdent
