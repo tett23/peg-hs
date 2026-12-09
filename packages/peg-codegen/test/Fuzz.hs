@@ -25,8 +25,8 @@
 module Main (main) where
 
 import AgreementCheck (Entry, agree, differential, literalChars, prepare)
-import Control.Exception (SomeException, evaluate, finally, try)
-import Control.Monad (foldM, forM, forM_)
+import Control.Exception (IOException, SomeException, evaluate, finally, try)
+import Control.Monad (filterM, foldM, forM, forM_)
 import qualified Data.ByteString as BS
 import Data.Functor ((<&>))
 import Data.Int (Int64)
@@ -64,6 +64,17 @@ main = do
       , testCase "the seeds of the mutations are read" $ do
           assertBool "no grammars" (length (seedGrammars seeds) > 40)
           [g | (g, xs) <- seedInputs seeds, null xs] @?= []
+      , testCase "ADR 0123 I5: a directory of the inputs of the seeds that is not there fails with the command that fetches it" $ do
+          let gone s
+                | sourceLanguage s == "lua" = s {sourceDirectory = "conformance/data/no-such-directory"}
+                | otherwise = s
+          r <- try (seedInputsUnder repositoryRoot (map gone inputSeedSources)) :: IO (Either IOException [(FilePath, [Text])])
+          case r of
+            Right _ -> assertFailure "the seeds were read without the directory of Lua"
+            Left e -> do
+              let message = show e
+              assertBool message ("scripts/fetch-conformance.sh lua" `T.isInfixOf` T.pack message)
+              assertBool message (not ("scripts/fetch-conformance.sh json" `T.isInfixOf` T.pack message))
       , testGroup
           "ADR 0121 I1: grammar loading ends within the limits without an exception on any text"
           (loadingCases ++ [testProperty "random grammars" (propLoading seeds)])
@@ -315,18 +326,54 @@ data Seeds = Seeds
 repositoryRoot :: FilePath
 repositoryRoot = "../.."
 
--- | The grammars whose inputs are seeds, with the directory and the
--- extension of their inputs.
-inputSeedSources :: [(FilePath, FilePath, String)]
+-- | A grammar whose inputs are seeds: the language of
+-- @scripts/fetch-conformance.sh@ that fetches the inputs, the grammar, the
+-- directory of the inputs, and the inputs under that directory.
+data SeedSource = SeedSource
+  { sourceLanguage :: String
+  , sourceGrammar :: FilePath
+  , sourceDirectory :: FilePath
+  , sourceFiles :: FilePath -> IO [FilePath]
+  }
+
+-- | The grammars whose inputs are seeds. The inputs are fetched, not
+-- committed (ADR 0123).
+inputSeedSources :: [SeedSource]
 inputSeedSources =
-  [ ("conformance/json/Json.hpeg", "conformance/data/JSONTestSuite", ".json")
-  , ("conformance/lua/Lua.hpeg", "conformance/data/lua-5.5.1-tests", ".lua")
-  , ("conformance/toml/Toml.hpeg", "conformance/data/toml-test", ".toml")
+  [ SeedSource "json" "conformance/json/Json.hpeg" "conformance/data/json" (\d -> filesUnder d True ".json")
+  , SeedSource "lua" "conformance/lua/Lua.hpeg" "conformance/data/lua" (\d -> filesUnder d True ".lua")
+  , SeedSource "toml" "conformance/toml/Toml.hpeg" "conformance/data/toml" tomlSeedFiles
   ]
 
+-- | The @.toml@ files that @tests/files-toml-1.1.0@ lists, in the order of
+-- their paths. The archive also has the files of TOML 1.0.0 alone, which
+-- are not seeds (ADR 0123).
+tomlSeedFiles :: FilePath -> IO [FilePath]
+tomlSeedFiles dir = do
+  let tests = dir </> "tests"
+  listed <- map T.unpack . T.lines <$> readText (tests </> "files-toml-1.1.0")
+  let seeds = [tests </> f | f <- listed, takeExtension f == ".toml"]
+  filter (`elem` seeds) <$> filesUnder tests True ".toml"
+
+-- | The inputs of the seed sources under a root, by the path of their
+-- grammar. A directory of inputs that is not there fails with the
+-- commands that fetch it (ADR 0123 I5).
+seedInputsUnder :: FilePath -> [SeedSource] -> IO [(FilePath, [Text])]
+seedInputsUnder root sources = do
+  missing <- filterM (fmap not . doesDirectoryExist . (root </>) . sourceDirectory) sources
+  case missing of
+    [] -> forM sources $ \s -> do
+      files <- sourceFiles s (root </> sourceDirectory s)
+      (,) (root </> sourceGrammar s) <$> mapM readText files
+    _ ->
+      ioError . userError . unlines $
+        "the inputs of the seeds are not there; fetch them first:"
+          : ["  scripts/fetch-conformance.sh " <> sourceLanguage s <> "  (" <> sourceDirectory s <> ")" | s <- missing]
+
 -- | The seeds: @packages/*/test/fixtures/*.hpeg@ and
--- @conformance/**/*.hpeg@, and the inputs of the table. Files that are
--- not there, as in a source tarball, are left out.
+-- @conformance/**/*.hpeg@, and the inputs of the table. Grammars that are
+-- not there, as in a source tarball, are left out; the inputs must be
+-- there.
 loadSeeds :: IO Seeds
 loadSeeds = do
   let packagesDir = repositoryRoot </> "packages"
@@ -335,9 +382,7 @@ loadSeeds = do
   fixtures <- concat <$> forM packages (\p -> filesUnder (packagesDir </> p </> "test" </> "fixtures") False ".hpeg")
   conformance <- filesUnder (repositoryRoot </> "conformance") True ".hpeg"
   grammars <- forM (fixtures ++ conformance) (\f -> (,) f <$> readText f)
-  inputs <- forM inputSeedSources $ \(g, d, ext) -> do
-    files <- filesUnder (repositoryRoot </> d) True ext
-    (,) (repositoryRoot </> g) <$> mapM readText files
+  inputs <- seedInputsUnder repositoryRoot inputSeedSources
   pure (Seeds grammars inputs)
 
 -- | The files with the extension in a directory, and in its

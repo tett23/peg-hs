@@ -98,7 +98,7 @@ readPassing = do
 main :: IO ()
 main = do
   args <- getArgs
-  spec <- TIO.readFile "data/commonmark-spec-0.31.2/spec.txt"
+  spec <- TIO.readFile "data/commonmark/spec.txt"
   let examples = extractExamples spec
       results = [(ex, run ex) | ex <- examples]
       passed = S.fromList [exNumber ex | (ex, Pass) <- results]

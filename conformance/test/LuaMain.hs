@@ -27,7 +27,7 @@ import Test.Tasty
 import Test.Tasty.HUnit
 
 dataDir :: FilePath
-dataDir = "data/lua-5.5.1-tests"
+dataDir = "data/lua"
 
 -- Lua source is bytes: each byte becomes the code point of the same value.
 -- A first line starting with '#' is dropped, keeping its newline, as

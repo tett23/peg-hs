@@ -62,6 +62,14 @@ jobs:
           path: ${{ steps.toolchain.outputs.store }}
           key: cabal-${{ runner.os }}-${{ hashFiles('dist-newstyle/cache/plan.json') }}
           restore-keys: cabal-${{ runner.os }}-
+      # The inputs of JSON, TOML and Lua are seeds; without them the test
+      # fails (ADR 0123).
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/peg-hs-conformance
+          key: conformance-json-toml-lua-${{ hashFiles('conformance/json/SOURCE', 'conformance/toml/SOURCE', 'conformance/lua/SOURCE') }}
+      - name: Fetch the seeds of the inputs
+        run: for lang in json toml lua; do scripts/fetch-conformance.sh "$lang"; done
       - name: Build
         run: cabal build peg-codegen:test:fuzz
       # The step stops before the job, so that a case that does not end

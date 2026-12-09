@@ -210,3 +210,153 @@ test('ADR 0114 I3: with tree, a path of the manifest outside tree-path or not in
     assert.deepEqual(readdirSync(join(conformance, 'data')), ['t']);
   }
 });
+
+// A directory with conformance/t/SOURCE of an archive that is not of
+// GitHub (url=, ADR 0123), given to the script as a file:// URL, so curl
+// reads no network. The cache is empty; the top directory of the archive
+// is t-1.
+const setupUrl = (t, { lines = [], license = true, manifest = null } = {}) => {
+  const dir = mkdtempSync(join(tmpdir(), 'fetch-conformance-url-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const top = join(dir, 'src', 't-1');
+  mkdirSync(join(top, 'tests', 'sub'), { recursive: true });
+  writeFileSync(join(top, 'LICENSE'), 'the license\n');
+  writeFileSync(join(top, 'README'), 'readme\n');
+  writeFileSync(join(top, 'tests', 'a.txt'), 'a\n');
+  writeFileSync(join(top, 'tests', 'sub', 'b.txt'), 'b\n');
+  writeFileSync(join(top, 'tests', 'c.txt'), 'c\n');
+  const archive = join(dir, 'remote', 't-1.tar.gz');
+  mkdirSync(dirname(archive));
+  const tar = spawnSync('tar', ['-czf', archive, '-C', join(dir, 'src'), 't-1'], { encoding: 'utf8' });
+  assert.equal(tar.status, 0, tar.stderr);
+  const sha256 = createHash('sha256').update(readFileSync(archive)).digest('hex');
+  const cache = join(dir, 'cache');
+  const conformance = join(dir, 'conformance');
+  mkdirSync(join(conformance, 't'), { recursive: true });
+  if (manifest !== null) {
+    writeFileSync(join(conformance, 't', 'manifest.tsv'), manifest);
+  }
+  const source = (digest, extra = lines) => writeFileSync(join(conformance, 't', 'SOURCE'), [
+    '# A test.',
+    `url=file://${archive}`,
+    `sha256=${digest}`,
+    'license=MIT',
+    ...(license ? ['license-files=LICENSE'] : []),
+    ...extra,
+    '',
+  ].join('\n'));
+  source(sha256);
+  const run = (...args) => spawnSync('sh', [script, ...args], {
+    encoding: 'utf8',
+    env: { ...process.env, PEGHS_CONFORMANCE_ROOT: conformance, PEGHS_CONFORMANCE_CACHE: cache },
+  });
+  return { conformance, cache, sha256, source, run, data: join(conformance, 'data', 't') };
+};
+
+const whole = ['LICENSE', 'README', 'tests/a.txt', 'tests/c.txt', 'tests/sub/b.txt'];
+
+test('ADR 0123 I2: a url with its SHA-256 is extracted and kept in the cache by the last name of the url', t => {
+  const { run, data, cache } = setupUrl(t);
+  const result = run('t');
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(files(data), whole);
+  assert.deepEqual(readdirSync(cache), ['t-1.tar.gz']);
+});
+
+test('ADR 0123 I2: a url with a SHA-256 changed in one character exits with 1, removes the archive and writes nothing', t => {
+  const { run, source, sha256, conformance, cache } = setupUrl(t);
+  source((sha256[0] === '0' ? '1' : '0') + sha256.slice(1));
+  const result = run('t');
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /SHA-256/);
+  assert.equal(existsSync(join(conformance, 'data')), false);
+  assert.deepEqual(readdirSync(cache), []);
+});
+
+test('ADR 0123 I2: a mismatch of a url keeps the files extracted before', t => {
+  const { run, source, sha256, data } = setupUrl(t);
+  assert.equal(run('t').status, 0);
+  source(sha256.replace(/.$/, c => (c === '0' ? '1' : '0')));
+  assert.equal(run('t').status, 1);
+  assert.deepEqual(files(data), whole);
+});
+
+test('ADR 0123 I6: a url with repository, commit or tree fetches nothing and exits with 1', t => {
+  for (const line of ['repository=https://github.com/owner/repo', `commit=${commit}`, `tree=${commit}`]) {
+    const { run, source, sha256, conformance, cache } = setupUrl(t);
+    source(sha256, [line]);
+    const result = run('t');
+    assert.equal(result.status, 1, line);
+    assert.equal(existsSync(cache) && readdirSync(cache).length > 0, false, line);
+    assert.equal(existsSync(join(conformance, 'data')), false, line);
+  }
+});
+
+test('ADR 0123 I3: include of one file extracts that file and the license', t => {
+  const { run, data } = setupUrl(t, { lines: ['include=tests/a.txt'] });
+  const result = run('t');
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(files(data), ['LICENSE', 'tests/a.txt']);
+});
+
+test('ADR 0123 I3: include of a directory extracts all under it and the license', t => {
+  const { run, data } = setupUrl(t, { lines: ['include=tests'] });
+  const result = run('t');
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(files(data), ['LICENSE', 'tests/a.txt', 'tests/c.txt', 'tests/sub/b.txt']);
+});
+
+test('ADR 0123 I3: include of paths separated by spaces extracts each of them', t => {
+  const { run, data } = setupUrl(t, { lines: ['include=tests/sub README'] });
+  const result = run('t');
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(files(data), ['LICENSE', 'README', 'tests/sub/b.txt']);
+});
+
+test('ADR 0123 I3: include of a path not in the archive exits with 1 and keeps the files before', t => {
+  const { run, source, sha256, data, conformance } = setupUrl(t, { lines: ['include=tests'] });
+  assert.equal(run('t').status, 0);
+  source(sha256, ['include=tests/none.txt']);
+  assert.equal(run('t').status, 1);
+  assert.deepEqual(files(data), ['LICENSE', 'tests/a.txt', 'tests/c.txt', 'tests/sub/b.txt']);
+  assert.deepEqual(readdirSync(join(conformance, 'data')), ['t']);
+});
+
+test('ADR 0123 I3: without license-files, include extracts only its paths', t => {
+  const { run, data } = setupUrl(t, { lines: ['include=tests/sub'], license: false });
+  const result = run('t');
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(files(data), ['tests/sub/b.txt']);
+});
+
+test('ADR 0123 I3: with manifest.tsv and include, only the paths of the manifest and the license are extracted', t => {
+  const { run, data } = setupUrl(t, {
+    lines: ['include=tests'],
+    manifest: 'tests/c.txt\taccept\t-\tg\n',
+  });
+  const result = run('t');
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(files(data), ['LICENSE', 'tests/c.txt']);
+});
+
+test('ADR 0123 I3: with --all, include is ignored and the whole archive is extracted', t => {
+  const { run, data } = setupUrl(t, { lines: ['include=tests/a.txt'] });
+  const result = run('--all', 't');
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(files(data), whole);
+});
+
+test('ADR 0123 I4: without manifest.tsv and include, the whole archive is extracted without its top directory', t => {
+  const { run, data } = setupUrl(t, { license: false });
+  const result = run('t');
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(files(data), whole);
+});
+
+test('ADR 0123 I4: an archive of GitHub without manifest.tsv and include is extracted whole', t => {
+  const { run, conformance, data } = setup(t);
+  rmSync(join(conformance, 't', 'manifest.tsv'));
+  const result = run('t');
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(files(data), ['LICENSE', 'tests/a.txt', 'tests/c.txt', 'tests/sub/b.txt']);
+});

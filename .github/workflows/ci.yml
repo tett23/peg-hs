@@ -53,6 +53,10 @@ jobs:
           node-version: lts/*
       - name: Test the decision of the changes
         run: node --test scripts/ci-changes.test.mjs
+      # Only the table of WHATWG is committed under conformance/data/ (ADR
+      # 0123).
+      - name: Test that the data of the conformance tests is not committed
+        run: node --test scripts/conformance-data.test.mjs
       - id: diff
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -166,7 +170,9 @@ jobs:
               peg-conformance:test:json-conformance
               peg-conformance:test:commonmark-conformance
               peg-conformance:test:complexity
+            fetch: json toml lua commonmark
           - group: packages
+            fetch: json
             suites: >-
               peg-cli:test:peg-cli-test
               peg-lsp:test:peg-lsp-test
@@ -204,6 +210,22 @@ jobs:
           path: ${{ steps.toolchain.outputs.store }}
           key: cabal-${{ runner.os }}-${{ hashFiles('dist-newstyle/cache/plan.json') }}
           restore-keys: cabal-${{ runner.os }}-
+      # The data of the conformance tests is fetched, not committed (ADR
+      # 0123); the archives are cached by the SOURCE of the languages that
+      # the group reads. The tests of peg-cli read JSON.
+      - uses: actions/cache@v6
+        if: matrix.group == 'conformance'
+        with:
+          path: ~/.cache/peg-hs-conformance
+          key: conformance-json-toml-lua-commonmark-${{ hashFiles('conformance/json/SOURCE', 'conformance/toml/SOURCE', 'conformance/lua/SOURCE', 'conformance/commonmark/SOURCE') }}
+      - uses: actions/cache@v6
+        if: matrix.group == 'packages'
+        with:
+          path: ~/.cache/peg-hs-conformance
+          key: conformance-json-${{ hashFiles('conformance/json/SOURCE') }}
+      - name: Fetch the data of the conformance tests
+        if: matrix.fetch
+        run: for lang in ${{ matrix.fetch }}; do scripts/fetch-conformance.sh "$lang"; done
       - name: Build
         run: cabal build ${{ matrix.suites }}
       - name: Test
@@ -251,6 +273,14 @@ jobs:
           path: ${{ steps.toolchain.outputs.store }}
           key: cabal-${{ runner.os }}-${{ hashFiles('dist-newstyle/cache/plan.json') }}
           restore-keys: cabal-${{ runner.os }}-
+      # The inputs of JSON, TOML and Lua are seeds; without them the test
+      # fails (ADR 0123).
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/peg-hs-conformance
+          key: conformance-json-toml-lua-${{ hashFiles('conformance/json/SOURCE', 'conformance/toml/SOURCE', 'conformance/lua/SOURCE') }}
+      - name: Fetch the seeds of the inputs
+        run: for lang in json toml lua; do scripts/fetch-conformance.sh "$lang"; done
       - name: Build
         run: cabal build peg-codegen:test:fuzz
       - name: Fuzz
@@ -524,6 +554,16 @@ jobs:
         run: scripts/test-peghs.sh "$RUNNER_TEMP/libpeghs" shared
       - name: Build and run the example, and the copy of the dynamic library
         run: examples/peghs-c/test.sh "$RUNNER_TEMP/libpeghs"
+      # The data of the conformance tests is fetched, not committed (ADR
+      # 0123).
+      - uses: actions/cache@v6
+        if: runner.os == 'Linux'
+        with:
+          path: ~/.cache/peg-hs-conformance
+          key: conformance-toml-lua-commonmark-${{ hashFiles('conformance/toml/SOURCE', 'conformance/lua/SOURCE', 'conformance/commonmark/SOURCE') }}
+      - name: Fetch the data of the conformance tests
+        if: runner.os == 'Linux'
+        run: for lang in toml lua commonmark; do scripts/fetch-conformance.sh "$lang"; done
       - name: The valid inputs of the conformance tests
         if: runner.os == 'Linux'
         # With pipefail, which the default shell does not set, a failure of
@@ -784,6 +824,23 @@ jobs:
           echo "$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin" >> "$GITHUB_PATH"
           git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
           git show "$BASE:conformance/bench/Memo.hpeg" > "$RUNNER_TEMP/Memo.hpeg"
+      # The benchmark reads the data of CommonMark and Lua, which is
+      # fetched, not committed (ADR 0123), for the head and for the base.
+      # A base from before ADR 0123 has the data committed and no SOURCE.
+      - uses: actions/cache@v6
+        if: steps.changes.outputs.measure == 'true'
+        with:
+          path: ~/.cache/peg-hs-conformance
+          key: conformance-lua-commonmark-${{ hashFiles('conformance/lua/SOURCE', 'conformance/commonmark/SOURCE') }}
+      - name: Fetch the data of the conformance tests
+        if: steps.changes.outputs.measure == 'true'
+        run: |
+          for lang in lua commonmark; do
+            scripts/fetch-conformance.sh "$lang"
+            if [ -f "$RUNNER_TEMP/base/conformance/$lang/SOURCE" ]; then
+              PEGHS_CONFORMANCE_ROOT="$RUNNER_TEMP/base/conformance" scripts/fetch-conformance.sh "$lang"
+            fi
+          done
       - name: Record the inputs
         if: steps.changes.outputs.measure == 'true'
         run: |

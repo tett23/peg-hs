@@ -111,7 +111,7 @@ interpreterOf file = do
     Right ip -> pure ip
 
 dataDir :: FilePath
-dataDir = "data/JSONTestSuite/test_parsing"
+dataDir = "data/json/test_parsing"
 
 -- Decode strictly as UTF-8, then parse. A decoding failure is a rejection.
 parseFile :: FilePath -> IO (Either Text Value)

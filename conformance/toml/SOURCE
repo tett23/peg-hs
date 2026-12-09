@@ -1,0 +1,10 @@
+# The tests of TOML 1.1.0 (ADR 0023), tests/ of toml-test, fetched by
+# scripts/fetch-conformance.sh (ADR 0123). The test reads the files that
+# tests/files-toml-1.1.0 lists.
+repository=https://github.com/toml-lang/toml-test
+tag=v2.2.0
+commit=ce08da1ddb075d1c7596d663c7fcba9a2ae02c5c
+sha256=0c911f284b19e80300e8905fd4bbb332729a41120b2da79ff206bf5c47809240
+license=MIT
+license-files=LICENSE
+include=tests

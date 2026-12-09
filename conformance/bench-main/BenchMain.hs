@@ -75,12 +75,12 @@ size v = case v of
 
 -- The CommonMark spec itself, rendered as one document.
 specPath :: FilePath
-specPath = "data/commonmark-spec-0.31.2/spec.txt"
+specPath = "data/commonmark/spec.txt"
 
 -- The files of the Lua test suite, read as ADR 0022 reads them.
 luaSources :: IO [Text]
 luaSources = do
-  let dir = "data/lua-5.5.1-tests"
+  let dir = "data/lua"
   files <- filter ((== ".lua") . takeExtension) <$> listDirectory dir
   mapM (fmap (prepare . TE.decodeLatin1) . B.readFile . (dir </>)) files
   where

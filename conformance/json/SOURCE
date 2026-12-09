@@ -1,0 +1,8 @@
+# The tests of JSON (ADR 0010), test_parsing/ of JSONTestSuite, fetched by
+# scripts/fetch-conformance.sh (ADR 0123).
+repository=https://github.com/nst/JSONTestSuite
+commit=1ef36fa01286573e846ac449e8683f8833c5b26a
+sha256=32ab2fb37cc26679dbd9164dbb7053bcef10134643d53cb0cef45de7680dcdcc
+license=MIT
+license-files=LICENSE
+include=test_parsing

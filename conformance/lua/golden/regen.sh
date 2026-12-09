@@ -8,7 +8,7 @@ case "$version" in
   "Lua 5.5.1 "*) ;;
   *) echo "Lua 5.5.1 is required, found: $version" >&2; exit 1 ;;
 esac
-data=../../data/lua-5.5.1-tests
+data=../../data/lua
 lua trace.lua 2000 1 > trace.tsv
 lua eval.lua 2000 2 > eval.tsv
 files=$(cd "$data" && ls *.lua)

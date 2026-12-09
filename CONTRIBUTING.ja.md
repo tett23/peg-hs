@@ -47,8 +47,10 @@ adr-guard の版は、CI（`.github/workflows/adr.yml`）の版にそろえる�
 ## ビルドとテスト
 
 すべてのパッケージをビルドし、すべてのテストを動かすには、リポジトリの直下で次を実行する。
+適合性テスト、fuzzing、peg-cli の一部のテストは、コミットしていない適合性テストのデータを読む。最初の行で、それを `conformance/data/` に取得する（「適合性テストのデータ」の節）。
 
 ```sh
+for lang in json toml lua commonmark; do scripts/fetch-conformance.sh "$lang"; done
 cabal build all
 cabal test all
 ```
@@ -82,8 +84,10 @@ cabal haddock peg-runtime peg-grammar peg-codegen peg-lsp 2>&1 | scripts/haddock
 
 CommonMark の適合性テストは、結果を調べるためのオプションを取る。
 `--show N` は例 N の入力、期待する出力、実際の出力を表示し、`--report FILE` は節ごとの結果を Markdown で書き出し、`--accept` はいま通る例の一覧を記録し直す。
+このテストは、`scripts/fetch-conformance.sh commonmark` で取得した仕様を読む。
 
 ```sh
+scripts/fetch-conformance.sh commonmark
 cd conformance && $(cabal list-bin peg-conformance:test:commonmark-conformance) --show 5
 ```
 
@@ -223,8 +227,11 @@ peg-codegen のテストは、この範囲が `peg-codegen.cabal` の peg-runtim
 
 ### 適合性テストのデータ
 
-外部から取り込んだテストデータ（`conformance/data/`）は変更しない。
-取り込んだ版と取得元を `SOURCE` に、ライセンスを `LICENSE` に書く。
+外部のテストデータは、コミットしない（[ADR 0123](docs/adr/0123-fetch-conformance-data-instead-of-committing.md)）。
+`conformance/<言語>/SOURCE` に、取得元、版、アーカイブの SHA-256、ライセンスを書く。`scripts/fetch-conformance.sh <言語>` が、アーカイブを取得して確かめ、Git が無視する `conformance/data/<言語>/` に展開する。
+アーカイブは `~/.cache/peg-hs-conformance` に残るので、二度目の取得はネットワークを使わない。
+データを変えるときは、`conformance/data/` の下のファイルではなく、`SOURCE` を変える。
+例外は WHATWG の文字参照の表（`conformance/data/whatwg-entities/`）で、`SOURCE` と `LICENSE` とともにコミットしたまま残す。
 
 ### 文書の言語
 
@@ -277,17 +284,17 @@ pull request ではマージベースからヘッドまでの差分を、main �
 
 - **haskell**：すべてのパッケージをビルドし、リポジトリの文法の `peg-hs fmt --check` と `peg-hs lint`、六つのパッケージの版の一致（`python3 scripts/versions.py check`）、各パッケージの `cabal check` を検査する
 - **test-grammar-1、test-grammar-2、test-grammar-3**：peg-grammar-test を `--shard 1/3` から `--shard 3/3` に分けて動かす（[ADR 0042](docs/adr/0042-shard-peg-grammar-test.md)）
-- **test-conformance**：適合性テスト（Lua、TOML、JSON、CommonMark）と計算量のテストを動かす
-- **test-packages**：peg-cli、peg-lsp、peg-codegen、peg-runtime、peg-wasm のテストを動かす
-- **fuzz**：文法の読み込みとインタープリターの fuzzing である peg-codegen のテストスイート `fuzz` を、`packages/peg-codegen/test/fuzz/regressions/` のケースの後に、`ci.yml` の固定のシード `FUZZ_SEED` からプロパティごとに 2,000 ケース動かす。30 分で止まる（[ADR 0121](docs/adr/0121-fuzzing-of-grammar-loading-and-the-interpreter.md)）
+- **test-conformance**：JSON、TOML、Lua、CommonMark のデータを `scripts/fetch-conformance.sh` で取得し（それぞれの `SOURCE` を鍵としてキャッシュする）、適合性テスト（Lua、TOML、JSON、CommonMark）と計算量のテストを動かす（[ADR 0123](docs/adr/0123-fetch-conformance-data-instead-of-committing.md)）
+- **test-packages**：peg-cli のテストが読む JSON のデータを取得し、peg-cli、peg-lsp、peg-codegen、peg-runtime、peg-wasm のテストを動かす
+- **fuzz**：入力が種になる JSON、TOML、Lua のデータを取得し、文法の読み込みとインタープリターの fuzzing である peg-codegen のテストスイート `fuzz` を、`packages/peg-codegen/test/fuzz/regressions/` のケースの後に、`ci.yml` の固定のシード `FUZZ_SEED` からプロパティごとに 2,000 ケース動かす。30 分で止まる（[ADR 0121](docs/adr/0121-fuzzing-of-grammar-loading-and-the-interpreter.md)）
 - **haddock**：公開する五つのライブラリの Haddock を生成し、公開モジュールがすべて文書化されていることを `scripts/haddock-coverage.sh` で検査する（[ADR 0044](docs/adr/0044-release-v0-1-0.md)）
 - **sdist-1** から **sdist-3**：それぞれ、公開する六つのパッケージの sdist を作り、展開したものだけでビルドとテストを行う。peg-grammar-test を `--shard i/3` で三つに分けて動かし、`sdist-2` はほかの四つのスイートも動かす。飛ばしたテストの数と理由を表示する（[ADR 0046](docs/adr/0046-docs-cli-and-ci-before-v0-1-0.md)、[ADR 0051](docs/adr/0051-shard-tests-from-source-tarballs.md)）
 - **hooks**：peg-hooks を使う利用者のパッケージの例（`examples/hooks/`）を、`examples/hooks/test.sh` でビルドして動かす。文法を変えたときと変えないときの再ビルド、文法の誤り、アクションの型の誤り、`%module` と違うモジュールの名前、`cabal check`、`cabal sdist` を確かめる。最初のビルドで Cabal をビルドするので時間がかかる（[ADR 0085](docs/adr/0085-generate-modules-in-the-build-with-setup-hooks.md)）
-- **peghs-ubuntu-latest、peghs-macos-latest**：`scripts/build-peghs.sh` で libpeghs の静的ライブラリと動的ライブラリを作り、それぞれで `packages/peg-clib/test/` の C のテストを動かす（`scripts/test-peghs.sh`）。結果を `peg-hs parse --interpret --ignore-predicates` と `packages/peg-clib/test/expected/` と比べる。`examples/peghs-c/test.sh` は、例を二つのライブラリのそれぞれとリンクし、`lib/shared/` の写しから動かす。Linux では、TOML と CommonMark の適合性テストの正しい入力の全てで `peghs_parse` が 0 か 1 を返し、Lua の入力の全てで 0 を返し、Lua の文法が警告なしで読めることを確かめる（`scripts/conformance-peghs.sh`）（[ADR 0113](docs/adr/0113-c-library-of-the-grammar-interpreter.md)、[ADR 0114](docs/adr/0114-conformance-of-six-languages-with-the-interpreter.md)）。また、インタプリタが無視する述語を持つ文法を `codes.c` が拒むこと、`scripts/conformance-languages.sh` のテスト、`conformance/lua/cases/` の入力を確かめる。インタプリタの結果を変える変更の後は、`scripts/build-peghs.sh` で作ったディレクトリ `LIBPEGHS` で `UPDATE=1 PEG_HS=peg-hs scripts/test-peghs.sh LIBPEGHS shared` を動かし、期待のファイルを書き直す
+- **peghs-ubuntu-latest、peghs-macos-latest**：`scripts/build-peghs.sh` で libpeghs の静的ライブラリと動的ライブラリを作り、それぞれで `packages/peg-clib/test/` の C のテストを動かす（`scripts/test-peghs.sh`）。結果を `peg-hs parse --interpret --ignore-predicates` と `packages/peg-clib/test/expected/` と比べる。`examples/peghs-c/test.sh` は、例を二つのライブラリのそれぞれとリンクし、`lib/shared/` の写しから動かす。Linux では、TOML、Lua、CommonMark のデータを取得した後に、TOML と CommonMark の適合性テストの正しい入力の全てで `peghs_parse` が 0 か 1 を返し、Lua の入力の全てで 0 を返し、Lua の文法が警告なしで読めることを確かめる（`scripts/conformance-peghs.sh`）（[ADR 0113](docs/adr/0113-c-library-of-the-grammar-interpreter.md)、[ADR 0114](docs/adr/0114-conformance-of-six-languages-with-the-interpreter.md)）。また、インタプリタが無視する述語を持つ文法を `codes.c` が拒むこと、`scripts/conformance-languages.sh` のテスト、`conformance/lua/cases/` の入力を確かめる。インタプリタの結果を変える変更の後は、`scripts/build-peghs.sh` で作ったディレクトリ `LIBPEGHS` で `UPDATE=1 PEG_HS=peg-hs scripts/test-peghs.sh LIBPEGHS shared` を動かし、期待のファイルを書き直す
 - **conformance-rust、conformance-scala3、conformance-fsharp、conformance-koka、conformance-idris2、conformance-ocaml**：matrix のジョブ `conformance-languages` で、言語の適合性テストが要る変更で動く。それぞれ libpeghs と `peg-hs` を作り、`conformance/<言語>/SOURCE` のテストのファイルを `scripts/fetch-conformance.sh` で取得し（`SOURCE` を鍵としてキャッシュする）、`scripts/conformance-languages.sh --snapshot` を動かす。出力はジョブの summary と成果物 `conformance-<言語>` に置き、`docs/conformance/<言語>/` の記録はそれから作る。文法を読めないか警告があるとき、`cases/` の入力が期待した戻り値か CST の形を返さないとき、取得に失敗したとき、0、1、2 のほかを返す入力があるとき、最初の 20 の入力で `codes.c` と `peg-hs parse --interpret` が食い違うときに失敗する。`manifest.tsv` の期待と違う入力では失敗しない（[ADR 0114](docs/adr/0114-conformance-of-six-languages-with-the-interpreter.md)）
 - **editors**：エディタの文法のテストを動かし、コミットした tree-sitter のパーサーが最新であることを確かめる（[ADR 0034](docs/adr/0034-syntax-highlighting.md)）
 - **wasm**：固定した ghc-wasm-meta の `nix shell` の中で `scripts/build-wasm.sh` により wasm の reactor をビルドし、ネイティブの `peg-hs` もビルドして、`wasm/test` の Deno のテストを動かす（[ADR 0078](docs/adr/0078-grammar-analysis-in-wasm.md)、[ADR 0079](docs/adr/0079-stub-wasi-imports-outside-the-contract.md)）
-- **lsp-latency**：pull request で動く。計測に影響する変更（`scripts/lsp-monitor-changes.mjs` の `shouldMeasure`）があれば、ベースとヘッドを同じ実行環境で `scripts/lsp-measure.sh` により測り、ヘッドの言語サーバーの編集応答時間の 12 件の中央値のどれかが 16 ms を超えるか、12 件がそろわないと失敗する。ベースの値は比べるためだけにジョブサマリーに出す。計測に影響する変更が無ければ、測らずに成功する。両版のビルドと計測で、十数分かかる見込みである（[ADR 0102](docs/adr/0102-judge-performance-budgets-in-ci.md)）
+- **lsp-latency**：pull request で動く。計測に影響する変更（`scripts/lsp-monitor-changes.mjs` の `shouldMeasure`）があれば、ヘッドと、`SOURCE` があればベースのために Lua と CommonMark のデータを取得し、ベースとヘッドを同じ実行環境で `scripts/lsp-measure.sh` により測り、ヘッドの言語サーバーの編集応答時間の 12 件の中央値のどれかが 16 ms を超えるか、12 件がそろわないと失敗する。ベースの値は比べるためだけにジョブサマリーに出す。計測に影響する変更が無ければ、測らずに成功する。両版のビルドと計測で、十数分かかる見込みである（[ADR 0102](docs/adr/0102-judge-performance-budgets-in-ci.md)）
 - **proofs**：証明の検査が要る pull request（`scripts/ci-changes.mjs` の `needsProofs`）で `proofs.yml` を動かす。要るのは、`verification/` の下の文書でないパスか、`proofs.yml` を変えるときである。ほかの pull request と main への push では飛ばす。検査には 1 時間半から 2 時間かかる（[ADR 0109](docs/adr/0109-run-the-lean-proofs-nightly.md)）
 
 テストのジョブ（`test-*`）の中では、スイートを一つずつ動かす。
@@ -297,7 +304,7 @@ pull request ではマージベースからヘッドまでの差分を、main �
 `.github/workflows/adr.yml` の **adr** のジョブは、文書だけの変更も含むすべての変更で動き、adr-guard で ADR とベンチマークの記録、ADR の番号の重複を検査する（[ADR 0076](docs/adr/0076-adr-guard-v0.10.0.md)）。
 adr-guard の後に、`scripts/check-specification-translation.sh` のテストとスクリプトを動かす。スクリプトは、仕様書の二つの版が同じ ADR へのリンクと、フェンスの外の同じ見出しの段を持つこと、マージの基点から（main への push では前のコミットから）の変更が二つの版の一方だけを変えないことを確かめる（[ADR 0106](docs/adr/0106-english-specification-with-a-japanese-translation.md)）。
 
-`.github/workflows/lsp-latency.yml` は、main への push のうち計測に影響する変更（`shouldMeasure`）を含むもので、`scripts/lsp-measure.sh` により言語サーバーの編集応答時間を測る。
+`.github/workflows/lsp-latency.yml` は、main への push のうち計測に影響する変更（`shouldMeasure`）を含むもので、Lua と CommonMark のデータを取得し、`scripts/lsp-measure.sh` により言語サーバーの編集応答時間を測る。
 中央値が 16 ms を超えたケースを、一つの issue にまとめる。
 マージは止めない（[ADR 0099](docs/adr/0099-open-an-issue-for-lsp-median-latency.md)）。
 
@@ -333,8 +340,10 @@ CI で壁時計の時間を検査する性能は、予算だけである。
 新しい予算を置く ADR は、その予算を CI で測る方法と、どのイベントで測るかを同じ ADR で決め、予算を ADR の受けいれ条件と `docs/budgets.md` の両方に書く。
 
 peg-runtime か peg-codegen に触れる変更では、変更の前後で次のベンチマークを動かして比べる。
+ベンチマークは、最初の行で取得する Lua と CommonMark のデータを読む。
 
 ```sh
+for lang in lua commonmark; do scripts/fetch-conformance.sh "$lang"; done
 cabal bench peg-conformance
 ```
 

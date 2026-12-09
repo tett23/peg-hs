@@ -1513,7 +1513,7 @@ grammarTestTests =
         dir' <- treeWith "test-env-actions" [("G.hpeg", "%module M\n%env Int\nS :: Int\nS <- 'a' { _env }\n"), ("G.cases/ok.in", "a"), ("G.cases/ok.cst", "S@0..1\n  TEXT@0..1 \"a\"\n")]
         r <- pegHsIn dir' ["test"]
         r @?= (ExitSuccess, "1 passed, 0 failed\n", "")
-    , skippedWithout "../../conformance/data/JSONTestSuite/test_parsing" "the interpreter and the compiled parser write the same expectations for JSONTestSuite" $ do
+    , skippedWithout "../../conformance/data/json/test_parsing" "the interpreter and the compiled parser write the same expectations for JSONTestSuite" $ do
         src <- TIO.readFile "../../conformance/json/Json.hpeg"
         (g, an) <- case parseGrammar src >>= expandTemplates >>= \g -> (,) g <$> check g of
           Left ds -> assertFailure (show ds)
@@ -1523,7 +1523,7 @@ grammarTestTests =
         (_, v, _) <- readProcessWithExitCode program ["--numeric-version"] ""
         base <- testDir
         Just compiled <- compiledWay (Ghc program (takeWhile (not . isSpace) v)) (base </> "parse-cache-json") "Json.hpeg" g src [] [] [Nothing]
-        let dir = "../../conformance/data/JSONTestSuite/test_parsing"
+        let dir = "../../conformance/data/json/test_parsing"
         names <- sort <$> listDirectory dir
         inputs <- forM names $ \n -> (,) n . decodeUtf8File <$> BS.readFile (dir </> n)
         let texts = [(n, t) | (n, Right t) <- inputs]
