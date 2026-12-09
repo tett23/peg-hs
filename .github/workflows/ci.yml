@@ -73,7 +73,7 @@ jobs:
           echo "languages=$languages" | tee -a "$GITHUB_OUTPUT"
       - name: Test the issue scripts and the budgets
         if: steps.diff.outputs.code == 'true'
-        run: node --test scripts/lsp-median*.test.mjs scripts/lsp-monitor-changes.test.mjs scripts/lsp-budget.test.mjs scripts/proofs-issue.test.mjs
+        run: node --test scripts/lsp-median*.test.mjs scripts/lsp-monitor-changes.test.mjs scripts/lsp-budget.test.mjs scripts/proofs-issue.test.mjs scripts/fuzz-issue.test.mjs
       # The fetch of the test files of the languages (ADR 0114 T3), from
       # archives that the tests make, without the network.
       - name: Test the fetch of the conformance tests
@@ -208,6 +208,53 @@ jobs:
         run: cabal build ${{ matrix.suites }}
       - name: Test
         run: cabal test -j1 --test-show-details=direct ${{ matrix.options }} ${{ matrix.suites }}
+
+  # The fuzzing of grammar loading and of the interpreter (ADR 0121): the
+  # regressions, and 2,000 cases of each property from a fixed seed, so
+  # that the same cases run until the generators, the seeds or the
+  # libraries change. nightly-fuzz.yml runs more cases from new seeds.
+  fuzz:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      FUZZ_SEED: '121'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@v6
+        with:
+          path: /home/runner/toolchain/.ghcup
+          key: ghcup-${{ runner.os }}-${{ env.GHC_VERSION }}-${{ env.CABAL_VERSION }}
+      - name: Install GHC and cabal
+        id: toolchain
+        run: |
+          mkdir -p "$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin"
+          ghcup install ghc "$GHC_VERSION" --set
+          ghcup install cabal "$CABAL_VERSION" --set
+          echo "$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin" >> "$GITHUB_PATH"
+          # Without a config file, cabal also prints a note before the path.
+          echo "store=$("$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin/cabal" path --store-dir | tail -n 1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v6
+        with:
+          path: dist-newstyle
+          key: dist-${{ runner.os }}-${{ env.GHC_VERSION }}-${{ hashFiles('cabal.project', '**/*.cabal', '**/*.hs', '**/*.hpeg') }}
+          restore-keys: dist-${{ runner.os }}-${{ env.GHC_VERSION }}-
+      - name: Resolve dependencies
+        run: |
+          cabal update
+          cabal build all --dry-run
+      - uses: actions/cache/restore@v6
+        with:
+          path: ${{ steps.toolchain.outputs.store }}
+          key: cabal-${{ runner.os }}-${{ hashFiles('dist-newstyle/cache/plan.json') }}
+          restore-keys: cabal-${{ runner.os }}-
+      - name: Build
+        run: cabal build peg-codegen:test:fuzz
+      - name: Fuzz
+        run: cabal test -j1 --test-show-details=direct peg-codegen:test:fuzz --test-options="--quickcheck-tests=2000 --quickcheck-replay=$FUZZ_SEED"
 
   # The documentation, alongside the tests (ADR 0039). Every exposed
   # module is fully documented (ADR 0044).
@@ -788,7 +835,7 @@ jobs:
   # skipped because the change needs no build (ADR 0101) or no check of the
   # proofs (ADR 0109). A new job goes to needs.
   ci:
-    needs: [changes, haskell, test, haddock, sdist, hooks, ffi, peghs, conformance-languages, editors, wasm, lsp-latency, proofs]
+    needs: [changes, haskell, test, fuzz, haddock, sdist, hooks, ffi, peghs, conformance-languages, editors, wasm, lsp-latency, proofs]
     if: always()
     runs-on: ubuntu-latest
     steps:

@@ -1,0 +1,114 @@
+name: Nightly fuzzing
+
+# The fuzzing of grammar loading and of the interpreter on the tip of main
+# every night at 19:00 UTC (4:00 in Japan), an hour after nightly-proofs.yml,
+# and by hand (ADR 0121). Each property runs 100,000 cases from a new seed.
+# A failure writes the option that replays it and the shrunk case to the
+# summary of the job and keeps the log as an artifact. A scheduled run that
+# fails opens an issue, and the next one that passes closes it. A run by
+# hand writes no issue.
+on:
+  schedule:
+    - cron: '0 19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A run in progress is not cancelled; one run waits, and a newer one
+# replaces it.
+concurrency:
+  group: nightly-fuzz
+  cancel-in-progress: false
+
+env:
+  # The versions follow cabal.project, as in ci.yml.
+  GHC_VERSION: '9.10.3'
+  CABAL_VERSION: '3.16.1.0'
+  GHCUP_INSTALL_BASE_PREFIX: /home/runner/toolchain
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@v6
+        with:
+          path: /home/runner/toolchain/.ghcup
+          key: ghcup-${{ runner.os }}-${{ env.GHC_VERSION }}-${{ env.CABAL_VERSION }}
+      - name: Install GHC and cabal
+        id: toolchain
+        run: |
+          mkdir -p "$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin"
+          ghcup install ghc "$GHC_VERSION" --set
+          ghcup install cabal "$CABAL_VERSION" --set
+          echo "$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin" >> "$GITHUB_PATH"
+          # Without a config file, cabal also prints a note before the path.
+          echo "store=$("$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin/cabal" path --store-dir | tail -n 1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v6
+        with:
+          path: dist-newstyle
+          key: dist-${{ runner.os }}-${{ env.GHC_VERSION }}-${{ hashFiles('cabal.project', '**/*.cabal', '**/*.hs', '**/*.hpeg') }}
+          restore-keys: dist-${{ runner.os }}-${{ env.GHC_VERSION }}-
+      - name: Resolve dependencies
+        run: |
+          cabal update
+          cabal build all --dry-run
+      - uses: actions/cache/restore@v6
+        with:
+          path: ${{ steps.toolchain.outputs.store }}
+          key: cabal-${{ runner.os }}-${{ hashFiles('dist-newstyle/cache/plan.json') }}
+          restore-keys: cabal-${{ runner.os }}-
+      - name: Build
+        run: cabal build peg-codegen:test:fuzz
+      # The step stops before the job, so that a case that does not end
+      # still leaves its log and summary.
+      - name: Fuzz
+        timeout-minutes: 105
+        shell: bash
+        run: |
+          set -o pipefail
+          cabal test -j1 --test-show-details=direct peg-codegen:test:fuzz --test-options='--quickcheck-tests=100000' 2>&1 | tee fuzz.log
+      - name: Summarize the failure
+        if: failure()
+        shell: bash
+        run: |
+          {
+            echo '## The nightly fuzzing failed'
+            echo
+            echo 'The failed properties, their shrunk cases and the options that replay them (ADR 0121):'
+            echo
+            echo '```'
+            grep -E -- 'FAIL|Falsified|grammar: |input: |entry: |^(Reject|Ignore)Predicates$|loading: |an exception: |did not end in|--quickcheck-replay' fuzz.log | head -n 400 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: fuzz-log
+          path: fuzz.log
+
+  # Only this job writes issues.
+  notify:
+    needs: fuzz
+    if: always() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - name: Create, update or close the issue of the nightly fuzzing
+        env:
+          FUZZ_RESULT: ${{ needs.fuzz.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/fuzz-issue.mjs

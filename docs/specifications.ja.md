@@ -757,6 +757,42 @@ peg-wasm も Hackage には公開しない（[ADR 0078](adr/0078-grammar-analysi
 
 CommonMark の適合率と失敗分類、Lua の文法の書き換えの記録と計測、TOML の拒否の段階の集計のスナップショットは `docs/conformance/` に置く。
 
+## ファジング
+
+文法の読み込みとインタープリターは、生成した文法と入力で fuzzing する（[ADR 0121](adr/0121-fuzzing-of-grammar-loading-and-the-interpreter.md)）。
+対象は、`peg-hs parse --interpret`、wasm の reactor、libpeghs が共有する段である。文法のテキストからインタープリターを作る `Peg.Lsp.Interpret` の `interpreted` と、インタープリターで入力を読む `interpretValueRecover` の二つを対象にする。
+peg-codegen のテストスイート `fuzz` は、すべてのケースで次の三つの不変条件を確かめる。
+
+- **I1**：UTF-8 で 4096 バイト以下の任意の文法のテキストと、`RejectPredicates` と `IgnorePredicates` のそれぞれについて、`interpreted` は例外なしで終わる。文法を拒否するときは、その誤りは空でない
+- **I2**：I1 で読み込めた任意の文法と、UTF-8 で 4096 バイト以下の任意の入力について、`interpretValueRecover` は例外なしで終わる。結果は、libpeghs が書く JSON まで評価する
+- **I3**：比べ合わせの文法（`Fixture.Differential`、[ADR 0090](adr/0090-grammar-interpreter-without-ghc.md)）の 50 の entry のそれぞれと、長さ 64 以下の任意の入力について、インタープリターと生成したパーサーは同じ結果を返す
+
+各ケースは、5 秒と、そのスレッドのアロケーション 4,000,000,000 バイトの上限の中で動く。
+どちらかの上限を超えたケースや、例外を出したケースは失敗になり、失敗はそのケースを示す。
+
+文法のテキストは、三種の生成器で等しい割合で作る。
+
+- **乱文字列**：文法の記法の文字から作る。半分のケースでは、先頭に `%module M` の行を置く
+- **変異**：リポジトリの文法（`packages/*/test/fixtures/*.hpeg` と `conformance/**/*.hpeg`）に、1〜3 回の変異を加える。変異は、範囲の削除、範囲の複製、別の文法の範囲の差し込み、一文字の置き換えである
+- **入れ子**：群の括弧と前置と後置の演算子からなる 0〜300 段の入れ子を一本持つ文法を作る。256 段の上限の両側を含む
+
+I2 の入力は、文法の文字列のリテラルと文字クラスの文字から作り、1 割をサロゲートを除く任意の Unicode の文字にする。
+適合性テストの JSON、Lua、TOML の文法から作った文法では、その言語のテストスイートのファイルの変異も入力にする。
+I3 の入力は、`a`、`b`、`c` からなり、1 割をほかの任意の文字にした文字列である。
+4096 バイトを超えたテキストは、文字の境目で切る。
+
+PR と定期の実行は、ケースの数とシードが異なる。
+`ci.yml` のジョブ `fuzz` は、`ci.yml` に書いた固定のシードから、プロパティごとに 2,000 ケースを動かす。そのため、生成器と種とライブラリが同じなら、PR は同じケースを動かす。
+`.github/workflows/nightly-fuzz.yml` は、毎日 19:00 UTC に main の先端で、毎回新しいシードからプロパティごとに 100,000 ケースを動かす。
+失敗したときは、失敗を再現するオプション（`--quickcheck-replay=...`）と縮めたケースをジョブの要約に書き、ログを artifact に残す。
+定期の実行が失敗すると issue を作り、次に通った実行がそれを閉じる。
+
+fuzzing が見つけたケースは `packages/peg-codegen/test/fuzz/regressions/` に置く。
+一つのケースは、文法の `<name>.grammar` と、I2 のときの入力の `<name>.input` の組で、`<name>` は直した ADR の番号を入れた `adr<NNNN>_<内容>` である。
+壊れた文法が `peg-hs fmt --check` と `peg-hs lint` を落とさないように、拡張子は `.hpeg` にしない。
+テストスイートは、乱数のケースの前に、このディレクトリのすべてのケースを I1 と I2 で確かめる。
+fuzzing が見つけた欠陥は、欠陥ごとの ADR で直し、その ADR がケースをこのディレクトリに足す。
+
 ## 開発順序
 
 最初の段階の順は、peg-runtime → peg-grammar → peg-codegen（左再帰なし）→ JSON の適合性テスト → ベンチマーク → 左再帰対応 → CommonMark の表現力測定 → 文脈依存の拡張と再測定 → 自己記述化である。
