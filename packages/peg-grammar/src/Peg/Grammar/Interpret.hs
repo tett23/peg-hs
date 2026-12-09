@@ -46,6 +46,7 @@
 module Peg.Grammar.Interpret
   ( Interpreter
   , interpreter
+  , interpreterIgnoringPredicates
   , interpret
   , interpretRecover
   , interpretValueRecover
@@ -301,6 +302,77 @@ interpreter g an = case M.elems (M.fromList (map keyed errors)) of
       EDiscard x -> ODiscard (op scope x)
       ETemplate {} -> OPred True (CConst False)
     term scope c = fromMaybe (TAtom (ALit 0)) (parseTerm scope c)
+
+-- | 'interpreter', ignoring the predicates that it cannot evaluate (ADR
+-- 0113), with a warning for each one. An ignored predicate, @&{ e }@ or
+-- @!{ e }@, succeeds without reading the input. The predicates to ignore
+-- are decided once for the grammar:
+--
+-- * a predicate is evaluated when its code has the form of 'interpreter'
+--   with every parameter of the rule that no binding on its left hides as
+--   an atom, every parameter that it reads (through the arguments of the
+--   callers too) is of type @Int@, and every argument passed to those
+--   parameters has the form of a term;
+-- * the others are ignored, and the parameters read are those of the
+--   predicates evaluated.
+--
+-- This is the fixed point of ADR 0113: whether a predicate is evaluated
+-- depends only on the parameters that it reads itself, so removing the
+-- others changes nothing. The warning reads
+-- @the predicate &{ isKeyword n } is ignored@; the warnings are one per
+-- location and text, sorted by location. The errors are those of
+-- 'interpreter' that remain: the templates that are not expanded.
+--
+-- The result of an ignored predicate is not that of the Haskell code: the
+-- grammar may accept an input that the generated parser rejects, and
+-- reject one that it accepts.
+interpreterIgnoringPredicates :: Grammar -> Analysis -> ([Diagnostic], Either [Diagnostic] Interpreter)
+interpreterIgnoringPredicates g an = (warnings, interpreter g {grammarRules = map rewrite rules} an)
+  where
+    rules = grammarRules g
+    ruleMap = M.fromList [(ruleName r, r) | r <- rules]
+    -- The predicates of each rule, with the parameters visible there.
+    preds = [(ruleName r, visible, b, c) | r <- rules, (visible, SitePred b c) <- sites r]
+    ignored = S.fromList [(n, locOf c) | (n, visible, _, c) <- preds, not (evaluated n visible c)]
+    warnings =
+      M.elems . M.fromList $
+        [ ((locOf c, m), Diagnostic (locOf c) m)
+        | (n, _, b, c) <- preds
+        , S.member (n, locOf c) ignored
+        , let m = "the predicate " <> (if b then "&{ " else "!{ ") <> T.strip (unLoc c) <> " } is ignored"
+        ]
+    -- Every visible parameter is an atom.
+    allAtoms visible = M.fromSet (const (Just 0)) visible
+    evaluated n visible c =
+      isJust (parseCond (allAtoms visible) (unLoc c))
+        && all goodParam (S.toList (readThrough (S.fromList [(n, v) | v <- names visible c])))
+    names visible (Located l c) = [v | Located _ v <- codeVariables l c, S.member v visible]
+    -- The calls of the grammar: the caller, the parameters visible at the
+    -- call, the rule called, the index of the parameter and the argument.
+    calls = [(ruleName r, visible, callee, k, c) | r <- rules, (visible, SiteArg callee k c) <- sites r]
+    paramAt callee k = fmap paramName (M.lookup callee ruleMap >>= listToMaybe . drop k . ruleParams)
+    argsOf (callee, p) = [(caller, visible, c) | (caller, visible, callee', k, c) <- calls, callee' == callee, paramAt callee k == Just p]
+    -- The parameters read, from those given and through the arguments
+    -- that the callers pass to them.
+    readThrough s =
+      let next = S.union s (S.fromList [(caller, v) | rp <- S.toList s, (caller, visible, c) <- argsOf rp, v <- names visible c])
+       in if next == s then s else readThrough next
+    goodParam rp@(n, p) =
+      maybe False (\r -> and [T.strip (unLoc (paramType q)) == "Int" | q <- ruleParams r, paramName q == p]) (M.lookup n ruleMap)
+        && and [isJust (parseTerm (allAtoms visible) (unLoc c)) | (_, visible, c) <- argsOf rp]
+    rewrite r = r {ruleAlts = [a {altItems = [i {itemExpr = expr (ruleName r) (itemExpr i)} | i <- altItems a]} | a <- ruleAlts r]}
+    expr n = \case
+      EPred b c | S.member (n, locOf c) ignored -> EPred b (Located (locOf c) (if b then "True" else "False"))
+      EGroup alts -> EGroup [[i {itemExpr = expr n (itemExpr i)} | i <- is] | is <- alts]
+      EStar x -> EStar (expr n x)
+      EPlus x -> EPlus (expr n x)
+      EOpt x -> EOpt (expr n x)
+      EAnd x -> EAnd (expr n x)
+      ENot x -> ENot (expr n x)
+      ECapture x -> ECapture (expr n x)
+      ELabel l x t -> ELabel l (expr n x) t
+      EDiscard x -> EDiscard (expr n x)
+      e -> e
 
 -- The places of a rule's code that the interpreter reads, each with the
 -- parameters visible there.
