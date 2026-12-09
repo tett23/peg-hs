@@ -554,6 +554,7 @@ Block <- BlockStat(n) BlockMore(n, b)*
 BlockMore(n :: Int, b :: Int) :: ()
 BlockMore <- Sp ';' Sp (BlockStat(n))?
           / StatSep(n, b) !LeadingInfixOp BlockStat(_col + 1)
+          / StatSep(n, b) &';'
 
 StatSep(n :: Int, b :: Int) :: ()
 StatSep <- Nl &{ b == 1 }
@@ -705,7 +706,7 @@ ClsParamClauses <- (W1(n) ClsParamClause)*
 ClsParamClause <- '(' W0 (K<'using'> W0 (ClsParams / FunArgTypes) / (K<'implicit'> W0)? ClsParams)? (W0 ',')? W0 ')'
 
 # 可変長の引数は最後の引数だけ
-ClsParams <- (ClsParam(0) W0 ',' W0)* ClsParam(1)
+ClsParams <- (ClsParam(0) W0 ',' W0 !')')* ClsParam(1)
 
 ClsParam(s :: Int) :: ()
 ClsParam <- Annotations(0) (Modifiers(0) (K<'val'> / K<'var'>) W0)? ParamMods Param(s)
@@ -718,7 +719,7 @@ DefParamClauses <- (W1(n) DefParamClause)*
 DefParamClause <- DefTypeParamClause
                / '(' W0 (K<'using'> W0 (DefTermParams / FunArgTypes) / (K<'implicit'> W0)? DefTermParams)? (W0 ',')? W0 ')'
 
-DefTermParams <- (DefTermParam(0) W0 ',' W0)* DefTermParam(1)
+DefTermParams <- (DefTermParam(0) W0 ',' W0 !')')* DefTermParam(1)
 
 DefTermParam(s :: Int) :: ()
 DefTermParam <- Annotations(0) Modifiers(0) ParamMods Param(s)
@@ -858,7 +859,7 @@ GivenHead(n :: Int) :: ()
 GivenHead <- Id? (Sp DefTypeParamClause)? (W1(n) DefParamClause)* W(n) ':' !OpChar
 
 GivenTail(n :: Int) :: ()
-GivenTail <- W(n) GivenSig(n)
+GivenTail <- Sp GivenSig(n)
 
 GivenSig(n :: Int) :: ()
 GivenSig <- (GivenConditional(n) W(n) ('=>' / '?=>') !OpChar W(n))* GivenImpl(n)
@@ -870,9 +871,9 @@ GivenConditional <- DefTypeParamClause
 
 GivenImpl(n :: Int) :: ()
 GivenImpl <- ConstrApps(n) (W(n) K<'with'>)? TemplateBody(n)
-          / ConstrApps(n) W(n) K<'with'> Sp (Nl Blank)? &('{' / K<'def'> / K<'val'> / Annotation(0) / Modifier / K<'type'> / K<'given'> / K<'extension'> / K<'import'> / K<'export'> / K<'var'> / K<'lazy'> / K<'override'> / K<'final'> / K<'private'> / K<'protected'> / K<'inline'> / K<'transparent'> / K<'opaque'> / K<'implicit'> / K<'case'> / K<'class'> / K<'object'> / K<'trait'> / K<'enum'> / K<'end'>) WithTemplateBody(n)
+          / ConstrApps(n) W(n) K<'with'> &(Sp (Nl Blank)? ('{' / K<'def'> / K<'val'> / Annotation(0) / Modifier / K<'type'> / K<'given'> / K<'extension'> / K<'import'> / K<'export'> / K<'var'> / K<'lazy'> / K<'override'> / K<'final'> / K<'private'> / K<'protected'> / K<'inline'> / K<'transparent'> / K<'opaque'> / K<'implicit'> / K<'case'> / K<'class'> / K<'object'> / K<'trait'> / K<'enum'> / K<'end'>)) WithTemplateBody(n)
           / GivenType(n) S(n) '=' !OpChar Body(n)
-          / ConstrApps(n)
+          / ConstrApps(n) &EndOfStat
 
 GivenType(n :: Int) :: ()
 GivenType <- AnnotType1(n) (S(n) !TypeStop TypeOp W1(n) AnnotType1(n))*
@@ -897,6 +898,7 @@ ExtStats <- ExtMethod(n) ExtMore(n, b)*
 ExtMore(n :: Int, b :: Int) :: ()
 ExtMore <- Sp ';' Sp ExtMethod(n)?
         / StatSep(n, b) ExtMethod(_col + 1)
+        / StatSep(n, b) &';'
 
 ExtMethod(n :: Int) :: ()
 ExtMethod <- Annotations(n) Modifiers(n) K<'def'> W(n) DefDef(n)
@@ -928,6 +930,7 @@ TemplateStats <- SelfType W0 (TemplateStat(n) TemplateMore(n, b)*)?
 TemplateMore(n :: Int, b :: Int) :: ()
 TemplateMore <- Sp ';' Sp (TemplateStat(n))?
              / StatSep(n, b) !LeadingInfixOp TemplateStat(_col + 1)
+             / StatSep(n, b) &';'
 
 SelfType <- K<'this'> W0 ':' !OpChar W0 InfixType(0) W0 '=>' !OpChar
          / (Id / '_' !IdChar) (W0 ':' !OpChar W0 InfixType(0))? W0 '=>' !OpChar
@@ -951,6 +954,7 @@ TopStats <- TopStat(n) TopMore(n, b)*
 TopMore(n :: Int, b :: Int) :: ()
 TopMore <- Sp ';' Sp (TopStat(n))?
         / StatSep(n, b) TopStat(_col + 1)
+        / StatSep(n, b) &';'
 
 TopStat(n :: Int) :: ()
 TopStat <- Import(n)
