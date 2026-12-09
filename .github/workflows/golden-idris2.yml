@@ -1,0 +1,70 @@
+# Makes conformance/idris2/manifest.tsv with the reference compiler,
+# idris2 v0.8.0 (ADR 0119), and uploads it as an artifact. The manifest is
+# committed by hand from the artifact.
+name: golden-idris2
+
+on:
+  push:
+    branches: [golden/idris2]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  manifest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      IDRIS2_TAG: v0.8.0
+      SCHEME: scheme
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Chez Scheme
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y chezscheme libgmp-dev
+      - name: Restore idris2
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: /home/runner/.idris2
+          key: idris2-v0.8.0-${{ runner.os }}-${{ runner.arch }}-1
+      - name: Build and install idris2
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 --branch "$IDRIS2_TAG" https://github.com/idris-lang/Idris2 "$RUNNER_TEMP/Idris2"
+          cd "$RUNNER_TEMP/Idris2"
+          # PREFIX is left to config.mk ($HOME/.idris2). Setting PREFIX or
+          # IDRIS2_PREFIX would also move the prefix of the bootstrap.
+          make bootstrap
+          make install
+      - name: Save idris2
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: /home/runner/.idris2
+          key: idris2-v0.8.0-${{ runner.os }}-${{ runner.arch }}-1
+      - name: Show idris2
+        run: |
+          echo "$HOME/.idris2/bin" >> "$GITHUB_PATH"
+          "$HOME/.idris2/bin/idris2" --version
+      - name: Fetch the tests
+        run: |
+          . conformance/idris2/SOURCE
+          curl -sSL -o "$RUNNER_TEMP/src.tar.gz" "$url/archive/$commit.tar.gz"
+          echo "$sha256  $RUNNER_TEMP/src.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/src"
+          tar -xzf "$RUNNER_TEMP/src.tar.gz" -C "$RUNNER_TEMP/src" --strip-components 1
+      - name: Make manifest.tsv
+        run: |
+          WORK="$RUNNER_TEMP/work" JOBS=4 \
+            sh conformance/idris2/golden/make-manifest.sh "$RUNNER_TEMP/src" "$RUNNER_TEMP/manifest.tsv"
+          wc -l "$RUNNER_TEMP/manifest.tsv"
+          tar -czf "$RUNNER_TEMP/logs.tar.gz" -C "$RUNNER_TEMP/work" logs results.tsv
+      - uses: actions/upload-artifact@v7
+        with:
+          name: idris2-manifest
+          path: |
+            ${{ runner.temp }}/manifest.tsv
+            ${{ runner.temp }}/logs.tar.gz
