@@ -47,7 +47,10 @@ ModuleDeclsAt(c :: Int) :: ()
 ModuleDeclsAt <- DeclSemis ModuleDecl(c + 1) (DeclSep(c) ModuleDecl(c + 1))* (';' !';' Sp)? DeclSemis
 
 DeclSep(c :: Int) :: ()
-DeclSep <- (';;' Sp)+ / ';' !';' Sp / &{ _col == c }
+DeclSep <- (';;' Sp)+ / ';' !';' Sp / &{ _col == c } / &{ _col > c } &DeclStart
+
+# Declarations need no separator (pars.fsy moduleDefnsOrExpr)
+DeclStart <- KW<'let'> / KW<'type'> / KW<'module'> / KW<'open'> / KW<'exception'> / '[<' / KW<'do'> / KW<'val'> / KW<'extern'>
 
 DeclSemis <- (';;' Sp)*
 
@@ -93,7 +96,7 @@ ExternDecl <- K<'extern'> ExternType IdentTok '(' Sp (ExternArg (',' Sp ExternAr
 
 ExternArg <- Attributes? ExternType IdentTok?
 
-ExternType <- (K<'void'> / Type(0)) (('*' / '&') Sp)*
+ExternType <- (K<'void'> / AtomType(0)) ('[' Sp ']' Sp)? (('*' / '&') Sp)*
 
 ExceptionDefn(m :: Int) :: ()
 ExceptionDefn <- K<'exception'> Attributes? Access? IdentTok (K<'of'> UnionFields(m))? ('=' !OpChar Sp LongIdent)? (K<'with'> MembersAt(_col) EndAt(m)?)?
@@ -176,27 +179,35 @@ FieldSep(c :: Int) :: ()
 FieldSep <- ';' Sp / &{ _col == c }
 
 RecordField(m :: Int) :: ()
-RecordField <- Attributes? (K<'mutable'> / K<'static'> / K<'val'> / Access)* IdentTok ':' !':' Sp Type(m)
+RecordField <- '...' Sp Type(m)
+            / Attributes? (K<'mutable'> / K<'static'> / K<'val'> / Access)* IdentTok ':' !':' Sp Type(m)
 
 # Members ----------------------------------------------------------------------------
 MembersAt(c :: Int) :: ()
-MembersAt <- MemberDefn(c + 1) ((';' Sp)? &{ _col == c } MemberDefn(c + 1))* (';' Sp)?
+MembersAt <- MemberDefn(c + 1) (MemberSep(c) MemberDefn(c + 1))* (';' Sp)?
+
+MemberSep(c :: Int) :: ()
+MemberSep <- (';' Sp)? &{ _col == c }
+           / &{ _col > c } &MemberStart
+
+MemberStart <- KW<'member'> / KW<'override'> / KW<'abstract'> / KW<'default'> / KW<'static'> / KW<'new'> / KW<'val'> / KW<'inherit'> / KW<'interface'> / '[<'
 
 MemberDefn(m :: Int) :: ()
 MemberDefn <- Attributes? MemberCore(m)
 
 MemberCore(m :: Int) :: ()
-MemberCore <- K<'static'>? K<'member'> K<'val'> AutoProperty(m)
+MemberCore <- K<'static'>? MemberKw K<'val'> AutoProperty(m)
             / K<'static'>? K<'abstract'> K<'member'>? AbstractSig(m)
             / K<'static'>? MemberKw (K<'inline'> / Access)* MemberBinding(m)
             / Access? K<'new'> CtorBody(m)
-            / K<'val'> (K<'mutable'> / Access)* IdentTok ':' !':' Sp Type(m)
+            / K<'static'>? K<'val'> (K<'mutable'> / Access)* IdentTok ':' !':' Sp Type(m)
             / K<'inherit'> Type(m) Atomic(m)? (K<'as'> IdentTok)?
             / K<'interface'> Type(m) (K<'with'> MembersAt(_col) EndAt(m)?)?
             / K<'static'> LetAt(m - 1)
             / LetAt(_col)
             / K<'static'>? K<'do'> BlockAt(_col)
             / ValSig(m)
+            / HeadPattern '=' !OpChar Sp Block(m)
 
 # An optional end closes only the construct at its column
 EndAt(m :: Int) :: ()
@@ -242,7 +253,8 @@ BlockAt(c :: Int) :: ()
 BlockAt <- SeqItem(c + 1) (ItemSep(c) SeqItem(c + 1))* (';' !';' Sp)?
 
 ItemSep(c :: Int) :: ()
-ItemSep <- ';' !';' Sp / &{ _col == c }
+# After ';' an item that is offside of c closes the block
+ItemSep <- ';' !';' Sp &{ _col >= c } / &{ _col == c }
 
 # A value of a field: items are separated only by lines
 ValueAt(c :: Int) :: ()
@@ -250,6 +262,7 @@ ValueAt <- SeqItem(c + 1) (&{ _col == c } SeqItem(c + 1))*
 
 SeqItem(m :: Int) :: ()
 SeqItem <- LetAt(_col) (K<'in'> BlockAt(_col)?)?
+         / ('join' / 'groupJoin' / 'leftOuterJoin') !IdChar Sp Pattern K<'in'> TypedExpr(m)
          / 'do!' Sp BlockAt(_col)
          / K<'do'> BlockAt(_col)
          / YieldKw TypedExpr(m)
@@ -268,19 +281,19 @@ TupleExpr(m :: Int) :: ()
 TupleExpr <- RangeExpr(m) (Infix(m) ',' Sp RangeExpr(m))*
 
 RangeExpr(m :: Int) :: ()
-RangeExpr <- OrExpr(m) (Infix(m) '..' !'.' Sp OrExpr(m))*
+RangeExpr <- OrExpr(m) (Infix(m) '..' !'.' Sp OrExpr(m))* (Infix(m) '..' !'.' Sp)?
 
 OrExpr(m :: Int) :: ()
 OrExpr <- AndExpr(m) (Infix(m) OrOp AndExpr(m))*
 
 AndExpr(m :: Int) :: ()
-AndExpr <- CastExpr(m) (Infix(m) AndOp CastExpr(m))*
+AndExpr <- CompareExpr(m) (Infix(m) AndOp CompareExpr(m))*
 
-CastExpr(m :: Int) :: ()
-CastExpr <- CompareExpr(m) (Infix(m) (':>' / ':?>') Sp AppType(m))*
 
 CompareExpr(m :: Int) :: ()
-CompareExpr <- HatExpr(m) (Infix(m) CompareOp HatExpr(m))*
+# A cast binds less tightly than a comparison, but its right side is a type,
+# so the operators after the type continue the expression
+CompareExpr <- HatExpr(m) (Infix(m) CompareOp HatExpr(m) / Infix(m) (':>' / ':?>') Sp AppType(m))*
 
 HatExpr(m :: Int) :: ()
 HatExpr <- ConsExpr(m) (Infix(m) HatOp HatExpr(m))?
@@ -424,6 +437,7 @@ PostFix <- TypeArgsAdj
          / '[' Sp IndexArgs ']'
          / '.[' Sp IndexArgs ']'
          / Sp Infix(m) '.' !'.' Sp DotTarget
+         / Sp Infix(m) '?' !OpChar Sp IdentText
 
 DotTarget <- IdentText TypeArgsAdj?
            / '(' Sp OpName Sp ')'
@@ -475,7 +489,8 @@ BraceBody <- ObjectExpr
 RecordExprFieldsAt(c :: Int) :: ()
 RecordExprFieldsAt <- RecordExprField (FieldSep(c) RecordExprField)* (';' Sp)?
 
-RecordExprField <- LongIdent '=' !OpChar Sp ValueAt(_col)
+RecordExprField <- '...' Sp TypedExpr(0)
+                / LongIdent '=' !OpChar Sp ValueAt(_col)
 
 ObjectExpr <- K<'new'> AppType(0) Atomic(0)? (K<'as'> IdentTok)? (K<'with'> MembersAt(_col))? InterfaceImpl*
 
@@ -483,6 +498,7 @@ InterfaceImpl <- K<'interface'> AppType(0) (K<'with'> MembersAt(_col))?
 
 OpName <- K<'mod'> / K<'land'> / K<'lor'> / K<'lxor'> / K<'lsl'> / K<'lsr'> / K<'asr'>
         / '::' / ':=' / '..' Sp '..' / '..'
+        / '.' '[' ','* ']' ('<-')? / '.()' ('<-')?
         / OpChar+
 
 ActivePatternName <- '(|' IdentText ('|' IdentText)* ('|' '_')? '|)'
@@ -528,7 +544,7 @@ AtomicPattern <- '(' Sp ')' Sp
                / LongIdent
                / ('_' / 'null') !IdChar Sp
 
-NamedFieldPatterns <- NamedFieldPattern ((';' / ',') Sp NamedFieldPattern)*
+NamedFieldPatterns <- NamedFieldPattern ((';' / ',') Sp NamedFieldPattern)* (';' Sp)?
 
 NamedFieldPattern <- IdentTok '=' !OpChar Sp Pattern
 
@@ -581,7 +597,7 @@ TypeArgs <- '<' Sp TypeArgList? '>' Sp
 
 TypeArgList <- TypeArg (',' Sp TypeArg)* (K<'when'> Constraints)?
 
-TypeArg <- Attributes? Type(0)
+TypeArg <- Attributes? Type(0) ('&' !'&' Sp Type(0))*
 
 Constraints <- Constraint (K<'and'> Constraint)*
 
