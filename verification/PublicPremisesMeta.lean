@@ -58,8 +58,6 @@ def baseInputs : Inputs Unit where
   strip := none
   source := []
   output := []
-  upper _ := true
-  alphaNum _ := true
   missing _ _ := []
   render _ _ _ := ""
   shown := ""

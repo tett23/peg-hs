@@ -531,8 +531,6 @@ structure Inputs (T : Type) where
   strip : Option String
   source : List Nat
   output : List Nat
-  upper : Char → Bool
-  alphaNum : Char → Bool
   missing : Grammar → CheckGroups.Analysis → List String
   render : Grammar → CheckGroups.Analysis → String → String
   shown : String
@@ -632,7 +630,7 @@ def finalizeStage (s : Inputs T) (marker text : String) : String :=
 -- Codegen.generate opts g0.
 def inner (s : Inputs T) (g0 : Grammar) : Except Diagnostics String :=
   InnerGeneration.innerGenerate (InnerGeneration.fileNameBad s.source s.output)
-    (InnerGeneration.moduleNameValid s.upper s.alphaNum g0.module.2) g0.module.2 g0
+    (AssembleTranslated.isModuleName g0.module.2) g0.module.2 g0
     s.expand (checkStage s) (notes s) s.missing s.render Peg.Verification.selectMarker
     (finalizeStage s)
 
@@ -952,7 +950,7 @@ theorem invariant3_generateWithWarnings_text (s : Inputs T) (p : Premises s) (in
       parse s input = .ok parsed ∧ resolve s parsed = .ok resolved ∧
       s.expand resolved = .ok g ∧ (∃ a0, checkStage s g = .ok a0) ∧
       InnerGeneration.fileNameBad s.source s.output = false ∧
-      InnerGeneration.ModuleNameSyntax s.upper s.alphaNum
+      AssembleTextProof.ModuleNameSyntax
         (target s g).module.2 ∧
       s.expand (target s g) = .ok final ∧
       TemplateExpansionWhole.Accepted (toTemplate (target s g)) (toTemplate final) ∧
@@ -974,13 +972,13 @@ theorem invariant3_generateWithWarnings_text (s : Inputs T) (p : Premises s) (in
     simp only [hs, Option.map_none] at valid hf
     simp only [target, hs, Option.map_none]
     exact ⟨pp, r, g, final, a, hp, hr, he, hc, bad,
-      (InnerGeneration.moduleNameValid_iff _ _ _).mp valid, hf, (expand_ok_accepted s p _ _ hf).2,
+      (AssembleTextProof.isModuleName_iff _).mp valid, hf, (expand_ok_accepted s p _ _ hf).2,
       hca', hm, hcode⟩
   | some m =>
     simp only [hs, Option.map_some] at valid hf
     simp only [target, hs, Option.map_some]
     exact ⟨pp, r, g, final, a, hp, hr, he, hc, bad,
-      (InnerGeneration.moduleNameValid_iff _ _ _).mp valid, hf, (expand_ok_accepted s p _ _ hf).2,
+      (AssembleTextProof.isModuleName_iff _).mp valid, hf, (expand_ok_accepted s p _ _ hf).2,
       hca', hm, hcode⟩
 
 /-! ## The translated label check on the grammar -/

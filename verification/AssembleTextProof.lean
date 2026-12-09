@@ -290,4 +290,46 @@ theorem isModuleName_eq (s : String) :
     AssembleTranslated.isModuleName s = AssembleValidation.validModule s :=
   isClassName_eq s
 
+/-! ## The module name that `generate` accepts
+
+Codegen.generate rejects a grammar whose module name fails `isModuleName`
+(check-inner-generation.sh pins the call). The translated `isModuleName`
+accepts a name exactly when each part between dots starts with an upper case
+letter, followed by letters, digits, `_` and `'`, in the tables of GHC 9.10.3's
+`Data.Char` (AssembleChars, rule H10). -/
+
+def ModuleNameSyntax (name : String) : Prop :=
+  ∀ part ∈ name.toList.splitOn '.', ∃ c rest, part = c :: rest ∧
+    PegHs.AssembleChars.isUpper c = true ∧
+      ∀ x ∈ rest, PegHs.AssembleChars.isAlphaNum x = true ∨ x = '_' ∨ x = '\''
+
+theorem isModuleName_iff (name : String) :
+    AssembleTranslated.isModuleName name = true ↔ ModuleNameSyntax name := by
+  rw [isModuleName_eq]
+  simp only [AssembleValidation.validModule, AssembleValidation.validClass, splitOnChar_eq,
+    Bool.and_eq_true, Bool.not_eq_true', List.all_eq_true, ModuleNameSyntax]
+  constructor
+  · rintro ⟨_, h⟩ part hp
+    have hv := h part hp
+    cases part with
+    | nil => simp [AssembleValidation.classPart] at hv
+    | cons c rest =>
+      simp only [AssembleValidation.classPart, Bool.and_eq_true, List.all_eq_true] at hv
+      refine ⟨c, rest, rfl, hv.1, fun x hx => ?_⟩
+      simpa [AssembleValidation.identChar, Bool.or_eq_true, or_assoc] using hv.2 x hx
+  · intro h
+    constructor
+    · cases hn : name.isEmpty with
+      | false => rfl
+      | true =>
+        have empty : name = "" := by simpa using hn
+        subst empty
+        obtain ⟨c, rest, hc, _⟩ := h [] (by simp)
+        cases hc
+    · intro part hp
+      obtain ⟨c, rest, rfl, hu, ht⟩ := h part hp
+      simp only [AssembleValidation.classPart, Bool.and_eq_true, List.all_eq_true]
+      refine ⟨hu, fun x hx => ?_⟩
+      simpa [AssembleValidation.identChar, Bool.or_eq_true, or_assoc] using ht x hx
+
 end PegHs.AssembleTextProof
