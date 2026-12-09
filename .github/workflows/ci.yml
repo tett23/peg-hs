@@ -33,13 +33,16 @@ env:
 
 jobs:
   # Whether the change needs the build and the tests (ADR 0072, ADR 0101),
-  # and whether a pull request needs the check of the Lean proofs (ADR 0109).
-  # A push to main does not check the proofs again; the nightly run does.
+  # whether a pull request needs the check of the Lean proofs (ADR 0109), and
+  # whether the change needs the conformance tests of the languages with the
+  # interpreter (ADR 0114). A push to main does not check the proofs again;
+  # the nightly run does.
   changes:
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.diff.outputs.code }}
       proofs: ${{ steps.diff.outputs.proofs }}
+      languages: ${{ steps.diff.outputs.languages }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -59,15 +62,23 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             code=$(node scripts/ci-changes.mjs "$(git merge-base "$BASE" "$HEAD")" "$HEAD")
             proofs=$(node scripts/ci-changes.mjs --proofs "$(git merge-base "$BASE" "$HEAD")" "$HEAD")
+            languages=$(node scripts/ci-changes.mjs --languages "$(git merge-base "$BASE" "$HEAD")" "$HEAD")
           else
             code=$(node scripts/ci-changes.mjs "$BEFORE" "$GITHUB_SHA")
             proofs=false
+            languages=$(node scripts/ci-changes.mjs --languages "$BEFORE" "$GITHUB_SHA")
           fi
           echo "code=$code" | tee -a "$GITHUB_OUTPUT"
           echo "proofs=$proofs" | tee -a "$GITHUB_OUTPUT"
+          echo "languages=$languages" | tee -a "$GITHUB_OUTPUT"
       - name: Test the issue scripts and the budgets
         if: steps.diff.outputs.code == 'true'
         run: node --test scripts/lsp-median*.test.mjs scripts/lsp-monitor-changes.test.mjs scripts/lsp-budget.test.mjs scripts/proofs-issue.test.mjs
+      # The fetch of the test files of the languages (ADR 0114 T3), from
+      # archives that the tests make, without the network.
+      - name: Test the fetch of the conformance tests
+        if: steps.diff.outputs.languages == 'true'
+        run: node --test scripts/fetch-conformance.test.mjs
 
   haskell:
     needs: changes
@@ -468,10 +479,129 @@ jobs:
         run: examples/peghs-c/test.sh "$RUNNER_TEMP/libpeghs"
       - name: The valid inputs of the conformance tests
         if: runner.os == 'Linux'
+        # With pipefail, which the default shell does not set, a failure of
+        # the script is not hidden by tee.
+        shell: bash
         run: |
           cabal build peg-conformance:test:commonmark-conformance
           (cd conformance && $(cabal list-bin peg-conformance:test:commonmark-conformance) --write-inputs "$RUNNER_TEMP/commonmark")
           scripts/conformance-peghs.sh "$RUNNER_TEMP/libpeghs" "$RUNNER_TEMP/commonmark" | tee -a "$GITHUB_STEP_SUMMARY"
+      # codes.c refuses a grammar with a predicate that the interpreter
+      # ignores (ADR 0114 T1); the scripts of the conformance tests of the
+      # languages (T4); and the inputs of Lua for the predicates that the
+      # interpreter evaluates (T7).
+      - name: The conformance tests of the languages with the interpreter
+        if: runner.os == 'Linux'
+        env:
+          LIBPEGHS: ${{ runner.temp }}/libpeghs
+        shell: bash
+        run: |
+          cc -O1 -Wall -Wextra -Werror -I"$LIBPEGHS/include" packages/peg-clib/test/codes.c \
+            -L"$LIBPEGHS/lib/shared" -lpeghs -Wl,-rpath,"$LIBPEGHS/lib/shared" -o "$RUNNER_TEMP/peghs-codes"
+          printf '%s\t%s\n' - README.md > "$RUNNER_TEMP/link.txt"
+          if "$RUNNER_TEMP/peghs-codes" packages/peg-codegen/test/fixtures/Link.hpeg < "$RUNNER_TEMP/link.txt"; then
+            echo "codes.c accepted a grammar with an ignored predicate" >&2
+            exit 1
+          fi
+          node --test scripts/conformance-languages.test.mjs
+          scripts/conformance-languages.sh lua "$LIBPEGHS" "$PEG_HS" --cases | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # The grammars of six languages, run by libpeghs on the test files of
+  # their compilers (ADR 0114). The job builds libpeghs and peg-hs, fetches
+  # the test files of the commit of SOURCE (cached by its SHA-256), checks
+  # the inputs of cases/, and counts the results on manifest.tsv. A
+  # language whose grammar is not written yet is skipped.
+  conformance-languages:
+    name: conformance-${{ matrix.lang }}
+    needs: changes
+    if: needs.changes.outputs.languages == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - lang: rust
+            grammar: Rust.hpeg
+          - lang: scala3
+            grammar: Scala3.hpeg
+          - lang: fsharp
+            grammar: FSharp.hpeg
+          - lang: koka
+            grammar: Koka.hpeg
+          - lang: idris2
+            grammar: Idris2.hpeg
+          - lang: ocaml
+            grammar: OCaml.hpeg
+    env:
+      LANG_NAME: ${{ matrix.lang }}
+      GRAMMAR: conformance/${{ matrix.lang }}/${{ matrix.grammar }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: grammar
+        run: |
+          if [ -f "$GRAMMAR" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "sha256=$(sed -n 's/^sha256=//p' "conformance/$LANG_NAME/SOURCE")" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "No grammar $GRAMMAR yet; the conformance test of $LANG_NAME was skipped." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/cache/restore@v6
+        if: steps.grammar.outputs.exists == 'true'
+        with:
+          path: /home/runner/toolchain/.ghcup
+          key: ghcup-${{ runner.os }}-${{ env.GHC_VERSION }}-${{ env.CABAL_VERSION }}
+      - name: Install GHC and cabal
+        if: steps.grammar.outputs.exists == 'true'
+        id: toolchain
+        run: |
+          mkdir -p "$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin"
+          ghcup install ghc "$GHC_VERSION" --set
+          ghcup install cabal "$CABAL_VERSION" --set
+          echo "$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin" >> "$GITHUB_PATH"
+          # Without a config file, cabal also prints a note before the path.
+          echo "store=$("$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin/cabal" path --store-dir | tail -n 1)" >> "$GITHUB_OUTPUT"
+      - name: Install patchelf
+        if: steps.grammar.outputs.exists == 'true'
+        run: sudo apt-get install -y patchelf libgmp-dev libffi-dev
+      # The build of the peghs job.
+      - uses: actions/cache/restore@v6
+        if: steps.grammar.outputs.exists == 'true'
+        with:
+          path: dist-newstyle
+          key: dist-peghs-${{ runner.os }}-${{ env.GHC_VERSION }}-${{ hashFiles('cabal.project', '**/*.cabal', '**/*.hs', '**/*.hpeg') }}
+          restore-keys: dist-peghs-${{ runner.os }}-${{ env.GHC_VERSION }}-
+      - name: Resolve dependencies
+        if: steps.grammar.outputs.exists == 'true'
+        run: |
+          cabal update
+          cabal build all --dry-run
+      - uses: actions/cache/restore@v6
+        if: steps.grammar.outputs.exists == 'true'
+        with:
+          path: ${{ steps.toolchain.outputs.store }}
+          key: cabal-${{ runner.os }}-${{ hashFiles('dist-newstyle/cache/plan.json') }}
+          restore-keys: cabal-${{ runner.os }}-
+      - name: Build peg-hs and libpeghs
+        if: steps.grammar.outputs.exists == 'true'
+        run: |
+          cabal build exe:peg-hs peg-clib
+          echo "PEG_HS=$(cabal list-bin exe:peg-hs)" >> "$GITHUB_ENV"
+          scripts/build-peghs.sh "$RUNNER_TEMP/libpeghs"
+      - uses: actions/cache@v6
+        if: steps.grammar.outputs.exists == 'true'
+        with:
+          path: ~/.cache/peg-hs-conformance
+          key: conformance-${{ matrix.lang }}-${{ steps.grammar.outputs.sha256 }}
+      - name: Fetch the test files
+        if: steps.grammar.outputs.exists == 'true'
+        run: scripts/fetch-conformance.sh "$LANG_NAME"
+      - name: Run the conformance test
+        if: steps.grammar.outputs.exists == 'true'
+        shell: bash
+        run: scripts/conformance-languages.sh "$LANG_NAME" "$RUNNER_TEMP/libpeghs" "$PEG_HS" | tee -a "$GITHUB_STEP_SUMMARY"
 
   # The editor grammars (ADR 0034).
   editors:
@@ -649,7 +779,7 @@ jobs:
   # skipped because the change needs no build (ADR 0101) or no check of the
   # proofs (ADR 0109). A new job goes to needs.
   ci:
-    needs: [changes, haskell, test, haddock, sdist, hooks, ffi, peghs, editors, wasm, lsp-latency, proofs]
+    needs: [changes, haskell, test, haddock, sdist, hooks, ffi, peghs, conformance-languages, editors, wasm, lsp-latency, proofs]
     if: always()
     runs-on: ubuntu-latest
     steps:
