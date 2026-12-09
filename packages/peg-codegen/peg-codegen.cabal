@@ -27,6 +27,7 @@ extra-source-files:
   test/golden/generated/*.golden
   test/derived/*.hpeg
   test/random/*.txt
+  test/repetitions/*.txt
   test/imports/*.hpeg
   test/imports/lex/*.hpeg
 
