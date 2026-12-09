@@ -38,12 +38,16 @@ jobs:
       - name: Check the expectations of the cases with ocamlc
         run: |
           for f in conformance/ocaml/cases/*.ml conformance/ocaml/cases/*.mli; do
-            if (cd "$RUNNER_TEMP" && opam exec -- ocamlc -stop-after parsing -c "$GITHUB_WORKSPACE/$f") >out.txt 2>&1; then
+            # The names of the cases are not module names, so parse a copy.
+            mkdir -p "$RUNNER_TEMP/case"
+            cp "$f" "$RUNNER_TEMP/case/case.${f##*.}"
+            if (cd "$RUNNER_TEMP/case" && opam exec -- ocamlc -stop-after parsing -c "case.${f##*.}") >out.txt 2>&1; then
               got=accept
             else
               got=reject
             fi
-            printf '%s\t%s\t%s\n' "$got" "$f" "$(grep -m 1 Error out.txt || true)" | tee -a cases.tsv
+            printf '%s\t%s\t%s\n' "$got" "$f" "$(grep -v '^File' out.txt | head -n 1)" | tee -a cases.tsv
+            rm -f "$RUNNER_TEMP"/case/*
           done
       - uses: actions/upload-artifact@v7
         with:
