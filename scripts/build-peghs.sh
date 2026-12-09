@@ -32,12 +32,27 @@ if [ -z "$autogen" ]; then
   echo "$0: no autogen directory of peg-clib" >&2
   exit 1
 fi
-packages="-hide-all-packages"
-for p in base bytestring containers peg-grammar peg-lsp peg-runtime text; do
-  packages="$packages -package $p"
-done
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+# The environment of cabal exec exposes every package of the project, and
+# GHC links all of them into a library. ghc reads no environment here: it
+# gets the package databases of the environment, and the units of the
+# build-depends of peg-clib, those of the plan, by their ids.
+# shellcheck disable=SC2016
+"$cabal" exec -v0 -- sh -c 'cat "$GHC_ENVIRONMENT"' > "$work/environment"
+packages="-package-env - -clear-package-db -global-package-db"
+for db in $(sed -n 's/^package-db //p' "$work/environment"); do
+  packages="$packages -package-db $db"
+done
+packages="$packages -hide-all-packages"
+for p in base bytestring containers peg-grammar peg-lsp peg-runtime text; do
+  id=$(sed -n "s/^package-id \($p-[0-9][0-9.]*\(-[0-9a-z]*\)\{0,1\}\)$/\1/p" "$work/environment")
+  if [ -z "$id" ] || [ "$(echo "$id" | wc -l)" -ne 1 ]; then
+    echo "$0: no single unit of $p in the plan: $id" >&2
+    exit 1
+  fi
+  packages="$packages -package-id $id"
+done
 ghc() {
   # shellcheck disable=SC2086
   "$cabal" exec -v0 -- ghc -O1 -v0 -threaded -XGHC2021 -XLambdaCase -XOverloadedStrings $packages \
@@ -64,7 +79,6 @@ ghc -shared -dynamic -fPIC -flink-rts -outputdir "$work/shared" -o "$shared/libp
 # each other in their directory.
 case "$so" in
   so)
-    ldd "$shared/libpeghs.$so" >&2
     ldd "$shared/libpeghs.$so" | awk '$1 ~ /^libHS/ { print $3 }' | while read -r lib; do
       if [ ! -f "$lib" ]; then
         echo "$0: not found: $lib" >&2
