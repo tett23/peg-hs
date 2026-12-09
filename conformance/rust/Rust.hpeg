@@ -68,6 +68,7 @@ VisItem <- Visibility? Defaultness? (Module
                                   / Enumeration
                                   / Union
                                   / ConstantItem
+                                  / K<'const'> BlockExpression
                                   / StaticItem
                                   / Trait
                                   / TraitAlias
@@ -77,6 +78,7 @@ VisItem <- Visibility? Defaultness? (Module
                                   / ExternBlock)
 
 Defaultness <- K<'default'> &(K<'fn'> / K<'impl'> / K<'type'> / K<'const'> / K<'unsafe'> / K<'async'> / K<'extern'> / K<'pub'>)
+             / K<'final'>
 
 Visibility <- K<'pub'> ('(' Sp (K<'crate'> / K<'self'> / K<'super'> / K<'in'> SimplePath) ')' Sp)?
             / K<'crate'> !'::'
@@ -92,7 +94,7 @@ UseTree <- (SimplePath? '::' Sp)? ('*' Sp / '{' Sp (UseTree (',' Sp UseTree)* ('
 
 # a が 1 のとき、名前の無い引数 (2015 年版のトレイトのメソッド) を読む
 Function(a :: Int) :: ()
-Function <- FunctionQualifiers K<'fn'> Ident Sp GenericParams? '(' Sp FunctionParameters(a)? ')' Sp FunctionReturnType? WhereClause? (BlockExpression / ';' Sp)
+Function <- FunctionQualifiers K<'fn'> Ident Sp GenericParams? '(' Sp FunctionParameters(a)? ')' Sp FunctionReturnType? WhereClause? FunctionContract* (BlockExpression / ';' Sp)
 
 FunctionQualifiers <- K<'const'>? (K<'async'> K<'gen'>? / K<'gen'>)? ItemSafety? (K<'extern'> Abi?)?
 
@@ -143,7 +145,7 @@ StaticItem <- ItemSafety? K<'static'> K<'mut'>? Ident Sp ':' !':' Sp Type ('=' !
 
 Trait <- K<'const'>? K<'unsafe'>? K<'auto'>? K<'const'>? K<'trait'> Ident Sp GenericParams? (':' !':' Sp TypeParamBounds?)? WhereClause? '{' Sp InnerAttribute* AssociatedItem(1)* '}' Sp
 
-TraitAlias <- K<'trait'> Ident Sp GenericParams? '=' !'=' Sp TypeParamBounds? WhereClause? ';' Sp
+TraitAlias <- K<'const'>? K<'trait'> Ident Sp GenericParams? '=' !'=' Sp TypeParamBounds? WhereClause? ';' Sp
 
 Implementation <- K<'const'>? K<'unsafe'>? K<'impl'> GenericParams? K<'const'>? (ImplTraitHead K<'for'>)? Type WhereClause? '{' Sp InnerAttribute* AssociatedItem(0)* '}' Sp
 
@@ -295,6 +297,7 @@ GenericArg <- Lifetime Sp
             / GenericArgsConst
 
 GenericArgsConst <- BlockExpression
+                  / K<'const'> BlockExpression
                   / '-' Sp LiteralExpression
                   / LiteralExpression
 
@@ -320,7 +323,7 @@ Statement <- ';' Sp
            / OuterAttribute* ExpressionWithBlock !('.' !'.' / '?') (';' Sp)?
            / OuterAttribute* !Kw<'let'> Expression(0) ';' Sp
 
-LetStatement <- OuterAttribute* K<'let'> Pattern (':' !':' Sp Type)? ('=' !'=' Sp Expression(0) (K<'else'> BlockExpression)?)? ';' Sp
+LetStatement <- OuterAttribute* (K<'super'> &K<'let'>)? K<'let'> Pattern (':' !':' Sp Type)? ('=' !'=' Sp Expression(0) (K<'else'> BlockExpression)?)? ';' Sp
 
 Statements <- Statement* (OuterAttribute* !Kw<'let'> Expression(0))?
 
@@ -376,7 +379,7 @@ Multiplicative <- Cast(ns) ([*/%] !'=' Sp Cast(ns))*
 
 Cast(ns :: Int) :: ()
 # as の型の後の < は、rustc では型引数の始まりと読まれて誤りになる
-Cast <- Unary(ns) (K<'as'> TypeNoBounds !('<' !'='))*
+Cast <- Unary(ns) (K<'as'> (&'(' TypeNoBounds / TypeNoBounds !('<' !'=')))*
 
 Unary(ns :: Int) :: ()
 Unary <- '-' Sp Unary(ns)
@@ -384,7 +387,7 @@ Unary <- '-' Sp Unary(ns)
        / '*' Sp Unary(ns)
        / '&' Sp K<'raw'> (K<'const'> / K<'mut'>) Unary(ns)
        / '&' Sp (K<'pin'> &(K<'mut'> / K<'const'>))? (K<'mut'> / K<'const'>)? Unary(ns)
-       / Postfix(ns)
+       / OuterAttribute* Postfix(ns)
 
 Postfix(ns :: Int) :: ()
 Postfix <- Primary(ns) PostfixOp*
@@ -393,6 +396,7 @@ PostfixOp <- '?' Sp
            / '.' !'.' Sp K<'await'>
            / '.' !'.' Sp K<'match'> MatchBody
            / '.' !'.' Sp K<'use'>
+           / '.' !'.' Sp K<'yield'>
            / '.' !'.' Sp PathExprSegment CallParams
            / '.' !'.' Sp (Ident Sp / TupleIndex Sp)
            / CallParams
@@ -404,11 +408,13 @@ TupleIndex <- [0-9]+ !IdentChar
 
 Primary(ns :: Int) :: ()
 Primary <- LiteralExpression
+         / RangeOp RangeRhs(ns)
+         / '..' !'.' Sp RangeRhs(ns)?
          / ClosureExpression(ns)
          / ExpressionWithBlock
          / AsyncBlockExpression
          / K<'return'> Expression(ns)?
-         / K<'break'> (Lifetime Sp)? Expression(ns)?
+         / K<'break'> (Lifetime Sp)? (!(&{ ns == 1 } '{') Expression(ns))?
          / K<'continue'> (Lifetime Sp)?
          / K<'yield'> Expression(ns)?
          / K<'become'> Expression(ns)
@@ -451,19 +457,19 @@ LetChainTerm <- K<'let'> Pattern '=' !'=' Sp Comparison(ns)
               / Comparison(ns)
 
 ClosureExpression(ns :: Int) :: ()
-ClosureExpression <- ForLifetimes? K<'const'>? K<'static'>? (K<'async'> K<'gen'>? / K<'gen'>)? K<'move'>? ('||' Sp / '|' Sp ClosureParameters? '|' Sp) ('->' Sp TypeNoBounds BlockExpression / Expression(ns))
+ClosureExpression <- ForLifetimes? K<'const'>? K<'static'>? (K<'async'> K<'gen'>? / K<'gen'>)? (K<'move'> / K<'use'>)? ('||' Sp / '|' Sp ClosureParameters? '|' Sp) ('->' Sp TypeNoBounds BlockExpression / Expression(ns))
 
 ClosureParameters <- ClosureParam (',' Sp ClosureParam)* (',' Sp)?
 
 ClosureParam <- OuterAttribute* PatternNoTopAlt (':' !':' Sp Type)?
 
-AsyncBlockExpression <- K<'async'> K<'gen'>? K<'move'>? BlockExpression
+AsyncBlockExpression <- K<'async'> K<'gen'>? (K<'move'> / K<'use'>)? BlockExpression
                       / K<'gen'> K<'move'>? BlockExpression
 
 ExpressionWithBlock <- BlockExpression
                      / K<'const'> BlockExpression
                      / K<'unsafe'> BlockExpression
-                     / K<'try'> BlockExpression
+                     / K<'try'> ('bikeshed' !IdentChar Sp Type)? BlockExpression
                      / LoopLabel? LoopExpression
                      / IfExpression
                      / MatchExpression
@@ -477,7 +483,7 @@ LoopLabel <- Lifetime Sp ':' !':' Sp
 
 LoopExpression <- K<'loop'> BlockExpression
                 / K<'while'> Condition(1) BlockExpression
-                / K<'for'> K<'await'>? Pattern K<'in'> Expression(1) BlockExpression
+                / K<'for'> (K<'await'> !K<'in'>)? Pattern K<'in'> Expression(1) BlockExpression
                 / BlockExpression
 
 IfExpression <- K<'if'> Condition(1) BlockExpression (K<'else'> (BlockExpression / IfExpression))?
@@ -514,9 +520,8 @@ PatternWithoutRange <- '_' !IdentChar Sp
                      / LiteralPattern
                      / ReferencePattern
                      / '!' Sp
-                     / '(' Sp Pattern K<'if'> Expression(0) ')' Sp
-                     / '(' Sp (Pattern (',' Sp Pattern)* (',' Sp)?)? ')' Sp
-                     / '[' Sp (Pattern (',' Sp Pattern)* (',' Sp)?)? ']' Sp
+                     / '(' Sp (GuardedPattern (',' Sp GuardedPattern)* (',' Sp)?)? ')' Sp
+                     / '[' Sp (GuardedPattern (',' Sp GuardedPattern)* (',' Sp)?)? ']' Sp
                      / K<'const'> BlockExpression
                      / (K<'ref'> K<'mut'>? / K<'mut'> (K<'ref'> K<'mut'>?)?) Ident Sp ('@' Sp PatternNoTopAlt)?
                      / Ident Sp '@' Sp PatternNoTopAlt
@@ -529,7 +534,7 @@ PatternWithoutRange <- '_' !IdentChar Sp
 LiteralPattern <- '-' Sp Literal
                 / LiteralExpression
 
-ReferencePattern <- '&' Sp K<'mut'>? PatternWithoutRange
+ReferencePattern <- '&' Sp (K<'pin'> &(K<'mut'> / K<'const'>))? (K<'mut'> / K<'const'>)? (RangePatternBound '...' Sp RangePatternBound / PatternWithoutRange)
 
 StructPatternElements <- StructPatternField (',' Sp StructPatternField)* (',' Sp ('..' Sp)?)?
                        / '..' Sp
@@ -559,7 +564,7 @@ InnerDoc <- '//!' (!'\n' .)*
 UnicodeDigits <- Hex '_'* (Hex '_'* (Hex '_'* (Hex '_'* (Hex '_'* (Hex '_'*)?)?)?)?)?
 
 # 名前の文字の近似。空白と、句読点や記号のよく使われる範囲を除く
-NonAscii <- ![\u{80}-\u{BF}\u{D7}\u{F7}\u{2000}-\u{206F}\u{2190}-\u{2BFF}\u{3000}-\u{303F}\u{FF01}-\u{FF0F}] [\u{80}-\u{10FFFF}]
+NonAscii <- ![\u{80}-\u{A9}\u{AB}-\u{B4}\u{B6}\u{B8}\u{B9}\u{BB}-\u{BF}\u{D7}\u{F7}\u{2000}-\u{206F}\u{2190}-\u{2BFF}\u{3000}-\u{303F}\u{FF01}-\u{FF0F}] [\u{80}-\u{10FFFF}]
 
 IdentStart <- [a-zA-Z_] / NonAscii
 
@@ -593,7 +598,7 @@ LifetimeToken <- '\'' 'r#'? IdentOrKeyword !'\''
 
 Literal <- LiteralToken Sp
 
-# 式の中の字句。接尾辞は数の型だけで、文字列と文字には付かない (付けると rustc は誤りにする)
+# 式の中の字句。接尾辞の妥当さは問わない (rustc -Zunpretty=normal も確かめない)
 LiteralToken <- (RawStringLiteral
                / 'b' RawStringLiteral
                / 'c' RawStringLiteral
@@ -601,7 +606,7 @@ LiteralToken <- (RawStringLiteral
                / 'c' StringLiteral
                / StringLiteral
                / 'b' ByteLiteral
-               / CharLiteral) !IdentChar
+               / CharLiteral) Suffix?
               / FloatLiteral
               / IntegerLiteral
 
@@ -641,17 +646,15 @@ RawClose(n :: Int) :: ()
 RawClose <- &{ n == 0 }
           / '#' RawClose(n - 1)
 
-Suffix <- IdentStart IdentChar*
+# 接尾辞の妥当さは、rustc -Zunpretty=normal では確かめられない。_ だけの接尾辞は誤り
+Suffix <- !('_' !IdentChar) IdentStart IdentChar*
 
-IntegerLiteral <- ('0b' '_'* [01] [01_]* / '0o' '_'* [0-7] [0-7_]* / '0x' '_'* Hex [0-9a-fA-F_]* / Dec) !('.' [0-9]) IntegerSuffix? !IdentChar
-
-IntegerSuffix <- 'u8' / 'u16' / 'u32' / 'u64' / 'u128' / 'usize' / 'i8' / 'i16' / 'i32' / 'i64' / 'i128' / 'isize' / FloatSuffix
-
-FloatSuffix <- 'f16' / 'f32' / 'f64' / 'f128'
+IntegerLiteral <- ('0b' '_'* [01] [01_]* / '0o' '_'* [0-7] [0-7_]* / '0x' '_'* Hex [0-9a-fA-F_]*) !('.' [0-9]) Suffix?
+               / Dec ![eE] Suffix?
 
 FloatLiteral <- Dec '.' !('.' / IdentStart / [0-9])
-              / Dec ('.' Dec)? Exponent FloatSuffix? !IdentChar
-              / Dec '.' Dec FloatSuffix? !IdentChar
+              / Dec ('.' Dec)? Exponent Suffix?
+              / Dec '.' Dec Suffix?
 
 Dec <- [0-9] [0-9_]*
 
@@ -669,3 +672,9 @@ DelegationTail <- (PathExprSegment '::' Sp)* ('*' Sp / '{' Sp (DelegationItem ('
                 / PathExprSegment ('::' Sp PathExprSegment)*
 
 DelegationItem <- PathIdentSegment (K<'as'> Ident Sp)?
+
+# 契約 (contracts_internals) ----------------------------------------------------------
+FunctionContract <- ('contract_requires' / 'contract_ensures') !IdentChar Sp BlockExpression
+
+# ガードのついたパターン (guard_patterns)。括弧の中の要素にだけ書ける
+GuardedPattern <- Pattern (K<'if'> Expression(0))?
