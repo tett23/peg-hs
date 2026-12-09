@@ -1,6 +1,6 @@
 # ADR 0121: 文法の読み込みとインタープリターの fuzzing
 
-Status: accepted-pending
+Status: accepted
 
 ## 文脈
 
