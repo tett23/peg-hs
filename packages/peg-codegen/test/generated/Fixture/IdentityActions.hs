@@ -41,38 +41,43 @@ data Peg'Store peg's = Peg'Store
  {-# COLUMN 10 #-}[T.Text]
 {-# LINE 43 "test/generated/Fixture/IdentityActions.hs" #-}
     )
+  , peg'rep'Start'1 :: PegRt.RepTable peg's
   , peg'memo'Item :: PegRt.Table peg's (
 {-# LINE 13 "test/fixtures/IdentityActions.hpeg" #-}
  {-# COLUMN 9 #-}T.Text
-{-# LINE 48 "test/generated/Fixture/IdentityActions.hs" #-}
+{-# LINE 49 "test/generated/Fixture/IdentityActions.hs" #-}
     )
+  , peg'rep'Item'1 :: PegRt.RepTable peg's
+  , peg'rep'Item'2 :: PegRt.RepTable peg's
   , peg'memo'Word :: PegRt.Table peg's (
 {-# LINE 21 "test/fixtures/IdentityActions.hpeg" #-}
  {-# COLUMN 9 #-}T.Text
-{-# LINE 53 "test/generated/Fixture/IdentityActions.hs" #-}
+{-# LINE 56 "test/generated/Fixture/IdentityActions.hs" #-}
     )
+  , peg'rep'Word'1 :: PegRt.RepTable peg's
   , peg'memo'Sp :: PegRt.Table peg's (())
+  , peg'rep'Sp'1 :: PegRt.RepTable peg's
   , peg'memo'Bracket'0 :: PegRt.Table peg's (
 {-# LINE 25 "test/fixtures/IdentityActions.hpeg" #-}
  {-# COLUMN 20 #-}(T.Text)
-{-# LINE 59 "test/generated/Fixture/IdentityActions.hs" #-}
+{-# LINE 64 "test/generated/Fixture/IdentityActions.hs" #-}
     )
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable
 
 peg'rule'Start :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 10 "test/fixtures/IdentityActions.hpeg" #-}
  {-# COLUMN 10 #-}[T.Text]
-{-# LINE 70 "test/generated/Fixture/IdentityActions.hs" #-}
+{-# LINE 75 "test/generated/Fixture/IdentityActions.hs" #-}
     )
 peg'rule'Start =
   PegRt.memo peg'memo'Start "Start"
     (PegRt.choice
       [ do { _ <- peg'rule'Sp
-          ; peg'v0 <- PegRt.many (peg'rule'Item)
+          ; peg'v0 <- PegRt.manyMemo (PegRt.repSlot PegPrelude.. peg'rep'Start'1) "Start*1" (peg'rule'Item)
           ; PegRt.notP (PegRt.anyChar)
           ; PegPrelude.pure peg'v0
           }
@@ -81,7 +86,7 @@ peg'rule'Start =
 peg'rule'Item :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 13 "test/fixtures/IdentityActions.hpeg" #-}
  {-# COLUMN 9 #-}T.Text
-{-# LINE 85 "test/generated/Fixture/IdentityActions.hs" #-}
+{-# LINE 90 "test/generated/Fixture/IdentityActions.hs" #-}
     )
 peg'rule'Item =
   PegRt.memo peg'memo'Item "Item"
@@ -94,11 +99,11 @@ peg'rule'Item =
           ; PegPrelude.pure peg'v0
           }
       , do { peg'start <- PegRt.getOffset
-          ; n <- PegRt.capture (PegRt.skipMany1 (PegRt.cls [('0', '9')] "[0-9]"))
+          ; n <- PegRt.capture (PegRt.skipMany1Memo (PegRt.repSlot PegPrelude.. peg'rep'Item'1) "Item*1" (PegRt.cls [('0', '9')] "[0-9]"))
           ; PegRt.predicate (\_col -> 
 {-# LINE 15 "test/fixtures/IdentityActions.hpeg" #-}
  {-# COLUMN 20 #-} T.length n > 1 
-{-# LINE 102 "test/generated/Fixture/IdentityActions.hs" #-}
+{-# LINE 107 "test/generated/Fixture/IdentityActions.hs" #-}
     )
           ; PegRt.lit "!" "'!'"
           ; _ <- peg'rule'Sp
@@ -106,10 +111,10 @@ peg'rule'Item =
           ; PegPrelude.pure (
 {-# LINE 15 "test/fixtures/IdentityActions.hpeg" #-}
  {-# COLUMN 46 #-} n 
-{-# LINE 110 "test/generated/Fixture/IdentityActions.hs" #-}
+{-# LINE 115 "test/generated/Fixture/IdentityActions.hs" #-}
     )
           }
-      , do { peg'v1 <- PegRt.capture (PegRt.skipMany1 (PegRt.cls [('0', '9')] "[0-9]"))
+      , do { peg'v1 <- PegRt.capture (PegRt.skipMany1Memo (PegRt.repSlot PegPrelude.. peg'rep'Item'2) "Item*2" (PegRt.cls [('0', '9')] "[0-9]"))
           ; _ <- peg'rule'Sp
           ; PegPrelude.pure peg'v1
           }
@@ -124,12 +129,12 @@ peg'rule'Item =
 peg'rule'Word :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 21 "test/fixtures/IdentityActions.hpeg" #-}
  {-# COLUMN 9 #-}T.Text
-{-# LINE 128 "test/generated/Fixture/IdentityActions.hs" #-}
+{-# LINE 133 "test/generated/Fixture/IdentityActions.hs" #-}
     )
 peg'rule'Word =
   PegRt.memo peg'memo'Word "Word"
     (PegRt.choice
-      [ do { peg'v0 <- PegRt.capture (PegRt.skipMany1 (PegRt.cls [('a', 'z')] "[a-z]"))
+      [ do { peg'v0 <- PegRt.capture (PegRt.skipMany1Memo (PegRt.repSlot PegPrelude.. peg'rep'Word'1) "Word*1" (PegRt.cls [('a', 'z')] "[a-z]"))
           ; _ <- peg'rule'Sp
           ; PegPrelude.pure peg'v0
           }
@@ -139,7 +144,7 @@ peg'rule'Sp :: PegRt.P (Peg'Store peg's) peg's (())
 peg'rule'Sp =
   PegRt.memo peg'memo'Sp "Sp"
     (PegRt.choice
-      [ do { PegRt.skipMany (PegRt.lit " " "' '")
+      [ do { PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'Sp'1) "Sp*1" (PegRt.lit " " "' '")
           ; PegPrelude.pure ()
           }
       ])
@@ -147,7 +152,7 @@ peg'rule'Sp =
 peg'rule'Bracket'0 :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 25 "test/fixtures/IdentityActions.hpeg" #-}
  {-# COLUMN 20 #-}(T.Text)
-{-# LINE 151 "test/generated/Fixture/IdentityActions.hs" #-}
+{-# LINE 156 "test/generated/Fixture/IdentityActions.hs" #-}
     )
 peg'rule'Bracket'0 =
   PegRt.memo peg'memo'Bracket'0 "Bracket'0"

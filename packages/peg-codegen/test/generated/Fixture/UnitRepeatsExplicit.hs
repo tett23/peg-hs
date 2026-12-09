@@ -65,51 +65,56 @@ data Peg'Store peg's = Peg'Store
  {-# COLUMN 9 #-}()
 {-# LINE 67 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
     )
+  , peg'rep'Many'1 :: PegRt.RepTable peg's
   , peg'memo'Many1 :: PegRt.Table peg's (
 {-# LINE 13 "test/explicit/UnitRepeatsExplicit.txt" #-}
  {-# COLUMN 10 #-}()
-{-# LINE 72 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
+{-# LINE 73 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
     )
+  , peg'rep'Many1'1 :: PegRt.RepTable peg's
   , peg'memo'Opt :: PegRt.Table peg's (
 {-# LINE 16 "test/explicit/UnitRepeatsExplicit.txt" #-}
  {-# COLUMN 8 #-}()
-{-# LINE 77 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
+{-# LINE 79 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
     )
   , peg'memo'Bound :: PegRt.Table peg's (
 {-# LINE 19 "test/explicit/UnitRepeatsExplicit.txt" #-}
  {-# COLUMN 10 #-}()
-{-# LINE 82 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
+{-# LINE 84 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
     )
+  , peg'rep'Bound'1 :: PegRt.RepTable peg's
   , peg'memo'Labeled :: PegRt.Table peg's (
 {-# LINE 22 "test/explicit/UnitRepeatsExplicit.txt" #-}
  {-# COLUMN 12 #-}()
-{-# LINE 87 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
+{-# LINE 90 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
     )
+  , peg'rep'Labeled'1 :: PegRt.RepTable peg's
   , peg'memo'Single :: PegRt.Table peg's (
 {-# LINE 26 "test/explicit/UnitRepeatsExplicit.txt" #-}
  {-# COLUMN 11 #-}()
-{-# LINE 92 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
+{-# LINE 96 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
     )
   , peg'memo'Count :: PegRt.Table peg's (
 {-# LINE 30 "test/explicit/UnitRepeatsExplicit.txt" #-}
  {-# COLUMN 10 #-}[()]
-{-# LINE 97 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
+{-# LINE 101 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
     )
+  , peg'rep'Count'1 :: PegRt.RepTable peg's
   , peg'memo'Ws :: PegRt.Table peg's (
 {-# LINE 33 "test/explicit/UnitRepeatsExplicit.txt" #-}
  {-# COLUMN 7 #-}()
-{-# LINE 102 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
+{-# LINE 107 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
     )
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable
 
 peg'rule'Start :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 6 "test/explicit/UnitRepeatsExplicit.txt" #-}
  {-# COLUMN 10 #-}((), (), (), (), (), (), Int)
-{-# LINE 113 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
+{-# LINE 118 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
     )
 peg'rule'Start =
   PegRt.memo peg'memo'Start "Start"
@@ -133,7 +138,7 @@ peg'rule'Start =
           ; PegPrelude.pure (
 {-# LINE 7 "test/explicit/UnitRepeatsExplicit.txt" #-}
  {-# COLUMN 94 #-} (a, b, c, d, e, f, length n) 
-{-# LINE 137 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
+{-# LINE 142 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
     )
           }
       ])
@@ -141,18 +146,18 @@ peg'rule'Start =
 peg'rule'Many :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 10 "test/explicit/UnitRepeatsExplicit.txt" #-}
  {-# COLUMN 9 #-}()
-{-# LINE 145 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
+{-# LINE 150 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
     )
 peg'rule'Many =
   PegRt.memo peg'memo'Many "Many"
     (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
-          ; _ <- PegRt.skipMany (peg'rule'Ws)
+          ; _ <- PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'Many'1) "Many*1" (peg'rule'Ws)
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 11 "test/explicit/UnitRepeatsExplicit.txt" #-}
  {-# COLUMN 14 #-} () 
-{-# LINE 156 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
+{-# LINE 161 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
     )
           }
       ])
@@ -160,18 +165,18 @@ peg'rule'Many =
 peg'rule'Many1 :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 13 "test/explicit/UnitRepeatsExplicit.txt" #-}
  {-# COLUMN 10 #-}()
-{-# LINE 164 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
+{-# LINE 169 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
     )
 peg'rule'Many1 =
   PegRt.memo peg'memo'Many1 "Many1"
     (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
-          ; _ <- PegRt.skipMany1 (peg'rule'Ws)
+          ; _ <- PegRt.skipMany1Memo (PegRt.repSlot PegPrelude.. peg'rep'Many1'1) "Many1*1" (peg'rule'Ws)
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 14 "test/explicit/UnitRepeatsExplicit.txt" #-}
  {-# COLUMN 15 #-} () 
-{-# LINE 175 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
+{-# LINE 180 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
     )
           }
       ])
@@ -179,7 +184,7 @@ peg'rule'Many1 =
 peg'rule'Opt :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 16 "test/explicit/UnitRepeatsExplicit.txt" #-}
  {-# COLUMN 8 #-}()
-{-# LINE 183 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
+{-# LINE 188 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
     )
 peg'rule'Opt =
   PegRt.memo peg'memo'Opt "Opt"
@@ -190,7 +195,7 @@ peg'rule'Opt =
           ; PegPrelude.pure (
 {-# LINE 17 "test/explicit/UnitRepeatsExplicit.txt" #-}
  {-# COLUMN 13 #-} () 
-{-# LINE 194 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
+{-# LINE 199 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
     )
           }
       ])
@@ -198,23 +203,23 @@ peg'rule'Opt =
 peg'rule'Bound :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 19 "test/explicit/UnitRepeatsExplicit.txt" #-}
  {-# COLUMN 10 #-}()
-{-# LINE 202 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
+{-# LINE 207 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
     )
 peg'rule'Bound =
   PegRt.memo peg'memo'Bound "Bound"
     (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
-          ; x <- PegRt.many (peg'rule'Ws)
+          ; x <- PegRt.manyMemo (PegRt.repSlot PegPrelude.. peg'rep'Bound'1) "Bound*1" (peg'rule'Ws)
           ; PegRt.predicate (\_col -> 
 {-# LINE 20 "test/explicit/UnitRepeatsExplicit.txt" #-}
  {-# COLUMN 18 #-} length x < 100 
-{-# LINE 212 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
+{-# LINE 217 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
     )
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 20 "test/explicit/UnitRepeatsExplicit.txt" #-}
  {-# COLUMN 37 #-} () 
-{-# LINE 218 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
+{-# LINE 223 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
     )
           }
       ])
@@ -222,18 +227,18 @@ peg'rule'Bound =
 peg'rule'Labeled :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 22 "test/explicit/UnitRepeatsExplicit.txt" #-}
  {-# COLUMN 12 #-}()
-{-# LINE 226 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
+{-# LINE 231 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
     )
 peg'rule'Labeled =
   PegRt.memo peg'memo'Labeled "Labeled"
     (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
-          ; _ <- PegRt.labeled "ws" PegPrelude.Nothing (PegRt.skipMany (peg'rule'Ws))
+          ; _ <- PegRt.labeled "ws" PegPrelude.Nothing (PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'Labeled'1) "Labeled*1" (peg'rule'Ws))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 23 "test/explicit/UnitRepeatsExplicit.txt" #-}
  {-# COLUMN 21 #-} () 
-{-# LINE 237 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
+{-# LINE 242 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
     )
           }
       ])
@@ -241,7 +246,7 @@ peg'rule'Labeled =
 peg'rule'Single :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 26 "test/explicit/UnitRepeatsExplicit.txt" #-}
  {-# COLUMN 11 #-}()
-{-# LINE 245 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
+{-# LINE 250 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
     )
 peg'rule'Single =
   PegRt.memo peg'memo'Single "Single"
@@ -252,7 +257,7 @@ peg'rule'Single =
           ; PegPrelude.pure (
 {-# LINE 27 "test/explicit/UnitRepeatsExplicit.txt" #-}
  {-# COLUMN 15 #-} () 
-{-# LINE 256 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
+{-# LINE 261 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
     )
           }
       ])
@@ -260,12 +265,12 @@ peg'rule'Single =
 peg'rule'Count :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 30 "test/explicit/UnitRepeatsExplicit.txt" #-}
  {-# COLUMN 10 #-}[()]
-{-# LINE 264 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
+{-# LINE 269 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
     )
 peg'rule'Count =
   PegRt.memo peg'memo'Count "Count"
     (PegRt.choice
-      [ do { peg'v0 <- PegRt.many (peg'rule'Ws)
+      [ do { peg'v0 <- PegRt.manyMemo (PegRt.repSlot PegPrelude.. peg'rep'Count'1) "Count*1" (peg'rule'Ws)
           ; PegPrelude.pure peg'v0
           }
       ])
@@ -273,7 +278,7 @@ peg'rule'Count =
 peg'rule'Ws :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 33 "test/explicit/UnitRepeatsExplicit.txt" #-}
  {-# COLUMN 7 #-}()
-{-# LINE 277 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
+{-# LINE 282 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
     )
 peg'rule'Ws =
   PegRt.memo peg'memo'Ws "Ws"
@@ -284,7 +289,7 @@ peg'rule'Ws =
           ; PegPrelude.pure (
 {-# LINE 34 "test/explicit/UnitRepeatsExplicit.txt" #-}
  {-# COLUMN 12 #-} () 
-{-# LINE 288 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
+{-# LINE 293 "test/generated/Fixture/UnitRepeatsExplicit.hs" #-}
     )
           }
       ])

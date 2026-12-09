@@ -141,268 +141,311 @@ data Peg'Store peg's = Peg'Store
  {-# COLUMN 9 #-}[Top]
 {-# LINE 143 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
+  , peg'rep'File'1 :: PegRt.RepTable peg's
   , peg'memo'TopItem :: PegRt.Table peg's (
 {-# LINE 152 "bench/PegCounted.txt" #-}
  {-# COLUMN 12 #-}Top
-{-# LINE 148 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 149 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
   , peg'memo'TopOne :: PegRt.Table peg's (
 {-# LINE 155 "bench/PegCounted.txt" #-}
  {-# COLUMN 11 #-}Top
-{-# LINE 153 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 154 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
   , peg'memo'Here :: PegRt.Table peg's (
 {-# LINE 160 "bench/PegCounted.txt" #-}
  {-# COLUMN 9 #-}Loc
-{-# LINE 158 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 159 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
   , peg'memo'Ws :: PegRt.Table peg's (())
+  , peg'rep'Ws'1 :: PegRt.RepTable peg's
   , peg'memo'SpaceChar :: PegRt.Table peg's (())
   , peg'memo'Comment :: PegRt.Table peg's (())
+  , peg'rep'Comment'1 :: PegRt.RepTable peg's
   , peg'memo'InlineSp :: PegRt.Table peg's (())
+  , peg'rep'InlineSp'1 :: PegRt.RepTable peg's
   , peg'memo'Ident :: PegRt.Table peg's (
 {-# LINE 172 "bench/PegCounted.txt" #-}
  {-# COLUMN 10 #-}Text
-{-# LINE 167 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 171 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
+  , peg'rep'Ident'1 :: PegRt.RepTable peg's
   , peg'memo'IdentStart :: PegRt.Table peg's (())
   , peg'memo'IdentChar :: PegRt.Table peg's (())
   , peg'memo'Verbatim :: PegRt.Table peg's (
 {-# LINE 180 "bench/PegCounted.txt" #-}
  {-# COLUMN 13 #-}Top
-{-# LINE 174 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 179 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
+  , peg'rep'Verbatim'1 :: PegRt.RepTable peg's
   , peg'memo'Directive :: PegRt.Table peg's (
 {-# LINE 183 "bench/PegCounted.txt" #-}
  {-# COLUMN 14 #-}Top
-{-# LINE 179 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 185 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
+  , peg'rep'Directive'1 :: PegRt.RepTable peg's
   , peg'memo'Declaration :: PegRt.Table peg's (
 {-# LINE 186 "bench/PegCounted.txt" #-}
  {-# COLUMN 16 #-}Top
-{-# LINE 184 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 191 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
   , peg'memo'TemplateParams :: PegRt.Table peg's (
 {-# LINE 194 "bench/PegCounted.txt" #-}
  {-# COLUMN 19 #-}[TemplateParam]
-{-# LINE 189 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 196 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
+  , peg'rep'TemplateParams'1 :: PegRt.RepTable peg's
   , peg'memo'TemplateParam :: PegRt.Table peg's (
 {-# LINE 197 "bench/PegCounted.txt" #-}
  {-# COLUMN 18 #-}TemplateParam
-{-# LINE 194 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 202 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
   , peg'memo'TypeText :: PegRt.Table peg's (
 {-# LINE 200 "bench/PegCounted.txt" #-}
  {-# COLUMN 13 #-}Text
-{-# LINE 199 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 207 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
+  , peg'rep'TypeText'1 :: PegRt.RepTable peg's
   , peg'memo'ParamList :: PegRt.Table peg's (
 {-# LINE 203 "bench/PegCounted.txt" #-}
  {-# COLUMN 14 #-}[Param]
-{-# LINE 204 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 213 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
   , peg'memo'ParamChunks :: PegRt.Table peg's (
 {-# LINE 206 "bench/PegCounted.txt" #-}
  {-# COLUMN 16 #-}[Param]
-{-# LINE 209 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 218 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
   , peg'memo'ParamChunk :: PegRt.Table peg's (
 {-# LINE 210 "bench/PegCounted.txt" #-}
  {-# COLUMN 15 #-}Param
-{-# LINE 214 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 223 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
   , peg'memo'Alts :: PegRt.Table peg's (
 {-# LINE 214 "bench/PegCounted.txt" #-}
  {-# COLUMN 9 #-}[Alt]
-{-# LINE 219 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 228 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
+  , peg'rep'Alts'1 :: PegRt.RepTable peg's
   , peg'memo'MoreAlt :: PegRt.Table peg's (
 {-# LINE 217 "bench/PegCounted.txt" #-}
  {-# COLUMN 12 #-}Alt
-{-# LINE 224 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 234 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
   , peg'memo'Alt :: PegRt.Table peg's (
 {-# LINE 220 "bench/PegCounted.txt" #-}
  {-# COLUMN 8 #-}Alt
-{-# LINE 229 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 239 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
+  , peg'rep'Alt'1 :: PegRt.RepTable peg's
   , peg'memo'Constructor :: PegRt.Table peg's (
 {-# LINE 224 "bench/PegCounted.txt" #-}
  {-# COLUMN 16 #-}Located Text
-{-# LINE 234 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 245 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
   , peg'memo'Item :: PegRt.ArgTable peg's (
 {-# LINE 232 "bench/PegCounted.txt" #-}
  {-# COLUMN 11 #-}Int
-{-# LINE 239 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 250 "bench/Conformance/Bench/PegCounted.hs" #-}
     ) (
 {-# LINE 232 "bench/PegCounted.txt" #-}
  {-# COLUMN 19 #-}(Item, Int)
-{-# LINE 243 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 254 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
   , peg'memo'DeclStart :: PegRt.Table peg's (())
   , peg'memo'Binding :: PegRt.Table peg's (
 {-# LINE 238 "bench/PegCounted.txt" #-}
  {-# COLUMN 12 #-}Text
-{-# LINE 249 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 260 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
   , peg'memo'PrefixE :: PegRt.ArgTable peg's (
 {-# LINE 243 "bench/PegCounted.txt" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 254 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 265 "bench/Conformance/Bench/PegCounted.hs" #-}
     ) (
 {-# LINE 243 "bench/PegCounted.txt" #-}
  {-# COLUMN 22 #-}(Expr, Int)
-{-# LINE 258 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 269 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
   , peg'memo'Labeled :: PegRt.ArgTable peg's (
 {-# LINE 251 "bench/PegCounted.txt" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 263 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 274 "bench/Conformance/Bench/PegCounted.hs" #-}
     ) (
 {-# LINE 251 "bench/PegCounted.txt" #-}
  {-# COLUMN 22 #-}(Expr, Int)
-{-# LINE 267 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 278 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
   , peg'memo'LabelPart :: PegRt.ArgTable peg's (
 {-# LINE 254 "bench/PegCounted.txt" #-}
  {-# COLUMN 16 #-}Int
-{-# LINE 272 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 283 "bench/Conformance/Bench/PegCounted.hs" #-}
     ) (
 {-# LINE 254 "bench/PegCounted.txt" #-}
  {-# COLUMN 24 #-}(Loc, Text)
-{-# LINE 276 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 287 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
   , peg'memo'SuffixE :: PegRt.ArgTable peg's (
 {-# LINE 257 "bench/PegCounted.txt" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 281 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 292 "bench/Conformance/Bench/PegCounted.hs" #-}
     ) (
 {-# LINE 257 "bench/PegCounted.txt" #-}
  {-# COLUMN 22 #-}(Expr, Int)
-{-# LINE 285 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 296 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
   , peg'memo'PostOps :: PegRt.ArgTable peg's (
 {-# LINE 261 "bench/PegCounted.txt" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 290 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 301 "bench/Conformance/Bench/PegCounted.hs" #-}
     ) (
 {-# LINE 261 "bench/PegCounted.txt" #-}
  {-# COLUMN 22 #-}[Char]
-{-# LINE 294 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 305 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
   , peg'memo'PostOp :: PegRt.ArgTable peg's (
 {-# LINE 265 "bench/PegCounted.txt" #-}
  {-# COLUMN 13 #-}Int
-{-# LINE 299 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 310 "bench/Conformance/Bench/PegCounted.hs" #-}
     ) (
 {-# LINE 265 "bench/PegCounted.txt" #-}
  {-# COLUMN 21 #-}Char
-{-# LINE 303 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 314 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
   , peg'memo'Primary :: PegRt.ArgTable peg's (
 {-# LINE 268 "bench/PegCounted.txt" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 308 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 319 "bench/Conformance/Bench/PegCounted.hs" #-}
     ) (
 {-# LINE 268 "bench/PegCounted.txt" #-}
  {-# COLUMN 22 #-}(Expr, Int)
-{-# LINE 312 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 323 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
   , peg'memo'TemplateArgs :: PegRt.ArgTable peg's (
 {-# LINE 280 "bench/PegCounted.txt" #-}
  {-# COLUMN 19 #-}Int
-{-# LINE 317 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 328 "bench/Conformance/Bench/PegCounted.hs" #-}
     ) (
 {-# LINE 280 "bench/PegCounted.txt" #-}
  {-# COLUMN 27 #-}([Expr], Int)
-{-# LINE 321 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 332 "bench/Conformance/Bench/PegCounted.hs" #-}
+    )
+  , peg'rep'TemplateArgs'1 :: PegRt.RepArgTable peg's (
+{-# LINE 280 "bench/PegCounted.txt" #-}
+ {-# COLUMN 19 #-}Int
+{-# LINE 337 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
   , peg'memo'TemplateArg :: PegRt.ArgTable peg's (
 {-# LINE 283 "bench/PegCounted.txt" #-}
  {-# COLUMN 18 #-}Int
-{-# LINE 326 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 342 "bench/Conformance/Bench/PegCounted.hs" #-}
     ) (
 {-# LINE 283 "bench/PegCounted.txt" #-}
  {-# COLUMN 26 #-}(Expr, Int)
-{-# LINE 330 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 346 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
   , peg'memo'CallArgs :: PegRt.Table peg's (
 {-# LINE 286 "bench/PegCounted.txt" #-}
  {-# COLUMN 13 #-}[Located Text]
-{-# LINE 335 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 351 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
   , peg'memo'GroupAlts :: PegRt.ArgTable peg's (
 {-# LINE 289 "bench/PegCounted.txt" #-}
  {-# COLUMN 16 #-}Int
-{-# LINE 340 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 356 "bench/Conformance/Bench/PegCounted.hs" #-}
     ) (
 {-# LINE 289 "bench/PegCounted.txt" #-}
  {-# COLUMN 24 #-}([[Item]], Int)
-{-# LINE 344 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 360 "bench/Conformance/Bench/PegCounted.hs" #-}
+    )
+  , peg'rep'GroupAlts'1 :: PegRt.RepArgTable peg's (
+{-# LINE 289 "bench/PegCounted.txt" #-}
+ {-# COLUMN 16 #-}Int
+{-# LINE 365 "bench/Conformance/Bench/PegCounted.hs" #-}
+    )
+  , peg'rep'GroupAlts'2 :: PegRt.RepArgTable peg's (
+{-# LINE 289 "bench/PegCounted.txt" #-}
+ {-# COLUMN 16 #-}Int
+{-# LINE 370 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
   , peg'memo'MoreGroup :: PegRt.ArgTable peg's (
 {-# LINE 292 "bench/PegCounted.txt" #-}
  {-# COLUMN 16 #-}Int
-{-# LINE 349 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 375 "bench/Conformance/Bench/PegCounted.hs" #-}
     ) (
 {-# LINE 292 "bench/PegCounted.txt" #-}
  {-# COLUMN 24 #-}[(Item, Int)]
-{-# LINE 353 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 379 "bench/Conformance/Bench/PegCounted.hs" #-}
+    )
+  , peg'rep'MoreGroup'1 :: PegRt.RepArgTable peg's (
+{-# LINE 292 "bench/PegCounted.txt" #-}
+ {-# COLUMN 16 #-}Int
+{-# LINE 384 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
   , peg'memo'Lit1 :: PegRt.Table peg's (())
+  , peg'rep'Lit1'1 :: PegRt.RepTable peg's
   , peg'memo'Lit2 :: PegRt.Table peg's (())
+  , peg'rep'Lit2'1 :: PegRt.RepTable peg's
   , peg'memo'Escape :: PegRt.Table peg's (())
   , peg'memo'EscapeBody :: PegRt.Table peg's (())
+  , peg'rep'EscapeBody'1 :: PegRt.RepTable peg's
   , peg'memo'ClassLit :: PegRt.Table peg's (())
+  , peg'rep'ClassLit'1 :: PegRt.RepTable peg's
   , peg'memo'ClassItem :: PegRt.Table peg's (())
   , peg'memo'ClassChar :: PegRt.Table peg's (())
   , peg'memo'Action :: PegRt.Table peg's (
 {-# LINE 313 "bench/PegCounted.txt" #-}
  {-# COLUMN 11 #-}Located Text
-{-# LINE 365 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 400 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
   , peg'memo'PredCode :: PegRt.Table peg's (
 {-# LINE 316 "bench/PegCounted.txt" #-}
  {-# COLUMN 13 #-}Located Text
-{-# LINE 370 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 405 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
   , peg'memo'ArgChunks :: PegRt.Table peg's (
 {-# LINE 319 "bench/PegCounted.txt" #-}
  {-# COLUMN 14 #-}[Located Text]
-{-# LINE 375 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 410 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
   , peg'memo'ArgChunk :: PegRt.Table peg's (
 {-# LINE 323 "bench/PegCounted.txt" #-}
  {-# COLUMN 13 #-}Located Text
-{-# LINE 380 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 415 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
   , peg'memo'ActionCode :: PegRt.Table peg's (())
+  , peg'rep'ActionCode'1 :: PegRt.RepTable peg's
   , peg'memo'ArgCode :: PegRt.Table peg's (())
+  , peg'rep'ArgCode'1 :: PegRt.RepTable peg's
   , peg'memo'HsPart :: PegRt.Table peg's (())
   , peg'memo'HsParen :: PegRt.Table peg's (())
+  , peg'rep'HsParen'1 :: PegRt.RepTable peg's
   , peg'memo'HsNested :: PegRt.Table peg's (())
+  , peg'rep'HsNested'1 :: PegRt.RepTable peg's
+  , peg'rep'HsNested'2 :: PegRt.RepTable peg's
   , peg'memo'HsInner :: PegRt.Table peg's (())
   , peg'memo'HsString :: PegRt.Table peg's (())
+  , peg'rep'HsString'1 :: PegRt.RepTable peg's
   , peg'memo'HsChar :: PegRt.Table peg's (())
+  , peg'rep'HsChar'1 :: PegRt.RepTable peg's
   , peg'memo'HsIdent :: PegRt.Table peg's (())
+  , peg'rep'HsIdent'1 :: PegRt.RepTable peg's
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable
 
 peg'rule'File :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 149 "bench/PegCounted.txt" #-}
  {-# COLUMN 9 #-}[Top]
-{-# LINE 400 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 443 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'File =
   PegRt.memo peg'memo'File "File"
     (PegRt.choice
       [ do { _ <- peg'rule'Ws
-          ; peg'v0 <- PegRt.many (peg'rule'TopItem)
+          ; peg'v0 <- PegRt.manyMemo (PegRt.repSlot PegPrelude.. peg'rep'File'1) "File*1" (peg'rule'TopItem)
           ; PegRt.labeledMessage "top" "expected a rule, a directive or %{ ... }%" PegPrelude.Nothing (PegRt.choice [do { PegRt.notP (PegRt.anyChar)
           ; PegPrelude.pure ()
           }])
@@ -413,7 +456,7 @@ peg'rule'File =
 peg'rule'TopItem :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 152 "bench/PegCounted.txt" #-}
  {-# COLUMN 12 #-}Top
-{-# LINE 417 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 460 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'TopItem =
   PegRt.memo peg'memo'TopItem "TopItem"
@@ -427,7 +470,7 @@ peg'rule'TopItem =
 peg'rule'TopOne :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 155 "bench/PegCounted.txt" #-}
  {-# COLUMN 11 #-}Top
-{-# LINE 431 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 474 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'TopOne =
   PegRt.memo peg'memo'TopOne "TopOne"
@@ -446,7 +489,7 @@ peg'rule'TopOne =
 peg'rule'Here :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 160 "bench/PegCounted.txt" #-}
  {-# COLUMN 9 #-}Loc
-{-# LINE 450 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 493 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'Here =
   PegRt.memo peg'memo'Here "Here"
@@ -456,7 +499,7 @@ peg'rule'Here =
           ; PegPrelude.pure (
 {-# LINE 161 "bench/PegCounted.txt" #-}
  {-# COLUMN 10 #-} here _span 
-{-# LINE 460 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 503 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -465,7 +508,7 @@ peg'rule'Ws :: PegRt.P (Peg'Store peg's) peg's (())
 peg'rule'Ws =
   PegRt.memo peg'memo'Ws "Ws"
     (PegRt.choice
-      [ do { _ <- PegRt.skipMany (PegRt.choice [do { _ <- peg'rule'SpaceChar
+      [ do { _ <- PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'Ws'1) "Ws*1" (PegRt.choice [do { _ <- peg'rule'SpaceChar
           ; PegPrelude.pure ()
           }, do { _ <- peg'rule'Comment
           ; PegPrelude.pure ()
@@ -483,13 +526,13 @@ peg'rule'SpaceChar =
           ; PegRt.predicate (\_col -> 
 {-# LINE 166 "bench/PegCounted.txt" #-}
  {-# COLUMN 21 #-} isSpace (firstChar c) 
-{-# LINE 487 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 530 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 166 "bench/PegCounted.txt" #-}
  {-# COLUMN 47 #-} () 
-{-# LINE 493 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 536 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -499,7 +542,7 @@ peg'rule'Comment =
   PegRt.memo peg'memo'Comment "Comment"
     (PegRt.choice
       [ do { PegRt.lit "#" "'#'"
-          ; PegRt.skipMany (PegRt.choice [do { PegRt.notP (PegRt.lit "\n" "'\\n'")
+          ; PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'Comment'1) "Comment*1" (PegRt.choice [do { PegRt.notP (PegRt.lit "\n" "'\\n'")
           ; PegRt.anyChar
           ; PegPrelude.pure ()
           }])
@@ -511,7 +554,7 @@ peg'rule'InlineSp :: PegRt.P (Peg'Store peg's) peg's (())
 peg'rule'InlineSp =
   PegRt.memo peg'memo'InlineSp "InlineSp"
     (PegRt.choice
-      [ do { PegRt.skipMany (PegRt.cls [(' ', ' '), ('\t', '\t')] "[ \\t]")
+      [ do { PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'InlineSp'1) "InlineSp*1" (PegRt.cls [(' ', ' '), ('\t', '\t')] "[ \\t]")
           ; PegPrelude.pure ()
           }
       ])
@@ -519,13 +562,13 @@ peg'rule'InlineSp =
 peg'rule'Ident :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 172 "bench/PegCounted.txt" #-}
  {-# COLUMN 10 #-}Text
-{-# LINE 523 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 566 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'Ident =
   PegRt.memo peg'memo'Ident "Ident"
     (PegRt.choice
       [ do { peg'v0 <- PegRt.capture (PegRt.choice [do { _ <- peg'rule'IdentStart
-          ; _ <- PegRt.skipMany (peg'rule'IdentChar)
+          ; _ <- PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'Ident'1) "Ident*1" (peg'rule'IdentChar)
           ; PegPrelude.pure ()
           }])
           ; PegPrelude.pure peg'v0
@@ -541,13 +584,13 @@ peg'rule'IdentStart =
           ; PegRt.predicate (\_col -> 
 {-# LINE 175 "bench/PegCounted.txt" #-}
  {-# COLUMN 22 #-} isIdentStart (firstChar c) 
-{-# LINE 545 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 588 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 175 "bench/PegCounted.txt" #-}
  {-# COLUMN 53 #-} () 
-{-# LINE 551 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 594 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -561,13 +604,13 @@ peg'rule'IdentChar =
           ; PegRt.predicate (\_col -> 
 {-# LINE 177 "bench/PegCounted.txt" #-}
  {-# COLUMN 21 #-} isIdentChar (firstChar c) 
-{-# LINE 565 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 608 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 177 "bench/PegCounted.txt" #-}
  {-# COLUMN 51 #-} () 
-{-# LINE 571 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 614 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -575,7 +618,7 @@ peg'rule'IdentChar =
 peg'rule'Verbatim :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 180 "bench/PegCounted.txt" #-}
  {-# COLUMN 13 #-}Top
-{-# LINE 579 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 622 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'Verbatim =
   PegRt.memo peg'memo'Verbatim "Verbatim"
@@ -583,7 +626,7 @@ peg'rule'Verbatim =
       [ do { peg'start <- PegRt.getOffset
           ; PegRt.lit "%{" "'%{'"
           ; l <- peg'rule'Here
-          ; b <- PegRt.capture (PegRt.skipMany (PegRt.choice [do { PegRt.notP (PegRt.lit "}%" "'}%'")
+          ; b <- PegRt.capture (PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'Verbatim'1) "Verbatim*1" (PegRt.choice [do { PegRt.notP (PegRt.lit "}%" "'}%'")
           ; PegRt.anyChar
           ; PegPrelude.pure ()
           }]))
@@ -594,7 +637,7 @@ peg'rule'Verbatim =
           ; PegPrelude.pure (
 {-# LINE 181 "bench/PegCounted.txt" #-}
  {-# COLUMN 57 #-} uncurry TVerbatim (verbatimBody l b) 
-{-# LINE 598 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 641 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -602,7 +645,7 @@ peg'rule'Verbatim =
 peg'rule'Directive :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 183 "bench/PegCounted.txt" #-}
  {-# COLUMN 14 #-}Top
-{-# LINE 606 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 649 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'Directive =
   PegRt.memo peg'memo'Directive "Directive"
@@ -615,7 +658,7 @@ peg'rule'Directive =
           }]
           ; _ <- peg'rule'InlineSp
           ; al <- peg'rule'Here
-          ; raw <- PegRt.capture (PegRt.skipMany (PegRt.choice [do { PegRt.notP (PegRt.lit "\n" "'\\n'")
+          ; raw <- PegRt.capture (PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'Directive'1) "Directive*1" (PegRt.choice [do { PegRt.notP (PegRt.lit "\n" "'\\n'")
           ; PegRt.anyChar
           ; PegPrelude.pure ()
           }]))
@@ -623,7 +666,7 @@ peg'rule'Directive =
           ; PegPrelude.pure (
 {-# LINE 184 "bench/PegCounted.txt" #-}
  {-# COLUMN 76 #-} TDirective l n al (directiveArg n raw) 
-{-# LINE 627 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 670 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -631,7 +674,7 @@ peg'rule'Directive =
 peg'rule'Declaration :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 186 "bench/PegCounted.txt" #-}
  {-# COLUMN 16 #-}Top
-{-# LINE 635 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 678 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'Declaration =
   PegRt.memo peg'memo'Declaration "Declaration"
@@ -652,7 +695,7 @@ peg'rule'Declaration =
           ; PegPrelude.pure (
 {-# LINE 189 "bench/PegCounted.txt" #-}
  {-# COLUMN 111 #-} TAnnot l n (maybe [] id ps) (maybe [] id tps) (Located tl ty) 
-{-# LINE 656 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 699 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -666,7 +709,7 @@ peg'rule'Declaration =
           ; PegPrelude.pure (
 {-# LINE 190 "bench/PegCounted.txt" #-}
  {-# COLUMN 67 #-} TDef l n (maybe [] (map templateParamName) tps) as 
-{-# LINE 670 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 713 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -688,7 +731,7 @@ peg'rule'Declaration =
           ; PegPrelude.pure (
 {-# LINE 191 "bench/PegCounted.txt" #-}
  {-# COLUMN 90 #-} TVerbatim (Loc 0 0 0) T.empty 
-{-# LINE 692 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 735 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -696,7 +739,7 @@ peg'rule'Declaration =
 peg'rule'TemplateParams :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 194 "bench/PegCounted.txt" #-}
  {-# COLUMN 19 #-}[TemplateParam]
-{-# LINE 700 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 743 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'TemplateParams =
   PegRt.memo peg'memo'TemplateParams "TemplateParams"
@@ -705,7 +748,7 @@ peg'rule'TemplateParams =
           ; PegRt.lit "<" "'<'"
           ; _ <- peg'rule'Ws
           ; p <- peg'rule'TemplateParam
-          ; ps <- PegRt.many (PegRt.choice [do { _ <- peg'rule'Ws
+          ; ps <- PegRt.manyMemo (PegRt.repSlot PegPrelude.. peg'rep'TemplateParams'1) "TemplateParams*1" (PegRt.choice [do { _ <- peg'rule'Ws
           ; PegRt.lit "," "','"
           ; _ <- peg'rule'Ws
           ; peg'v0 <- peg'rule'TemplateParam
@@ -717,7 +760,7 @@ peg'rule'TemplateParams =
           ; PegPrelude.pure (
 {-# LINE 195 "bench/PegCounted.txt" #-}
  {-# COLUMN 80 #-} p : ps 
-{-# LINE 721 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 764 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -725,7 +768,7 @@ peg'rule'TemplateParams =
 peg'rule'TemplateParam :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 197 "bench/PegCounted.txt" #-}
  {-# COLUMN 18 #-}TemplateParam
-{-# LINE 729 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 772 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'TemplateParam =
   PegRt.memo peg'memo'TemplateParam "TemplateParam"
@@ -742,7 +785,7 @@ peg'rule'TemplateParam =
           ; PegPrelude.pure (
 {-# LINE 198 "bench/PegCounted.txt" #-}
  {-# COLUMN 50 #-} TemplateParam n ty 
-{-# LINE 746 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 789 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -750,26 +793,26 @@ peg'rule'TemplateParam =
 peg'rule'TypeText :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 200 "bench/PegCounted.txt" #-}
  {-# COLUMN 13 #-}Text
-{-# LINE 754 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 797 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'TypeText =
   PegRt.memo peg'memo'TypeText "TypeText"
     (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
-          ; ty <- PegRt.capture (PegRt.skipMany (PegRt.choice [do { PegRt.notP (PegRt.lit "\n" "'\\n'")
+          ; ty <- PegRt.capture (PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'TypeText'1) "TypeText*1" (PegRt.choice [do { PegRt.notP (PegRt.lit "\n" "'\\n'")
           ; PegRt.anyChar
           ; PegPrelude.pure ()
           }]))
           ; PegRt.predicate (\_col -> 
 {-# LINE 201 "bench/PegCounted.txt" #-}
  {-# COLUMN 30 #-} not (T.null (T.stripEnd ty)) 
-{-# LINE 767 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 810 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 201 "bench/PegCounted.txt" #-}
  {-# COLUMN 63 #-} T.stripEnd ty 
-{-# LINE 773 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 816 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -777,7 +820,7 @@ peg'rule'TypeText =
 peg'rule'ParamList :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 203 "bench/PegCounted.txt" #-}
  {-# COLUMN 14 #-}[Param]
-{-# LINE 781 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 824 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'ParamList =
   PegRt.memo peg'memo'ParamList "ParamList"
@@ -791,7 +834,7 @@ peg'rule'ParamList =
 peg'rule'ParamChunks :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 206 "bench/PegCounted.txt" #-}
  {-# COLUMN 16 #-}[Param]
-{-# LINE 795 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 838 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'ParamChunks =
   PegRt.memo peg'memo'ParamChunks "ParamChunks"
@@ -804,7 +847,7 @@ peg'rule'ParamChunks =
           ; PegPrelude.pure (
 {-# LINE 207 "bench/PegCounted.txt" #-}
  {-# COLUMN 51 #-} p : rest 
-{-# LINE 808 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 851 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -814,7 +857,7 @@ peg'rule'ParamChunks =
           ; PegPrelude.pure (
 {-# LINE 208 "bench/PegCounted.txt" #-}
  {-# COLUMN 33 #-} [p] 
-{-# LINE 818 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 861 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -822,7 +865,7 @@ peg'rule'ParamChunks =
 peg'rule'ParamChunk :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 210 "bench/PegCounted.txt" #-}
  {-# COLUMN 15 #-}Param
-{-# LINE 826 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 869 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'ParamChunk =
   PegRt.memo peg'memo'ParamChunk "ParamChunk"
@@ -834,21 +877,21 @@ peg'rule'ParamChunk =
           ; PegRt.labeledMessage "argument" "expected an argument" PegPrelude.Nothing (PegRt.choice [do { PegRt.predicate (\_col -> 
 {-# LINE 211 "bench/PegCounted.txt" #-}
  {-# COLUMN 39 #-} not (T.null (T.strip c)) 
-{-# LINE 838 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 881 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           ; PegPrelude.pure ()
           }])
           ; PegRt.labeledMessage "paramform" "expected a parameter of the form name :: Type" PegPrelude.Nothing (PegRt.choice [do { PegRt.predicate (\_col -> 
 {-# LINE 211 "bench/PegCounted.txt" #-}
  {-# COLUMN 81 #-} paramError l c /= Just paramFormMessage 
-{-# LINE 845 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 888 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           ; PegPrelude.pure ()
           }])
           ; PegRt.labeledMessage "paramtype" "expected a parameter type" PegPrelude.Nothing (PegRt.choice [do { PegRt.predicate (\_col -> 
 {-# LINE 211 "bench/PegCounted.txt" #-}
  {-# COLUMN 139 #-} paramError l c == Nothing 
-{-# LINE 852 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 895 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           ; PegPrelude.pure ()
           }])
@@ -859,7 +902,7 @@ peg'rule'ParamChunk =
           ; PegPrelude.pure (
 {-# LINE 211 "bench/PegCounted.txt" #-}
  {-# COLUMN 198 #-} param l c 
-{-# LINE 863 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 906 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -867,19 +910,19 @@ peg'rule'ParamChunk =
 peg'rule'Alts :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 214 "bench/PegCounted.txt" #-}
  {-# COLUMN 9 #-}[Alt]
-{-# LINE 871 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 914 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'Alts =
   PegRt.memo peg'memo'Alts "Alts"
     (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
           ; a <- peg'rule'Alt
-          ; as <- PegRt.many (peg'rule'MoreAlt)
+          ; as <- PegRt.manyMemo (PegRt.repSlot PegPrelude.. peg'rep'Alts'1) "Alts*1" (peg'rule'MoreAlt)
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 215 "bench/PegCounted.txt" #-}
  {-# COLUMN 28 #-} a : as 
-{-# LINE 883 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 926 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -887,7 +930,7 @@ peg'rule'Alts =
 peg'rule'MoreAlt :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 217 "bench/PegCounted.txt" #-}
  {-# COLUMN 12 #-}Alt
-{-# LINE 891 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 934 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'MoreAlt =
   PegRt.memo peg'memo'MoreAlt "MoreAlt"
@@ -902,7 +945,7 @@ peg'rule'MoreAlt =
 peg'rule'Alt :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 220 "bench/PegCounted.txt" #-}
  {-# COLUMN 8 #-}Alt
-{-# LINE 906 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 949 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'Alt =
   PegRt.memo peg'memo'Alt "Alt"
@@ -910,10 +953,10 @@ peg'rule'Alt =
       [ do { peg'start <- PegRt.getOffset
           ; _ <- peg'rule'Ws
           ; l <- peg'rule'Here
-          ; is <- PegRt.many (PegRt.withCol (\_col -> peg'rule'Item (
+          ; is <- PegRt.manyMemo (PegRt.repSlot PegPrelude.. peg'rep'Alt'1) "Alt*1" (PegRt.withCol (\_col -> peg'rule'Item (
 {-# LINE 221 "bench/PegCounted.txt" #-}
  {-# COLUMN 26 #-}0
-{-# LINE 917 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 960 "bench/Conformance/Bench/PegCounted.hs" #-}
     )))
           ; _ <- peg'rule'Ws
           ; act <- PegRt.optional (peg'rule'Action)
@@ -922,7 +965,7 @@ peg'rule'Alt =
           ; PegPrelude.pure (
 {-# LINE 221 "bench/PegCounted.txt" #-}
  {-# COLUMN 61 #-} Alt l (map fst is) act c 
-{-# LINE 926 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 969 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -930,7 +973,7 @@ peg'rule'Alt =
 peg'rule'Constructor :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 224 "bench/PegCounted.txt" #-}
  {-# COLUMN 16 #-}Located Text
-{-# LINE 934 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 977 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'Constructor =
   PegRt.memo peg'memo'Constructor "Constructor"
@@ -946,7 +989,7 @@ peg'rule'Constructor =
           ; PegPrelude.pure (
 {-# LINE 225 "bench/PegCounted.txt" #-}
  {-# COLUMN 54 #-} Located l n 
-{-# LINE 950 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 993 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -954,11 +997,11 @@ peg'rule'Constructor =
 peg'rule'Item :: (
 {-# LINE 232 "bench/PegCounted.txt" #-}
  {-# COLUMN 11 #-}Int
-{-# LINE 958 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1001 "bench/Conformance/Bench/PegCounted.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 232 "bench/PegCounted.txt" #-}
  {-# COLUMN 19 #-}(Item, Int)
-{-# LINE 962 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1005 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'Item d =
   PegRt.memoArg peg'memo'Item "Item" d
@@ -971,7 +1014,7 @@ peg'rule'Item d =
           ; e <- PegRt.choice [do { peg'v0 <- PegRt.labeledMessage "expression" "expected an expression" PegPrelude.Nothing (PegRt.withCol (\_col -> peg'rule'PrefixE (
 {-# LINE 233 "bench/PegCounted.txt" #-}
  {-# COLUMN 51 #-}d
-{-# LINE 975 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1018 "bench/Conformance/Bench/PegCounted.hs" #-}
     )))
           ; PegPrelude.pure peg'v0
           }]
@@ -979,7 +1022,7 @@ peg'rule'Item d =
           ; PegPrelude.pure (
 {-# LINE 233 "bench/PegCounted.txt" #-}
  {-# COLUMN 68 #-} (Item l (Just b) (fst e), snd e) 
-{-# LINE 983 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1026 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -989,13 +1032,13 @@ peg'rule'Item d =
           ; e <- PegRt.withCol (\_col -> peg'rule'PrefixE (
 {-# LINE 234 "bench/PegCounted.txt" #-}
  {-# COLUMN 39 #-}d
-{-# LINE 993 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1036 "bench/Conformance/Bench/PegCounted.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 234 "bench/PegCounted.txt" #-}
  {-# COLUMN 43 #-} (Item l Nothing (fst e), snd e) 
-{-# LINE 999 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1042 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -1018,7 +1061,7 @@ peg'rule'DeclStart =
           ; PegPrelude.pure (
 {-# LINE 236 "bench/PegCounted.txt" #-}
  {-# COLUMN 63 #-} () 
-{-# LINE 1022 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1065 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -1026,7 +1069,7 @@ peg'rule'DeclStart =
 peg'rule'Binding :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 238 "bench/PegCounted.txt" #-}
  {-# COLUMN 12 #-}Text
-{-# LINE 1030 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1073 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'Binding =
   PegRt.memo peg'memo'Binding "Binding"
@@ -1041,11 +1084,11 @@ peg'rule'Binding =
 peg'rule'PrefixE :: (
 {-# LINE 243 "bench/PegCounted.txt" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 1045 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1088 "bench/Conformance/Bench/PegCounted.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 243 "bench/PegCounted.txt" #-}
  {-# COLUMN 22 #-}(Expr, Int)
-{-# LINE 1049 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1092 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'PrefixE d =
   PegRt.memoArg peg'memo'PrefixE "PrefixE" d
@@ -1061,7 +1104,7 @@ peg'rule'PrefixE d =
           ; PegRt.labeledMessage "nest" "the expression nests deeper than 256" PegPrelude.Nothing (PegRt.choice [do { PegRt.predicate (\_col -> 
 {-# LINE 244 "bench/PegCounted.txt" #-}
  {-# COLUMN 37 #-} d < maxDepth 
-{-# LINE 1065 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1108 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           ; PegPrelude.pure ()
           }])
@@ -1070,7 +1113,7 @@ peg'rule'PrefixE d =
           ; e <- PegRt.choice [do { peg'v0 <- PegRt.labeledMessage "expression" "expected an expression" PegPrelude.Nothing (PegRt.withCol (\_col -> peg'rule'PrefixE (
 {-# LINE 244 "bench/PegCounted.txt" #-}
  {-# COLUMN 78 #-}d + 1
-{-# LINE 1074 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1117 "bench/Conformance/Bench/PegCounted.hs" #-}
     )))
           ; PegPrelude.pure peg'v0
           }]
@@ -1078,7 +1121,7 @@ peg'rule'PrefixE d =
           ; PegPrelude.pure (
 {-# LINE 244 "bench/PegCounted.txt" #-}
  {-# COLUMN 99 #-} deeper EAnd e 
-{-# LINE 1082 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1125 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -1091,7 +1134,7 @@ peg'rule'PrefixE d =
           ; PegPrelude.pure (
 {-# LINE 245 "bench/PegCounted.txt" #-}
  {-# COLUMN 37 #-} (EPred True c, 0) 
-{-# LINE 1095 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1138 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -1105,7 +1148,7 @@ peg'rule'PrefixE d =
           ; PegRt.labeledMessage "nest" "the expression nests deeper than 256" PegPrelude.Nothing (PegRt.choice [do { PegRt.predicate (\_col -> 
 {-# LINE 246 "bench/PegCounted.txt" #-}
  {-# COLUMN 36 #-} d < maxDepth 
-{-# LINE 1109 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1152 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           ; PegPrelude.pure ()
           }])
@@ -1114,7 +1157,7 @@ peg'rule'PrefixE d =
           ; e <- PegRt.choice [do { peg'v1 <- PegRt.labeledMessage "expression" "expected an expression" PegPrelude.Nothing (PegRt.withCol (\_col -> peg'rule'PrefixE (
 {-# LINE 246 "bench/PegCounted.txt" #-}
  {-# COLUMN 77 #-}d + 1
-{-# LINE 1118 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1161 "bench/Conformance/Bench/PegCounted.hs" #-}
     )))
           ; PegPrelude.pure peg'v1
           }]
@@ -1122,7 +1165,7 @@ peg'rule'PrefixE d =
           ; PegPrelude.pure (
 {-# LINE 246 "bench/PegCounted.txt" #-}
  {-# COLUMN 98 #-} deeper ENot e 
-{-# LINE 1126 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1169 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -1135,7 +1178,7 @@ peg'rule'PrefixE d =
           ; PegPrelude.pure (
 {-# LINE 247 "bench/PegCounted.txt" #-}
  {-# COLUMN 37 #-} (EPred False c, 0) 
-{-# LINE 1139 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1182 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -1144,7 +1187,7 @@ peg'rule'PrefixE d =
           ; PegRt.labeledMessage "nest" "the expression nests deeper than 256" PegPrelude.Nothing (PegRt.choice [do { PegRt.predicate (\_col -> 
 {-# LINE 248 "bench/PegCounted.txt" #-}
  {-# COLUMN 22 #-} d < maxDepth 
-{-# LINE 1148 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1191 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           ; PegPrelude.pure ()
           }])
@@ -1152,7 +1195,7 @@ peg'rule'PrefixE d =
           ; e <- PegRt.choice [do { peg'v2 <- PegRt.labeledMessage "expression" "expected an expression" PegPrelude.Nothing (PegRt.withCol (\_col -> peg'rule'PrefixE (
 {-# LINE 248 "bench/PegCounted.txt" #-}
  {-# COLUMN 60 #-}d + 1
-{-# LINE 1156 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1199 "bench/Conformance/Bench/PegCounted.hs" #-}
     )))
           ; PegPrelude.pure peg'v2
           }]
@@ -1160,13 +1203,13 @@ peg'rule'PrefixE d =
           ; PegPrelude.pure (
 {-# LINE 248 "bench/PegCounted.txt" #-}
  {-# COLUMN 81 #-} deeper ECapture e 
-{-# LINE 1164 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1207 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       , do { peg'v3 <- PegRt.withCol (\_col -> peg'rule'Labeled (
 {-# LINE 249 "bench/PegCounted.txt" #-}
  {-# COLUMN 19 #-}d
-{-# LINE 1170 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1213 "bench/Conformance/Bench/PegCounted.hs" #-}
     ))
           ; PegPrelude.pure peg'v3
           }
@@ -1175,11 +1218,11 @@ peg'rule'PrefixE d =
 peg'rule'Labeled :: (
 {-# LINE 251 "bench/PegCounted.txt" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 1179 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1222 "bench/Conformance/Bench/PegCounted.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 251 "bench/PegCounted.txt" #-}
  {-# COLUMN 22 #-}(Expr, Int)
-{-# LINE 1183 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1226 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'Labeled d =
   PegRt.memoArg peg'memo'Labeled "Labeled" d
@@ -1188,18 +1231,18 @@ peg'rule'Labeled d =
           ; e <- PegRt.withCol (\_col -> peg'rule'SuffixE (
 {-# LINE 252 "bench/PegCounted.txt" #-}
  {-# COLUMN 22 #-}d
-{-# LINE 1192 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1235 "bench/Conformance/Bench/PegCounted.hs" #-}
     ))
           ; lab <- PegRt.optional (PegRt.withCol (\_col -> peg'rule'LabelPart (
 {-# LINE 252 "bench/PegCounted.txt" #-}
  {-# COLUMN 39 #-}d + snd e
-{-# LINE 1197 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1240 "bench/Conformance/Bench/PegCounted.hs" #-}
     )))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 252 "bench/PegCounted.txt" #-}
  {-# COLUMN 52 #-} maybe e (\(l, n) -> deeper (\x -> ELabel l x n) e) lab 
-{-# LINE 1203 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1246 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -1207,11 +1250,11 @@ peg'rule'Labeled d =
 peg'rule'LabelPart :: (
 {-# LINE 254 "bench/PegCounted.txt" #-}
  {-# COLUMN 16 #-}Int
-{-# LINE 1211 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1254 "bench/Conformance/Bench/PegCounted.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 254 "bench/PegCounted.txt" #-}
  {-# COLUMN 24 #-}(Loc, Text)
-{-# LINE 1215 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1258 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'LabelPart d =
   PegRt.memoArg peg'memo'LabelPart "LabelPart" d
@@ -1223,7 +1266,7 @@ peg'rule'LabelPart d =
           ; PegRt.labeledMessage "nest" "the expression nests deeper than 256" PegPrelude.Nothing (PegRt.choice [do { PegRt.predicate (\_col -> 
 {-# LINE 255 "bench/PegCounted.txt" #-}
  {-# COLUMN 32 #-} d < maxDepth 
-{-# LINE 1227 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1270 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           ; PegPrelude.pure ()
           }])
@@ -1233,7 +1276,7 @@ peg'rule'LabelPart d =
           ; PegPrelude.pure (
 {-# LINE 255 "bench/PegCounted.txt" #-}
  {-# COLUMN 68 #-} (l, n) 
-{-# LINE 1237 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1280 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -1241,11 +1284,11 @@ peg'rule'LabelPart d =
 peg'rule'SuffixE :: (
 {-# LINE 257 "bench/PegCounted.txt" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 1245 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1288 "bench/Conformance/Bench/PegCounted.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 257 "bench/PegCounted.txt" #-}
  {-# COLUMN 22 #-}(Expr, Int)
-{-# LINE 1249 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1292 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'SuffixE d =
   PegRt.memoArg peg'memo'SuffixE "SuffixE" d
@@ -1254,18 +1297,18 @@ peg'rule'SuffixE d =
           ; p <- PegRt.withCol (\_col -> peg'rule'Primary (
 {-# LINE 258 "bench/PegCounted.txt" #-}
  {-# COLUMN 22 #-}d
-{-# LINE 1258 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1301 "bench/Conformance/Bench/PegCounted.hs" #-}
     ))
           ; ops <- PegRt.withCol (\_col -> peg'rule'PostOps (
 {-# LINE 258 "bench/PegCounted.txt" #-}
  {-# COLUMN 37 #-}d + snd p
-{-# LINE 1263 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1306 "bench/Conformance/Bench/PegCounted.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 258 "bench/PegCounted.txt" #-}
  {-# COLUMN 49 #-} (foldl applyOp (fst p) ops, snd p + length ops) 
-{-# LINE 1269 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1312 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -1273,11 +1316,11 @@ peg'rule'SuffixE d =
 peg'rule'PostOps :: (
 {-# LINE 261 "bench/PegCounted.txt" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 1277 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1320 "bench/Conformance/Bench/PegCounted.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 261 "bench/PegCounted.txt" #-}
  {-# COLUMN 22 #-}[Char]
-{-# LINE 1281 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1324 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'PostOps d =
   PegRt.memoArg peg'memo'PostOps "PostOps" d
@@ -1286,18 +1329,18 @@ peg'rule'PostOps d =
           ; c <- PegRt.withCol (\_col -> peg'rule'PostOp (
 {-# LINE 262 "bench/PegCounted.txt" #-}
  {-# COLUMN 21 #-}d
-{-# LINE 1290 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1333 "bench/Conformance/Bench/PegCounted.hs" #-}
     ))
           ; cs <- PegRt.withCol (\_col -> peg'rule'PostOps (
 {-# LINE 262 "bench/PegCounted.txt" #-}
  {-# COLUMN 35 #-}d + 1
-{-# LINE 1295 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1338 "bench/Conformance/Bench/PegCounted.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 262 "bench/PegCounted.txt" #-}
  {-# COLUMN 43 #-} c : cs 
-{-# LINE 1301 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1344 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -1305,7 +1348,7 @@ peg'rule'PostOps d =
           ; PegPrelude.pure (
 {-# LINE 263 "bench/PegCounted.txt" #-}
  {-# COLUMN 12 #-} [] 
-{-# LINE 1309 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1352 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -1313,11 +1356,11 @@ peg'rule'PostOps d =
 peg'rule'PostOp :: (
 {-# LINE 265 "bench/PegCounted.txt" #-}
  {-# COLUMN 13 #-}Int
-{-# LINE 1317 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1360 "bench/Conformance/Bench/PegCounted.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 265 "bench/PegCounted.txt" #-}
  {-# COLUMN 21 #-}Char
-{-# LINE 1321 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1364 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'PostOp d =
   PegRt.memoArg peg'memo'PostOp "PostOp" d
@@ -1328,7 +1371,7 @@ peg'rule'PostOp d =
           ; PegRt.labeledMessage "nest" "the expression nests deeper than 256" PegPrelude.Nothing (PegRt.choice [do { PegRt.predicate (\_col -> 
 {-# LINE 266 "bench/PegCounted.txt" #-}
  {-# COLUMN 24 #-} d < maxDepth 
-{-# LINE 1332 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1375 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           ; PegPrelude.pure ()
           }])
@@ -1337,7 +1380,7 @@ peg'rule'PostOp d =
           ; PegPrelude.pure (
 {-# LINE 266 "bench/PegCounted.txt" #-}
  {-# COLUMN 57 #-} firstChar c 
-{-# LINE 1341 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1384 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -1345,11 +1388,11 @@ peg'rule'PostOp d =
 peg'rule'Primary :: (
 {-# LINE 268 "bench/PegCounted.txt" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 1349 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1392 "bench/Conformance/Bench/PegCounted.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 268 "bench/PegCounted.txt" #-}
  {-# COLUMN 22 #-}(Expr, Int)
-{-# LINE 1353 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1396 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'Primary d =
   PegRt.memoArg peg'memo'Primary "Primary" d
@@ -1361,7 +1404,7 @@ peg'rule'Primary d =
           ; PegPrelude.pure (
 {-# LINE 269 "bench/PegCounted.txt" #-}
  {-# COLUMN 24 #-} (ELit (decodeLiteral o) o, 0) 
-{-# LINE 1365 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1408 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -1371,7 +1414,7 @@ peg'rule'Primary d =
           ; PegPrelude.pure (
 {-# LINE 270 "bench/PegCounted.txt" #-}
  {-# COLUMN 23 #-} (ELit (decodeLiteral o) o, 0) 
-{-# LINE 1375 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1418 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -1381,7 +1424,7 @@ peg'rule'Primary d =
           ; PegPrelude.pure (
 {-# LINE 271 "bench/PegCounted.txt" #-}
  {-# COLUMN 27 #-} (EClass (classRanges o) o, 0) 
-{-# LINE 1385 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1428 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -1391,7 +1434,7 @@ peg'rule'Primary d =
           ; PegPrelude.pure (
 {-# LINE 272 "bench/PegCounted.txt" #-}
  {-# COLUMN 19 #-} (EAny, 0) 
-{-# LINE 1395 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1438 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -1400,7 +1443,7 @@ peg'rule'Primary d =
           ; PegRt.labeledMessage "nest" "the expression nests deeper than 256" PegPrelude.Nothing (PegRt.choice [do { PegRt.predicate (\_col -> 
 {-# LINE 273 "bench/PegCounted.txt" #-}
  {-# COLUMN 22 #-} d < maxDepth 
-{-# LINE 1404 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1447 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           ; PegPrelude.pure ()
           }])
@@ -1408,7 +1451,7 @@ peg'rule'Primary d =
           ; g <- PegRt.withCol (\_col -> peg'rule'GroupAlts (
 {-# LINE 273 "bench/PegCounted.txt" #-}
  {-# COLUMN 61 #-}d + 1
-{-# LINE 1412 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1455 "bench/Conformance/Bench/PegCounted.hs" #-}
     ))
           ; _ <- peg'rule'Ws
           ; PegRt.labeledMessage "groupaction" "actions are not allowed inside a group" PegPrelude.Nothing (PegRt.choice [do { PegRt.notP (PegRt.lit "{" "'{'")
@@ -1421,7 +1464,7 @@ peg'rule'Primary d =
           ; PegPrelude.pure (
 {-# LINE 273 "bench/PegCounted.txt" #-}
  {-# COLUMN 105 #-} deeper EGroup g 
-{-# LINE 1425 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1468 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -1433,7 +1476,7 @@ peg'rule'Primary d =
           ; PegPrelude.pure (
 {-# LINE 274 "bench/PegCounted.txt" #-}
  {-# COLUMN 44 #-} (ERef l n args, 0) 
-{-# LINE 1437 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1480 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -1443,14 +1486,14 @@ peg'rule'Primary d =
           ; as <- PegRt.withCol (\_col -> peg'rule'TemplateArgs (
 {-# LINE 275 "bench/PegCounted.txt" #-}
  {-# COLUMN 45 #-}d
-{-# LINE 1447 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1490 "bench/Conformance/Bench/PegCounted.hs" #-}
     ))
           ; vs <- PegRt.optional (peg'rule'CallArgs)
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 275 "bench/PegCounted.txt" #-}
  {-# COLUMN 62 #-} deeper (\x -> ETemplate l n x (maybe [] id vs)) as 
-{-# LINE 1454 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1497 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -1462,7 +1505,7 @@ peg'rule'Primary d =
           ; PegPrelude.pure (
 {-# LINE 276 "bench/PegCounted.txt" #-}
  {-# COLUMN 35 #-} (ERef l n [], 0) 
-{-# LINE 1466 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1509 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -1470,13 +1513,14 @@ peg'rule'Primary d =
 peg'rule'TemplateArgs :: (
 {-# LINE 280 "bench/PegCounted.txt" #-}
  {-# COLUMN 19 #-}Int
-{-# LINE 1474 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1517 "bench/Conformance/Bench/PegCounted.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 280 "bench/PegCounted.txt" #-}
  {-# COLUMN 27 #-}([Expr], Int)
-{-# LINE 1478 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1521 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'TemplateArgs d =
+  let peg'key = d in
   PegRt.memoArg peg'memo'TemplateArgs "TemplateArgs" d
     (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
@@ -1487,7 +1531,7 @@ peg'rule'TemplateArgs d =
           ; PegRt.labeledMessage "nest" "the expression nests deeper than 256" PegPrelude.Nothing (PegRt.choice [do { PegRt.predicate (\_col -> 
 {-# LINE 281 "bench/PegCounted.txt" #-}
  {-# COLUMN 32 #-} d < maxDepth 
-{-# LINE 1491 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1535 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           ; PegPrelude.pure ()
           }])
@@ -1495,14 +1539,14 @@ peg'rule'TemplateArgs d =
           ; a <- PegRt.withCol (\_col -> peg'rule'TemplateArg (
 {-# LINE 281 "bench/PegCounted.txt" #-}
  {-# COLUMN 73 #-}d + 1
-{-# LINE 1499 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1543 "bench/Conformance/Bench/PegCounted.hs" #-}
     ))
-          ; as <- PegRt.many (PegRt.choice [do { _ <- peg'rule'Ws
+          ; as <- PegRt.manyMemo (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'TemplateArgs'1) "TemplateArgs*1" (PegRt.choice [do { _ <- peg'rule'Ws
           ; PegRt.lit "," "','"
           ; peg'v0 <- PegRt.withCol (\_col -> peg'rule'TemplateArg (
 {-# LINE 281 "bench/PegCounted.txt" #-}
  {-# COLUMN 103 #-}d + 1
-{-# LINE 1506 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1550 "bench/Conformance/Bench/PegCounted.hs" #-}
     ))
           ; PegPrelude.pure peg'v0
           }])
@@ -1512,7 +1556,7 @@ peg'rule'TemplateArgs d =
           ; PegPrelude.pure (
 {-# LINE 281 "bench/PegCounted.txt" #-}
  {-# COLUMN 120 #-} (map fst (a : as), maximum (map snd (a : as))) 
-{-# LINE 1516 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1560 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -1520,11 +1564,11 @@ peg'rule'TemplateArgs d =
 peg'rule'TemplateArg :: (
 {-# LINE 283 "bench/PegCounted.txt" #-}
  {-# COLUMN 18 #-}Int
-{-# LINE 1524 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1568 "bench/Conformance/Bench/PegCounted.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 283 "bench/PegCounted.txt" #-}
  {-# COLUMN 26 #-}(Expr, Int)
-{-# LINE 1528 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1572 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'TemplateArg d =
   PegRt.memoArg peg'memo'TemplateArg "TemplateArg" d
@@ -1533,13 +1577,13 @@ peg'rule'TemplateArg d =
           ; g <- PegRt.withCol (\_col -> peg'rule'GroupAlts (
 {-# LINE 284 "bench/PegCounted.txt" #-}
  {-# COLUMN 28 #-}d
-{-# LINE 1537 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1581 "bench/Conformance/Bench/PegCounted.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 284 "bench/PegCounted.txt" #-}
  {-# COLUMN 32 #-} case fst g of { [[Item _ Nothing e]] -> (e, snd g); gs -> (EGroup gs, snd g) } 
-{-# LINE 1543 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1587 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -1547,7 +1591,7 @@ peg'rule'TemplateArg d =
 peg'rule'CallArgs :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 286 "bench/PegCounted.txt" #-}
  {-# COLUMN 13 #-}[Located Text]
-{-# LINE 1551 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1595 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'CallArgs =
   PegRt.memo peg'memo'CallArgs "CallArgs"
@@ -1561,31 +1605,32 @@ peg'rule'CallArgs =
 peg'rule'GroupAlts :: (
 {-# LINE 289 "bench/PegCounted.txt" #-}
  {-# COLUMN 16 #-}Int
-{-# LINE 1565 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1609 "bench/Conformance/Bench/PegCounted.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 289 "bench/PegCounted.txt" #-}
  {-# COLUMN 24 #-}([[Item]], Int)
-{-# LINE 1569 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1613 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'GroupAlts d =
+  let peg'key = d in
   PegRt.memoArg peg'memo'GroupAlts "GroupAlts" d
     (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
-          ; s <- PegRt.many (PegRt.withCol (\_col -> peg'rule'Item (
+          ; s <- PegRt.manyMemo (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'GroupAlts'1) "GroupAlts*1" (PegRt.withCol (\_col -> peg'rule'Item (
 {-# LINE 290 "bench/PegCounted.txt" #-}
  {-# COLUMN 21 #-}d
-{-# LINE 1578 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1623 "bench/Conformance/Bench/PegCounted.hs" #-}
     )))
-          ; ss <- PegRt.many (PegRt.withCol (\_col -> peg'rule'MoreGroup (
+          ; ss <- PegRt.manyMemo (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'GroupAlts'2) "GroupAlts*2" (PegRt.withCol (\_col -> peg'rule'MoreGroup (
 {-# LINE 290 "bench/PegCounted.txt" #-}
  {-# COLUMN 38 #-}d
-{-# LINE 1583 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1628 "bench/Conformance/Bench/PegCounted.hs" #-}
     )))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 290 "bench/PegCounted.txt" #-}
  {-# COLUMN 43 #-} withDepth (s : ss) 
-{-# LINE 1589 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1634 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -1593,21 +1638,22 @@ peg'rule'GroupAlts d =
 peg'rule'MoreGroup :: (
 {-# LINE 292 "bench/PegCounted.txt" #-}
  {-# COLUMN 16 #-}Int
-{-# LINE 1597 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1642 "bench/Conformance/Bench/PegCounted.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 292 "bench/PegCounted.txt" #-}
  {-# COLUMN 24 #-}[(Item, Int)]
-{-# LINE 1601 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1646 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'MoreGroup d =
+  let peg'key = d in
   PegRt.memoArg peg'memo'MoreGroup "MoreGroup" d
     (PegRt.choice
       [ do { _ <- peg'rule'Ws
           ; PegRt.lit "/" "'/'"
-          ; peg'v0 <- PegRt.many (PegRt.withCol (\_col -> peg'rule'Item (
+          ; peg'v0 <- PegRt.manyMemo (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'MoreGroup'1) "MoreGroup*1" (PegRt.withCol (\_col -> peg'rule'Item (
 {-# LINE 293 "bench/PegCounted.txt" #-}
  {-# COLUMN 26 #-}d
-{-# LINE 1611 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1657 "bench/Conformance/Bench/PegCounted.hs" #-}
     )))
           ; PegPrelude.pure peg'v0
           }
@@ -1618,7 +1664,7 @@ peg'rule'Lit1 =
   PegRt.memo peg'memo'Lit1 "Lit1"
     (PegRt.choice
       [ do { PegRt.lit "'" "'\\''"
-          ; PegRt.skipMany (PegRt.choice [do { _ <- peg'rule'Escape
+          ; PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'Lit1'1) "Lit1*1" (PegRt.choice [do { _ <- peg'rule'Escape
           ; PegPrelude.pure ()
           }, do { PegRt.notP (PegRt.cls [('\'', '\''), ('\\', '\\'), ('\n', '\n')] "['\\\\\\n]")
           ; PegRt.anyChar
@@ -1636,7 +1682,7 @@ peg'rule'Lit2 =
   PegRt.memo peg'memo'Lit2 "Lit2"
     (PegRt.choice
       [ do { PegRt.lit "\"" "'\"'"
-          ; PegRt.skipMany (PegRt.choice [do { _ <- peg'rule'Escape
+          ; PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'Lit2'1) "Lit2*1" (PegRt.choice [do { _ <- peg'rule'Escape
           ; PegPrelude.pure ()
           }, do { PegRt.notP (PegRt.cls [('"', '"'), ('\\', '\\'), ('\n', '\n')] "[\"\\\\\\n]")
           ; PegRt.anyChar
@@ -1673,14 +1719,14 @@ peg'rule'EscapeBody =
           ; PegRt.choice [do { PegRt.labeledMessage "ubrace" "expected '{'" PegPrelude.Nothing (PegRt.lit "{" "'{'")
           ; PegPrelude.pure ()
           }]
-          ; h <- PegRt.capture (PegRt.skipMany (PegRt.cls [('0', '9'), ('a', 'f'), ('A', 'F')] "[0-9a-fA-F]"))
+          ; h <- PegRt.capture (PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'EscapeBody'1) "EscapeBody*1" (PegRt.cls [('0', '9'), ('a', 'f'), ('A', 'F')] "[0-9a-fA-F]"))
           ; PegRt.choice [do { PegRt.labeledMessage "uclose" "expected '}'" PegPrelude.Nothing (PegRt.lit "}" "'}'")
           ; PegPrelude.pure ()
           }]
           ; PegRt.labeledMessage "uescape" "invalid \\u escape" PegPrelude.Nothing (PegRt.choice [do { PegRt.predicate (\_col -> 
 {-# LINE 303 "bench/PegCounted.txt" #-}
  {-# COLUMN 65 #-} validHex h 
-{-# LINE 1684 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1730 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           ; PegPrelude.pure ()
           }])
@@ -1688,7 +1734,7 @@ peg'rule'EscapeBody =
           ; PegPrelude.pure (
 {-# LINE 303 "bench/PegCounted.txt" #-}
  {-# COLUMN 90 #-} () 
-{-# LINE 1692 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1738 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -1701,7 +1747,7 @@ peg'rule'ClassLit =
           ; PegRt.labeledMessage "emptyclass" "empty character class" PegPrelude.Nothing (PegRt.choice [do { PegRt.notP (PegRt.lit "]" "']'")
           ; PegPrelude.pure ()
           }])
-          ; _ <- PegRt.skipMany (peg'rule'ClassItem)
+          ; _ <- PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'ClassLit'1) "ClassLit*1" (peg'rule'ClassItem)
           ; PegRt.choice [do { PegRt.labeledMessage "class" "unterminated character class" PegPrelude.Nothing (PegRt.lit "]" "']'")
           ; PegPrelude.pure ()
           }]
@@ -1725,7 +1771,7 @@ peg'rule'ClassItem =
           ; PegRt.labeledMessage "range" "the range is empty" PegPrelude.Nothing (PegRt.choice [do { PegRt.predicate (\_col -> 
 {-# LINE 307 "bench/PegCounted.txt" #-}
  {-# COLUMN 54 #-} nonEmptyRanges s 
-{-# LINE 1729 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1775 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           ; PegPrelude.pure ()
           }])
@@ -1733,7 +1779,7 @@ peg'rule'ClassItem =
           ; PegPrelude.pure (
 {-# LINE 307 "bench/PegCounted.txt" #-}
  {-# COLUMN 83 #-} () 
-{-# LINE 1737 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1783 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -1754,7 +1800,7 @@ peg'rule'ClassChar =
 peg'rule'Action :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 313 "bench/PegCounted.txt" #-}
  {-# COLUMN 11 #-}Located Text
-{-# LINE 1758 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1804 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'Action =
   PegRt.memo peg'memo'Action "Action"
@@ -1770,7 +1816,7 @@ peg'rule'Action =
           ; PegPrelude.pure (
 {-# LINE 314 "bench/PegCounted.txt" #-}
  {-# COLUMN 51 #-} Located l c 
-{-# LINE 1774 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1820 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -1778,7 +1824,7 @@ peg'rule'Action =
 peg'rule'PredCode :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 316 "bench/PegCounted.txt" #-}
  {-# COLUMN 13 #-}Located Text
-{-# LINE 1782 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1828 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'PredCode =
   PegRt.memo peg'memo'PredCode "PredCode"
@@ -1793,7 +1839,7 @@ peg'rule'PredCode =
           ; PegPrelude.pure (
 {-# LINE 317 "bench/PegCounted.txt" #-}
  {-# COLUMN 49 #-} Located l c 
-{-# LINE 1797 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1843 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -1801,7 +1847,7 @@ peg'rule'PredCode =
 peg'rule'ArgChunks :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 319 "bench/PegCounted.txt" #-}
  {-# COLUMN 14 #-}[Located Text]
-{-# LINE 1805 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1851 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'ArgChunks =
   PegRt.memo peg'memo'ArgChunks "ArgChunks"
@@ -1814,7 +1860,7 @@ peg'rule'ArgChunks =
           ; PegPrelude.pure (
 {-# LINE 320 "bench/PegCounted.txt" #-}
  {-# COLUMN 45 #-} c : rest 
-{-# LINE 1818 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1864 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -1824,7 +1870,7 @@ peg'rule'ArgChunks =
           ; PegPrelude.pure (
 {-# LINE 321 "bench/PegCounted.txt" #-}
  {-# COLUMN 29 #-} [c] 
-{-# LINE 1828 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1874 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -1832,7 +1878,7 @@ peg'rule'ArgChunks =
 peg'rule'ArgChunk :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 323 "bench/PegCounted.txt" #-}
  {-# COLUMN 13 #-}Located Text
-{-# LINE 1836 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1882 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
 peg'rule'ArgChunk =
   PegRt.memo peg'memo'ArgChunk "ArgChunk"
@@ -1844,7 +1890,7 @@ peg'rule'ArgChunk =
           ; PegRt.labeledMessage "argument" "expected an argument" PegPrelude.Nothing (PegRt.choice [do { PegRt.predicate (\_col -> 
 {-# LINE 324 "bench/PegCounted.txt" #-}
  {-# COLUMN 37 #-} not (T.null (T.strip c)) 
-{-# LINE 1848 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1894 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           ; PegPrelude.pure ()
           }])
@@ -1855,7 +1901,7 @@ peg'rule'ArgChunk =
           ; PegPrelude.pure (
 {-# LINE 324 "bench/PegCounted.txt" #-}
  {-# COLUMN 94 #-} Located l c 
-{-# LINE 1859 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 1905 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])
@@ -1864,7 +1910,7 @@ peg'rule'ActionCode :: PegRt.P (Peg'Store peg's) peg's (())
 peg'rule'ActionCode =
   PegRt.memo peg'memo'ActionCode "ActionCode"
     (PegRt.choice
-      [ do { _ <- PegRt.skipMany (peg'rule'HsPart)
+      [ do { _ <- PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'ActionCode'1) "ActionCode*1" (peg'rule'HsPart)
           ; PegPrelude.pure ()
           }
       ])
@@ -1873,7 +1919,7 @@ peg'rule'ArgCode :: PegRt.P (Peg'Store peg's) peg's (())
 peg'rule'ArgCode =
   PegRt.memo peg'memo'ArgCode "ArgCode"
     (PegRt.choice
-      [ do { _ <- PegRt.skipMany (PegRt.choice [do { PegRt.notP (PegRt.lit "," "','")
+      [ do { _ <- PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'ArgCode'1) "ArgCode*1" (PegRt.choice [do { PegRt.notP (PegRt.lit "," "','")
           ; _ <- peg'rule'HsPart
           ; PegPrelude.pure ()
           }])
@@ -1908,7 +1954,7 @@ peg'rule'HsParen =
   PegRt.memo peg'memo'HsParen "HsParen"
     (PegRt.choice
       [ do { PegRt.lit "(" "'('"
-          ; _ <- PegRt.skipMany (peg'rule'HsInner)
+          ; _ <- PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'HsParen'1) "HsParen*1" (peg'rule'HsInner)
           ; PegRt.lit ")" "')'"
           ; PegPrelude.pure ()
           }
@@ -1922,12 +1968,12 @@ peg'rule'HsNested =
           ; PegPrelude.pure ()
           }
       , do { PegRt.lit "[" "'['"
-          ; _ <- PegRt.skipMany (peg'rule'HsInner)
+          ; _ <- PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'HsNested'1) "HsNested*1" (peg'rule'HsInner)
           ; PegRt.lit "]" "']'"
           ; PegPrelude.pure ()
           }
       , do { PegRt.lit "{" "'{'"
-          ; _ <- PegRt.skipMany (peg'rule'HsInner)
+          ; _ <- PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'HsNested'2) "HsNested*2" (peg'rule'HsInner)
           ; PegRt.lit "}" "'}'"
           ; PegPrelude.pure ()
           }
@@ -1960,7 +2006,7 @@ peg'rule'HsString =
   PegRt.memo peg'memo'HsString "HsString"
     (PegRt.choice
       [ do { PegRt.lit "\"" "'\"'"
-          ; PegRt.skipMany (PegRt.choice [do { PegRt.lit "\\" "'\\\\'"
+          ; PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'HsString'1) "HsString*1" (PegRt.choice [do { PegRt.lit "\\" "'\\\\'"
           ; PegRt.anyChar
           ; PegPrelude.pure ()
           }, do { PegRt.notP (PegRt.lit "\"" "'\"'")
@@ -1981,7 +2027,7 @@ peg'rule'HsChar =
       [ do { PegRt.lit "'" "'\\''"
           ; PegRt.lit "\\" "'\\\\'"
           ; PegRt.anyChar
-          ; PegRt.skipMany (PegRt.choice [do { PegRt.notP (PegRt.lit "'" "'\\''")
+          ; PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'HsChar'1) "HsChar*1" (PegRt.choice [do { PegRt.notP (PegRt.lit "'" "'\\''")
           ; PegRt.anyChar
           ; PegPrelude.pure ()
           }])
@@ -2010,14 +2056,14 @@ peg'rule'HsIdent =
           ; PegRt.predicate (\_col -> 
 {-# LINE 359 "bench/PegCounted.txt" #-}
  {-# COLUMN 19 #-} isIdentChar (firstChar c) && firstChar c /= '\'' 
-{-# LINE 2014 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 2060 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
-          ; _ <- PegRt.skipMany (peg'rule'IdentChar)
+          ; _ <- PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'HsIdent'1) "HsIdent*1" (peg'rule'IdentChar)
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 359 "bench/PegCounted.txt" #-}
  {-# COLUMN 83 #-} () 
-{-# LINE 2021 "bench/Conformance/Bench/PegCounted.hs" #-}
+{-# LINE 2067 "bench/Conformance/Bench/PegCounted.hs" #-}
     )
           }
       ])

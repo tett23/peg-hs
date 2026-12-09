@@ -3524,119 +3524,359 @@ peg'config = PegRt.defaultConfig
 data Peg'Store peg's = Peg'Store
   { peg'memo'D1_S :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'D1_A :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D1_A'1 :: PegRt.RepTable peg's
   , peg'memo'D2_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D2_S'1 :: PegRt.RepTable peg's
+  , peg'rep'D2_S'2 :: PegRt.RepTable peg's
+  , peg'rep'D2_S'3 :: PegRt.RepTable peg's
+  , peg'rep'D2_S'4 :: PegRt.RepTable peg's
+  , peg'rep'D2_S'5 :: PegRt.RepTable peg's
   , peg'memo'D2_R :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D2_R'1 :: PegRt.RepTable peg's
   , peg'memo'D3_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D3_S'1 :: PegRt.RepTable peg's
+  , peg'rep'D3_S'2 :: PegRt.RepTable peg's
+  , peg'rep'D3_S'3 :: PegRt.RepTable peg's
   , peg'memo'D3_A :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'D3_B :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D3_B'1 :: PegRt.RepTable peg's
+  , peg'rep'D3_B'2 :: PegRt.RepTable peg's
   , peg'memo'D3_R :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D3_R'1 :: PegRt.RepTable peg's
   , peg'memo'D4_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D4_S'1 :: PegRt.RepTable peg's
+  , peg'rep'D4_S'2 :: PegRt.RepTable peg's
+  , peg'rep'D4_S'3 :: PegRt.RepTable peg's
   , peg'memo'D4_A :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D4_A'1 :: PegRt.RepTable peg's
+  , peg'rep'D4_A'2 :: PegRt.RepTable peg's
+  , peg'rep'D4_A'3 :: PegRt.RepTable peg's
+  , peg'rep'D4_A'4 :: PegRt.RepTable peg's
   , peg'memo'D5_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D5_S'1 :: PegRt.RepTable peg's
   , peg'memo'D5_A :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D5_A'1 :: PegRt.RepTable peg's
+  , peg'rep'D5_A'2 :: PegRt.RepTable peg's
+  , peg'rep'D5_A'3 :: PegRt.RepTable peg's
+  , peg'rep'D5_A'4 :: PegRt.RepTable peg's
+  , peg'rep'D5_A'5 :: PegRt.RepTable peg's
   , peg'memo'D5_R :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D5_R'1 :: PegRt.RepTable peg's
   , peg'memo'D6_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D6_S'1 :: PegRt.RepTable peg's
+  , peg'rep'D6_S'2 :: PegRt.RepTable peg's
+  , peg'rep'D6_S'3 :: PegRt.RepTable peg's
   , peg'memo'D6_A :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D6_A'1 :: PegRt.RepTable peg's
+  , peg'rep'D6_A'2 :: PegRt.RepTable peg's
+  , peg'rep'D6_A'3 :: PegRt.RepTable peg's
+  , peg'rep'D6_A'4 :: PegRt.RepTable peg's
+  , peg'rep'D6_A'5 :: PegRt.RepTable peg's
   , peg'memo'D6_B :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D6_B'1 :: PegRt.RepTable peg's
   , peg'memo'D7_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D7_S'1 :: PegRt.RepTable peg's
+  , peg'rep'D7_S'2 :: PegRt.RepTable peg's
   , peg'memo'D7_A :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'D7_B :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D7_B'1 :: PegRt.RepTable peg's
   , peg'memo'D7_R :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D7_R'1 :: PegRt.RepTable peg's
   , peg'memo'D8_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D8_S'1 :: PegRt.RepTable peg's
+  , peg'rep'D8_S'2 :: PegRt.RepTable peg's
+  , peg'rep'D8_S'3 :: PegRt.RepTable peg's
+  , peg'rep'D8_S'4 :: PegRt.RepTable peg's
   , peg'memo'D8_R :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D8_R'1 :: PegRt.RepTable peg's
   , peg'memo'D9_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D9_S'1 :: PegRt.RepTable peg's
+  , peg'rep'D9_S'2 :: PegRt.RepTable peg's
+  , peg'rep'D9_S'3 :: PegRt.RepTable peg's
+  , peg'rep'D9_S'4 :: PegRt.RepTable peg's
+  , peg'rep'D9_S'5 :: PegRt.RepTable peg's
+  , peg'rep'D9_S'6 :: PegRt.RepTable peg's
+  , peg'rep'D9_S'7 :: PegRt.RepTable peg's
   , peg'memo'D9_R :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D9_R'1 :: PegRt.RepTable peg's
   , peg'memo'D10_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D10_S'1 :: PegRt.RepTable peg's
+  , peg'rep'D10_S'2 :: PegRt.RepTable peg's
   , peg'memo'D10_A :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D10_A'1 :: PegRt.RepTable peg's
+  , peg'rep'D10_A'2 :: PegRt.RepTable peg's
+  , peg'rep'D10_A'3 :: PegRt.RepTable peg's
+  , peg'rep'D10_A'4 :: PegRt.RepTable peg's
+  , peg'rep'D10_A'5 :: PegRt.RepTable peg's
+  , peg'rep'D10_A'6 :: PegRt.RepTable peg's
+  , peg'rep'D10_A'7 :: PegRt.RepTable peg's
+  , peg'rep'D10_A'8 :: PegRt.RepTable peg's
+  , peg'rep'D10_A'9 :: PegRt.RepTable peg's
+  , peg'rep'D10_A'10 :: PegRt.RepTable peg's
+  , peg'rep'D10_A'11 :: PegRt.RepTable peg's
   , peg'memo'D11_S :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'D12_S :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'D12_R :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D12_R'1 :: PegRt.RepTable peg's
   , peg'memo'D13_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D13_S'1 :: PegRt.RepTable peg's
+  , peg'rep'D13_S'2 :: PegRt.RepTable peg's
+  , peg'rep'D13_S'3 :: PegRt.RepTable peg's
+  , peg'rep'D13_S'4 :: PegRt.RepTable peg's
   , peg'memo'D14_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D14_S'1 :: PegRt.RepTable peg's
   , peg'memo'D14_R :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D14_R'1 :: PegRt.RepTable peg's
   , peg'memo'D15_S :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'D15_A :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'D15_B :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D15_B'1 :: PegRt.RepTable peg's
   , peg'memo'D15_R :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D15_R'1 :: PegRt.RepTable peg's
   , peg'memo'D16_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D16_S'1 :: PegRt.RepTable peg's
+  , peg'rep'D16_S'2 :: PegRt.RepTable peg's
+  , peg'rep'D16_S'3 :: PegRt.RepTable peg's
+  , peg'rep'D16_S'4 :: PegRt.RepTable peg's
+  , peg'rep'D16_S'5 :: PegRt.RepTable peg's
+  , peg'rep'D16_S'6 :: PegRt.RepTable peg's
+  , peg'rep'D16_S'7 :: PegRt.RepTable peg's
   , peg'memo'D16_A :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D16_A'1 :: PegRt.RepTable peg's
+  , peg'rep'D16_A'2 :: PegRt.RepTable peg's
   , peg'memo'D16_B :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D16_B'1 :: PegRt.RepTable peg's
   , peg'memo'D17_S :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'D17_A :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'D17_R :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D17_R'1 :: PegRt.RepTable peg's
   , peg'memo'D18_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D18_S'1 :: PegRt.RepTable peg's
   , peg'memo'D19_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D19_S'1 :: PegRt.RepTable peg's
   , peg'memo'D19_A :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D19_A'1 :: PegRt.RepTable peg's
+  , peg'rep'D19_A'2 :: PegRt.RepTable peg's
   , peg'memo'D19_R :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D19_R'1 :: PegRt.RepTable peg's
   , peg'memo'D20_S :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'D20_A :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D20_A'1 :: PegRt.RepTable peg's
+  , peg'rep'D20_A'2 :: PegRt.RepTable peg's
+  , peg'rep'D20_A'3 :: PegRt.RepTable peg's
+  , peg'rep'D20_A'4 :: PegRt.RepTable peg's
+  , peg'rep'D20_A'5 :: PegRt.RepTable peg's
+  , peg'rep'D20_A'6 :: PegRt.RepTable peg's
+  , peg'rep'D20_A'7 :: PegRt.RepTable peg's
+  , peg'rep'D20_A'8 :: PegRt.RepTable peg's
+  , peg'rep'D20_A'9 :: PegRt.RepTable peg's
+  , peg'rep'D20_A'10 :: PegRt.RepTable peg's
   , peg'memo'D20_B :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D20_B'1 :: PegRt.RepTable peg's
   , peg'memo'D21_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D21_S'1 :: PegRt.RepTable peg's
+  , peg'rep'D21_S'2 :: PegRt.RepTable peg's
+  , peg'rep'D21_S'3 :: PegRt.RepTable peg's
   , peg'memo'D22_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D22_S'1 :: PegRt.RepTable peg's
+  , peg'rep'D22_S'2 :: PegRt.RepTable peg's
   , peg'memo'D22_A :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D22_A'1 :: PegRt.RepTable peg's
   , peg'memo'D22_R :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D22_R'1 :: PegRt.RepTable peg's
   , peg'memo'D23_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D23_S'1 :: PegRt.RepTable peg's
+  , peg'rep'D23_S'2 :: PegRt.RepTable peg's
+  , peg'rep'D23_S'3 :: PegRt.RepTable peg's
+  , peg'rep'D23_S'4 :: PegRt.RepTable peg's
+  , peg'rep'D23_S'5 :: PegRt.RepTable peg's
   , peg'memo'D23_A :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D23_A'1 :: PegRt.RepTable peg's
+  , peg'rep'D23_A'2 :: PegRt.RepTable peg's
+  , peg'rep'D23_A'3 :: PegRt.RepTable peg's
   , peg'memo'D24_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D24_S'1 :: PegRt.RepTable peg's
+  , peg'rep'D24_S'2 :: PegRt.RepTable peg's
+  , peg'rep'D24_S'3 :: PegRt.RepTable peg's
   , peg'memo'D24_R :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D24_R'1 :: PegRt.RepTable peg's
   , peg'memo'D25_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D25_S'1 :: PegRt.RepTable peg's
+  , peg'rep'D25_S'2 :: PegRt.RepTable peg's
   , peg'memo'D25_A :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D25_A'1 :: PegRt.RepTable peg's
+  , peg'rep'D25_A'2 :: PegRt.RepTable peg's
   , peg'memo'D25_R :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D25_R'1 :: PegRt.RepTable peg's
   , peg'memo'D26_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D26_S'1 :: PegRt.RepTable peg's
+  , peg'rep'D26_S'2 :: PegRt.RepTable peg's
+  , peg'rep'D26_S'3 :: PegRt.RepTable peg's
+  , peg'rep'D26_S'4 :: PegRt.RepTable peg's
+  , peg'rep'D26_S'5 :: PegRt.RepTable peg's
   , peg'memo'D26_A :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'D26_B :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D26_B'1 :: PegRt.RepTable peg's
+  , peg'rep'D26_B'2 :: PegRt.RepTable peg's
+  , peg'rep'D26_B'3 :: PegRt.RepTable peg's
+  , peg'rep'D26_B'4 :: PegRt.RepTable peg's
+  , peg'rep'D26_B'5 :: PegRt.RepTable peg's
+  , peg'rep'D26_B'6 :: PegRt.RepTable peg's
+  , peg'rep'D26_B'7 :: PegRt.RepTable peg's
+  , peg'rep'D26_B'8 :: PegRt.RepTable peg's
+  , peg'rep'D26_B'9 :: PegRt.RepTable peg's
+  , peg'rep'D26_B'10 :: PegRt.RepTable peg's
   , peg'memo'D26_R :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D26_R'1 :: PegRt.RepTable peg's
   , peg'memo'D27_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D27_S'1 :: PegRt.RepTable peg's
   , peg'memo'D28_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D28_S'1 :: PegRt.RepTable peg's
+  , peg'rep'D28_S'2 :: PegRt.RepTable peg's
+  , peg'rep'D28_S'3 :: PegRt.RepTable peg's
+  , peg'rep'D28_S'4 :: PegRt.RepTable peg's
   , peg'memo'D28_R :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D28_R'1 :: PegRt.RepTable peg's
   , peg'memo'D29_S :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'D30_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D30_S'1 :: PegRt.RepTable peg's
+  , peg'rep'D30_S'2 :: PegRt.RepTable peg's
+  , peg'rep'D30_S'3 :: PegRt.RepTable peg's
+  , peg'rep'D30_S'4 :: PegRt.RepTable peg's
   , peg'memo'D30_A :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D30_A'1 :: PegRt.RepTable peg's
   , peg'memo'D30_R :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D30_R'1 :: PegRt.RepTable peg's
   , peg'memo'D31_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D31_S'1 :: PegRt.RepTable peg's
+  , peg'rep'D31_S'2 :: PegRt.RepTable peg's
+  , peg'rep'D31_S'3 :: PegRt.RepTable peg's
+  , peg'rep'D31_S'4 :: PegRt.RepTable peg's
   , peg'memo'D31_B :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D31_B'1 :: PegRt.RepTable peg's
+  , peg'rep'D31_B'2 :: PegRt.RepTable peg's
+  , peg'rep'D31_B'3 :: PegRt.RepTable peg's
+  , peg'rep'D31_B'4 :: PegRt.RepTable peg's
   , peg'memo'D31_R :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D31_R'1 :: PegRt.RepTable peg's
   , peg'memo'D32_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D32_S'1 :: PegRt.RepTable peg's
+  , peg'rep'D32_S'2 :: PegRt.RepTable peg's
+  , peg'rep'D32_S'3 :: PegRt.RepTable peg's
+  , peg'rep'D32_S'4 :: PegRt.RepTable peg's
+  , peg'rep'D32_S'5 :: PegRt.RepTable peg's
+  , peg'rep'D32_S'6 :: PegRt.RepTable peg's
+  , peg'rep'D32_S'7 :: PegRt.RepTable peg's
+  , peg'rep'D32_S'8 :: PegRt.RepTable peg's
+  , peg'rep'D32_S'9 :: PegRt.RepTable peg's
   , peg'memo'D32_R :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D32_R'1 :: PegRt.RepTable peg's
   , peg'memo'D33_S :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'D33_A :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'D33_R :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D33_R'1 :: PegRt.RepTable peg's
   , peg'memo'D34_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D34_S'1 :: PegRt.RepTable peg's
+  , peg'rep'D34_S'2 :: PegRt.RepTable peg's
+  , peg'rep'D34_S'3 :: PegRt.RepTable peg's
   , peg'memo'D34_A :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D34_A'1 :: PegRt.RepTable peg's
   , peg'memo'D35_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D35_S'1 :: PegRt.RepTable peg's
+  , peg'rep'D35_S'2 :: PegRt.RepTable peg's
+  , peg'rep'D35_S'3 :: PegRt.RepTable peg's
+  , peg'rep'D35_S'4 :: PegRt.RepTable peg's
   , peg'memo'D35_R :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D35_R'1 :: PegRt.RepTable peg's
   , peg'memo'D36_A :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D36_A'1 :: PegRt.RepTable peg's
+  , peg'rep'D36_A'2 :: PegRt.RepTable peg's
+  , peg'rep'D36_A'3 :: PegRt.RepTable peg's
+  , peg'rep'D36_A'4 :: PegRt.RepTable peg's
+  , peg'rep'D36_A'5 :: PegRt.RepTable peg's
+  , peg'rep'D36_A'6 :: PegRt.RepTable peg's
+  , peg'rep'D36_A'7 :: PegRt.RepTable peg's
   , peg'memo'D37_S :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'D37_A :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D37_A'1 :: PegRt.RepTable peg's
+  , peg'rep'D37_A'2 :: PegRt.RepTable peg's
+  , peg'rep'D37_A'3 :: PegRt.RepTable peg's
+  , peg'rep'D37_A'4 :: PegRt.RepTable peg's
+  , peg'rep'D37_A'5 :: PegRt.RepTable peg's
+  , peg'rep'D37_A'6 :: PegRt.RepTable peg's
+  , peg'rep'D37_A'7 :: PegRt.RepTable peg's
   , peg'memo'D38_S :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'D38_A :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D38_A'1 :: PegRt.RepTable peg's
   , peg'memo'D39_S :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'D40_S :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'D41_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D41_S'1 :: PegRt.RepTable peg's
+  , peg'rep'D41_S'2 :: PegRt.RepTable peg's
+  , peg'rep'D41_S'3 :: PegRt.RepTable peg's
+  , peg'rep'D41_S'4 :: PegRt.RepTable peg's
   , peg'memo'D41_R :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D41_R'1 :: PegRt.RepTable peg's
   , peg'memo'D42_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D42_S'1 :: PegRt.RepTable peg's
   , peg'memo'D42_A :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D42_A'1 :: PegRt.RepTable peg's
+  , peg'rep'D42_A'2 :: PegRt.RepTable peg's
+  , peg'rep'D42_A'3 :: PegRt.RepTable peg's
   , peg'memo'D43_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D43_S'1 :: PegRt.RepTable peg's
+  , peg'rep'D43_S'2 :: PegRt.RepTable peg's
+  , peg'rep'D43_S'3 :: PegRt.RepTable peg's
   , peg'memo'D43_R :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D43_R'1 :: PegRt.RepTable peg's
   , peg'memo'D44_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D44_S'1 :: PegRt.RepTable peg's
   , peg'memo'D44_A :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D44_A'1 :: PegRt.RepTable peg's
+  , peg'rep'D44_A'2 :: PegRt.RepTable peg's
+  , peg'rep'D44_A'3 :: PegRt.RepTable peg's
+  , peg'rep'D44_A'4 :: PegRt.RepTable peg's
   , peg'memo'D44_R :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D44_R'1 :: PegRt.RepTable peg's
   , peg'memo'D45_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D45_S'1 :: PegRt.RepTable peg's
+  , peg'rep'D45_S'2 :: PegRt.RepTable peg's
   , peg'memo'D45_A :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'D46_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D46_S'1 :: PegRt.RepTable peg's
+  , peg'rep'D46_S'2 :: PegRt.RepTable peg's
+  , peg'rep'D46_S'3 :: PegRt.RepTable peg's
+  , peg'rep'D46_S'4 :: PegRt.RepTable peg's
+  , peg'rep'D46_S'5 :: PegRt.RepTable peg's
   , peg'memo'D46_R :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D46_R'1 :: PegRt.RepTable peg's
   , peg'memo'D47_S :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'D47_A :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'D48_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D48_S'1 :: PegRt.RepTable peg's
+  , peg'rep'D48_S'2 :: PegRt.RepTable peg's
   , peg'memo'D49_S :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D49_S'1 :: PegRt.RepTable peg's
+  , peg'rep'D49_S'2 :: PegRt.RepTable peg's
+  , peg'rep'D49_S'3 :: PegRt.RepTable peg's
+  , peg'rep'D49_S'4 :: PegRt.RepTable peg's
   , peg'memo'D49_A :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'D49_A'1 :: PegRt.RepTable peg's
+  , peg'rep'D49_A'2 :: PegRt.RepTable peg's
+  , peg'rep'D49_A'3 :: PegRt.RepTable peg's
+  , peg'rep'D49_A'4 :: PegRt.RepTable peg's
+  , peg'rep'D49_A'5 :: PegRt.RepTable peg's
+  , peg'rep'D49_A'6 :: PegRt.RepTable peg's
+  , peg'rep'D49_A'7 :: PegRt.RepTable peg's
+  , peg'rep'D49_A'8 :: PegRt.RepTable peg's
+  , peg'rep'D49_A'9 :: PegRt.RepTable peg's
   , peg'memo'D50_S :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'D50_A :: PegRt.Table peg's ((()), [PegRt.Child])
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
 
 peg'rule'D1_S :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D1_S =
@@ -3659,7 +3899,7 @@ peg'rule'D1_A =
     (PegRt.node syntaxKindD1_A (PegRt.choice
       [ do { (x1, peg'k0) <- PegRt.label "x1" (peg'rule'D1_B)
           ; PegRt.touch x1
-          ; (_, peg'k2) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k1) <- peg'rule'D1_B
+          ; (_, peg'k2) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D1_A'1) "D1_A*1") (PegRt.choice [do { (_, peg'k1) <- peg'rule'D1_B
           ; PegPrelude.pure ((), peg'k1)
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k2])
@@ -3720,7 +3960,7 @@ peg'rule'D2_S =
           }]
           ; PegPrelude.pure ((), peg'k3)
           }
-      , do { (x1, peg'k10) <- PegRt.label "x1" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k9) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k4) <- PegRt.plain (PegRt.anyChar)
+      , do { (x1, peg'k10) <- PegRt.label "x1" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k9) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D2_S'1) "D2_S*1") (PegRt.choice [do { (_, peg'k4) <- PegRt.plain (PegRt.anyChar)
           ; (_, peg'k5) <- peg'rule'D2_S
           ; (_, peg'k8) <- PegRt.choice [do { (_, peg'k6) <- peg'rule'D2_S
           ; (_, peg'k7) <- PegRt.labeledMessageS "D2_l" "missing D2_" (PegPrelude.Just (PegRt.voidS peg'rule'D2_R)) (PegRt.voidS (peg'rule'D2_S))
@@ -3731,7 +3971,7 @@ peg'rule'D2_S =
           ; PegPrelude.pure ((), peg'k9)
           }]))
           ; PegRt.touch x1
-          ; (_, peg'k43) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k26) <- PegRt.choice [do { (_, peg'k25) <- PegRt.labeledMessageS "D2_l" "missing D2_" (PegPrelude.Just (PegRt.voidS peg'rule'D2_R)) (PegRt.voidS (PegRt.choice [do { (_, peg'k12) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k11) <- peg'rule'D2_S
+          ; (_, peg'k43) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k26) <- PegRt.choice [do { (_, peg'k25) <- PegRt.labeledMessageS "D2_l" "missing D2_" (PegPrelude.Just (PegRt.voidS peg'rule'D2_R)) (PegRt.voidS (PegRt.choice [do { (_, peg'k12) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D2_S'2) "D2_S*2") (PegRt.choice [do { (_, peg'k11) <- peg'rule'D2_S
           ; PegPrelude.pure ((), peg'k11)
           }])
           ; (_, peg'k16) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k13) <- PegRt.plain (PegRt.lit "c" "'c'")
@@ -3743,7 +3983,7 @@ peg'rule'D2_S =
           ; PegPrelude.pure ((), peg'k17)
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k12, peg'k16, peg'k18])
-          }, do { (_, peg'k20) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k19) <- PegRt.plain (PegRt.lit "c" "'c'")
+          }, do { (_, peg'k20) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D2_S'3) "D2_S*3") (PegRt.choice [do { (_, peg'k19) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), peg'k19)
           }])
           ; (_, peg'k24) <- PegRt.choice [do { (_, peg'k21) <- PegRt.plain (PegRt.lit "ab" "'ab'")
@@ -3756,7 +3996,7 @@ peg'rule'D2_S =
           }]))
           ; PegPrelude.pure ((), peg'k25)
           }]
-          ; (_, peg'k35) <- PegRt.choice [do { (_, peg'k28) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k27) <- peg'rule'D2_S
+          ; (_, peg'k35) <- PegRt.choice [do { (_, peg'k28) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D2_S'4) "D2_S*4") (PegRt.choice [do { (_, peg'k27) <- peg'rule'D2_S
           ; PegPrelude.pure ((), peg'k27)
           }])
           ; PegPrelude.pure ((), peg'k28)
@@ -3770,7 +4010,7 @@ peg'rule'D2_S =
           }]
           ; PegPrelude.pure ((), peg'k34)
           }]
-          ; (_, peg'k42) <- PegRt.choice [do { (_, peg'k37) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k36) <- PegRt.plain (PegRt.lit "b" "'b'")
+          ; (_, peg'k42) <- PegRt.choice [do { (_, peg'k37) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D2_S'5) "D2_S*5") (PegRt.choice [do { (_, peg'k36) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; PegPrelude.pure ((), peg'k36)
           }])
           ; (_, peg'k38) <- PegRt.plain (PegRt.lit "c" "'c'")
@@ -3791,7 +4031,7 @@ peg'rule'D2_R :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D2_R =
   PegRt.memo peg'memo'D2_R "D2_R"
     (PegRt.node syntaxKindD2_R (PegRt.choice
-      [ do { (_, peg'k2) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
+      [ do { (_, peg'k2) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D2_R'1) "D2_R*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -3872,7 +4112,7 @@ peg'rule'D3_S =
           }]
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k40, peg'k45])
           }]
-          ; (_, peg'k63) <- PegRt.choice [do { (_, peg'k48) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k47) <- peg'rule'D3_A
+          ; (_, peg'k63) <- PegRt.choice [do { (_, peg'k48) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D3_S'1) "D3_S*1") (PegRt.choice [do { (_, peg'k47) <- peg'rule'D3_A
           ; PegPrelude.pure ((), peg'k47)
           }])
           ; (_, peg'k49) <- peg'rule'D3_S
@@ -3903,7 +4143,7 @@ peg'rule'D3_S =
           ; (_, peg'k66) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k64, peg'k65, peg'k66])
           }])
-          ; (_, peg'k69) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k68) <- peg'rule'D3_S
+          ; (_, peg'k69) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D3_S'2) "D3_S*2") (PegRt.choice [do { (_, peg'k68) <- peg'rule'D3_S
           ; PegPrelude.pure ((), peg'k68)
           }])
           ; (_, peg'k70) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.labeledS "D3_l" (PegPrelude.Just (PegRt.voidS peg'rule'D3_R)) (PegRt.voidS (PegRt.plain (PegRt.anyChar))))
@@ -3928,7 +4168,7 @@ peg'rule'D3_S =
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k74, peg'k80, peg'k83])
           }])
           ; (_, peg'k85) <- peg'rule'D3_S
-          ; (_, peg'k90) <- PegRt.choice [do { (_, peg'k87) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k86) <- PegRt.plain (PegRt.lit "b" "'b'")
+          ; (_, peg'k90) <- PegRt.choice [do { (_, peg'k87) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D3_S'3) "D3_S*3") (PegRt.choice [do { (_, peg'k86) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; PegPrelude.pure ((), peg'k86)
           }])
           ; PegPrelude.pure ((), peg'k87)
@@ -3984,7 +4224,7 @@ peg'rule'D3_B =
           ; PegPrelude.pure ((), peg'k2)
           }])
           ; (_, peg'k4) <- PegRt.plain (PegRt.lit "c" "'c'")
-          ; (x3, peg'k17) <- PegRt.label "x3" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k6) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k5) <- peg'rule'D3_B
+          ; (x3, peg'k17) <- PegRt.label "x3" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k6) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D3_B'1) "D3_B*1") (PegRt.choice [do { (_, peg'k5) <- peg'rule'D3_B
           ; PegPrelude.pure ((), peg'k5)
           }])
           ; (_, peg'k7) <- PegRt.plain (PegRt.lit "a" "'a'")
@@ -4017,7 +4257,7 @@ peg'rule'D3_B =
           ; (_, peg'k24) <- PegRt.labeledS "D3_l" (PegPrelude.Just (PegRt.voidS peg'rule'D3_R)) (PegRt.voidS (PegRt.plain (PegRt.lit "b" "'b'")))
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k22, peg'k23, peg'k24])
           }]
-          ; (_, peg'k28) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k26) <- peg'rule'D3_S
+          ; (_, peg'k28) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D3_B'2) "D3_B*2") (PegRt.choice [do { (_, peg'k26) <- peg'rule'D3_S
           ; (_, peg'k27) <- peg'rule'D3_B
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k26, peg'k27])
           }])
@@ -4043,7 +4283,7 @@ peg'rule'D3_R :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D3_R =
   PegRt.memo peg'memo'D3_R "D3_R"
     (PegRt.node syntaxKindD3_R (PegRt.choice
-      [ do { (_, peg'k2) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
+      [ do { (_, peg'k2) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D3_R'1) "D3_R*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -4072,7 +4312,7 @@ peg'rule'D4_S =
           ; PegPrelude.pure ((), peg'k8)
           }
       , do { (_, peg'k9) <- PegRt.plain (PegRt.anyChar)
-          ; (_, peg'k18) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k16) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k10) <- PegRt.plain (PegRt.lit "c" "'c'")
+          ; (_, peg'k18) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k16) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D4_S'1) "D4_S*1") (PegRt.choice [do { (_, peg'k10) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k14) <- PegRt.choice [do { (_, peg'k11) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; (_, peg'k12) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k11, peg'k12])
@@ -4085,7 +4325,7 @@ peg'rule'D4_S =
           ; (_, peg'k17) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k16, peg'k17])
           }])
-          ; (x3, peg'k22) <- PegRt.label "x3" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k20) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k19) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          ; (x3, peg'k22) <- PegRt.label "x3" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k20) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D4_S'2) "D4_S*2") (PegRt.choice [do { (_, peg'k19) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), peg'k19)
           }])
           ; (_, peg'k21) <- PegRt.plain (PegRt.lit "a" "'a'")
@@ -4094,7 +4334,7 @@ peg'rule'D4_S =
           ; PegRt.touch x3
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k9, peg'k18, peg'k22])
           }
-      , do { (x1, peg'k31) <- PegRt.label "x1" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k30) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k24) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k23) <- peg'rule'D4_A
+      , do { (x1, peg'k31) <- PegRt.label "x1" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k30) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D4_S'3) "D4_S*3") (PegRt.choice [do { (_, peg'k24) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k23) <- peg'rule'D4_A
           ; PegPrelude.pure ((), peg'k23)
           }])
           ; (_, peg'k29) <- PegRt.choice [do { (_, peg'k25) <- peg'rule'D4_S
@@ -4127,13 +4367,13 @@ peg'rule'D4_A =
           }]
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k2])
           }
-      , do { (_, peg'k6) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k4) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k3) <- PegRt.plain (PegRt.cls [('a', 'a'), ('b', 'b')] "[ab]")
+      , do { (_, peg'k6) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k4) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D4_A'1) "D4_A*1") (PegRt.choice [do { (_, peg'k3) <- PegRt.plain (PegRt.cls [('a', 'a'), ('b', 'b')] "[ab]")
           ; PegPrelude.pure ((), peg'k3)
           }])
           ; (_, peg'k5) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k4, peg'k5])
           }])
-          ; (_, peg'k11) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k8) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k7) <- PegRt.plain (PegRt.lit "a" "'a'")
+          ; (_, peg'k11) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D4_A'2) "D4_A*2") (PegRt.choice [do { (_, peg'k8) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k7) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; PegPrelude.pure ((), peg'k7)
           }])
           ; (_, peg'k9) <- PegRt.plain (PegRt.lit "c" "'c'")
@@ -4169,7 +4409,7 @@ peg'rule'D4_A =
           }]
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k13, peg'k27])
           }])
-          ; (_, peg'k39) <- PegRt.choice [do { (_, peg'k33) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k32) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k29) <- peg'rule'D4_S
+          ; (_, peg'k39) <- PegRt.choice [do { (_, peg'k33) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k32) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D4_A'3) "D4_A*3") (PegRt.choice [do { (_, peg'k29) <- peg'rule'D4_S
           ; (_, peg'k30) <- peg'rule'D4_S
           ; (_, peg'k31) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k29, peg'k30, peg'k31])
@@ -4179,7 +4419,7 @@ peg'rule'D4_A =
           ; PegPrelude.pure ((), peg'k33)
           }, do { (_, peg'k34) <- peg'rule'D4_S
           ; (_, peg'k35) <- PegRt.plain (PegRt.lit "a" "'a'")
-          ; (_, peg'k38) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k36) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          ; (_, peg'k38) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D4_A'4) "D4_A*4") (PegRt.choice [do { (_, peg'k36) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; (_, peg'k37) <- PegRt.plain (PegRt.cls [('b', 'c')] "[b-c]")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k36, peg'k37])
           }])
@@ -4194,7 +4434,7 @@ peg'rule'D5_S :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D5_S =
   PegRt.memoLR peg'memo'D5_S "D5_S"
     (PegRt.node syntaxKindD5_S (PegRt.choice
-      [ do { (_, peg'k3) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k0) <- PegRt.plain (PegRt.lit "b" "'b'")
+      [ do { (_, peg'k3) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D5_S'1) "D5_S*1") (PegRt.choice [do { (_, peg'k0) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; (_, peg'k1) <- PegRt.plain (PegRt.cls [('b', 'c')] "[b-c]")
           ; (_, peg'k2) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
@@ -4306,7 +4546,7 @@ peg'rule'D5_A =
     (PegRt.node syntaxKindD5_A (PegRt.choice
       [ do { (_, peg'k0) <- peg'rule'D5_A
           ; (_, peg'k8) <- PegRt.choice [do { (_, peg'k5) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k1) <- peg'rule'D5_A
-          ; (_, peg'k4) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k2) <- peg'rule'D5_S
+          ; (_, peg'k4) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D5_A'1) "D5_A*1") (PegRt.choice [do { (_, peg'k2) <- peg'rule'D5_S
           ; (_, peg'k3) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k2, peg'k3])
           }])
@@ -4324,13 +4564,13 @@ peg'rule'D5_A =
           ; PegRt.touch x1
           ; PegPrelude.pure ((), peg'k10)
           }
-      , do { (_, peg'k23) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k13) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k11) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+      , do { (_, peg'k23) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D5_A'2) "D5_A*2") (PegRt.choice [do { (_, peg'k13) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k11) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; (_, peg'k12) <- peg'rule'D5_A
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k11, peg'k12])
           }])
           ; (_, peg'k19) <- PegRt.choice [do { (_, peg'k14) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; PegPrelude.pure ((), peg'k14)
-          }, do { (_, peg'k17) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k15) <- PegRt.plain (PegRt.cls [('b', 'c')] "[b-c]")
+          }, do { (_, peg'k17) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D5_A'3) "D5_A*3") (PegRt.choice [do { (_, peg'k15) <- PegRt.plain (PegRt.cls [('b', 'c')] "[b-c]")
           ; (_, peg'k16) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k15, peg'k16])
           }])
@@ -4343,7 +4583,7 @@ peg'rule'D5_A =
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k13, peg'k19, peg'k22])
           }])
-          ; (_, peg'k34) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k33) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k26) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k24) <- PegRt.plain (PegRt.cls [('a', 'a'), ('b', 'b')] "[ab]")
+          ; (_, peg'k34) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k33) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D5_A'4) "D5_A*4") (PegRt.choice [do { (_, peg'k26) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D5_A'5) "D5_A*5") (PegRt.choice [do { (_, peg'k24) <- PegRt.plain (PegRt.cls [('a', 'a'), ('b', 'b')] "[ab]")
           ; (_, peg'k25) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k24, peg'k25])
           }])
@@ -4369,7 +4609,7 @@ peg'rule'D5_R :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D5_R =
   PegRt.memo peg'memo'D5_R "D5_R"
     (PegRt.node syntaxKindD5_R (PegRt.choice
-      [ do { (_, peg'k2) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
+      [ do { (_, peg'k2) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D5_R'1) "D5_R*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -4408,19 +4648,19 @@ peg'rule'D6_S =
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k14, peg'k15])
           }]
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k1, peg'k11, peg'k16])
-          }, do { (_, peg'k24) <- PegRt.choice [do { (_, peg'k19) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k17) <- peg'rule'D6_B
+          }, do { (_, peg'k24) <- PegRt.choice [do { (_, peg'k19) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D6_S'1) "D6_S*1") (PegRt.choice [do { (_, peg'k17) <- peg'rule'D6_B
           ; (_, peg'k18) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k17, peg'k18])
           }])
           ; PegPrelude.pure ((), peg'k19)
-          }, do { (_, peg'k22) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k20) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          }, do { (_, peg'k22) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D6_S'2) "D6_S*2") (PegRt.choice [do { (_, peg'k20) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; (_, peg'k21) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k20, peg'k21])
           }])
           ; (_, peg'k23) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k22, peg'k23])
           }]
-          ; (_, peg'k30) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k28) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k25) <- peg'rule'D6_S
+          ; (_, peg'k30) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D6_S'3) "D6_S*3") (PegRt.choice [do { (_, peg'k28) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k25) <- peg'rule'D6_S
           ; (_, peg'k26) <- peg'rule'D6_S
           ; (_, peg'k27) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k25, peg'k26, peg'k27])
@@ -4444,7 +4684,7 @@ peg'rule'D6_A =
   PegRt.memoLR peg'memo'D6_A "D6_A"
     (PegRt.token syntaxKindD6_A (PegRt.choice
       [ do { (_, peg'k34) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k9) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k0) <- PegRt.plain (PegRt.lit "b" "'b'")
-          ; (_, peg'k4) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k1) <- PegRt.plain (PegRt.lit "b" "'b'")
+          ; (_, peg'k4) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D6_A'1) "D6_A*1") (PegRt.choice [do { (_, peg'k1) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; (_, peg'k2) <- PegRt.plain (PegRt.cls [('b', 'c')] "[b-c]")
           ; (_, peg'k3) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k1, peg'k2, peg'k3])
@@ -4456,19 +4696,19 @@ peg'rule'D6_A =
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k4, peg'k8])
           }])
-          ; (_, peg'k17) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k13) <- PegRt.choice [do { (_, peg'k10) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          ; (_, peg'k17) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D6_A'2) "D6_A*2") (PegRt.choice [do { (_, peg'k13) <- PegRt.choice [do { (_, peg'k10) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; (_, peg'k11) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k10, peg'k11])
           }, do { (_, peg'k12) <- PegRt.plain (PegRt.cls [('a', 'a'), ('b', 'b')] "[ab]")
           ; PegPrelude.pure ((), peg'k12)
           }]
-          ; (_, peg'k15) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k14) <- peg'rule'D6_B
+          ; (_, peg'k15) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D6_A'3) "D6_A*3") (PegRt.choice [do { (_, peg'k14) <- peg'rule'D6_B
           ; PegPrelude.pure ((), peg'k14)
           }])
           ; (_, peg'k16) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k13, peg'k15, peg'k16])
           }])
-          ; (_, peg'k33) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k22) <- PegRt.choice [do { (_, peg'k18) <- PegRt.plain (PegRt.lit "b" "'b'")
+          ; (_, peg'k33) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D6_A'4) "D6_A*4") (PegRt.choice [do { (_, peg'k22) <- PegRt.choice [do { (_, peg'k18) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; (_, peg'k21) <- PegRt.labeledS "D6_l" PegPrelude.Nothing (PegRt.choice [do { (_, peg'k19) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), peg'k19)
           }, do { (_, peg'k20) <- peg'rule'D6_B
@@ -4476,7 +4716,7 @@ peg'rule'D6_A =
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k18, peg'k21])
           }]
-          ; (_, peg'k26) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k23) <- PegRt.plain (PegRt.lit "c" "'c'")
+          ; (_, peg'k26) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D6_A'5) "D6_A*5") (PegRt.choice [do { (_, peg'k23) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k24) <- PegRt.plain (PegRt.cls [('b', 'c')] "[b-c]")
           ; (_, peg'k25) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k23, peg'k24, peg'k25])
@@ -4543,7 +4783,7 @@ peg'rule'D6_B =
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k12, peg'k25])
           }]
-          ; (_, peg'k44) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k28) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k27) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          ; (_, peg'k44) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D6_B'1) "D6_B*1") (PegRt.choice [do { (_, peg'k28) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k27) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), peg'k27)
           }])
           ; (_, peg'k36) <- PegRt.choice [do { (_, peg'k29) <- PegRt.plain (PegRt.lit "ab" "'ab'")
@@ -4596,10 +4836,10 @@ peg'rule'D7_S =
           }]
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k1, peg'k3, peg'k5])
           }]
-          ; (_, peg'k14) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k8) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k7) <- peg'rule'D7_A
+          ; (_, peg'k14) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k8) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D7_S'1) "D7_S*1") (PegRt.choice [do { (_, peg'k7) <- peg'rule'D7_A
           ; PegPrelude.pure ((), peg'k7)
           }])
-          ; (_, peg'k11) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k9) <- PegRt.plain (PegRt.cls [('a', 'a'), ('b', 'b')] "[ab]")
+          ; (_, peg'k11) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D7_S'2) "D7_S*2") (PegRt.choice [do { (_, peg'k9) <- PegRt.plain (PegRt.cls [('a', 'a'), ('b', 'b')] "[ab]")
           ; (_, peg'k10) <- peg'rule'D7_B
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k9, peg'k10])
           }])
@@ -4637,7 +4877,7 @@ peg'rule'D7_B :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D7_B =
   PegRt.memoLR peg'memo'D7_B "D7_B"
     (PegRt.expecting "D7_B" (PegRt.node syntaxKindD7_B (PegRt.choice
-      [ do { (_, peg'k7) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k6) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k2) <- PegRt.choice [do { (_, peg'k0) <- peg'rule'D7_B
+      [ do { (_, peg'k7) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k6) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D7_B'1) "D7_B*1") (PegRt.choice [do { (_, peg'k2) <- PegRt.choice [do { (_, peg'k0) <- peg'rule'D7_B
           ; (_, peg'k1) <- PegRt.labeledS "D7_l" (PegPrelude.Just (PegRt.voidS peg'rule'D7_R)) (PegRt.voidS (PegRt.plain (PegRt.lit "c" "'c'")))
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }]
@@ -4660,7 +4900,7 @@ peg'rule'D7_R :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D7_R =
   PegRt.memo peg'memo'D7_R "D7_R"
     (PegRt.node syntaxKindD7_R (PegRt.choice
-      [ do { (_, peg'k2) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
+      [ do { (_, peg'k2) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D7_R'1) "D7_R*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -4694,11 +4934,11 @@ peg'rule'D8_S =
           ; PegPrelude.pure ((), peg'k12)
           }])
           ; PegPrelude.pure ((), peg'k13)
-          }, do { (_, peg'k15) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k14) <- PegRt.plain (PegRt.lit "c" "'c'")
+          }, do { (_, peg'k15) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D8_S'1) "D8_S*1") (PegRt.choice [do { (_, peg'k14) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), peg'k14)
           }])
           ; (_, peg'k16) <- PegRt.plain (PegRt.anyChar)
-          ; (_, peg'k19) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k17) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          ; (_, peg'k19) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D8_S'2) "D8_S*2") (PegRt.choice [do { (_, peg'k17) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; (_, peg'k18) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k17, peg'k18])
           }])
@@ -4711,7 +4951,7 @@ peg'rule'D8_S =
           }]
           ; PegPrelude.pure ((), peg'k23)
           }
-      , do { (_, peg'k57) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k28) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k27) <- PegRt.choice [do { (_, peg'k24) <- PegRt.plain (PegRt.lit "b" "'b'")
+      , do { (_, peg'k57) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k28) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D8_S'3) "D8_S*3") (PegRt.choice [do { (_, peg'k27) <- PegRt.choice [do { (_, peg'k24) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; (_, peg'k25) <- peg'rule'D8_S
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k24, peg'k25])
           }, do { (_, peg'k26) <- peg'rule'D8_S
@@ -4719,7 +4959,7 @@ peg'rule'D8_S =
           }]
           ; PegPrelude.pure ((), peg'k27)
           }])
-          ; (_, peg'k41) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k32) <- PegRt.choice [do { (_, peg'k29) <- peg'rule'D8_S
+          ; (_, peg'k41) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D8_S'4) "D8_S*4") (PegRt.choice [do { (_, peg'k32) <- PegRt.choice [do { (_, peg'k29) <- peg'rule'D8_S
           ; (_, peg'k30) <- PegRt.plain (PegRt.cls [('a', 'a'), ('b', 'b')] "[ab]")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k29, peg'k30])
           }, do { (_, peg'k31) <- PegRt.plain (PegRt.lit "a" "'a'")
@@ -4775,7 +5015,7 @@ peg'rule'D8_R :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D8_R =
   PegRt.memo peg'memo'D8_R "D8_R"
     (PegRt.node syntaxKindD8_R (PegRt.choice
-      [ do { (_, peg'k2) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
+      [ do { (_, peg'k2) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D8_R'1) "D8_R*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -4791,20 +5031,20 @@ peg'rule'D9_S =
           ; (_, peg'k1) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
-          ; (_, peg'k5) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k3) <- PegRt.plain (PegRt.lit "c" "'c'")
+          ; (_, peg'k5) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D9_S'1) "D9_S*1") (PegRt.choice [do { (_, peg'k3) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k4) <- peg'rule'D9_S
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k3, peg'k4])
           }])
           ; (_, peg'k6) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k2, peg'k5, peg'k6])
-          }, do { (_, peg'k8) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k7) <- peg'rule'D9_S
+          }, do { (_, peg'k8) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D9_S'2) "D9_S*2") (PegRt.choice [do { (_, peg'k7) <- peg'rule'D9_S
           ; PegPrelude.pure ((), peg'k7)
           }])
           ; (_, peg'k9) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; (_, peg'k10) <- peg'rule'D9_S
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k8, peg'k9, peg'k10])
           }]
-          ; (_, peg'k16) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k13) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k12) <- PegRt.plain (PegRt.lit "a" "'a'")
+          ; (_, peg'k16) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D9_S'3) "D9_S*3") (PegRt.choice [do { (_, peg'k13) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D9_S'4) "D9_S*4") (PegRt.choice [do { (_, peg'k12) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; PegPrelude.pure ((), peg'k12)
           }])
           ; (_, peg'k15) <- PegRt.choice [do { (_, peg'k14) <- PegRt.labeledS "D9_l" (PegPrelude.Just (PegRt.voidS peg'rule'D9_R)) (PegRt.voidS (PegRt.plain (PegRt.lit "b" "'b'")))
@@ -4814,7 +5054,7 @@ peg'rule'D9_S =
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k11, peg'k16])
           }, do { (_, peg'k23) <- PegRt.choice [do { (_, peg'k17) <- peg'rule'D9_S
-          ; (_, peg'k21) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k18) <- peg'rule'D9_S
+          ; (_, peg'k21) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D9_S'5) "D9_S*5") (PegRt.choice [do { (_, peg'k18) <- peg'rule'D9_S
           ; (_, peg'k19) <- peg'rule'D9_S
           ; (_, peg'k20) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k18, peg'k19, peg'k20])
@@ -4830,7 +5070,7 @@ peg'rule'D9_S =
           }]
           ; PegPrelude.pure ((), peg'k27)
           }
-      , do { (_, peg'k41) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k28) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+      , do { (_, peg'k41) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D9_S'6) "D9_S*6") (PegRt.choice [do { (_, peg'k28) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; (_, peg'k29) <- PegRt.plain (PegRt.cls [('a', 'a'), ('b', 'b')] "[ab]")
           ; (_, peg'k40) <- PegRt.choice [do { (_, peg'k34) <- PegRt.choice [do { (_, peg'k30) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), peg'k30)
@@ -4853,7 +5093,7 @@ peg'rule'D9_S =
           ; (_, peg'k42) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.anyChar))
           ; (_, peg'k49) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k47) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k43) <- peg'rule'D9_S
           ; (_, peg'k44) <- peg'rule'D9_S
-          ; (_, peg'k46) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k45) <- peg'rule'D9_S
+          ; (_, peg'k46) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D9_S'7) "D9_S*7") (PegRt.choice [do { (_, peg'k45) <- peg'rule'D9_S
           ; PegPrelude.pure ((), peg'k45)
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k43, peg'k44, peg'k46])
@@ -4869,7 +5109,7 @@ peg'rule'D9_R :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D9_R =
   PegRt.memo peg'memo'D9_R "D9_R"
     (PegRt.node syntaxKindD9_R (PegRt.choice
-      [ do { (_, peg'k2) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
+      [ do { (_, peg'k2) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D9_R'1) "D9_R*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -4881,7 +5121,7 @@ peg'rule'D10_S :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D10_S =
   PegRt.memo peg'memo'D10_S "D10_S"
     (PegRt.node syntaxKindD10_S (PegRt.choice
-      [ do { (_, peg'k1) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k0) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+      [ do { (_, peg'k1) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D10_S'1) "D10_S*1") (PegRt.choice [do { (_, peg'k0) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), peg'k0)
           }])
           ; PegPrelude.pure ((), peg'k1)
@@ -4902,7 +5142,7 @@ peg'rule'D10_S =
           }]))
           ; PegRt.touch x1
           ; (_, peg'k26) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k12) <- PegRt.plain (PegRt.cls [('b', 'c')] "[b-c]")
-          ; (_, peg'k25) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k16) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k13) <- PegRt.plain (PegRt.lit "a" "'a'")
+          ; (_, peg'k25) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D10_S'2) "D10_S*2") (PegRt.choice [do { (_, peg'k16) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k13) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; (_, peg'k14) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; (_, peg'k15) <- peg'rule'D10_S
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k13, peg'k14, peg'k15])
@@ -4952,14 +5192,14 @@ peg'rule'D10_A =
           }]
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k1, peg'k5, peg'k11])
           }])
-          ; (_, peg'k28) <- PegRt.labeledMessageS "D10_l" "missing D10_" PegPrelude.Nothing (PegRt.choice [do { (_, peg'k16) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k15) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k13) <- peg'rule'D10_A
+          ; (_, peg'k28) <- PegRt.labeledMessageS "D10_l" "missing D10_" PegPrelude.Nothing (PegRt.choice [do { (_, peg'k16) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k15) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D10_A'1) "D10_A*1") (PegRt.choice [do { (_, peg'k13) <- peg'rule'D10_A
           ; (_, peg'k14) <- PegRt.plain (PegRt.cls [('b', 'c')] "[b-c]")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k13, peg'k14])
           }])
           ; PegPrelude.pure ((), peg'k15)
           }])
           ; (_, peg'k17) <- PegRt.plain (PegRt.lit "ab" "'ab'")
-          ; (_, peg'k20) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k19) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k18) <- PegRt.plain (PegRt.cls [('a', 'a'), ('b', 'b')] "[ab]")
+          ; (_, peg'k20) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D10_A'2) "D10_A*2") (PegRt.choice [do { (_, peg'k19) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D10_A'3) "D10_A*3") (PegRt.choice [do { (_, peg'k18) <- PegRt.plain (PegRt.cls [('a', 'a'), ('b', 'b')] "[ab]")
           ; PegPrelude.pure ((), peg'k18)
           }])
           ; PegPrelude.pure ((), peg'k19)
@@ -4968,7 +5208,7 @@ peg'rule'D10_A =
           }, do { (_, peg'k22) <- PegRt.choice [do { (_, peg'k21) <- PegRt.labeledMessageS "D10_l" "missing D10_" PegPrelude.Nothing (peg'rule'D10_A)
           ; PegPrelude.pure ((), peg'k21)
           }]
-          ; (_, peg'k27) <- PegRt.choice [do { (_, peg'k25) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k23) <- PegRt.plain (PegRt.lit "a" "'a'")
+          ; (_, peg'k27) <- PegRt.choice [do { (_, peg'k25) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D10_A'4) "D10_A*4") (PegRt.choice [do { (_, peg'k23) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; (_, peg'k24) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k23, peg'k24])
           }])
@@ -4995,7 +5235,7 @@ peg'rule'D10_A =
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k29, peg'k37, peg'k38])
           }
       , do { (_, peg'k39) <- PegRt.plain (PegRt.lit "ab" "'ab'")
-          ; (_, peg'k84) <- PegRt.choice [do { (_, peg'k45) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k43) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k40) <- peg'rule'D10_A
+          ; (_, peg'k84) <- PegRt.choice [do { (_, peg'k45) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k43) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D10_A'5) "D10_A*5") (PegRt.choice [do { (_, peg'k40) <- peg'rule'D10_A
           ; (_, peg'k41) <- peg'rule'D10_A
           ; (_, peg'k42) <- peg'rule'D10_S
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k40, peg'k41, peg'k42])
@@ -5014,10 +5254,10 @@ peg'rule'D10_A =
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k47, peg'k49, peg'k51])
           }]
-          ; (_, peg'k68) <- PegRt.choice [do { (_, peg'k54) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k53) <- PegRt.plain (PegRt.lit "a" "'a'")
+          ; (_, peg'k68) <- PegRt.choice [do { (_, peg'k54) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D10_A'6) "D10_A*6") (PegRt.choice [do { (_, peg'k53) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; PegPrelude.pure ((), peg'k53)
           }])
-          ; (_, peg'k57) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k55) <- PegRt.plain (PegRt.lit "c" "'c'")
+          ; (_, peg'k57) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D10_A'7) "D10_A*7") (PegRt.choice [do { (_, peg'k55) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k56) <- peg'rule'D10_S
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k55, peg'k56])
           }])
@@ -5039,13 +5279,13 @@ peg'rule'D10_A =
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k64, peg'k67])
           }]
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k45, peg'k52, peg'k68])
-          }, do { (_, peg'k72) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k70) <- PegRt.choice [do { (_, peg'k69) <- PegRt.labeledMessageS "D10_l" "missing D10_" PegPrelude.Nothing (PegRt.plain (PegRt.lit "ab" "'ab'"))
+          }, do { (_, peg'k72) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D10_A'8) "D10_A*8") (PegRt.choice [do { (_, peg'k70) <- PegRt.choice [do { (_, peg'k69) <- PegRt.labeledMessageS "D10_l" "missing D10_" PegPrelude.Nothing (PegRt.plain (PegRt.lit "ab" "'ab'"))
           ; PegPrelude.pure ((), peg'k69)
           }]
           ; (_, peg'k71) <- PegRt.plain (PegRt.cls [('a', 'a'), ('b', 'b')] "[ab]")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k70, peg'k71])
           }])
-          ; (_, peg'k83) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k76) <- PegRt.choice [do { (_, peg'k73) <- peg'rule'D10_S
+          ; (_, peg'k83) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D10_A'9) "D10_A*9") (PegRt.choice [do { (_, peg'k76) <- PegRt.choice [do { (_, peg'k73) <- peg'rule'D10_S
           ; (_, peg'k74) <- peg'rule'D10_S
           ; (_, peg'k75) <- PegRt.labeledMessageS "D10_l" "missing D10_" PegPrelude.Nothing (peg'rule'D10_S)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k73, peg'k74, peg'k75])
@@ -5074,7 +5314,7 @@ peg'rule'D10_A =
           ; (_, peg'k91) <- PegRt.labeledMessageS "D10_l" "missing D10_" PegPrelude.Nothing (PegRt.plain (PegRt.lit "a" "'a'"))
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k90, peg'k91])
           }]
-          ; (_, peg'k95) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k93) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          ; (_, peg'k95) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D10_A'10) "D10_A*10") (PegRt.choice [do { (_, peg'k93) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; (_, peg'k94) <- peg'rule'D10_S
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k93, peg'k94])
           }])
@@ -5122,7 +5362,7 @@ peg'rule'D10_A =
           }]
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k120, peg'k121, peg'k123])
           }]
-          ; (_, peg'k131) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k128) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k125) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          ; (_, peg'k131) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D10_A'11) "D10_A*11") (PegRt.choice [do { (_, peg'k128) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k125) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; (_, peg'k126) <- peg'rule'D10_S
           ; (_, peg'k127) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k125, peg'k126, peg'k127])
@@ -5218,7 +5458,7 @@ peg'rule'D12_R :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D12_R =
   PegRt.memo peg'memo'D12_R "D12_R"
     (PegRt.node syntaxKindD12_R (PegRt.choice
-      [ do { (_, peg'k2) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
+      [ do { (_, peg'k2) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D12_R'1) "D12_R*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -5232,7 +5472,7 @@ peg'rule'D13_S =
     (PegRt.node syntaxKindD13_S (PegRt.choice
       [ do { (_, peg'k24) <- PegRt.choice [do { (_, peg'k0) <- peg'rule'D13_S
           ; (_, peg'k9) <- PegRt.choice [do { (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
-          ; (_, peg'k3) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k2) <- PegRt.plain (PegRt.lit "a" "'a'")
+          ; (_, peg'k3) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D13_S'1) "D13_S*1") (PegRt.choice [do { (_, peg'k2) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; PegPrelude.pure ((), peg'k2)
           }])
           ; (_, peg'k5) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k4) <- PegRt.plain (PegRt.lit "a" "'a'")
@@ -5268,7 +5508,7 @@ peg'rule'D13_S =
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k17, peg'k18, peg'k23])
           }]
-          ; (_, peg'k40) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k31) <- PegRt.choice [do { (_, peg'k28) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k25) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          ; (_, peg'k40) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k31) <- PegRt.choice [do { (_, peg'k28) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D13_S'2) "D13_S*2") (PegRt.choice [do { (_, peg'k25) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; (_, peg'k26) <- PegRt.plain (PegRt.anyChar)
           ; (_, peg'k27) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k25, peg'k26, peg'k27])
@@ -5277,7 +5517,7 @@ peg'rule'D13_S =
           ; (_, peg'k30) <- PegRt.labeledS "D13_l" PegPrelude.Nothing (PegRt.plain (PegRt.lit "ab" "'ab'"))
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k28, peg'k29, peg'k30])
           }]
-          ; (_, peg'k39) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k35) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k32) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          ; (_, peg'k39) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D13_S'3) "D13_S*3") (PegRt.choice [do { (_, peg'k35) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D13_S'4) "D13_S*4") (PegRt.choice [do { (_, peg'k32) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; (_, peg'k33) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k34) <- peg'rule'D13_S
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k32, peg'k33, peg'k34])
@@ -5303,7 +5543,7 @@ peg'rule'D14_S =
       [ do { (_, peg'k0) <- PegRt.plain (PegRt.cls [('a', 'a'), ('b', 'b')] "[ab]")
           ; (_, peg'k1) <- peg'rule'D14_S
           ; (_, peg'k13) <- PegRt.choice [do { (_, peg'k11) <- PegRt.choice [do { (_, peg'k2) <- PegRt.plain (PegRt.lit "b" "'b'")
-          ; (_, peg'k5) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k3) <- PegRt.plain (PegRt.lit "a" "'a'")
+          ; (_, peg'k5) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D14_S'1) "D14_S*1") (PegRt.choice [do { (_, peg'k3) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; (_, peg'k4) <- peg'rule'D14_S
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k3, peg'k4])
           }])
@@ -5328,7 +5568,7 @@ peg'rule'D14_R :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D14_R =
   PegRt.memo peg'memo'D14_R "D14_R"
     (PegRt.node syntaxKindD14_R (PegRt.choice
-      [ do { (_, peg'k2) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
+      [ do { (_, peg'k2) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D14_R'1) "D14_R*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -5445,7 +5685,7 @@ peg'rule'D15_B =
           }]
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k3, peg'k4, peg'k10])
           }])
-          ; (_, peg'k14) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k13) <- PegRt.choice [do { (_, peg'k12) <- PegRt.labeledS "D15_l" (PegPrelude.Just (PegRt.voidS peg'rule'D15_R)) (PegRt.voidS (peg'rule'D15_A))
+          ; (_, peg'k14) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D15_B'1) "D15_B*1") (PegRt.choice [do { (_, peg'k13) <- PegRt.choice [do { (_, peg'k12) <- PegRt.labeledS "D15_l" (PegPrelude.Just (PegRt.voidS peg'rule'D15_R)) (PegRt.voidS (peg'rule'D15_A))
           ; PegPrelude.pure ((), peg'k12)
           }]
           ; PegPrelude.pure ((), peg'k13)
@@ -5517,7 +5757,7 @@ peg'rule'D15_R :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D15_R =
   PegRt.memo peg'memo'D15_R "D15_R"
     (PegRt.node syntaxKindD15_R (PegRt.choice
-      [ do { (_, peg'k2) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
+      [ do { (_, peg'k2) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D15_R'1) "D15_R*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -5529,7 +5769,7 @@ peg'rule'D16_S :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D16_S =
   PegRt.memoLR peg'memo'D16_S "D16_S"
     (PegRt.node syntaxKindD16_S (PegRt.choice
-      [ do { (x1, peg'k7) <- PegRt.label "x1" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k1) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k0) <- PegRt.plain (PegRt.lit "c" "'c'")
+      [ do { (x1, peg'k7) <- PegRt.label "x1" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k1) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D16_S'1) "D16_S*1") (PegRt.choice [do { (_, peg'k0) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), peg'k0)
           }])
           ; (_, peg'k6) <- PegRt.choice [do { (_, peg'k4) <- PegRt.choice [do { (_, peg'k2) <- PegRt.plain (PegRt.lit "ab" "'ab'")
@@ -5545,7 +5785,7 @@ peg'rule'D16_S =
           ; PegRt.touch x1
           ; PegPrelude.pure ((), peg'k7)
           }
-      , do { (_, peg'k50) <- PegRt.choice [do { (_, peg'k16) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k13) <- PegRt.choice [do { (_, peg'k8) <- peg'rule'D16_A
+      , do { (_, peg'k50) <- PegRt.choice [do { (_, peg'k16) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D16_S'2) "D16_S*2") (PegRt.choice [do { (_, peg'k13) <- PegRt.choice [do { (_, peg'k8) <- peg'rule'D16_A
           ; (_, peg'k9) <- PegRt.plain (PegRt.cls [('a', 'a'), ('b', 'b')] "[ab]")
           ; (_, peg'k10) <- peg'rule'D16_A
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k8, peg'k9, peg'k10])
@@ -5569,7 +5809,7 @@ peg'rule'D16_S =
           ; (_, peg'k24) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k23, peg'k24])
           }]
-          ; (_, peg'k29) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k26) <- peg'rule'D16_S
+          ; (_, peg'k29) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D16_S'3) "D16_S*3") (PegRt.choice [do { (_, peg'k26) <- peg'rule'D16_S
           ; (_, peg'k27) <- peg'rule'D16_B
           ; (_, peg'k28) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k26, peg'k27, peg'k28])
@@ -5580,12 +5820,12 @@ peg'rule'D16_S =
           ; (_, peg'k32) <- PegRt.labeledMessageS "D16_l" "missing D16_" PegPrelude.Nothing (peg'rule'D16_B)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k31, peg'k32])
           }]
-          ; (_, peg'k35) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k34) <- peg'rule'D16_S
+          ; (_, peg'k35) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D16_S'4) "D16_S*4") (PegRt.choice [do { (_, peg'k34) <- peg'rule'D16_S
           ; PegPrelude.pure ((), peg'k34)
           }])
           ; (_, peg'k36) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k33, peg'k35, peg'k36])
-          }, do { (_, peg'k41) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k39) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k37) <- PegRt.plain (PegRt.lit "c" "'c'")
+          }, do { (_, peg'k41) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D16_S'5) "D16_S*5") (PegRt.choice [do { (_, peg'k39) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k37) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k38) <- PegRt.plain (PegRt.cls [('b', 'c')] "[b-c]")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k37, peg'k38])
           }])
@@ -5623,7 +5863,7 @@ peg'rule'D16_S =
           ; (_, peg'k60) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k58, peg'k59, peg'k60])
           }]
-          ; (_, peg'k64) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k62) <- PegRt.plain (PegRt.lit "c" "'c'")
+          ; (_, peg'k64) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D16_S'6) "D16_S*6") (PegRt.choice [do { (_, peg'k62) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k63) <- peg'rule'D16_B
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k62, peg'k63])
           }])
@@ -5631,7 +5871,7 @@ peg'rule'D16_S =
           }])
           ; PegPrelude.pure ((), peg'k65)
           }])
-          ; (_, peg'k74) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k67) <- PegRt.plain (PegRt.lit "a" "'a'")
+          ; (_, peg'k74) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D16_S'7) "D16_S*7") (PegRt.choice [do { (_, peg'k67) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; (_, peg'k73) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k68) <- peg'rule'D16_B
           ; (_, peg'k72) <- PegRt.choice [do { (_, peg'k69) <- peg'rule'D16_A
           ; PegPrelude.pure ((), peg'k69)
@@ -5681,7 +5921,7 @@ peg'rule'D16_A =
           ; PegPrelude.pure ((), peg'k11)
           }, do { (_, peg'k19) <- PegRt.choice [do { (_, peg'k12) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; (_, peg'k13) <- PegRt.plain (PegRt.lit "c" "'c'")
-          ; (_, peg'k17) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k14) <- peg'rule'D16_B
+          ; (_, peg'k17) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D16_A'1) "D16_A*1") (PegRt.choice [do { (_, peg'k14) <- peg'rule'D16_B
           ; (_, peg'k15) <- PegRt.plain (PegRt.cls [('a', 'a'), ('b', 'b')] "[ab]")
           ; (_, peg'k16) <- peg'rule'D16_S
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k14, peg'k15, peg'k16])
@@ -5692,7 +5932,7 @@ peg'rule'D16_A =
           }]
           ; PegPrelude.pure ((), peg'k19)
           }]
-          ; (_, peg'k24) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k23) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k22) <- PegRt.choice [do { (_, peg'k21) <- PegRt.labeledMessageS "D16_l" "missing D16_" PegPrelude.Nothing (PegRt.plain (PegRt.lit "b" "'b'"))
+          ; (_, peg'k24) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k23) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D16_A'2) "D16_A*2") (PegRt.choice [do { (_, peg'k22) <- PegRt.choice [do { (_, peg'k21) <- PegRt.labeledMessageS "D16_l" "missing D16_" PegPrelude.Nothing (PegRt.plain (PegRt.lit "b" "'b'"))
           ; PegPrelude.pure ((), peg'k21)
           }]
           ; PegPrelude.pure ((), peg'k22)
@@ -5766,7 +6006,7 @@ peg'rule'D16_B =
           }]
           ; (_, peg'k44) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k38) <- peg'rule'D16_S
           ; (_, peg'k39) <- peg'rule'D16_A
-          ; (_, peg'k43) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k40) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          ; (_, peg'k43) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D16_B'1) "D16_B*1") (PegRt.choice [do { (_, peg'k40) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; (_, peg'k41) <- peg'rule'D16_S
           ; (_, peg'k42) <- peg'rule'D16_A
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k40, peg'k41, peg'k42])
@@ -5843,7 +6083,7 @@ peg'rule'D17_R :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D17_R =
   PegRt.memo peg'memo'D17_R "D17_R"
     (PegRt.node syntaxKindD17_R (PegRt.choice
-      [ do { (_, peg'k2) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
+      [ do { (_, peg'k2) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D17_R'1) "D17_R*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -5860,7 +6100,7 @@ peg'rule'D18_S =
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
           ; (_, peg'k3) <- PegRt.plain (PegRt.cls [('b', 'c')] "[b-c]")
-          ; (_, peg'k7) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k6) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k4) <- PegRt.plain (PegRt.anyChar)
+          ; (_, peg'k7) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k6) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D18_S'1) "D18_S*1") (PegRt.choice [do { (_, peg'k4) <- PegRt.plain (PegRt.anyChar)
           ; (_, peg'k5) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k4, peg'k5])
           }])
@@ -5899,7 +6139,7 @@ peg'rule'D19_S =
       , do { (_, peg'k1) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), peg'k1)
           }
-      , do { (_, peg'k11) <- PegRt.choice [do { (_, peg'k4) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k3) <- PegRt.choice [do { (_, peg'k2) <- PegRt.labeledS "D19_l" (PegPrelude.Just (PegRt.voidS peg'rule'D19_R)) (PegRt.voidS (peg'rule'D19_S))
+      , do { (_, peg'k11) <- PegRt.choice [do { (_, peg'k4) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D19_S'1) "D19_S*1") (PegRt.choice [do { (_, peg'k3) <- PegRt.choice [do { (_, peg'k2) <- PegRt.labeledS "D19_l" (PegPrelude.Just (PegRt.voidS peg'rule'D19_R)) (PegRt.voidS (peg'rule'D19_S))
           ; PegPrelude.pure ((), peg'k2)
           }]
           ; PegPrelude.pure ((), peg'k3)
@@ -5952,12 +6192,12 @@ peg'rule'D19_A =
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k6, peg'k10, peg'k11])
           }]
           ; (_, peg'k13) <- PegRt.plain (PegRt.lit "b" "'b'")
-          ; (_, peg'k27) <- PegRt.choice [do { (_, peg'k16) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k14) <- peg'rule'D19_A
+          ; (_, peg'k27) <- PegRt.choice [do { (_, peg'k16) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D19_A'1) "D19_A*1") (PegRt.choice [do { (_, peg'k14) <- peg'rule'D19_A
           ; (_, peg'k15) <- peg'rule'D19_A
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k14, peg'k15])
           }])
           ; PegPrelude.pure ((), peg'k16)
-          }, do { (_, peg'k18) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k17) <- peg'rule'D19_S
+          }, do { (_, peg'k18) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D19_A'2) "D19_A*2") (PegRt.choice [do { (_, peg'k17) <- peg'rule'D19_S
           ; PegPrelude.pure ((), peg'k17)
           }])
           ; (_, peg'k22) <- PegRt.choice [do { (_, peg'k19) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.anyChar))
@@ -5982,7 +6222,7 @@ peg'rule'D19_R :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D19_R =
   PegRt.memo peg'memo'D19_R "D19_R"
     (PegRt.node syntaxKindD19_R (PegRt.choice
-      [ do { (_, peg'k2) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
+      [ do { (_, peg'k2) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D19_R'1) "D19_R*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -6045,7 +6285,7 @@ peg'rule'D20_A :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D20_A =
   PegRt.memoLR peg'memo'D20_A "D20_A"
     (PegRt.node syntaxKindD20_A (PegRt.choice
-      [ do { (_, peg'k33) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k15) <- PegRt.choice [do { (_, peg'k4) <- PegRt.choice [do { (_, peg'k0) <- peg'rule'D20_S
+      [ do { (_, peg'k33) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D20_A'1) "D20_A*1") (PegRt.choice [do { (_, peg'k15) <- PegRt.choice [do { (_, peg'k4) <- PegRt.choice [do { (_, peg'k0) <- peg'rule'D20_S
           ; (_, peg'k1) <- PegRt.plain (PegRt.cls [('a', 'a'), ('b', 'b')] "[ab]")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }, do { (_, peg'k2) <- PegRt.plain (PegRt.lit "ab" "'ab'")
@@ -6069,7 +6309,7 @@ peg'rule'D20_A =
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k4, peg'k6, peg'k14])
           }]
-          ; (_, peg'k24) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k18) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k16) <- PegRt.plain (PegRt.lit "c" "'c'")
+          ; (_, peg'k24) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k18) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D20_A'2) "D20_A*2") (PegRt.choice [do { (_, peg'k16) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k17) <- peg'rule'D20_B
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k16, peg'k17])
           }])
@@ -6094,7 +6334,7 @@ peg'rule'D20_A =
           }]
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k15, peg'k24, peg'k32])
           }])
-          ; (_, peg'k48) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k47) <- PegRt.choice [do { (_, peg'k46) <- PegRt.labeledS "D20_l" PegPrelude.Nothing (PegRt.choice [do { (_, peg'k37) <- PegRt.choice [do { (_, peg'k34) <- peg'rule'D20_S
+          ; (_, peg'k48) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D20_A'3) "D20_A*3") (PegRt.choice [do { (_, peg'k47) <- PegRt.choice [do { (_, peg'k46) <- PegRt.labeledS "D20_l" PegPrelude.Nothing (PegRt.choice [do { (_, peg'k37) <- PegRt.choice [do { (_, peg'k34) <- peg'rule'D20_S
           ; (_, peg'k35) <- peg'rule'D20_A
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k34, peg'k35])
           }, do { (_, peg'k36) <- PegRt.plain (PegRt.lit "ab" "'ab'")
@@ -6105,7 +6345,7 @@ peg'rule'D20_A =
           }])
           ; (_, peg'k40) <- PegRt.plain (PegRt.cls [('b', 'c')] "[b-c]")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k37, peg'k39, peg'k40])
-          }, do { (_, peg'k42) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k41) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          }, do { (_, peg'k42) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D20_A'4) "D20_A*4") (PegRt.choice [do { (_, peg'k41) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), peg'k41)
           }])
           ; (_, peg'k43) <- PegRt.plain (PegRt.lit "ab" "'ab'")
@@ -6144,17 +6384,17 @@ peg'rule'D20_A =
           ; (_, peg'k65) <- peg'rule'D20_S
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k64, peg'k65])
           }])
-          ; (_, peg'k69) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k67) <- PegRt.plain (PegRt.lit "b" "'b'")
+          ; (_, peg'k69) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D20_A'5) "D20_A*5") (PegRt.choice [do { (_, peg'k67) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; (_, peg'k68) <- peg'rule'D20_S
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k67, peg'k68])
           }])
-          ; (_, peg'k72) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k70) <- PegRt.plain (PegRt.lit "a" "'a'")
+          ; (_, peg'k72) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D20_A'6) "D20_A*6") (PegRt.choice [do { (_, peg'k70) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; (_, peg'k71) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k70, peg'k71])
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k66, peg'k69, peg'k72])
           }]
-          ; (_, peg'k87) <- PegRt.choice [do { (_, peg'k77) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k74) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          ; (_, peg'k87) <- PegRt.choice [do { (_, peg'k77) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D20_A'7) "D20_A*7") (PegRt.choice [do { (_, peg'k74) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; (_, peg'k75) <- peg'rule'D20_A
           ; (_, peg'k76) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k74, peg'k75, peg'k76])
@@ -6174,7 +6414,7 @@ peg'rule'D20_A =
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k77, peg'k86])
           }]
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k57, peg'k73, peg'k87])
-          }, do { (_, peg'k90) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k89) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k88) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          }, do { (_, peg'k90) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D20_A'8) "D20_A*8") (PegRt.choice [do { (_, peg'k89) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D20_A'9) "D20_A*9") (PegRt.choice [do { (_, peg'k88) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), peg'k88)
           }])
           ; PegPrelude.pure ((), peg'k89)
@@ -6187,7 +6427,7 @@ peg'rule'D20_A =
       , do { (x1, peg'k100) <- PegRt.label "x1" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k99) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k94) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k93) <- peg'rule'D20_A
           ; PegPrelude.pure ((), peg'k93)
           }])
-          ; (_, peg'k97) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k95) <- PegRt.plain (PegRt.lit "c" "'c'")
+          ; (_, peg'k97) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D20_A'10) "D20_A*10") (PegRt.choice [do { (_, peg'k95) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k96) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.anyChar))
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k95, peg'k96])
           }])
@@ -6220,7 +6460,7 @@ peg'rule'D20_B :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D20_B =
   PegRt.memo peg'memo'D20_B "D20_B"
     (PegRt.node syntaxKindD20_B (PegRt.choice
-      [ do { (_, peg'k3) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.anyChar))
+      [ do { (_, peg'k3) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D20_B'1) "D20_B*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.anyChar))
           ; (_, peg'k2) <- PegRt.choice [do { (_, peg'k1) <- PegRt.labeledS "D20_l" PegPrelude.Nothing (PegRt.plain (PegRt.anyChar))
           ; PegPrelude.pure ((), peg'k1)
           }]
@@ -6257,7 +6497,7 @@ peg'rule'D21_S =
           }, do { (_, peg'k7) <- peg'rule'D21_S
           ; PegPrelude.pure ((), peg'k7)
           }]
-          ; (_, peg'k11) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k9) <- peg'rule'D21_S
+          ; (_, peg'k11) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D21_S'1) "D21_S*1") (PegRt.choice [do { (_, peg'k9) <- peg'rule'D21_S
           ; (_, peg'k10) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k9, peg'k10])
           }])
@@ -6295,11 +6535,11 @@ peg'rule'D21_S =
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k23, peg'k33])
           }]
-          ; (_, peg'k45) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k43) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k37) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k35) <- peg'rule'D21_S
+          ; (_, peg'k45) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k43) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k37) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D21_S'2) "D21_S*2") (PegRt.choice [do { (_, peg'k35) <- peg'rule'D21_S
           ; (_, peg'k36) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k35, peg'k36])
           }])
-          ; (_, peg'k41) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k38) <- peg'rule'D21_S
+          ; (_, peg'k41) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D21_S'3) "D21_S*3") (PegRt.choice [do { (_, peg'k38) <- peg'rule'D21_S
           ; (_, peg'k39) <- PegRt.plain (PegRt.cls [('a', 'a'), ('b', 'b')] "[ab]")
           ; (_, peg'k40) <- peg'rule'D21_S
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k38, peg'k39, peg'k40])
@@ -6347,7 +6587,7 @@ peg'rule'D22_S =
           }]
           ; PegPrelude.pure ((), peg'k12)
           }, do { (_, peg'k13) <- peg'rule'D22_S
-          ; (_, peg'k26) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k17) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k14) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          ; (_, peg'k26) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k17) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D22_S'1) "D22_S*1") (PegRt.choice [do { (_, peg'k14) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; (_, peg'k15) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; (_, peg'k16) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k14, peg'k15, peg'k16])
@@ -6357,7 +6597,7 @@ peg'rule'D22_S =
           ; (_, peg'k20) <- PegRt.labeledS "D22_l" (PegPrelude.Just (PegRt.voidS peg'rule'D22_R)) (PegRt.voidS (PegRt.plain (PegRt.lit "a" "'a'")))
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k18, peg'k19, peg'k20])
           }]
-          ; (_, peg'k25) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k22) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          ; (_, peg'k25) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D22_S'2) "D22_S*2") (PegRt.choice [do { (_, peg'k22) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; (_, peg'k23) <- peg'rule'D22_A
           ; (_, peg'k24) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.anyChar))
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k22, peg'k23, peg'k24])
@@ -6423,7 +6663,7 @@ peg'rule'D22_A =
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k26, peg'k27])
           }]
           ; (_, peg'k29) <- PegRt.plain (PegRt.lit "ab" "'ab'")
-          ; (_, peg'k36) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k35) <- PegRt.choice [do { (_, peg'k30) <- peg'rule'D22_A
+          ; (_, peg'k36) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D22_A'1) "D22_A*1") (PegRt.choice [do { (_, peg'k35) <- PegRt.choice [do { (_, peg'k30) <- peg'rule'D22_A
           ; (_, peg'k31) <- peg'rule'D22_A
           ; (_, peg'k32) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k30, peg'k31, peg'k32])
@@ -6445,7 +6685,7 @@ peg'rule'D22_R :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D22_R =
   PegRt.memo peg'memo'D22_R "D22_R"
     (PegRt.node syntaxKindD22_R (PegRt.choice
-      [ do { (_, peg'k2) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
+      [ do { (_, peg'k2) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D22_R'1) "D22_R*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -6457,7 +6697,7 @@ peg'rule'D23_S :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D23_S =
   PegRt.memoLR peg'memo'D23_S "D23_S"
     (PegRt.node syntaxKindD23_S (PegRt.choice
-      [ do { (_, peg'k15) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k1) <- PegRt.choice [do { (_, peg'k0) <- PegRt.labeledMessageS "D23_l" "missing D23_" PegPrelude.Nothing (peg'rule'D23_S)
+      [ do { (_, peg'k15) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D23_S'1) "D23_S*1") (PegRt.choice [do { (_, peg'k1) <- PegRt.choice [do { (_, peg'k0) <- PegRt.labeledMessageS "D23_l" "missing D23_" PegPrelude.Nothing (peg'rule'D23_S)
           ; PegPrelude.pure ((), peg'k0)
           }]
           ; (_, peg'k14) <- PegRt.choice [do { (_, peg'k2) <- peg'rule'D23_A
@@ -6465,7 +6705,7 @@ peg'rule'D23_S =
           ; PegPrelude.pure ((), peg'k3)
           }]
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k2, peg'k4])
-          }, do { (_, peg'k7) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k5) <- peg'rule'D23_A
+          }, do { (_, peg'k7) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D23_S'2) "D23_S*2") (PegRt.choice [do { (_, peg'k5) <- peg'rule'D23_A
           ; (_, peg'k6) <- peg'rule'D23_S
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k5, peg'k6])
           }])
@@ -6481,7 +6721,7 @@ peg'rule'D23_S =
           }]
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k1, peg'k14])
           }])
-          ; (_, peg'k32) <- PegRt.choice [do { (_, peg'k19) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k18) <- PegRt.choice [do { (_, peg'k16) <- PegRt.plain (PegRt.lit "b" "'b'")
+          ; (_, peg'k32) <- PegRt.choice [do { (_, peg'k19) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D23_S'3) "D23_S*3") (PegRt.choice [do { (_, peg'k18) <- PegRt.choice [do { (_, peg'k16) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; (_, peg'k17) <- PegRt.labeledMessageS "D23_l" "missing D23_" PegPrelude.Nothing (PegRt.plain (PegRt.lit "c" "'c'"))
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k16, peg'k17])
           }]
@@ -6494,11 +6734,11 @@ peg'rule'D23_S =
           }])
           ; PegPrelude.pure ((), peg'k22)
           }])
-          ; (_, peg'k30) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k25) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k24) <- peg'rule'D23_A
+          ; (_, peg'k30) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k25) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D23_S'4) "D23_S*4") (PegRt.choice [do { (_, peg'k24) <- peg'rule'D23_A
           ; PegPrelude.pure ((), peg'k24)
           }])
           ; (_, peg'k26) <- PegRt.plain (PegRt.lit "b" "'b'")
-          ; (_, peg'k29) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k27) <- PegRt.plain (PegRt.lit "c" "'c'")
+          ; (_, peg'k29) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D23_S'5) "D23_S*5") (PegRt.choice [do { (_, peg'k27) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k28) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k27, peg'k28])
           }])
@@ -6525,7 +6765,7 @@ peg'rule'D23_A =
     (PegRt.expecting "D23_A" (PegRt.token syntaxKindD23_A (PegRt.choice
       [ do { (_, peg'k18) <- PegRt.choice [do { (_, peg'k0) <- peg'rule'D23_A
           ; (_, peg'k1) <- PegRt.plain (PegRt.lit "b" "'b'")
-          ; (_, peg'k15) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k4) <- PegRt.choice [do { (_, peg'k2) <- peg'rule'D23_S
+          ; (_, peg'k15) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D23_A'1) "D23_A*1") (PegRt.choice [do { (_, peg'k4) <- PegRt.choice [do { (_, peg'k2) <- peg'rule'D23_S
           ; PegPrelude.pure ((), peg'k2)
           }, do { (_, peg'k3) <- peg'rule'D23_A
           ; PegPrelude.pure ((), peg'k3)
@@ -6550,7 +6790,7 @@ peg'rule'D23_A =
           ; (_, peg'k17) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k16, peg'k17])
           }]
-          ; (_, peg'k30) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k29) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k21) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k19) <- peg'rule'D23_A
+          ; (_, peg'k30) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k29) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D23_A'2) "D23_A*2") (PegRt.choice [do { (_, peg'k21) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k19) <- peg'rule'D23_A
           ; (_, peg'k20) <- peg'rule'D23_A
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k19, peg'k20])
           }])
@@ -6568,7 +6808,7 @@ peg'rule'D23_A =
           }])
           ; PegPrelude.pure ((), peg'k29)
           }])
-          ; (_, peg'k32) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k31) <- peg'rule'D23_A
+          ; (_, peg'k32) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D23_A'3) "D23_A*3") (PegRt.choice [do { (_, peg'k31) <- peg'rule'D23_A
           ; PegPrelude.pure ((), peg'k31)
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k18, peg'k30, peg'k32])
@@ -6592,7 +6832,7 @@ peg'rule'D24_S =
           ; (_, peg'k2) <- PegRt.labeledMessageS "D24_l" "missing D24_" (PegPrelude.Just (PegRt.voidS peg'rule'D24_R)) (PegRt.voidS (PegRt.plain (PegRt.lit "a" "'a'")))
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k1, peg'k2])
           }]
-          ; (_, peg'k10) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k9) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k4) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.anyChar))
+          ; (_, peg'k10) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k9) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D24_S'1) "D24_S*1") (PegRt.choice [do { (_, peg'k4) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.anyChar))
           ; (_, peg'k8) <- PegRt.choice [do { (_, peg'k5) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), peg'k5)
           }, do { (_, peg'k6) <- PegRt.plain (PegRt.lit "b" "'b'")
@@ -6609,7 +6849,7 @@ peg'rule'D24_S =
           ; PegPrelude.pure ((), peg'k11)
           }
       , do { (_, peg'k34) <- PegRt.choice [do { (_, peg'k12) <- peg'rule'D24_S
-          ; (_, peg'k30) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k17) <- PegRt.choice [do { (_, peg'k13) <- PegRt.plain (PegRt.lit "a" "'a'")
+          ; (_, peg'k30) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D24_S'2) "D24_S*2") (PegRt.choice [do { (_, peg'k17) <- PegRt.choice [do { (_, peg'k13) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; (_, peg'k14) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k13, peg'k14])
           }, do { (_, peg'k15) <- peg'rule'D24_S
@@ -6672,7 +6912,7 @@ peg'rule'D24_S =
           ; (_, peg'k56) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k54, peg'k55, peg'k56])
           }]
-          ; (_, peg'k61) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k58) <- PegRt.plain (PegRt.lit "c" "'c'")
+          ; (_, peg'k61) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D24_S'3) "D24_S*3") (PegRt.choice [do { (_, peg'k58) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k59) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; (_, peg'k60) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k58, peg'k59, peg'k60])
@@ -6702,7 +6942,7 @@ peg'rule'D24_R :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D24_R =
   PegRt.memo peg'memo'D24_R "D24_R"
     (PegRt.node syntaxKindD24_R (PegRt.choice
-      [ do { (_, peg'k2) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
+      [ do { (_, peg'k2) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D24_R'1) "D24_R*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -6719,7 +6959,7 @@ peg'rule'D25_S =
           ; PegRt.touch x2
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }
-      , do { (_, peg'k11) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k10) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k9) <- PegRt.choice [do { (_, peg'k8) <- PegRt.labeledS "D25_l" (PegPrelude.Just (PegRt.voidS peg'rule'D25_R)) (PegRt.voidS (PegRt.choice [do { (_, peg'k2) <- PegRt.plain (PegRt.lit "c" "'c'")
+      , do { (_, peg'k11) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k10) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D25_S'1) "D25_S*1") (PegRt.choice [do { (_, peg'k9) <- PegRt.choice [do { (_, peg'k8) <- PegRt.labeledS "D25_l" (PegPrelude.Just (PegRt.voidS peg'rule'D25_R)) (PegRt.voidS (PegRt.choice [do { (_, peg'k2) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k3) <- peg'rule'D25_S
           ; (_, peg'k4) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k2, peg'k3, peg'k4])
@@ -6763,7 +7003,7 @@ peg'rule'D25_S =
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k12, peg'k27, peg'k29])
           }]))
           ; PegRt.touch x2
-          ; (_, peg'k39) <- PegRt.choice [do { (_, peg'k34) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k33) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k31) <- PegRt.plain (PegRt.lit "c" "'c'")
+          ; (_, peg'k39) <- PegRt.choice [do { (_, peg'k34) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k33) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D25_S'2) "D25_S*2") (PegRt.choice [do { (_, peg'k31) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k32) <- PegRt.plain (PegRt.cls [('a', 'a'), ('b', 'b')] "[ab]")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k31, peg'k32])
           }])
@@ -6789,7 +7029,7 @@ peg'rule'D25_A :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D25_A =
   PegRt.memo peg'memo'D25_A "D25_A"
     (PegRt.node syntaxKindD25_A (PegRt.choice
-      [ do { (_, peg'k2) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k0) <- PegRt.plain (PegRt.cls [('a', 'a'), ('b', 'b')] "[ab]")
+      [ do { (_, peg'k2) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D25_A'1) "D25_A*1") (PegRt.choice [do { (_, peg'k0) <- PegRt.plain (PegRt.cls [('a', 'a'), ('b', 'b')] "[ab]")
           ; (_, peg'k1) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -6800,7 +7040,7 @@ peg'rule'D25_A =
           ; (_, peg'k6) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k5, peg'k6])
           }]
-          ; (_, peg'k11) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k8) <- peg'rule'D25_A
+          ; (_, peg'k11) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D25_A'2) "D25_A*2") (PegRt.choice [do { (_, peg'k8) <- peg'rule'D25_A
           ; (_, peg'k9) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; (_, peg'k10) <- peg'rule'D25_A
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k8, peg'k9, peg'k10])
@@ -6823,7 +7063,7 @@ peg'rule'D25_R :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D25_R =
   PegRt.memo peg'memo'D25_R "D25_R"
     (PegRt.node syntaxKindD25_R (PegRt.choice
-      [ do { (_, peg'k2) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
+      [ do { (_, peg'k2) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D25_R'1) "D25_R*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -6842,21 +7082,21 @@ peg'rule'D26_S =
           }]
           ; PegPrelude.pure ((), peg'k3)
           }])
-          ; (_, peg'k13) <- PegRt.choice [do { (_, peg'k6) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k5) <- peg'rule'D26_S
+          ; (_, peg'k13) <- PegRt.choice [do { (_, peg'k6) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D26_S'1) "D26_S*1") (PegRt.choice [do { (_, peg'k5) <- peg'rule'D26_S
           ; PegPrelude.pure ((), peg'k5)
           }])
-          ; (_, peg'k8) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k7) <- peg'rule'D26_S
+          ; (_, peg'k8) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D26_S'2) "D26_S*2") (PegRt.choice [do { (_, peg'k7) <- peg'rule'D26_S
           ; PegPrelude.pure ((), peg'k7)
           }])
           ; (_, peg'k9) <- peg'rule'D26_A
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k6, peg'k8, peg'k9])
-          }, do { (_, peg'k11) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k10) <- peg'rule'D26_B
+          }, do { (_, peg'k11) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D26_S'3) "D26_S*3") (PegRt.choice [do { (_, peg'k10) <- peg'rule'D26_B
           ; PegPrelude.pure ((), peg'k10)
           }])
           ; (_, peg'k12) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k11, peg'k12])
           }]
-          ; (_, peg'k17) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k16) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k14) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          ; (_, peg'k17) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k16) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D26_S'4) "D26_S*4") (PegRt.choice [do { (_, peg'k14) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; (_, peg'k15) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k14, peg'k15])
           }])
@@ -6876,7 +7116,7 @@ peg'rule'D26_S =
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k24, peg'k25])
           }]
           ; (_, peg'k27) <- PegRt.plain (PegRt.cls [('b', 'c')] "[b-c]")
-          ; (_, peg'k36) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k28) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          ; (_, peg'k36) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D26_S'5) "D26_S*5") (PegRt.choice [do { (_, peg'k28) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; (_, peg'k35) <- PegRt.choice [do { (_, peg'k34) <- PegRt.labeledS "D26_l" (PegPrelude.Just (PegRt.voidS peg'rule'D26_R)) (PegRt.voidS (PegRt.choice [do { (_, peg'k29) <- peg'rule'D26_S
           ; (_, peg'k30) <- peg'rule'D26_A
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k29, peg'k30])
@@ -6948,14 +7188,14 @@ peg'rule'D26_B =
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k4, peg'k9])
           }]
           ; (x2, peg'k24) <- PegRt.label "x2" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k11) <- PegRt.plain (PegRt.lit "a" "'a'")
-          ; (_, peg'k16) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k15) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k12) <- peg'rule'D26_S
+          ; (_, peg'k16) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D26_B'1) "D26_B*1") (PegRt.choice [do { (_, peg'k15) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D26_B'2) "D26_B*2") (PegRt.choice [do { (_, peg'k12) <- peg'rule'D26_S
           ; (_, peg'k13) <- peg'rule'D26_B
           ; (_, peg'k14) <- peg'rule'D26_A
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k12, peg'k13, peg'k14])
           }])
           ; PegPrelude.pure ((), peg'k15)
           }])
-          ; (_, peg'k23) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k19) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k17) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.anyChar))
+          ; (_, peg'k23) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D26_B'3) "D26_B*3") (PegRt.choice [do { (_, peg'k19) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D26_B'4) "D26_B*4") (PegRt.choice [do { (_, peg'k17) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.anyChar))
           ; (_, peg'k18) <- PegRt.plain (PegRt.cls [('a', 'a'), ('b', 'b')] "[ab]")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k17, peg'k18])
           }])
@@ -6968,12 +7208,12 @@ peg'rule'D26_B =
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k11, peg'k16, peg'k23])
           }]))
           ; PegRt.touch x2
-          ; (_, peg'k56) <- PegRt.choice [do { (_, peg'k34) <- PegRt.choice [do { (_, peg'k27) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k25) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          ; (_, peg'k56) <- PegRt.choice [do { (_, peg'k34) <- PegRt.choice [do { (_, peg'k27) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D26_B'5) "D26_B*5") (PegRt.choice [do { (_, peg'k25) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; (_, peg'k26) <- peg'rule'D26_B
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k25, peg'k26])
           }])
           ; PegPrelude.pure ((), peg'k27)
-          }, do { (_, peg'k31) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k28) <- peg'rule'D26_B
+          }, do { (_, peg'k31) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D26_B'6) "D26_B*6") (PegRt.choice [do { (_, peg'k28) <- peg'rule'D26_B
           ; (_, peg'k29) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.anyChar))
           ; (_, peg'k30) <- peg'rule'D26_B
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k28, peg'k29, peg'k30])
@@ -6982,7 +7222,7 @@ peg'rule'D26_B =
           ; (_, peg'k33) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k31, peg'k32, peg'k33])
           }]
-          ; (_, peg'k46) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k38) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k35) <- PegRt.plain (PegRt.lit "c" "'c'")
+          ; (_, peg'k46) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D26_B'7) "D26_B*7") (PegRt.choice [do { (_, peg'k38) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D26_B'8) "D26_B*8") (PegRt.choice [do { (_, peg'k35) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k36) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k37) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k35, peg'k36, peg'k37])
@@ -6999,11 +7239,11 @@ peg'rule'D26_B =
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k38, peg'k42, peg'k45])
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k34, peg'k46])
-          }, do { (_, peg'k52) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k48) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k47) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          }, do { (_, peg'k52) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D26_B'9) "D26_B*9") (PegRt.choice [do { (_, peg'k48) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k47) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), peg'k47)
           }])
           ; (_, peg'k49) <- PegRt.plain (PegRt.anyChar)
-          ; (_, peg'k51) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k50) <- PegRt.plain (PegRt.lit "a" "'a'")
+          ; (_, peg'k51) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D26_B'10) "D26_B*10") (PegRt.choice [do { (_, peg'k50) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; PegPrelude.pure ((), peg'k50)
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k48, peg'k49, peg'k51])
@@ -7023,7 +7263,7 @@ peg'rule'D26_R :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D26_R =
   PegRt.memo peg'memo'D26_R "D26_R"
     (PegRt.node syntaxKindD26_R (PegRt.choice
-      [ do { (_, peg'k2) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
+      [ do { (_, peg'k2) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D26_R'1) "D26_R*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -7043,7 +7283,7 @@ peg'rule'D27_S =
           }
       , do { (x1, peg'k9) <- PegRt.label "x1" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k8) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k2) <- peg'rule'D27_S
           ; (_, peg'k3) <- PegRt.plain (PegRt.lit "c" "'c'")
-          ; (_, peg'k7) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k4) <- peg'rule'D27_S
+          ; (_, peg'k7) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D27_S'1) "D27_S*1") (PegRt.choice [do { (_, peg'k4) <- peg'rule'D27_S
           ; (_, peg'k5) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; (_, peg'k6) <- peg'rule'D27_S
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k4, peg'k5, peg'k6])
@@ -7063,12 +7303,12 @@ peg'rule'D28_S =
     (PegRt.node syntaxKindD28_S (PegRt.choice
       [ do { (x1, peg'k0) <- PegRt.label "x1" (peg'rule'D28_S)
           ; PegRt.touch x1
-          ; (_, peg'k13) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k1) <- PegRt.plain (PegRt.lit "b" "'b'")
+          ; (_, peg'k13) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D28_S'1) "D28_S*1") (PegRt.choice [do { (_, peg'k1) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; (_, peg'k4) <- PegRt.choice [do { (_, peg'k2) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; (_, peg'k3) <- PegRt.labeledS "D28_l" (PegPrelude.Just (PegRt.voidS peg'rule'D28_R)) (PegRt.voidS (PegRt.plain (PegRt.lit "c" "'c'")))
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k2, peg'k3])
           }]
-          ; (_, peg'k12) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k6) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k5) <- PegRt.plain (PegRt.cls [('a', 'a'), ('b', 'b')] "[ab]")
+          ; (_, peg'k12) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D28_S'2) "D28_S*2") (PegRt.choice [do { (_, peg'k6) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D28_S'3) "D28_S*3") (PegRt.choice [do { (_, peg'k5) <- PegRt.plain (PegRt.cls [('a', 'a'), ('b', 'b')] "[ab]")
           ; PegPrelude.pure ((), peg'k5)
           }])
           ; (_, peg'k10) <- PegRt.choice [do { (_, peg'k7) <- PegRt.plain (PegRt.lit "c" "'c'")
@@ -7082,7 +7322,7 @@ peg'rule'D28_S =
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k1, peg'k4, peg'k12])
           }])
-          ; (_, peg'k20) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k15) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k14) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          ; (_, peg'k20) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D28_S'4) "D28_S*4") (PegRt.choice [do { (_, peg'k15) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k14) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), peg'k14)
           }])
           ; (_, peg'k19) <- PegRt.choice [do { (_, peg'k16) <- peg'rule'D28_S
@@ -7102,7 +7342,7 @@ peg'rule'D28_R :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D28_R =
   PegRt.memo peg'memo'D28_R "D28_R"
     (PegRt.node syntaxKindD28_R (PegRt.choice
-      [ do { (_, peg'k2) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
+      [ do { (_, peg'k2) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D28_R'1) "D28_R*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -7146,7 +7386,7 @@ peg'rule'D30_S =
           ; (_, peg'k7) <- peg'rule'D30_S
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k6, peg'k7])
           }]
-          ; (_, peg'k10) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k9) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          ; (_, peg'k10) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D30_S'1) "D30_S*1") (PegRt.choice [do { (_, peg'k9) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), peg'k9)
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k8, peg'k10])
@@ -7158,7 +7398,7 @@ peg'rule'D30_S =
           ; PegPrelude.pure ((), peg'k14)
           }]
           ; (_, peg'k16) <- PegRt.plain (PegRt.lit "a" "'a'")
-          ; (_, peg'k25) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k24) <- PegRt.choice [do { (_, peg'k17) <- peg'rule'D30_S
+          ; (_, peg'k25) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D30_S'2) "D30_S*2") (PegRt.choice [do { (_, peg'k24) <- PegRt.choice [do { (_, peg'k17) <- peg'rule'D30_S
           ; (_, peg'k23) <- PegRt.labeledS "D30_l" (PegPrelude.Just (PegRt.voidS peg'rule'D30_R)) (PegRt.voidS (PegRt.choice [do { (_, peg'k18) <- peg'rule'D30_S
           ; (_, peg'k19) <- peg'rule'D30_A
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k18, peg'k19])
@@ -7174,12 +7414,12 @@ peg'rule'D30_S =
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k15, peg'k16, peg'k25])
           }]))
           ; PegRt.touch x2
-          ; (_, peg'k61) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k39) <- PegRt.choice [do { (_, peg'k29) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k27) <- PegRt.plain (PegRt.lit "a" "'a'")
+          ; (_, peg'k61) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D30_S'3) "D30_S*3") (PegRt.choice [do { (_, peg'k39) <- PegRt.choice [do { (_, peg'k29) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k27) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; (_, peg'k28) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k27, peg'k28])
           }])
           ; (_, peg'k38) <- PegRt.labeledS "D30_l" (PegPrelude.Just (PegRt.voidS peg'rule'D30_R)) (PegRt.voidS (PegRt.choice [do { (_, peg'k30) <- PegRt.plain (PegRt.lit "c" "'c'")
-          ; (_, peg'k32) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k31) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          ; (_, peg'k32) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D30_S'4) "D30_S*4") (PegRt.choice [do { (_, peg'k31) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), peg'k31)
           }])
           ; (_, peg'k34) <- PegRt.choice [do { (_, peg'k33) <- PegRt.labeledS "D30_l" (PegPrelude.Just (PegRt.voidS peg'rule'D30_R)) (PegRt.voidS (PegRt.plain (PegRt.anyChar)))
@@ -7239,7 +7479,7 @@ peg'rule'D30_A =
     (PegRt.token syntaxKindD30_A (PegRt.choice
       [ do { (_, peg'k0) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (x2, peg'k6) <- PegRt.label "x2" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k5) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k1) <- PegRt.plain (PegRt.lit "a" "'a'")
-          ; (_, peg'k4) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k2) <- PegRt.plain (PegRt.lit "c" "'c'")
+          ; (_, peg'k4) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D30_A'1) "D30_A*1") (PegRt.choice [do { (_, peg'k2) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k3) <- peg'rule'D30_A
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k2, peg'k3])
           }])
@@ -7258,7 +7498,7 @@ peg'rule'D30_R :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D30_R =
   PegRt.memo peg'memo'D30_R "D30_R"
     (PegRt.node syntaxKindD30_R (PegRt.choice
-      [ do { (_, peg'k2) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
+      [ do { (_, peg'k2) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D30_R'1) "D30_R*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -7270,16 +7510,16 @@ peg'rule'D31_S :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D31_S =
   PegRt.memoLR peg'memo'D31_S "D31_S"
     (PegRt.node syntaxKindD31_S (PegRt.choice
-      [ do { (_, peg'k19) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k1) <- PegRt.choice [do { (_, peg'k0) <- PegRt.labeledS "D31_l" (PegPrelude.Just (PegRt.voidS peg'rule'D31_R)) (PegRt.voidS (peg'rule'D31_S))
+      [ do { (_, peg'k19) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D31_S'1) "D31_S*1") (PegRt.choice [do { (_, peg'k1) <- PegRt.choice [do { (_, peg'k0) <- PegRt.labeledS "D31_l" (PegPrelude.Just (PegRt.voidS peg'rule'D31_R)) (PegRt.voidS (peg'rule'D31_S))
           ; PegPrelude.pure ((), peg'k0)
           }]
-          ; (_, peg'k9) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k3) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k2) <- PegRt.plain (PegRt.lit "c" "'c'")
+          ; (_, peg'k9) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D31_S'2) "D31_S*2") (PegRt.choice [do { (_, peg'k3) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k2) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), peg'k2)
           }])
           ; (_, peg'k5) <- PegRt.choice [do { (_, peg'k4) <- PegRt.labeledS "D31_l" (PegPrelude.Just (PegRt.voidS peg'rule'D31_R)) (PegRt.voidS (peg'rule'D31_B))
           ; PegPrelude.pure ((), peg'k4)
           }]
-          ; (_, peg'k8) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k6) <- PegRt.plain (PegRt.lit "c" "'c'")
+          ; (_, peg'k8) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D31_S'3) "D31_S*3") (PegRt.choice [do { (_, peg'k6) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k7) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k6, peg'k7])
           }])
@@ -7294,7 +7534,7 @@ peg'rule'D31_S =
           }]
           ; PegPrelude.pure ((), peg'k14)
           }, do { (_, peg'k15) <- peg'rule'D31_A
-          ; (_, peg'k17) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k16) <- PegRt.plain (PegRt.lit "b" "'b'")
+          ; (_, peg'k17) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D31_S'4) "D31_S*4") (PegRt.choice [do { (_, peg'k16) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; PegPrelude.pure ((), peg'k16)
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k15, peg'k17])
@@ -7352,7 +7592,7 @@ peg'rule'D31_B =
           }
       , do { (_, peg'k20) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k11) <- peg'rule'D31_S
           ; (_, peg'k12) <- PegRt.plain (PegRt.anyChar)
-          ; (_, peg'k19) <- PegRt.choice [do { (_, peg'k15) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k13) <- PegRt.plain (PegRt.lit "a" "'a'")
+          ; (_, peg'k19) <- PegRt.choice [do { (_, peg'k15) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D31_B'1) "D31_B*1") (PegRt.choice [do { (_, peg'k13) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; (_, peg'k14) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k13, peg'k14])
           }])
@@ -7366,12 +7606,12 @@ peg'rule'D31_B =
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k11, peg'k12, peg'k19])
           }])
           ; (_, peg'k21) <- peg'rule'D31_B
-          ; (_, peg'k44) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k31) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k24) <- PegRt.choice [do { (_, peg'k22) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.anyChar))
+          ; (_, peg'k44) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D31_B'2) "D31_B*2") (PegRt.choice [do { (_, peg'k31) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k24) <- PegRt.choice [do { (_, peg'k22) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.anyChar))
           ; PegPrelude.pure ((), peg'k22)
           }, do { (_, peg'k23) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.anyChar))
           ; PegPrelude.pure ((), peg'k23)
           }]
-          ; (_, peg'k27) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k25) <- PegRt.plain (PegRt.lit "c" "'c'")
+          ; (_, peg'k27) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D31_B'3) "D31_B*3") (PegRt.choice [do { (_, peg'k25) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k26) <- PegRt.plain (PegRt.cls [('a', 'a'), ('b', 'b')] "[ab]")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k25, peg'k26])
           }])
@@ -7382,7 +7622,7 @@ peg'rule'D31_B =
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k24, peg'k27, peg'k30])
           }])
           ; (_, peg'k43) <- PegRt.choice [do { (_, peg'k32) <- peg'rule'D31_A
-          ; (_, peg'k35) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k33) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          ; (_, peg'k35) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D31_B'4) "D31_B*4") (PegRt.choice [do { (_, peg'k33) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; (_, peg'k34) <- peg'rule'D31_B
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k33, peg'k34])
           }])
@@ -7409,7 +7649,7 @@ peg'rule'D31_R :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D31_R =
   PegRt.memo peg'memo'D31_R "D31_R"
     (PegRt.node syntaxKindD31_R (PegRt.choice
-      [ do { (_, peg'k2) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
+      [ do { (_, peg'k2) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D31_R'1) "D31_R*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -7425,7 +7665,7 @@ peg'rule'D32_S =
           ; (_, peg'k10) <- PegRt.choice [do { (_, peg'k2) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k1) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; PegPrelude.pure ((), peg'k1)
           }])
-          ; (_, peg'k5) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k3) <- PegRt.plain (PegRt.lit "a" "'a'")
+          ; (_, peg'k5) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D32_S'1) "D32_S*1") (PegRt.choice [do { (_, peg'k3) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; (_, peg'k4) <- peg'rule'D32_S
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k3, peg'k4])
           }])
@@ -7450,17 +7690,17 @@ peg'rule'D32_S =
           ; PegPrelude.pure ((), peg'k16)
           }
       , do { (x1, peg'k33) <- PegRt.label "x1" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k17) <- peg'rule'D32_S
-          ; (_, peg'k24) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k20) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k18) <- PegRt.plain (PegRt.lit "c" "'c'")
+          ; (_, peg'k24) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D32_S'2) "D32_S*2") (PegRt.choice [do { (_, peg'k20) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D32_S'3) "D32_S*3") (PegRt.choice [do { (_, peg'k18) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k19) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k18, peg'k19])
           }])
-          ; (_, peg'k23) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k21) <- PegRt.plain (PegRt.lit "b" "'b'")
+          ; (_, peg'k23) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D32_S'4) "D32_S*4") (PegRt.choice [do { (_, peg'k21) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; (_, peg'k22) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k21, peg'k22])
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k20, peg'k23])
           }])
-          ; (_, peg'k32) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k30) <- PegRt.choice [do { (_, peg'k25) <- PegRt.plain (PegRt.lit "a" "'a'")
+          ; (_, peg'k32) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D32_S'5) "D32_S*5") (PegRt.choice [do { (_, peg'k30) <- PegRt.choice [do { (_, peg'k25) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; (_, peg'k26) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k25, peg'k26])
           }, do { (_, peg'k27) <- PegRt.plain (PegRt.lit "c" "'c'")
@@ -7476,7 +7716,7 @@ peg'rule'D32_S =
           ; PegRt.touch x1
           ; (_, peg'k34) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k73) <- PegRt.choice [do { (_, peg'k52) <- PegRt.choice [do { (_, peg'k35) <- PegRt.plain (PegRt.lit "c" "'c'")
-          ; (_, peg'k37) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k36) <- PegRt.plain (PegRt.lit "c" "'c'")
+          ; (_, peg'k37) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D32_S'6) "D32_S*6") (PegRt.choice [do { (_, peg'k36) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), peg'k36)
           }])
           ; (_, peg'k51) <- PegRt.labeledMessageS "D32_l" "missing D32_" (PegPrelude.Just (PegRt.voidS peg'rule'D32_R)) (PegRt.voidS (PegRt.choice [do { (_, peg'k38) <- peg'rule'D32_S
@@ -7504,10 +7744,10 @@ peg'rule'D32_S =
           ; (_, peg'k53) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; (_, peg'k54) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k52, peg'k53, peg'k54])
-          }, do { (_, peg'k56) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k55) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          }, do { (_, peg'k56) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D32_S'7) "D32_S*7") (PegRt.choice [do { (_, peg'k55) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), peg'k55)
           }])
-          ; (_, peg'k64) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k59) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k57) <- PegRt.plain (PegRt.lit "c" "'c'")
+          ; (_, peg'k64) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k59) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D32_S'8) "D32_S*8") (PegRt.choice [do { (_, peg'k57) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k58) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k57, peg'k58])
           }])
@@ -7518,7 +7758,7 @@ peg'rule'D32_S =
           ; (_, peg'k63) <- peg'rule'D32_S
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k59, peg'k62, peg'k63])
           }])
-          ; (_, peg'k72) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k71) <- PegRt.choice [do { (_, peg'k65) <- peg'rule'D32_S
+          ; (_, peg'k72) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D32_S'9) "D32_S*9") (PegRt.choice [do { (_, peg'k71) <- PegRt.choice [do { (_, peg'k65) <- peg'rule'D32_S
           ; (_, peg'k70) <- PegRt.labeledMessageS "D32_l" "missing D32_" (PegPrelude.Just (PegRt.voidS peg'rule'D32_R)) (PegRt.voidS (PegRt.choice [do { (_, peg'k66) <- peg'rule'D32_S
           ; PegPrelude.pure ((), peg'k66)
           }, do { (_, peg'k67) <- peg'rule'D32_S
@@ -7540,7 +7780,7 @@ peg'rule'D32_R :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D32_R =
   PegRt.memo peg'memo'D32_R "D32_R"
     (PegRt.node syntaxKindD32_R (PegRt.choice
-      [ do { (_, peg'k2) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
+      [ do { (_, peg'k2) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D32_R'1) "D32_R*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -7674,7 +7914,7 @@ peg'rule'D33_R :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D33_R =
   PegRt.memo peg'memo'D33_R "D33_R"
     (PegRt.node syntaxKindD33_R (PegRt.choice
-      [ do { (_, peg'k2) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
+      [ do { (_, peg'k2) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D33_R'1) "D33_R*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -7698,7 +7938,7 @@ peg'rule'D34_S =
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k3, peg'k6])
           }])
           ; PegPrelude.pure ((), peg'k7)
-          }, do { (_, peg'k17) <- PegRt.choice [do { (_, peg'k16) <- PegRt.labeledMessageS "D34_l" "missing D34_" PegPrelude.Nothing (PegRt.choice [do { (_, peg'k11) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k8) <- PegRt.plain (PegRt.lit "b" "'b'")
+          }, do { (_, peg'k17) <- PegRt.choice [do { (_, peg'k16) <- PegRt.labeledMessageS "D34_l" "missing D34_" PegPrelude.Nothing (PegRt.choice [do { (_, peg'k11) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D34_S'1) "D34_S*1") (PegRt.choice [do { (_, peg'k8) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; (_, peg'k9) <- peg'rule'D34_A
           ; (_, peg'k10) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k8, peg'k9, peg'k10])
@@ -7715,7 +7955,7 @@ peg'rule'D34_S =
           }]
           ; PegPrelude.pure ((), peg'k17)
           }]
-          ; (_, peg'k26) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k24) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k19) <- PegRt.plain (PegRt.lit "a" "'a'")
+          ; (_, peg'k26) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D34_S'2) "D34_S*2") (PegRt.choice [do { (_, peg'k24) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D34_S'3) "D34_S*3") (PegRt.choice [do { (_, peg'k19) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; (_, peg'k23) <- PegRt.choice [do { (_, peg'k20) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; (_, peg'k21) <- peg'rule'D34_A
           ; (_, peg'k22) <- PegRt.labeledMessageS "D34_l" "missing D34_" PegPrelude.Nothing (peg'rule'D34_A)
@@ -7804,7 +8044,7 @@ peg'rule'D34_A =
           }]
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k9, peg'k10, peg'k28])
           }]
-          ; (_, peg'k41) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k33) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k30) <- PegRt.plain (PegRt.cls [('b', 'c')] "[b-c]")
+          ; (_, peg'k41) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k33) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D34_A'1) "D34_A*1") (PegRt.choice [do { (_, peg'k30) <- PegRt.plain (PegRt.cls [('b', 'c')] "[b-c]")
           ; (_, peg'k32) <- PegRt.choice [do { (_, peg'k31) <- PegRt.labeledMessageS "D34_l" "missing D34_" PegPrelude.Nothing (peg'rule'D34_A)
           ; PegPrelude.pure ((), peg'k31)
           }]
@@ -7844,13 +8084,13 @@ peg'rule'D35_S =
           ; (_, peg'k8) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k7) <- peg'rule'D35_S
           ; PegPrelude.pure ((), peg'k7)
           }])
-          ; (_, peg'k10) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k9) <- PegRt.plain (PegRt.lit "a" "'a'")
+          ; (_, peg'k10) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D35_S'1) "D35_S*1") (PegRt.choice [do { (_, peg'k9) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; PegPrelude.pure ((), peg'k9)
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k6, peg'k8, peg'k10])
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k4, peg'k5, peg'k11])
-          }, do { (_, peg'k18) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k14) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k12) <- peg'rule'D35_S
+          }, do { (_, peg'k18) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D35_S'2) "D35_S*2") (PegRt.choice [do { (_, peg'k14) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k12) <- peg'rule'D35_S
           ; (_, peg'k13) <- peg'rule'D35_S
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k12, peg'k13])
           }])
@@ -7873,8 +8113,8 @@ peg'rule'D35_S =
           }]
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k18, peg'k20, peg'k26])
           }]
-          ; (_, peg'k32) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k28) <- peg'rule'D35_S
-          ; (_, peg'k31) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k29) <- PegRt.plain (PegRt.lit "c" "'c'")
+          ; (_, peg'k32) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D35_S'3) "D35_S*3") (PegRt.choice [do { (_, peg'k28) <- peg'rule'D35_S
+          ; (_, peg'k31) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D35_S'4) "D35_S*4") (PegRt.choice [do { (_, peg'k29) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k30) <- PegRt.plain (PegRt.cls [('a', 'a'), ('b', 'b')] "[ab]")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k29, peg'k30])
           }])
@@ -7890,7 +8130,7 @@ peg'rule'D35_R :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D35_R =
   PegRt.memo peg'memo'D35_R "D35_R"
     (PegRt.node syntaxKindD35_R (PegRt.choice
-      [ do { (_, peg'k2) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
+      [ do { (_, peg'k2) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D35_R'1) "D35_R*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -7902,7 +8142,7 @@ peg'rule'D36_S :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D36_S =
   PegRt.nomemo "D36_S"
     (PegRt.node syntaxKindD36_S (PegRt.choice
-      [ do { (_, peg'k14) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k7) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k1) <- PegRt.choice [do { (_, peg'k0) <- PegRt.labeledMessageS "D36_l" "missing D36_" PegPrelude.Nothing (PegRt.plain (PegRt.lit "ab" "'ab'"))
+      [ do { (_, peg'k14) <- (PegRt.many1S PegPrelude.. PegRt.iteration "D36_S*1") (PegRt.choice [do { (_, peg'k7) <- (PegRt.manyS PegPrelude.. PegRt.iteration "D36_S*2") (PegRt.choice [do { (_, peg'k1) <- PegRt.choice [do { (_, peg'k0) <- PegRt.labeledMessageS "D36_l" "missing D36_" PegPrelude.Nothing (PegRt.plain (PegRt.lit "ab" "'ab'"))
           ; PegPrelude.pure ((), peg'k0)
           }]
           ; (_, peg'k2) <- peg'rule'D36_A
@@ -7943,14 +8183,14 @@ peg'rule'D36_A =
           ; (_, peg'k1) <- peg'rule'D36_S
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
-          ; (_, peg'k6) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k3) <- PegRt.plain (PegRt.lit "a" "'a'")
+          ; (_, peg'k6) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D36_A'1) "D36_A*1") (PegRt.choice [do { (_, peg'k3) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; (_, peg'k4) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k5) <- peg'rule'D36_A
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k3, peg'k4, peg'k5])
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k2, peg'k6])
           }])
-          ; (_, peg'k15) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k8) <- PegRt.plain (PegRt.lit "c" "'c'")
+          ; (_, peg'k15) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D36_A'2) "D36_A*2") (PegRt.choice [do { (_, peg'k8) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k11) <- PegRt.choice [do { (_, peg'k9) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; (_, peg'k10) <- PegRt.labeledMessageS "D36_l" "missing D36_" PegPrelude.Nothing (PegRt.plain (PegRt.lit "b" "'b'"))
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k9, peg'k10])
@@ -7965,7 +8205,7 @@ peg'rule'D36_A =
           }])
           ; PegPrelude.pure ((), peg'k16)
           }
-      , do { (_, peg'k20) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k18) <- PegRt.choice [do { (_, peg'k17) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.labeledMessageS "D36_l" "missing D36_" PegPrelude.Nothing (PegRt.plain (PegRt.anyChar)))
+      , do { (_, peg'k20) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D36_A'3) "D36_A*3") (PegRt.choice [do { (_, peg'k18) <- PegRt.choice [do { (_, peg'k17) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.labeledMessageS "D36_l" "missing D36_" PegPrelude.Nothing (PegRt.plain (PegRt.anyChar)))
           ; PegPrelude.pure ((), peg'k17)
           }]
           ; (_, peg'k19) <- PegRt.plain (PegRt.anyChar)
@@ -7992,7 +8232,7 @@ peg'rule'D36_A =
           ; (_, peg'k34) <- PegRt.labeledMessageS "D36_l" "missing D36_" PegPrelude.Nothing (PegRt.plain (PegRt.lit "c" "'c'"))
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k32, peg'k33, peg'k34])
           }]
-          ; (_, peg'k39) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k36) <- peg'rule'D36_S
+          ; (_, peg'k39) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D36_A'4) "D36_A*4") (PegRt.choice [do { (_, peg'k36) <- peg'rule'D36_S
           ; (_, peg'k37) <- peg'rule'D36_A
           ; (_, peg'k38) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k36, peg'k37, peg'k38])
@@ -8003,14 +8243,14 @@ peg'rule'D36_A =
           ; PegPrelude.pure ((), peg'k41)
           }, do { (_, peg'k47) <- PegRt.choice [do { (_, peg'k42) <- peg'rule'D36_A
           ; PegPrelude.pure ((), peg'k42)
-          }, do { (_, peg'k46) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k43) <- PegRt.plain (PegRt.lit "a" "'a'")
+          }, do { (_, peg'k46) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D36_A'5) "D36_A*5") (PegRt.choice [do { (_, peg'k43) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; (_, peg'k44) <- PegRt.plain (PegRt.cls [('a', 'a'), ('b', 'b')] "[ab]")
           ; (_, peg'k45) <- peg'rule'D36_A
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k43, peg'k44, peg'k45])
           }])
           ; PegPrelude.pure ((), peg'k46)
           }]
-          ; (_, peg'k54) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k53) <- PegRt.choice [do { (_, peg'k48) <- peg'rule'D36_A
+          ; (_, peg'k54) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D36_A'6) "D36_A*6") (PegRt.choice [do { (_, peg'k53) <- PegRt.choice [do { (_, peg'k48) <- peg'rule'D36_A
           ; (_, peg'k49) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k48, peg'k49])
           }, do { (_, peg'k50) <- PegRt.plain (PegRt.lit "b" "'b'")
@@ -8037,7 +8277,7 @@ peg'rule'D36_A =
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k20, peg'k31, peg'k64])
           }
       , do { (_, peg'k65) <- peg'rule'D36_A
-          ; (_, peg'k79) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k66) <- PegRt.plain (PegRt.lit "c" "'c'")
+          ; (_, peg'k79) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D36_A'7) "D36_A*7") (PegRt.choice [do { (_, peg'k66) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k68) <- PegRt.choice [do { (_, peg'k67) <- PegRt.labeledMessageS "D36_l" "missing D36_" PegPrelude.Nothing (peg'rule'D36_S)
           ; PegPrelude.pure ((), peg'k67)
           }]
@@ -8082,7 +8322,7 @@ peg'rule'D37_A =
   PegRt.memoLR peg'memo'D37_A "D37_A"
     (PegRt.node syntaxKindD37_A (PegRt.choice
       [ do { (_, peg'k9) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k0) <- PegRt.plain (PegRt.lit "a" "'a'")
-          ; (_, peg'k8) <- PegRt.choice [do { (_, peg'k3) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k1) <- PegRt.plain (PegRt.lit "a" "'a'")
+          ; (_, peg'k8) <- PegRt.choice [do { (_, peg'k3) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D37_A'1) "D37_A*1") (PegRt.choice [do { (_, peg'k1) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; (_, peg'k2) <- peg'rule'D37_A
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k1, peg'k2])
           }])
@@ -8096,7 +8336,7 @@ peg'rule'D37_A =
           }]
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k8])
           }])
-          ; (x2, peg'k24) <- PegRt.label "x2" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k13) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k12) <- PegRt.choice [do { (_, peg'k10) <- PegRt.plain (PegRt.anyChar)
+          ; (x2, peg'k24) <- PegRt.label "x2" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k13) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D37_A'2) "D37_A*2") (PegRt.choice [do { (_, peg'k12) <- PegRt.choice [do { (_, peg'k10) <- PegRt.plain (PegRt.anyChar)
           ; (_, peg'k11) <- PegRt.labeledMessageS "D37_l" "missing D37_" PegPrelude.Nothing (peg'rule'D37_S)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k10, peg'k11])
           }]
@@ -8105,7 +8345,7 @@ peg'rule'D37_A =
           ; (_, peg'k15) <- PegRt.choice [do { (_, peg'k14) <- PegRt.labeledMessageS "D37_l" "missing D37_" PegPrelude.Nothing (peg'rule'D37_A)
           ; PegPrelude.pure ((), peg'k14)
           }]
-          ; (_, peg'k23) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k17) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k16) <- PegRt.plain (PegRt.lit "c" "'c'")
+          ; (_, peg'k23) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D37_A'3) "D37_A*3") (PegRt.choice [do { (_, peg'k17) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k16) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), peg'k16)
           }])
           ; (_, peg'k22) <- PegRt.choice [do { (_, peg'k18) <- peg'rule'D37_A
@@ -8123,7 +8363,7 @@ peg'rule'D37_A =
           ; (_, peg'k37) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k36) <- PegRt.choice [do { (_, peg'k26) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k25) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), peg'k25)
           }])
-          ; (_, peg'k29) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k27) <- peg'rule'D37_A
+          ; (_, peg'k29) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D37_A'4) "D37_A*4") (PegRt.choice [do { (_, peg'k27) <- peg'rule'D37_A
           ; (_, peg'k28) <- peg'rule'D37_S
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k27, peg'k28])
           }])
@@ -8145,11 +8385,11 @@ peg'rule'D37_A =
           }
       , do { (_, peg'k59) <- PegRt.choice [do { (_, peg'k38) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), peg'k38)
-          }, do { (_, peg'k46) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k41) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k39) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          }, do { (_, peg'k46) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k41) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D37_A'5) "D37_A*5") (PegRt.choice [do { (_, peg'k39) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; (_, peg'k40) <- peg'rule'D37_A
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k39, peg'k40])
           }])
-          ; (_, peg'k44) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k42) <- peg'rule'D37_A
+          ; (_, peg'k44) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D37_A'6) "D37_A*6") (PegRt.choice [do { (_, peg'k42) <- peg'rule'D37_A
           ; (_, peg'k43) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k42, peg'k43])
           }])
@@ -8174,7 +8414,7 @@ peg'rule'D37_A =
           ; (_, peg'k58) <- PegRt.plain (PegRt.cls [('a', 'a'), ('b', 'b')] "[ab]")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k46, peg'k57, peg'k58])
           }]
-          ; (_, peg'k62) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k60) <- PegRt.plain (PegRt.lit "a" "'a'")
+          ; (_, peg'k62) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D37_A'7) "D37_A*7") (PegRt.choice [do { (_, peg'k60) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; (_, peg'k61) <- peg'rule'D37_S
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k60, peg'k61])
           }])
@@ -8242,7 +8482,7 @@ peg'rule'D38_A =
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k4, peg'k5, peg'k6])
           }])
           ; (_, peg'k8) <- PegRt.plain (PegRt.lit "ab" "'ab'")
-          ; (_, peg'k10) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k9) <- PegRt.plain (PegRt.lit "c" "'c'")
+          ; (_, peg'k10) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D38_A'1) "D38_A*1") (PegRt.choice [do { (_, peg'k9) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), peg'k9)
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k7, peg'k8, peg'k10])
@@ -8383,7 +8623,7 @@ peg'rule'D41_S =
       , do { (_, peg'k3) <- PegRt.plain (PegRt.cls [('b', 'c')] "[b-c]")
           ; PegPrelude.pure ((), peg'k3)
           }
-      , do { (x1, peg'k18) <- PegRt.label "x1" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k14) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k7) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k4) <- PegRt.plain (PegRt.lit "c" "'c'")
+      , do { (x1, peg'k18) <- PegRt.label "x1" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k14) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D41_S'1) "D41_S*1") (PegRt.choice [do { (_, peg'k7) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D41_S'2) "D41_S*2") (PegRt.choice [do { (_, peg'k4) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k5) <- peg'rule'D41_S
           ; (_, peg'k6) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k4, peg'k5, peg'k6])
@@ -8420,12 +8660,12 @@ peg'rule'D41_S =
           ; (_, peg'k27) <- PegRt.labeledMessageS "D41_l" "missing D41_" (PegPrelude.Just (PegRt.voidS peg'rule'D41_R)) (PegRt.voidS (PegRt.plain (PegRt.lit "c" "'c'")))
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k25, peg'k26, peg'k27])
           }]
-          ; (_, peg'k30) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k29) <- peg'rule'D41_S
+          ; (_, peg'k30) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D41_S'3) "D41_S*3") (PegRt.choice [do { (_, peg'k29) <- peg'rule'D41_S
           ; PegPrelude.pure ((), peg'k29)
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k24, peg'k28, peg'k30])
           }, do { (_, peg'k31) <- PegRt.plain (PegRt.lit "b" "'b'")
-          ; (_, peg'k33) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k32) <- PegRt.plain (PegRt.lit "b" "'b'")
+          ; (_, peg'k33) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D41_S'4) "D41_S*4") (PegRt.choice [do { (_, peg'k32) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; PegPrelude.pure ((), peg'k32)
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k31, peg'k33])
@@ -8443,7 +8683,7 @@ peg'rule'D41_R :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D41_R =
   PegRt.memo peg'memo'D41_R "D41_R"
     (PegRt.node syntaxKindD41_R (PegRt.choice
-      [ do { (_, peg'k2) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
+      [ do { (_, peg'k2) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D41_R'1) "D41_R*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -8457,7 +8697,7 @@ peg'rule'D42_S =
     (PegRt.node syntaxKindD42_S (PegRt.choice
       [ do { (_, peg'k0) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; (_, peg'k12) <- PegRt.choice [do { (_, peg'k1) <- PegRt.plain (PegRt.lit "b" "'b'")
-          ; (_, peg'k10) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k4) <- PegRt.choice [do { (_, peg'k2) <- PegRt.plain (PegRt.lit "c" "'c'")
+          ; (_, peg'k10) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D42_S'1) "D42_S*1") (PegRt.choice [do { (_, peg'k4) <- PegRt.choice [do { (_, peg'k2) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k3) <- PegRt.labeledS "D42_l" PegPrelude.Nothing (peg'rule'D42_A)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k2, peg'k3])
           }]
@@ -8485,11 +8725,11 @@ peg'rule'D42_A :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D42_A =
   PegRt.memoLR peg'memo'D42_A "D42_A"
     (PegRt.node syntaxKindD42_A (PegRt.choice
-      [ do { (_, peg'k8) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k2) <- PegRt.choice [do { (_, peg'k0) <- PegRt.plain (PegRt.lit "b" "'b'")
+      [ do { (_, peg'k8) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D42_A'1) "D42_A*1") (PegRt.choice [do { (_, peg'k2) <- PegRt.choice [do { (_, peg'k0) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; (_, peg'k1) <- PegRt.labeledS "D42_l" PegPrelude.Nothing (peg'rule'D42_S)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }]
-          ; (_, peg'k7) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k6) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k3) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          ; (_, peg'k7) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k6) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D42_A'2) "D42_A*2") (PegRt.choice [do { (_, peg'k3) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; (_, peg'k4) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; (_, peg'k5) <- peg'rule'D42_S
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k3, peg'k4, peg'k5])
@@ -8518,7 +8758,7 @@ peg'rule'D42_A =
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k8, peg'k20])
           }
       , do { (x1, peg'k32) <- PegRt.label "x1" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k21) <- peg'rule'D42_A
-          ; (_, peg'k30) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k22) <- PegRt.plain (PegRt.lit "c" "'c'")
+          ; (_, peg'k30) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D42_A'3) "D42_A*3") (PegRt.choice [do { (_, peg'k22) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k25) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k23) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; (_, peg'k24) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k23, peg'k24])
@@ -8544,11 +8784,11 @@ peg'rule'D43_S :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D43_S =
   PegRt.memo peg'memo'D43_S "D43_S"
     (PegRt.expecting "D43_S" (PegRt.node syntaxKindD43_S (PegRt.choice
-      [ do { (_, peg'k2) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k0) <- PegRt.plain (PegRt.lit "b" "'b'")
+      [ do { (_, peg'k2) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D43_S'1) "D43_S*1") (PegRt.choice [do { (_, peg'k0) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; (_, peg'k1) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
-          ; (x2, peg'k28) <- PegRt.label "x2" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k14) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k4) <- PegRt.choice [do { (_, peg'k3) <- PegRt.labeledS "D43_l" (PegPrelude.Just (PegRt.voidS peg'rule'D43_R)) (PegRt.voidS (PegRt.plain (PegRt.lit "b" "'b'")))
+          ; (x2, peg'k28) <- PegRt.label "x2" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k14) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D43_S'2) "D43_S*2") (PegRt.choice [do { (_, peg'k4) <- PegRt.choice [do { (_, peg'k3) <- PegRt.labeledS "D43_l" (PegPrelude.Just (PegRt.voidS peg'rule'D43_R)) (PegRt.voidS (PegRt.plain (PegRt.lit "b" "'b'")))
           ; PegPrelude.pure ((), peg'k3)
           }]
           ; (_, peg'k8) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k5) <- peg'rule'D43_S
@@ -8575,7 +8815,7 @@ peg'rule'D43_S =
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k16, peg'k20])
           }, do { (_, peg'k21) <- peg'rule'D43_S
-          ; (_, peg'k25) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k22) <- peg'rule'D43_S
+          ; (_, peg'k25) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D43_S'3) "D43_S*3") (PegRt.choice [do { (_, peg'k22) <- peg'rule'D43_S
           ; (_, peg'k23) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; (_, peg'k24) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k22, peg'k23, peg'k24])
@@ -8601,7 +8841,7 @@ peg'rule'D43_R :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D43_R =
   PegRt.memo peg'memo'D43_R "D43_R"
     (PegRt.node syntaxKindD43_R (PegRt.choice
-      [ do { (_, peg'k2) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
+      [ do { (_, peg'k2) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D43_R'1) "D43_R*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -8616,7 +8856,7 @@ peg'rule'D44_S =
       [ do { (_, peg'k0) <- peg'rule'D44_A
           ; (x2, peg'k16) <- PegRt.label "x2" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k1) <- peg'rule'D44_S
           ; (_, peg'k2) <- PegRt.plain (PegRt.lit "a" "'a'")
-          ; (_, peg'k15) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k3) <- peg'rule'D44_S
+          ; (_, peg'k15) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D44_S'1) "D44_S*1") (PegRt.choice [do { (_, peg'k3) <- peg'rule'D44_S
           ; (_, peg'k9) <- PegRt.choice [do { (_, peg'k4) <- peg'rule'D44_S
           ; (_, peg'k5) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; (_, peg'k6) <- PegRt.plain (PegRt.lit "ab" "'ab'")
@@ -8663,7 +8903,7 @@ peg'rule'D44_A =
           ; (_, peg'k2) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k1) <- PegRt.plain (PegRt.cls [('a', 'a'), ('b', 'b')] "[ab]")
           ; PegPrelude.pure ((), peg'k1)
           }])
-          ; (x3, peg'k5) <- PegRt.label "x3" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k4) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k3) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          ; (x3, peg'k5) <- PegRt.label "x3" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k4) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D44_A'1) "D44_A*1") (PegRt.choice [do { (_, peg'k3) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), peg'k3)
           }])
           ; PegPrelude.pure ((), peg'k4)
@@ -8682,17 +8922,17 @@ peg'rule'D44_A =
           ; (_, peg'k12) <- peg'rule'D44_A
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k11, peg'k12])
           }])
-          ; (_, peg'k15) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k14) <- PegRt.plain (PegRt.lit "b" "'b'")
+          ; (_, peg'k15) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D44_A'2) "D44_A*2") (PegRt.choice [do { (_, peg'k14) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; PegPrelude.pure ((), peg'k14)
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k10, peg'k13, peg'k15])
-          }, do { (_, peg'k18) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k16) <- PegRt.plain (PegRt.lit "c" "'c'")
+          }, do { (_, peg'k18) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D44_A'3) "D44_A*3") (PegRt.choice [do { (_, peg'k16) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k17) <- peg'rule'D44_A
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k16, peg'k17])
           }])
           ; PegPrelude.pure ((), peg'k18)
           }]
-          ; (_, peg'k24) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k23) <- PegRt.choice [do { (_, peg'k20) <- peg'rule'D44_S
+          ; (_, peg'k24) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D44_A'4) "D44_A*4") (PegRt.choice [do { (_, peg'k23) <- PegRt.choice [do { (_, peg'k20) <- peg'rule'D44_S
           ; (_, peg'k21) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; (_, peg'k22) <- PegRt.labeledS "D44_l" (PegPrelude.Just (PegRt.voidS peg'rule'D44_R)) (PegRt.voidS (peg'rule'D44_A))
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k20, peg'k21, peg'k22])
@@ -8711,7 +8951,7 @@ peg'rule'D44_R :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D44_R =
   PegRt.memo peg'memo'D44_R "D44_R"
     (PegRt.node syntaxKindD44_R (PegRt.choice
-      [ do { (_, peg'k2) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
+      [ do { (_, peg'k2) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D44_R'1) "D44_R*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -8729,7 +8969,7 @@ peg'rule'D45_S =
           }]
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k2])
           }])
-          ; (_, peg'k18) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k15) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k7) <- PegRt.choice [do { (_, peg'k4) <- PegRt.plain (PegRt.lit "c" "'c'")
+          ; (_, peg'k18) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k15) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D45_S'1) "D45_S*1") (PegRt.choice [do { (_, peg'k7) <- PegRt.choice [do { (_, peg'k4) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k5) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; (_, peg'k6) <- PegRt.labeledS "D45_l" PegPrelude.Nothing (peg'rule'D45_S)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k4, peg'k5, peg'k6])
@@ -8739,7 +8979,7 @@ peg'rule'D45_S =
           ; (_, peg'k10) <- PegRt.labeledS "D45_l" PegPrelude.Nothing (peg'rule'D45_A)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k8, peg'k9, peg'k10])
           }]
-          ; (_, peg'k14) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k12) <- PegRt.plain (PegRt.lit "b" "'b'")
+          ; (_, peg'k14) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D45_S'2) "D45_S*2") (PegRt.choice [do { (_, peg'k12) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; (_, peg'k13) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k12, peg'k13])
           }])
@@ -8824,7 +9064,7 @@ peg'rule'D46_S =
           }
       , do { (_, peg'k39) <- PegRt.choice [do { (_, peg'k20) <- PegRt.choice [do { (_, peg'k19) <- PegRt.labeledS "D46_l" (PegPrelude.Just (PegRt.voidS peg'rule'D46_R)) (PegRt.voidS (PegRt.choice [do { (_, peg'k11) <- peg'rule'D46_S
           ; PegPrelude.pure ((), peg'k11)
-          }, do { (_, peg'k15) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k12) <- PegRt.plain (PegRt.lit "a" "'a'")
+          }, do { (_, peg'k15) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D46_S'1) "D46_S*1") (PegRt.choice [do { (_, peg'k12) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; (_, peg'k13) <- peg'rule'D46_S
           ; (_, peg'k14) <- peg'rule'D46_S
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k12, peg'k13, peg'k14])
@@ -8837,7 +9077,7 @@ peg'rule'D46_S =
           }]))
           ; PegPrelude.pure ((), peg'k19)
           }]
-          ; (_, peg'k25) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k24) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k21) <- PegRt.plain (PegRt.lit "a" "'a'")
+          ; (_, peg'k25) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D46_S'2) "D46_S*2") (PegRt.choice [do { (_, peg'k24) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D46_S'3) "D46_S*3") (PegRt.choice [do { (_, peg'k21) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; (_, peg'k22) <- peg'rule'D46_S
           ; (_, peg'k23) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k21, peg'k22, peg'k23])
@@ -8846,7 +9086,7 @@ peg'rule'D46_S =
           }])
           ; (_, peg'k26) <- peg'rule'D46_S
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k20, peg'k25, peg'k26])
-          }, do { (_, peg'k28) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k27) <- PegRt.plain (PegRt.lit "c" "'c'")
+          }, do { (_, peg'k28) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D46_S'4) "D46_S*4") (PegRt.choice [do { (_, peg'k27) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), peg'k27)
           }])
           ; (_, peg'k37) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k32) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k29) <- PegRt.plain (PegRt.lit "a" "'a'")
@@ -8878,7 +9118,7 @@ peg'rule'D46_S =
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k45, peg'k46, peg'k47])
           }])
           ; PegPrelude.pure ((), peg'k48)
-          }, do { (_, peg'k51) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k49) <- PegRt.plain (PegRt.lit "b" "'b'")
+          }, do { (_, peg'k51) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D46_S'5) "D46_S*5") (PegRt.choice [do { (_, peg'k49) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; (_, peg'k50) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k49, peg'k50])
           }])
@@ -8895,7 +9135,7 @@ peg'rule'D46_R :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'D46_R =
   PegRt.memo peg'memo'D46_R "D46_R"
     (PegRt.node syntaxKindD46_R (PegRt.choice
-      [ do { (_, peg'k2) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
+      [ do { (_, peg'k2) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D46_R'1) "D46_R*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "c" "'c'"))
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])
@@ -8979,7 +9219,7 @@ peg'rule'D48_S =
           }, do { (_, peg'k4) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), peg'k4)
           }]
-          ; (_, peg'k11) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k8) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k6) <- peg'rule'D48_S
+          ; (_, peg'k11) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k8) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D48_S'1) "D48_S*1") (PegRt.choice [do { (_, peg'k6) <- peg'rule'D48_S
           ; (_, peg'k7) <- PegRt.plain (PegRt.cls [('a', 'a'), ('b', 'b')] "[ab]")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k6, peg'k7])
           }])
@@ -9001,7 +9241,7 @@ peg'rule'D48_S =
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k14, peg'k16, peg'k17])
           }]))
           ; PegRt.touch x1
-          ; (_, peg'k36) <- PegRt.choice [do { (_, peg'k22) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k19) <- PegRt.plain (PegRt.lit "a" "'a'")
+          ; (_, peg'k36) <- PegRt.choice [do { (_, peg'k22) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D48_S'2) "D48_S*2") (PegRt.choice [do { (_, peg'k19) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; (_, peg'k20) <- peg'rule'D48_S
           ; (_, peg'k21) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k19, peg'k20, peg'k21])
@@ -9043,7 +9283,7 @@ peg'rule'D49_S =
           ; (_, peg'k4) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k2, peg'k3, peg'k4])
           }])
-          ; (_, peg'k9) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k6) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          ; (_, peg'k9) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D49_S'1) "D49_S*1") (PegRt.choice [do { (_, peg'k6) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; (_, peg'k7) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k8) <- peg'rule'D49_S
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k6, peg'k7, peg'k8])
@@ -9053,7 +9293,7 @@ peg'rule'D49_S =
           ; (_, peg'k11) <- peg'rule'D49_S
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k10, peg'k11])
           }])
-          ; (_, peg'k47) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k19) <- PegRt.choice [do { (_, peg'k13) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          ; (_, peg'k47) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D49_S'2) "D49_S*2") (PegRt.choice [do { (_, peg'k19) <- PegRt.choice [do { (_, peg'k13) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), peg'k13)
           }, do { (_, peg'k16) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k14) <- peg'rule'D49_A
           ; (_, peg'k15) <- PegRt.plain (PegRt.lit "a" "'a'")
@@ -9093,10 +9333,10 @@ peg'rule'D49_S =
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k32, peg'k38])
           }]
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k24, peg'k31, peg'k39])
-          }, do { (_, peg'k41) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k40) <- PegRt.plain (PegRt.lit "c" "'c'")
+          }, do { (_, peg'k41) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D49_S'3) "D49_S*3") (PegRt.choice [do { (_, peg'k40) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), peg'k40)
           }])
-          ; (_, peg'k44) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k42) <- peg'rule'D49_A
+          ; (_, peg'k44) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D49_S'4) "D49_S*4") (PegRt.choice [do { (_, peg'k42) <- peg'rule'D49_A
           ; (_, peg'k43) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k42, peg'k43])
           }])
@@ -9130,8 +9370,8 @@ peg'rule'D49_A =
           ; (_, peg'k6) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k3, peg'k5, peg'k6])
           }
-      , do { (_, peg'k40) <- PegRt.choice [do { (_, peg'k10) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k7) <- PegRt.plain (PegRt.lit "a" "'a'")
-          ; (_, peg'k9) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k8) <- PegRt.plain (PegRt.lit "b" "'b'")
+      , do { (_, peg'k40) <- PegRt.choice [do { (_, peg'k10) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D49_A'1) "D49_A*1") (PegRt.choice [do { (_, peg'k7) <- PegRt.plain (PegRt.lit "a" "'a'")
+          ; (_, peg'k9) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D49_A'2) "D49_A*2") (PegRt.choice [do { (_, peg'k8) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; PegPrelude.pure ((), peg'k8)
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k7, peg'k9])
@@ -9151,7 +9391,7 @@ peg'rule'D49_A =
           }]
           ; (_, peg'k21) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k17, peg'k20, peg'k21])
-          }, do { (_, peg'k24) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k22) <- peg'rule'D49_S
+          }, do { (_, peg'k24) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D49_A'3) "D49_A*3") (PegRt.choice [do { (_, peg'k22) <- peg'rule'D49_S
           ; (_, peg'k23) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k22, peg'k23])
           }])
@@ -9184,7 +9424,7 @@ peg'rule'D49_A =
           }
       , do { (_, peg'k41) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; (_, peg'k80) <- PegRt.choice [do { (_, peg'k42) <- peg'rule'D49_S
-          ; (_, peg'k54) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k45) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k43) <- PegRt.plain (PegRt.lit "b" "'b'")
+          ; (_, peg'k54) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k45) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D49_A'4) "D49_A*4") (PegRt.choice [do { (_, peg'k43) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; (_, peg'k44) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k43, peg'k44])
           }])
@@ -9195,14 +9435,14 @@ peg'rule'D49_A =
           ; (_, peg'k49) <- PegRt.plain (PegRt.lit "c" "'c'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k47, peg'k48, peg'k49])
           }]
-          ; (_, peg'k53) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k51) <- peg'rule'D49_A
+          ; (_, peg'k53) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D49_A'5) "D49_A*5") (PegRt.choice [do { (_, peg'k51) <- peg'rule'D49_A
           ; (_, peg'k52) <- PegRt.plain (PegRt.cls [('a', 'a'), ('b', 'b')] "[ab]")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k51, peg'k52])
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k45, peg'k50, peg'k53])
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k42, peg'k54])
-          }, do { (_, peg'k58) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k56) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k55) <- peg'rule'D49_A
+          }, do { (_, peg'k58) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k56) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D49_A'6) "D49_A*6") (PegRt.choice [do { (_, peg'k55) <- peg'rule'D49_A
           ; PegPrelude.pure ((), peg'k55)
           }])
           ; (_, peg'k57) <- PegRt.plain (PegRt.lit "b" "'b'")
@@ -9243,13 +9483,13 @@ peg'rule'D49_A =
           ; (_, peg'k124) <- PegRt.choice [do { (_, peg'k104) <- PegRt.choice [do { (_, peg'k82) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.choice [do { (_, peg'k81) <- peg'rule'D49_S
           ; PegPrelude.pure ((), peg'k81)
           }])
-          ; (_, peg'k86) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k83) <- PegRt.plain (PegRt.lit "ab" "'ab'")
+          ; (_, peg'k86) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D49_A'7) "D49_A*7") (PegRt.choice [do { (_, peg'k83) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; (_, peg'k84) <- peg'rule'D49_S
           ; (_, peg'k85) <- peg'rule'D49_S
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k83, peg'k84, peg'k85])
           }])
           ; (_, peg'k103) <- PegRt.labeledMessageS "D49_l" "missing D49_" PegPrelude.Nothing (PegRt.choice [do { (_, peg'k87) <- peg'rule'D49_S
-          ; (_, peg'k89) <- (PegRt.many1S) (PegRt.choice [do { (_, peg'k88) <- peg'rule'D49_S
+          ; (_, peg'k89) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'D49_A'8) "D49_A*8") (PegRt.choice [do { (_, peg'k88) <- peg'rule'D49_S
           ; PegPrelude.pure ((), peg'k88)
           }])
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k87, peg'k89])
@@ -9296,7 +9536,7 @@ peg'rule'D49_A =
           ; (_, peg'k118) <- peg'rule'D49_S
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k104, peg'k117, peg'k118])
           }, do { (_, peg'k119) <- peg'rule'D49_S
-          ; (_, peg'k123) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k122) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k120) <- peg'rule'D49_A
+          ; (_, peg'k123) <- (PegRt.optionalS) (PegRt.choice [do { (_, peg'k122) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'D49_A'9) "D49_A*9") (PegRt.choice [do { (_, peg'k120) <- peg'rule'D49_A
           ; (_, peg'k121) <- PegRt.plain (PegRt.lit "ab" "'ab'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k120, peg'k121])
           }])

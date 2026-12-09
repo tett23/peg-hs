@@ -31,11 +31,12 @@ peg'config = PegRt.defaultConfig
 data Peg'Store peg's = Peg'Store
   { peg'memo'Pair :: PegRt.Table peg's (Pair)
   , peg'memo'Word :: PegRt.Table peg's (PegRt.Text)
+  , peg'rep'Word'1 :: PegRt.RepTable peg's
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable
 
 peg'rule'Pair :: PegRt.P (Peg'Store peg's) peg's (Pair)
 peg'rule'Pair =
@@ -52,7 +53,7 @@ peg'rule'Word :: PegRt.P (Peg'Store peg's) peg's (PegRt.Text)
 peg'rule'Word =
   PegRt.memo peg'memo'Word "Word"
     (PegRt.choice
-      [ do { peg'v0 <- PegRt.capture (PegRt.skipMany1 (PegRt.cls [('a', 'z')] "[a-z]"))
+      [ do { peg'v0 <- PegRt.capture (PegRt.skipMany1Memo (PegRt.repSlot PegPrelude.. peg'rep'Word'1) "Word*1" (PegRt.cls [('a', 'z')] "[a-z]"))
           ; PegPrelude.pure peg'v0
           }
       ])

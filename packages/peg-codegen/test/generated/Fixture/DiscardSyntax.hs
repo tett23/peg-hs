@@ -194,43 +194,48 @@ data Peg'Store peg's = Peg'Store
  {-# COLUMN 10 #-}[Text]
 {-# LINE 196 "test/generated/Fixture/DiscardSyntax.hs" #-}
     ), [PegRt.Child])
+  , peg'rep'Items'1 :: PegRt.RepTable peg's
   , peg'memo'Item :: PegRt.Table peg's ((
 {-# LINE 13 "test/fixtures/DiscardSyntax.hpeg" #-}
  {-# COLUMN 9 #-}Text
-{-# LINE 201 "test/generated/Fixture/DiscardSyntax.hs" #-}
+{-# LINE 202 "test/generated/Fixture/DiscardSyntax.hs" #-}
     ), [PegRt.Child])
+  , peg'rep'Item'1 :: PegRt.RepTable peg's
+  , peg'rep'Item'2 :: PegRt.RepTable peg's
   , peg'memo'Num :: PegRt.Table peg's ((
 {-# LINE 21 "test/fixtures/DiscardSyntax.hpeg" #-}
  {-# COLUMN 8 #-}Int
-{-# LINE 206 "test/generated/Fixture/DiscardSyntax.hs" #-}
+{-# LINE 209 "test/generated/Fixture/DiscardSyntax.hs" #-}
     ), [PegRt.Child])
+  , peg'rep'Num'1 :: PegRt.RepTable peg's
   , peg'memo'Name :: PegRt.Table peg's ((
 {-# LINE 24 "test/fixtures/DiscardSyntax.hpeg" #-}
  {-# COLUMN 9 #-}Text
-{-# LINE 211 "test/generated/Fixture/DiscardSyntax.hs" #-}
+{-# LINE 215 "test/generated/Fixture/DiscardSyntax.hs" #-}
     ), [PegRt.Child])
+  , peg'rep'Name'1 :: PegRt.RepTable peg's
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable
 
 peg'rule'Items :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 9 "test/fixtures/DiscardSyntax.hpeg" #-}
  {-# COLUMN 10 #-}[Text]
-{-# LINE 222 "test/generated/Fixture/DiscardSyntax.hs" #-}
+{-# LINE 227 "test/generated/Fixture/DiscardSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'Items =
   PegRt.memo peg'memo'Items "Items"
     (PegRt.node syntaxKindItems (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
-          ; (is, peg'k0) <- PegRt.label "is" ((PegRt.manyS) (peg'rule'Item))
+          ; (is, peg'k0) <- PegRt.label "is" ((PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'Items'1) "Items*1") (peg'rule'Item))
           ; PegRt.touch is
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 10 "test/fixtures/DiscardSyntax.hpeg" #-}
  {-# COLUMN 20 #-} is 
-{-# LINE 234 "test/generated/Fixture/DiscardSyntax.hs" #-}
+{-# LINE 239 "test/generated/Fixture/DiscardSyntax.hs" #-}
     ), peg'k0)
           }
       ]))
@@ -238,7 +243,7 @@ peg'rule'Items =
 peg'rule'Item :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 13 "test/fixtures/DiscardSyntax.hpeg" #-}
  {-# COLUMN 9 #-}Text
-{-# LINE 242 "test/generated/Fixture/DiscardSyntax.hs" #-}
+{-# LINE 247 "test/generated/Fixture/DiscardSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'Item =
   PegRt.memo peg'memo'Item "Item"
@@ -256,7 +261,7 @@ peg'rule'Item =
           ; PegPrelude.pure ((
 {-# LINE 14 "test/fixtures/DiscardSyntax.hpeg" #-}
  {-# COLUMN 34 #-} t 
-{-# LINE 260 "test/generated/Fixture/DiscardSyntax.hs" #-}
+{-# LINE 265 "test/generated/Fixture/DiscardSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k3, peg'k4])
           }
       , do { peg'start <- PegRt.getOffset
@@ -266,14 +271,14 @@ peg'rule'Item =
           }, do { (_, peg'k7) <- peg'rule'Name
           ; PegPrelude.pure ((), peg'k7)
           }])
-          ; (t, peg'k9) <- PegRt.label "t" ((PegRt.captureS) ((PegRt.many1S) (PegRt.plain (PegRt.cls [('a', 'z'), ('0', '9')] "[a-z0-9]"))))
+          ; (t, peg'k9) <- PegRt.label "t" ((PegRt.captureS) ((PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'Item'1) "Item*1") (PegRt.plain (PegRt.cls [('a', 'z'), ('0', '9')] "[a-z0-9]"))))
           ; PegRt.touch t
           ; (_, peg'k10) <- PegRt.plain (PegRt.lit ";" "';'")
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 15 "test/fixtures/DiscardSyntax.hpeg" #-}
  {-# COLUMN 44 #-} t 
-{-# LINE 277 "test/generated/Fixture/DiscardSyntax.hs" #-}
+{-# LINE 282 "test/generated/Fixture/DiscardSyntax.hs" #-}
     ), PegPrelude.concat [peg'k5, peg'k8, peg'k9, peg'k10])
           }
       , do { peg'start <- PegRt.getOffset
@@ -289,12 +294,12 @@ peg'rule'Item =
           ; PegPrelude.pure ((
 {-# LINE 16 "test/fixtures/DiscardSyntax.hpeg" #-}
  {-# COLUMN 35 #-} pack "none" 
-{-# LINE 293 "test/generated/Fixture/DiscardSyntax.hs" #-}
+{-# LINE 298 "test/generated/Fixture/DiscardSyntax.hs" #-}
     ), PegPrelude.concat [peg'k11, peg'k14, peg'k15, peg'k16])
           }
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k17) <- PegRt.plain (PegRt.lit "*" "'*'")
-          ; (_, peg'k20) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k18) <- peg'rule'Num
+          ; (_, peg'k20) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'Item'2) "Item*2") (PegRt.choice [do { (_, peg'k18) <- peg'rule'Num
           ; PegPrelude.pure ((), peg'k18)
           }, do { (_, peg'k19) <- peg'rule'Name
           ; PegPrelude.pure ((), peg'k19)
@@ -304,7 +309,7 @@ peg'rule'Item =
           ; PegPrelude.pure ((
 {-# LINE 17 "test/fixtures/DiscardSyntax.hpeg" #-}
  {-# COLUMN 31 #-} pack "many" 
-{-# LINE 308 "test/generated/Fixture/DiscardSyntax.hs" #-}
+{-# LINE 313 "test/generated/Fixture/DiscardSyntax.hs" #-}
     ), PegPrelude.concat [peg'k17, peg'k20, peg'k21])
           }
       , do { peg'start <- PegRt.getOffset
@@ -319,7 +324,7 @@ peg'rule'Item =
           ; PegPrelude.pure ((
 {-# LINE 18 "test/fixtures/DiscardSyntax.hpeg" #-}
  {-# COLUMN 31 #-} pack "optional" 
-{-# LINE 323 "test/generated/Fixture/DiscardSyntax.hs" #-}
+{-# LINE 328 "test/generated/Fixture/DiscardSyntax.hs" #-}
     ), PegPrelude.concat [peg'k22, peg'k25, peg'k26])
           }
       , do { peg'start <- PegRt.getOffset
@@ -337,7 +342,7 @@ peg'rule'Item =
           ; PegPrelude.pure ((
 {-# LINE 19 "test/fixtures/DiscardSyntax.hpeg" #-}
  {-# COLUMN 41 #-} t 
-{-# LINE 341 "test/generated/Fixture/DiscardSyntax.hs" #-}
+{-# LINE 346 "test/generated/Fixture/DiscardSyntax.hs" #-}
     ), PegPrelude.concat [peg'k27, peg'k31, peg'k32])
           }
       ]))
@@ -345,19 +350,19 @@ peg'rule'Item =
 peg'rule'Num :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 21 "test/fixtures/DiscardSyntax.hpeg" #-}
  {-# COLUMN 8 #-}Int
-{-# LINE 349 "test/generated/Fixture/DiscardSyntax.hs" #-}
+{-# LINE 354 "test/generated/Fixture/DiscardSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'Num =
   PegRt.memo peg'memo'Num "Num"
     (PegRt.node syntaxKindNum (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
-          ; (ds, peg'k0) <- PegRt.label "ds" ((PegRt.captureS) ((PegRt.many1S) (PegRt.plain (PegRt.cls [('0', '9')] "[0-9]"))))
+          ; (ds, peg'k0) <- PegRt.label "ds" ((PegRt.captureS) ((PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'Num'1) "Num*1") (PegRt.plain (PegRt.cls [('0', '9')] "[0-9]"))))
           ; PegRt.touch ds
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 22 "test/fixtures/DiscardSyntax.hpeg" #-}
  {-# COLUMN 20 #-} read (unpack ds) 
-{-# LINE 361 "test/generated/Fixture/DiscardSyntax.hs" #-}
+{-# LINE 366 "test/generated/Fixture/DiscardSyntax.hs" #-}
     ), peg'k0)
           }
       ]))
@@ -365,19 +370,19 @@ peg'rule'Num =
 peg'rule'Name :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 24 "test/fixtures/DiscardSyntax.hpeg" #-}
  {-# COLUMN 9 #-}Text
-{-# LINE 369 "test/generated/Fixture/DiscardSyntax.hs" #-}
+{-# LINE 374 "test/generated/Fixture/DiscardSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'Name =
   PegRt.memo peg'memo'Name "Name"
     (PegRt.node syntaxKindName (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
-          ; (n, peg'k0) <- PegRt.label "n" ((PegRt.captureS) ((PegRt.many1S) (PegRt.plain (PegRt.cls [('a', 'z')] "[a-z]"))))
+          ; (n, peg'k0) <- PegRt.label "n" ((PegRt.captureS) ((PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'Name'1) "Name*1") (PegRt.plain (PegRt.cls [('a', 'z')] "[a-z]"))))
           ; PegRt.touch n
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 25 "test/fixtures/DiscardSyntax.hpeg" #-}
  {-# COLUMN 20 #-} n 
-{-# LINE 381 "test/generated/Fixture/DiscardSyntax.hs" #-}
+{-# LINE 386 "test/generated/Fixture/DiscardSyntax.hs" #-}
     ), peg'k0)
           }
       ]))

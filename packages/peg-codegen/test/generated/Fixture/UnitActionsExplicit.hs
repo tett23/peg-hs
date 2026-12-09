@@ -41,57 +41,60 @@ data Peg'Store peg's = Peg'Store
  {-# COLUMN 10 #-}[T.Text]
 {-# LINE 43 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
     )
+  , peg'rep'Start'1 :: PegRt.RepTable peg's
   , peg'memo'Item :: PegRt.Table peg's (
 {-# LINE 13 "test/explicit/UnitActionsExplicit.txt" #-}
  {-# COLUMN 9 #-}T.Text
-{-# LINE 48 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
+{-# LINE 49 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
     )
   , peg'memo'Name :: PegRt.Table peg's (
 {-# LINE 17 "test/explicit/UnitActionsExplicit.txt" #-}
  {-# COLUMN 9 #-}T.Text
-{-# LINE 53 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
+{-# LINE 54 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
     )
+  , peg'rep'Name'1 :: PegRt.RepTable peg's
   , peg'memo'Kw :: PegRt.Table peg's (
 {-# LINE 21 "test/explicit/UnitActionsExplicit.txt" #-}
  {-# COLUMN 7 #-}()
-{-# LINE 58 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
+{-# LINE 60 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
     )
   , peg'memo'End :: PegRt.Table peg's (
 {-# LINE 26 "test/explicit/UnitActionsExplicit.txt" #-}
  {-# COLUMN 8 #-}()
-{-# LINE 63 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
+{-# LINE 65 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
     )
   , peg'memo'Sep :: PegRt.Table peg's (
 {-# LINE 37 "test/explicit/UnitActionsExplicit.txt" #-}
  {-# COLUMN 8 #-}()
-{-# LINE 68 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
+{-# LINE 70 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
     )
   , peg'memo'Sp :: PegRt.Table peg's (
 {-# LINE 42 "test/explicit/UnitActionsExplicit.txt" #-}
  {-# COLUMN 7 #-}()
-{-# LINE 73 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
+{-# LINE 75 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
     )
+  , peg'rep'Sp'1 :: PegRt.RepTable peg's
   , peg'memo'Op'0 :: PegRt.Table peg's (
 {-# LINE 32 "test/explicit/UnitActionsExplicit.txt" #-}
  {-# COLUMN 15 #-}()
-{-# LINE 78 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
+{-# LINE 81 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
     )
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable
 
 peg'rule'Start :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 10 "test/explicit/UnitActionsExplicit.txt" #-}
  {-# COLUMN 10 #-}[T.Text]
-{-# LINE 89 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
+{-# LINE 92 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
     )
 peg'rule'Start =
   PegRt.memo peg'memo'Start "Start"
     (PegRt.choice
       [ do { _ <- peg'rule'Sp
-          ; peg'v0 <- PegRt.many (peg'rule'Item)
+          ; peg'v0 <- PegRt.manyMemo (PegRt.repSlot PegPrelude.. peg'rep'Start'1) "Start*1" (peg'rule'Item)
           ; PegRt.notP (PegRt.anyChar)
           ; PegPrelude.pure peg'v0
           }
@@ -100,7 +103,7 @@ peg'rule'Start =
 peg'rule'Item :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 13 "test/explicit/UnitActionsExplicit.txt" #-}
  {-# COLUMN 9 #-}T.Text
-{-# LINE 104 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
+{-# LINE 107 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
     )
 peg'rule'Item =
   PegRt.memo peg'memo'Item "Item"
@@ -120,13 +123,13 @@ peg'rule'Item =
 peg'rule'Name :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 17 "test/explicit/UnitActionsExplicit.txt" #-}
  {-# COLUMN 9 #-}T.Text
-{-# LINE 124 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
+{-# LINE 127 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
     )
 peg'rule'Name =
   PegRt.memo peg'memo'Name "Name"
     (PegRt.choice
       [ do { PegRt.notP (peg'rule'Kw)
-          ; peg'v0 <- PegRt.capture (PegRt.skipMany1 (PegRt.cls [('a', 'z')] "[a-z]"))
+          ; peg'v0 <- PegRt.capture (PegRt.skipMany1Memo (PegRt.repSlot PegPrelude.. peg'rep'Name'1) "Name*1" (PegRt.cls [('a', 'z')] "[a-z]"))
           ; PegPrelude.pure peg'v0
           }
       ])
@@ -134,7 +137,7 @@ peg'rule'Name =
 peg'rule'Kw :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 21 "test/explicit/UnitActionsExplicit.txt" #-}
  {-# COLUMN 7 #-}()
-{-# LINE 138 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
+{-# LINE 141 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
     )
 peg'rule'Kw =
   PegRt.memo peg'memo'Kw "Kw"
@@ -147,7 +150,7 @@ peg'rule'Kw =
           ; PegPrelude.pure (
 {-# LINE 22 "test/explicit/UnitActionsExplicit.txt" #-}
  {-# COLUMN 23 #-} () 
-{-# LINE 151 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
+{-# LINE 154 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -158,7 +161,7 @@ peg'rule'Kw =
           ; PegPrelude.pure (
 {-# LINE 23 "test/explicit/UnitActionsExplicit.txt" #-}
  {-# COLUMN 22 #-} () 
-{-# LINE 162 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
+{-# LINE 165 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
     )
           }
       ])
@@ -166,7 +169,7 @@ peg'rule'Kw =
 peg'rule'End :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 26 "test/explicit/UnitActionsExplicit.txt" #-}
  {-# COLUMN 8 #-}()
-{-# LINE 170 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
+{-# LINE 173 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
     )
 peg'rule'End =
   PegRt.memo peg'memo'End "End"
@@ -179,7 +182,7 @@ peg'rule'End =
           ; PegPrelude.pure (
 {-# LINE 27 "test/explicit/UnitActionsExplicit.txt" #-}
  {-# COLUMN 19 #-} () 
-{-# LINE 183 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
+{-# LINE 186 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -188,14 +191,14 @@ peg'rule'End =
           ; PegRt.predicate (\_col -> 
 {-# LINE 28 "test/explicit/UnitActionsExplicit.txt" #-}
  {-# COLUMN 19 #-} a == b 
-{-# LINE 192 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
+{-# LINE 195 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
     )
           ; PegRt.lit "," "','"
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 28 "test/explicit/UnitActionsExplicit.txt" #-}
  {-# COLUMN 34 #-} () 
-{-# LINE 199 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
+{-# LINE 202 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -204,7 +207,7 @@ peg'rule'End =
           ; PegPrelude.pure (
 {-# LINE 29 "test/explicit/UnitActionsExplicit.txt" #-}
  {-# COLUMN 11 #-} () 
-{-# LINE 208 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
+{-# LINE 211 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
     )
           }
       ])
@@ -212,7 +215,7 @@ peg'rule'End =
 peg'rule'Sep :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 37 "test/explicit/UnitActionsExplicit.txt" #-}
  {-# COLUMN 8 #-}()
-{-# LINE 216 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
+{-# LINE 219 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
     )
 peg'rule'Sep =
   PegRt.memo peg'memo'Sep "Sep"
@@ -224,7 +227,7 @@ peg'rule'Sep =
           ; PegPrelude.pure (
 {-# LINE 38 "test/explicit/UnitActionsExplicit.txt" #-}
  {-# COLUMN 16 #-} () 
-{-# LINE 228 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
+{-# LINE 231 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -232,13 +235,13 @@ peg'rule'Sep =
           ; PegRt.predicate (\_col -> 
 {-# LINE 39 "test/explicit/UnitActionsExplicit.txt" #-}
  {-# COLUMN 13 #-} True 
-{-# LINE 236 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
+{-# LINE 239 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
     )
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 39 "test/explicit/UnitActionsExplicit.txt" #-}
  {-# COLUMN 22 #-} () 
-{-# LINE 242 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
+{-# LINE 245 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
     )
           }
       ])
@@ -246,18 +249,18 @@ peg'rule'Sep =
 peg'rule'Sp :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 42 "test/explicit/UnitActionsExplicit.txt" #-}
  {-# COLUMN 7 #-}()
-{-# LINE 250 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
+{-# LINE 253 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
     )
 peg'rule'Sp =
   PegRt.memo peg'memo'Sp "Sp"
     (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
-          ; PegRt.skipMany (PegRt.lit " " "' '")
+          ; PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'Sp'1) "Sp*1" (PegRt.lit " " "' '")
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 43 "test/explicit/UnitActionsExplicit.txt" #-}
  {-# COLUMN 13 #-} () 
-{-# LINE 261 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
+{-# LINE 264 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
     )
           }
       ])
@@ -265,7 +268,7 @@ peg'rule'Sp =
 peg'rule'Op'0 :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 32 "test/explicit/UnitActionsExplicit.txt" #-}
  {-# COLUMN 15 #-}()
-{-# LINE 269 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
+{-# LINE 272 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
     )
 peg'rule'Op'0 =
   PegRt.memo peg'memo'Op'0 "Op'0"
@@ -282,7 +285,7 @@ peg'rule'Op'0 =
           ; PegPrelude.pure (
 {-# LINE 34 "test/explicit/UnitActionsExplicit.txt" #-}
  {-# COLUMN 17 #-} () 
-{-# LINE 286 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
+{-# LINE 289 "test/generated/Fixture/UnitActionsExplicit.hs" #-}
     )
           }
       ])

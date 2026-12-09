@@ -40,6 +40,12 @@ peg=$("$cabal" list-bin exe:peg-hs)
   # The random grammars on which the interpreter is compared with the
   # generated parser (ADR 0090), made by the tests (test/Differential.hs).
   "$peg" gen test/random/Differential.txt -o test/generated/Fixture/Differential.hs --debug-entry >/dev/null
+  # The grammars of the boundaries of ADR 0122, which the linter would warn
+  # about, outside the walk of peg-hs lint and fmt.
+  for src in test/repetitions/*.txt; do
+    name=$(basename "$src" .txt)
+    "$peg" gen "$src" -o "test/generated/Fixture/$name.hs" --debug-entry >/dev/null
+  done
   # A grammar that imports a library (ADR 0092), outside test/fixtures,
   # whose grammars the tests of peg-grammar check without libraries.
   "$peg" gen test/imports/Imports.hpeg -o test/generated/Fixture/Imports.hs --debug-entry >/dev/null

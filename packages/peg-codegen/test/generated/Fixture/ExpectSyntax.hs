@@ -227,18 +227,19 @@ data Peg'Store peg's = Peg'Store
  {-# COLUMN 9 #-}Int
 {-# LINE 229 "test/generated/Fixture/ExpectSyntax.hs" #-}
     ), [PegRt.Child])
+  , peg'rep'Expr'1 :: PegRt.RepTable peg's
   , peg'memo'Odd :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'Close :: PegRt.Table peg's ((()), [PegRt.Child])
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
 
 peg'rule'Sum :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 19 "test/fixtures/ExpectSyntax.hpeg" #-}
  {-# COLUMN 8 #-}Int
-{-# LINE 242 "test/generated/Fixture/ExpectSyntax.hs" #-}
+{-# LINE 243 "test/generated/Fixture/ExpectSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'Sum =
   PegRt.memo peg'memo'Sum "Sum"
@@ -253,7 +254,7 @@ peg'rule'Sum =
           ; PegPrelude.pure ((
 {-# LINE 20 "test/fixtures/ExpectSyntax.hpeg" #-}
  {-# COLUMN 27 #-} a + b 
-{-# LINE 257 "test/generated/Fixture/ExpectSyntax.hs" #-}
+{-# LINE 258 "test/generated/Fixture/ExpectSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
           }
       , do { (peg'v4, peg'k3) <- peg'rule'Expr
@@ -264,7 +265,7 @@ peg'rule'Sum =
 peg'rule'Expr :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 23 "test/fixtures/ExpectSyntax.hpeg" #-}
  {-# COLUMN 9 #-}Int
-{-# LINE 268 "test/generated/Fixture/ExpectSyntax.hs" #-}
+{-# LINE 269 "test/generated/Fixture/ExpectSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'Expr =
   PegRt.memo peg'memo'Expr "Expr"
@@ -277,13 +278,13 @@ peg'rule'Expr =
           ; PegPrelude.pure (peg'v2, PegPrelude.concat [peg'k0, peg'k1, peg'k4])
           }
       , do { peg'start <- PegRt.getOffset
-          ; (n, peg'k5) <- PegRt.label "n" ((PegRt.captureS) ((PegRt.many1S) (PegRt.plain (PegRt.cls [('0', '9')] "[0-9]"))))
+          ; (n, peg'k5) <- PegRt.label "n" ((PegRt.captureS) ((PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'Expr'1) "Expr*1") (PegRt.plain (PegRt.cls [('0', '9')] "[0-9]"))))
           ; PegRt.touch n
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 25 "test/fixtures/ExpectSyntax.hpeg" #-}
  {-# COLUMN 19 #-} read (T.unpack n) 
-{-# LINE 287 "test/generated/Fixture/ExpectSyntax.hs" #-}
+{-# LINE 288 "test/generated/Fixture/ExpectSyntax.hs" #-}
     ), peg'k5)
           }
       , do { peg'start <- PegRt.getOffset
@@ -294,7 +295,7 @@ peg'rule'Expr =
           ; PegPrelude.pure ((
 {-# LINE 26 "test/fixtures/ExpectSyntax.hpeg" #-}
  {-# COLUMN 20 #-} negate e 
-{-# LINE 298 "test/generated/Fixture/ExpectSyntax.hs" #-}
+{-# LINE 299 "test/generated/Fixture/ExpectSyntax.hs" #-}
     ), PegPrelude.concat [peg'k6, peg'k7])
           }
       ])))

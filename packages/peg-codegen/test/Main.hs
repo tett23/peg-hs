@@ -4,8 +4,9 @@
 module Main (main) where
 
 import Agreement (agreementTests)
+import Repetitions (repetitionTests)
 import qualified Data.ByteString.Lazy as BL
-import Data.List (isInfixOf, sortOn)
+import Data.List (isInfixOf, isPrefixOf, sortOn)
 import qualified Data.Map.Strict as M
 import qualified Data.Set as S
 import Data.Text (Text)
@@ -86,6 +87,7 @@ main =
       "peg-codegen"
       [ regenerationTests
       , agreementTests
+      , repetitionTests
       , variantTests
       , goldenVsString "default options (Sum)" "test/golden/Sum.hs.golden" $
           generateFixture Options {optSourceName = "test/fixtures/Sum.hpeg", optOutputName = "test/golden/Sum.hs.golden", optDebugEntry = False, optExports = Nothing, optRecoverEntries = False, optJsonValues = False} "Sum"
@@ -230,7 +232,7 @@ wildcardArgumentTests =
       (T.replace "P(1)" "P(undefined, 1)" body)
 
 fixtures :: [String]
-fixtures = ["Arith", "Calc", "Expect", "ExpectSyntax", "Discard", "DiscardSyntax", "Extensions", "Indent", "Link", "Located", "Misc", "NoMemo", "Recover", "RecoverInsert", "RecoverVoid", "RecoverVoidSyntax", "Runs", "RunsSyntax", "Sum", "Syntax", "Templates", "TemplatesSyntax", "Unicode", "UnicodeSyntax", "Units", "UnitsSyntax", "UnitActions", "UnitActionsExplicit", "UnitActionsSyntax", "UnitActionsExplicitSyntax", "UnitRepeats", "UnitRepeatsExplicit", "UnitRepeatsSyntax", "UnitRepeatsExplicitSyntax", "IdentityActions", "IdentityActionsExplicit", "UnitAnnotations", "UnitAnnotationsExplicit", "UntypedSyntax", "Generated", "GeneratedNames", "GeneratedPlain", "Differential", "Imports"]
+fixtures = ["Arith", "Calc", "Expect", "ExpectSyntax", "Discard", "DiscardSyntax", "Extensions", "Indent", "Link", "Located", "Misc", "NoMemo", "Recover", "RecoverInsert", "RecoverVoid", "RecoverVoidSyntax", "Runs", "RunsSyntax", "Sum", "Syntax", "Templates", "TemplatesSyntax", "Unicode", "UnicodeSyntax", "Units", "UnitsSyntax", "UnitActions", "UnitActionsExplicit", "UnitActionsSyntax", "UnitActionsExplicitSyntax", "UnitRepeats", "UnitRepeatsExplicit", "UnitRepeatsSyntax", "UnitRepeatsExplicitSyntax", "IdentityActions", "IdentityActionsExplicit", "UnitAnnotations", "UnitAnnotationsExplicit", "UntypedSyntax", "Generated", "GeneratedNames", "GeneratedPlain", "Differential", "Imports", "Repetitions", "RepetitionsBinding"]
 
 -- The grammar of a fixture. The versions with { () } that the linter
 -- would have omitted are .txt files outside test/fixtures, which
@@ -241,6 +243,8 @@ fixtureSource n
   -- The random grammars of ADR 0090, which the linter would warn about,
   -- outside the walk of peg-hs lint and fmt.
   | n == "Differential" = "test/random/" <> n <> ".txt"
+  -- The grammars of the boundaries of ADR 0122, outside the walk too.
+  | "Repetitions" `isPrefixOf` n = "test/repetitions/" <> n <> ".txt"
   -- A grammar and its library (ADR 0092), outside test/fixtures, whose
   -- grammars the tests of peg-grammar check without their libraries.
   | n == "Imports" = "test/imports/" <> n <> ".hpeg"

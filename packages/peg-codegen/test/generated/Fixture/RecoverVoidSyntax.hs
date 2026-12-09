@@ -133,19 +133,24 @@ peg'config = PegRt.defaultConfig
 
 data Peg'Store peg's = Peg'Store
   { peg'memo'Items :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'Items'1 :: PegRt.RepTable peg's
   , peg'memo'Item :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'Item'1 :: PegRt.RepTable peg's
+  , peg'rep'Item'2 :: PegRt.RepTable peg's
+  , peg'rep'Item'3 :: PegRt.RepTable peg's
   , peg'memo'Skip :: PegRt.Table peg's ((()), [PegRt.Child])
+  , peg'rep'Skip'1 :: PegRt.RepTable peg's
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable
 
 peg'rule'Items :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'Items =
   PegRt.memo peg'memo'Items "Items"
     (PegRt.node syntaxKindItems (PegRt.choice
-      [ do { (_, peg'k0) <- (PegRt.manyS) (peg'rule'Item)
+      [ do { (_, peg'k0) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'Items'1) "Items*1") (peg'rule'Item)
           ; PegPrelude.pure ((), peg'k0)
           }
       ]))
@@ -162,21 +167,21 @@ peg'rule'Item =
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k2, peg'k3])
           }
       , do { (_, peg'k4) <- PegRt.plain (PegRt.lit "*" "'*'")
-          ; (_, peg'k6) <- PegRt.labeledS "m" (PegPrelude.Just (PegRt.voidS peg'rule'Skip)) (PegRt.voidS ((PegRt.manyS) (PegRt.choice [do { (_, peg'k5) <- PegRt.plain (PegRt.lit "x" "'x'")
+          ; (_, peg'k6) <- PegRt.labeledS "m" (PegPrelude.Just (PegRt.voidS peg'rule'Skip)) (PegRt.voidS ((PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'Item'1) "Item*1") (PegRt.choice [do { (_, peg'k5) <- PegRt.plain (PegRt.lit "x" "'x'")
           ; PegPrelude.pure ((), peg'k5)
           }])))
           ; (_, peg'k7) <- PegRt.plain (PegRt.lit ";" "';'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k4, peg'k6, peg'k7])
           }
       , do { (_, peg'k8) <- PegRt.plain (PegRt.lit "+" "'+'")
-          ; (_, peg'k10) <- PegRt.labeledS "p" (PegPrelude.Just (PegRt.voidS peg'rule'Skip)) (PegRt.voidS ((PegRt.many1S) (PegRt.choice [do { (_, peg'k9) <- PegRt.plain (PegRt.lit "x" "'x'")
+          ; (_, peg'k10) <- PegRt.labeledS "p" (PegPrelude.Just (PegRt.voidS peg'rule'Skip)) (PegRt.voidS ((PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'Item'2) "Item*2") (PegRt.choice [do { (_, peg'k9) <- PegRt.plain (PegRt.lit "x" "'x'")
           ; PegPrelude.pure ((), peg'k9)
           }])))
           ; (_, peg'k11) <- PegRt.plain (PegRt.lit ";" "';'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k8, peg'k10, peg'k11])
           }
       , do { (_, peg'k12) <- PegRt.plain (PegRt.lit "!" "'!'")
-          ; (_, peg'k14) <- PegRt.labeledMessageS "q" "one x or more" (PegPrelude.Just (PegRt.voidS peg'rule'Skip)) (PegRt.voidS ((PegRt.many1S) (PegRt.choice [do { (_, peg'k13) <- PegRt.plain (PegRt.lit "x" "'x'")
+          ; (_, peg'k14) <- PegRt.labeledMessageS "q" "one x or more" (PegPrelude.Just (PegRt.voidS peg'rule'Skip)) (PegRt.voidS ((PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'Item'3) "Item*3") (PegRt.choice [do { (_, peg'k13) <- PegRt.plain (PegRt.lit "x" "'x'")
           ; PegPrelude.pure ((), peg'k13)
           }])))
           ; (_, peg'k15) <- PegRt.plain (PegRt.lit ";" "';'")
@@ -188,7 +193,7 @@ peg'rule'Skip :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'Skip =
   PegRt.memo peg'memo'Skip "Skip"
     (PegRt.node syntaxKindSkip (PegRt.choice
-      [ do { (_, peg'k2) <- (PegRt.manyS) (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit ";" "';'"))
+      [ do { (_, peg'k2) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'Skip'1) "Skip*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit ";" "';'"))
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }])

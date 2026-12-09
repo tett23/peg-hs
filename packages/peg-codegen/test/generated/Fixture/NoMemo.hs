@@ -47,27 +47,31 @@ data Peg'Store peg's = Peg'Store
  {-# COLUMN 10 #-}[Item]
 {-# LINE 49 "test/generated/Fixture/NoMemo.hs" #-}
     )
+  , peg'rep'Items'1 :: PegRt.RepTable peg's
   , peg'memo'Item :: PegRt.Table peg's (
 {-# LINE 19 "test/fixtures/NoMemo.hpeg" #-}
  {-# COLUMN 9 #-}Item
-{-# LINE 54 "test/generated/Fixture/NoMemo.hs" #-}
+{-# LINE 55 "test/generated/Fixture/NoMemo.hs" #-}
     )
+  , peg'rep'Item'1 :: PegRt.RepTable peg's
+  , peg'rep'Item'2 :: PegRt.RepTable peg's
+  , peg'rep'Item'3 :: PegRt.RepTable peg's
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable
 
 peg'rule'Items :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 16 "test/fixtures/NoMemo.hpeg" #-}
  {-# COLUMN 10 #-}[Item]
-{-# LINE 65 "test/generated/Fixture/NoMemo.hs" #-}
+{-# LINE 69 "test/generated/Fixture/NoMemo.hs" #-}
     )
 peg'rule'Items =
   PegRt.memo peg'memo'Items "Items"
     (PegRt.choice
       [ do { _ <- peg'rule'Spaces
-          ; peg'v0 <- PegRt.many (peg'rule'Item)
+          ; peg'v0 <- PegRt.manyMemo (PegRt.repSlot PegPrelude.. peg'rep'Items'1) "Items*1" (peg'rule'Item)
           ; PegRt.notP (PegRt.anyChar)
           ; PegPrelude.pure peg'v0
           }
@@ -76,14 +80,14 @@ peg'rule'Items =
 peg'rule'Item :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 19 "test/fixtures/NoMemo.hpeg" #-}
  {-# COLUMN 9 #-}Item
-{-# LINE 80 "test/generated/Fixture/NoMemo.hs" #-}
+{-# LINE 84 "test/generated/Fixture/NoMemo.hs" #-}
     )
 peg'rule'Item =
   PegRt.memo peg'memo'Item "Item"
     (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
           ; w <- PegRt.capture (PegRt.choice [do { PegRt.cls [('a', 'z')] "[a-z]"
-          ; PegRt.skipMany (PegRt.cls [('a', 'z'), ('0', '9'), ('_', '_')] "[a-z0-9_]")
+          ; PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'Item'1) "Item*1" (PegRt.cls [('a', 'z'), ('0', '9'), ('_', '_')] "[a-z0-9_]")
           ; PegPrelude.pure ()
           }])
           ; _ <- peg'rule'Spaces
@@ -91,23 +95,23 @@ peg'rule'Item =
           ; PegPrelude.pure (
 {-# LINE 20 "test/fixtures/NoMemo.hpeg" #-}
  {-# COLUMN 39 #-} Word w 
-{-# LINE 95 "test/generated/Fixture/NoMemo.hs" #-}
+{-# LINE 99 "test/generated/Fixture/NoMemo.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
           ; PegRt.andP (PegRt.cls [('0', '9')] "[0-9]")
-          ; n <- PegRt.capture (PegRt.skipMany1 (PegRt.cls [('0', '9')] "[0-9]"))
+          ; n <- PegRt.capture (PegRt.skipMany1Memo (PegRt.repSlot PegPrelude.. peg'rep'Item'2) "Item*2" (PegRt.cls [('0', '9')] "[0-9]"))
           ; _ <- peg'rule'Spaces
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 21 "test/fixtures/NoMemo.hpeg" #-}
  {-# COLUMN 33 #-} Number (P.read (T.unpack n)) 
-{-# LINE 106 "test/generated/Fixture/NoMemo.hs" #-}
+{-# LINE 110 "test/generated/Fixture/NoMemo.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
           ; PegRt.lit "\"" "'\"'"
-          ; s <- PegRt.capture (PegRt.skipMany (PegRt.choice [do { PegRt.notP (PegRt.lit "\"" "'\"'")
+          ; s <- PegRt.capture (PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'Item'3) "Item*3" (PegRt.choice [do { PegRt.notP (PegRt.lit "\"" "'\"'")
           ; PegRt.choice [do { PegRt.lit "\\" "'\\\\'"
           ; PegRt.anyChar
           ; PegPrelude.pure ()
@@ -122,7 +126,7 @@ peg'rule'Item =
           ; PegPrelude.pure (
 {-# LINE 22 "test/fixtures/NoMemo.hpeg" #-}
  {-# COLUMN 48 #-} Quoted s 
-{-# LINE 126 "test/generated/Fixture/NoMemo.hs" #-}
+{-# LINE 130 "test/generated/Fixture/NoMemo.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -136,7 +140,7 @@ peg'rule'Item =
           ; PegPrelude.pure (
 {-# LINE 23 "test/fixtures/NoMemo.hpeg" #-}
  {-# COLUMN 40 #-} Pair a b 
-{-# LINE 140 "test/generated/Fixture/NoMemo.hs" #-}
+{-# LINE 144 "test/generated/Fixture/NoMemo.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -151,7 +155,7 @@ peg'rule'Item =
           ; PegPrelude.pure (
 {-# LINE 24 "test/fixtures/NoMemo.hpeg" #-}
  {-# COLUMN 35 #-} Word (T.cons 'あ' v) 
-{-# LINE 155 "test/generated/Fixture/NoMemo.hs" #-}
+{-# LINE 159 "test/generated/Fixture/NoMemo.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -161,7 +165,7 @@ peg'rule'Item =
           ; PegPrelude.pure (
 {-# LINE 25 "test/fixtures/NoMemo.hpeg" #-}
  {-# COLUMN 28 #-} Word (T.pack "smile") 
-{-# LINE 165 "test/generated/Fixture/NoMemo.hs" #-}
+{-# LINE 169 "test/generated/Fixture/NoMemo.hs" #-}
     )
           }
       ])
@@ -169,13 +173,13 @@ peg'rule'Item =
 peg'rule'Key :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 28 "test/fixtures/NoMemo.hpeg" #-}
  {-# COLUMN 8 #-}Text
-{-# LINE 173 "test/generated/Fixture/NoMemo.hs" #-}
+{-# LINE 177 "test/generated/Fixture/NoMemo.hs" #-}
     )
 peg'rule'Key =
   PegRt.nomemo "Key"
     (PegRt.choice
-      [ do { peg'v2 <- PegRt.choice [do { PegRt.skipMany1 (PegRt.cls [('a', 'z')] "[a-z]")
-          ; peg'v0 <- PegRt.capture (PegRt.skipMany1 (PegRt.cls [('0', '9')] "[0-9]"))
+      [ do { peg'v2 <- PegRt.choice [do { PegRt.skipMany1 (PegRt.iteration "Key*1" (PegRt.cls [('a', 'z')] "[a-z]"))
+          ; peg'v0 <- PegRt.capture (PegRt.skipMany1 (PegRt.iteration "Key*2" (PegRt.cls [('0', '9')] "[0-9]")))
           ; PegPrelude.pure peg'v0
           }, do { peg'v1 <- PegRt.capture (PegRt.lit "_" "'_'")
           ; PegPrelude.pure peg'v1
@@ -188,7 +192,7 @@ peg'rule'Spaces :: PegRt.P (Peg'Store peg's) peg's (())
 peg'rule'Spaces =
   PegRt.nomemo "Spaces"
     (PegRt.choice
-      [ do { PegRt.skipMany (PegRt.cls [(' ', ' '), ('\t', '\t'), ('\n', '\n')] "[ \\t\\n]")
+      [ do { PegRt.skipMany (PegRt.iteration "Spaces*1" (PegRt.cls [(' ', ' '), ('\t', '\t'), ('\n', '\n')] "[ \\t\\n]"))
           ; PegPrelude.pure ()
           }
       ])
