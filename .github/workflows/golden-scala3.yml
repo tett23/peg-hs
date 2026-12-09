@@ -47,6 +47,10 @@ jobs:
           conformance/scala3/golden/make-manifest.sh src out/manifest2.tsv
           cmp out/manifest.tsv out/manifest2.tsv
 
+      - name: Judge the cases with the compiler
+        run: |
+          ls conformance/scala3/cases/*.scala | scala-cli run --server=false conformance/scala3/golden/Golden.scala -- . 60 | tee out/cases.tsv
+
       - uses: actions/upload-artifact@v7
         if: always()
         with:
