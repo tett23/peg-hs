@@ -774,7 +774,8 @@ Import(n :: Int) :: ()
 Import <- (K<'import'> / K<'export'>) W(n) ImportExpr(n) (S(n) ',' W(n) ImportExpr(n))*
 
 ImportExpr(n :: Int) :: ()
-ImportExpr <- SimpleRef(n) (S(n) '.' S(n) ImportSel(n))* (Sp K<'as'> Sp (Id / '_' !IdChar))?
+ImportExpr <- SimpleRef(n) (S(n) '.' S(n) ImportSel(n))+ (Sp K<'as'> Sp (Id / '_' !IdChar))?
+           / SimpleRef(n) Sp K<'as'> Sp (Id / '_' !IdChar)
 
 ImportSel(n :: Int) :: ()
 ImportSel <- '{' W0 ImportSelectors W0 '}'
@@ -820,7 +821,7 @@ PatDef <- Pattern2(n) (S(n) ',' W(n) Pattern2(n))* (W(n) ':' !OpChar W(n) Type(n
 
 DefDef(n :: Int) :: ()
 DefDef <- K<'this'> DefParamClauses(n) S(n) ('=' !OpChar Body(n) / ConstrBlock(n))
-       / Id DefParamClauses(n) (W(n) ':' !OpChar W(n) Type(n))? (W(n) '=' !OpChar Body(n))?
+       / Id DefParamClauses(n) (W(n) ':' !OpChar W(n) Type(n) (W(n) '=' !OpChar Body(n))? / W(n) '=' !OpChar Body(n))
 
 ConstrBlock(n :: Int) :: ()
 ConstrBlock <- BlockExpr(n)
@@ -829,7 +830,8 @@ TypeDef(n :: Int) :: ()
 TypeDef <- Id (Sp HkTypeParamClause)* (Sp FunParamClause)* (Sp '^')? TypeAndCtxBounds(n) (S(n) '=' !OpChar (IndentType(n) / W(n) (Type(n) / CaptureSet)))?
 
 TmplDef(n :: Int) :: ()
-TmplDef <- (K<'case'> W(n))? K<'class'> W(n) ClassDef(n)
+TmplDef <- K<'case'> W(n) K<'class'> W(n) Id (Sp ClsTypeParamClause)? ConstrMods(n) (W1(n) ClsParamClause)+ Template(n)
+        / K<'class'> W(n) ClassDef(n)
         / K<'trait'> W(n) ClassDef(n)
         / (K<'case'> W(n))? K<'object'> W(n) ObjectDef(n)
         / K<'enum'> W(n) EnumDef(n)
@@ -856,7 +858,7 @@ GivenDef <- W(n) GivenHead(n) GivenTail(n)
 
 # given の名前、型の引数、using の引数と ':'（新旧の構文をまとめて読む）
 GivenHead(n :: Int) :: ()
-GivenHead <- Id? (Sp DefTypeParamClause)? (W1(n) DefParamClause)* W(n) ':' !OpChar
+GivenHead <- (Id (Sp DefTypeParamClause)? / DefTypeParamClause / DefParamClause) (W1(n) DefParamClause)* W(n) ':' !OpChar
 
 GivenTail(n :: Int) :: ()
 GivenTail <- Sp GivenSig(n)
