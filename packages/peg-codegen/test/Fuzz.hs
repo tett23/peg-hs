@@ -71,7 +71,7 @@ timeLimit = 5_000_000
 
 -- | The allocation limit of one case, in bytes.
 allocationLimit :: Int64
-allocationLimit = 1
+allocationLimit = 4_000_000_000
 
 -- | Run the check of one case within the limits, as @bounded@ of
 -- @Agreement@: a case that goes beyond them, or throws an exception, is
