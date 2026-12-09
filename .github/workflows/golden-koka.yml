@@ -49,6 +49,24 @@ jobs:
             conformance/koka/golden/make-manifest.sh "$RUNNER_TEMP/src" "$KOKA" 4 \
             > "$RUNNER_TEMP/out/manifest.tsv" 2> >(tee "$RUNNER_TEMP/out/summary.txt" >&2)
           cut -f 2 "$RUNNER_TEMP/out/manifest.tsv" | sort | uniq -c
+      # The expectations of cases/ come from ADR 0118. This step only shows
+      # how the compiler classifies them, with the same strings as the
+      # manifest; it does not fail the job.
+      - name: Classify the cases with the compiler
+        run: |
+          mkdir -p "$RUNNER_TEMP/case"
+          for f in conformance/koka/cases/*.kk; do
+            cp "$f" "$RUNNER_TEMP/case/t.kk"
+            out=$(cd "$RUNNER_TEMP/case" && timeout 600 "$KOKA" -c -v0 --console=raw t.kk 2>&1) || true
+            if printf '%s\n' "$out" | grep -q -e 'parse error:' -e 'lexical error' \
+                 -e 'line must be indented more than the enclosing layout context'; then
+              result=reject
+            else
+              result=accept
+            fi
+            printf '%s\t%s\n' "$result" "$(basename "$f")" | tee -a "$RUNNER_TEMP/out/cases.tsv"
+            printf '%s\n' "$out" | head -n 5
+          done
       - uses: actions/upload-artifact@v7
         with:
           name: golden-koka
