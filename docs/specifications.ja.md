@@ -522,7 +522,7 @@ CI は、Linux と macOS で二つのライブラリを作り、それぞれで 
 境界の入力、不正な引数、最初の呼び出しを同時にする 8 つのスレッド、スタックが 256 KiB のスレッドでの 100,000 段の入れ子の入力、`SIGINT` のハンドラーも確かめる。
 結果は `packages/peg-clib/test/expected/` に置き、wasm のテストは、`"predicates": "ignore"` の `parse` をそれと比べる。
 [examples/peghs-c](../examples/peghs-c) は、C のプログラムを静的ライブラリとも動的ライブラリともリンクし、`lib/shared/` の写しから動かす。
-Linux では、TOML、Lua、CommonMark の適合性テストの正しい入力の全てで、`peghs_parse` が 0 か 1 を返すことを確かめる（`scripts/conformance-peghs.sh`）。
+Linux では、TOML と CommonMark の適合性テストの正しい入力の全てで `peghs_parse` が 0 か 1 を返し、Lua の 34 の入力の全てで 0 を返すことを確かめる。Lua の文法は、警告なしで読める（`scripts/conformance-peghs.sh`、[ADR 0114](adr/0114-conformance-of-six-languages-with-the-interpreter.md)）。
 
 ### 文法ファイルの道具
 
@@ -756,6 +756,60 @@ peg-wasm も Hackage には公開しない（[ADR 0078](adr/0078-grammar-analysi
 - **TOML 1.1.0**：構文の後の検査との分担と、エラーからの回復の検証。キーの重複や表の再定義は文法の後の組み立てで拒否し、拒否した段階を記録する。toml-test の全件で回復の全域性とロスレス性を検査する（[ADR 0023](adr/0023-toml-conformance.md)、[ADR 0025](adr/0025-lua-toml-implementation-deviations.md)）
 
 CommonMark の適合率と失敗分類、Lua の文法の書き換えの記録と計測、TOML の拒否の段階の集計のスナップショットは `docs/conformance/` に置く。
+
+### 文法のインタプリタで検証する 6 つの言語
+
+さらに 6 つの言語の文法を、生成したパーサーではなく文法のインタプリタで、各言語の公式のコンパイラが自分のテストに使うソースを入力にして検証する（[ADR 0114](adr/0114-conformance-of-six-languages-with-the-interpreter.md)）。
+各文法は、最新の安定版の構文の全体を受けいれることを目指す。
+ただし、言語ごとの ADR が除く構文は書かない。
+
+| 言語 | テスト | 文法 | ADR |
+| --- | --- | --- | --- |
+| Rust | rust-lang/rust 1.100.1 | `conformance/rust/Rust.hpeg` | [ADR 0115](adr/0115-rust-conformance.md) |
+| Scala 3 | scala/scala3 3.10.1 | `conformance/scala3/Scala3.hpeg` | [ADR 0116](adr/0116-scala-3-conformance.md) |
+| F# | dotnet/fsharp v15.2.405 | `conformance/fsharp/FSharp.hpeg` | [ADR 0117](adr/0117-fsharp-conformance.md) |
+| Koka | koka-lang/koka v3.2.9 | `conformance/koka/Koka.hpeg` | [ADR 0118](adr/0118-koka-conformance.md) |
+| Idris 2 | idris-lang/Idris2 v0.8.0 | `conformance/idris2/Idris2.hpeg` | [ADR 0119](adr/0119-idris-2-conformance.md) |
+| OCaml 5 | ocaml/ocaml 5.5.2 | `conformance/ocaml/OCaml.hpeg` | [ADR 0120](adr/0120-ocaml-5-conformance.md) |
+
+デモページは、これらの文法を `peg-hs.wasm` か libpeghs で動かす。
+そのため、これらの文法と Lua の文法は、インタプリタが評価できる述語だけを使う。
+`peg-hs parse --interpret` はどの文法も読み、`--ignore-predicates` を付けても警告を出さない。
+述語は、`True`、`False`、二つの項の比較のどれかである。
+項は、原子か、二つの原子の和か差であり、原子は、負でない 10 進の整数、`_col`、`Int` の型の引数の名前のどれかである。
+生の文字列の `#` の数のように数を合わせる構文は、`Int` の引数で数える。
+字下げで構造が決まる構文は、`_col` と、外側の字下げを持つ `Int` の引数を比べる。
+アクションは構文木と AST を作るだけで、入力を受けいれるかどうかを決めない。
+
+`conformance/<言語>/` には、文法と次のファイルを置く。
+
+- `SOURCE`：テストを取得する場所。`キー=値` の行で、`repository`、`tag`、`commit`、`sha256`（そのコミットの GitHub のアーカイブの SHA-256）、`license`、`license-files` を書く。ocaml/ocaml のアーカイブは `testsuite/tests` を含まないので、OCaml の `SOURCE` は、`sha256` の代わりに `tree-path` と `tree`（そのコミットでのその木の SHA-1）を持つ。
+- `manifest.tsv`：入力の一覧。一行に一つの入力を、パスの順に書く。列は、リポジトリの根からのパス、`accept` か `reject`、入口の規則（開始規則は `-`）、記録を分ける群である。
+- `golden/make-manifest.sh`：言語の参照実装で `manifest.tsv` を作る。参照実装が構文の誤りを報告しなければ `accept`、報告すれば `reject` とする。結果の決まらない入力（異常な終了、時間切れ、言語ごとの ADR が除くもの）は入れず、その数を理由ごとに書く。
+- `cases/`：言語ごとの ADR の不変条件を確かめる小さな入力。名前は `adr<NNNN>_i<番号>_<内容>[.<入口>].<accept|reject>.<拡張子>` である。同じ名前で拡張子が `cst.json` のファイルは、期待する CST の形を持つ。CST の形は、`peg-hs parse --interpret --format json` の `cst` の、型が `rule` と `error` のノードを `{"type", "kind", "children"}` にしたもので、字句と範囲とラベルを除く。
+
+テストのファイルはコミットしない。
+`scripts/fetch-conformance.sh [--all] <言語>` は、`SOURCE` のコミットのアーカイブをキャッシュのディレクトリ（`PEGHS_CONFORMANCE_CACHE`、既定は `$HOME/.cache/peg-hs-conformance`）に取得し、SHA-256 を `SOURCE` と比べる。
+`tree-path` と `tree` があるときは、そのコミットだけを `git fetch --depth 1` でキャッシュの bare リポジトリに取り、木の SHA-1 を比べる。
+一致しなければ、取得したものを消し、何も展開せずに終了コード 1 で終わる。
+一致すれば、`manifest.tsv` と `license-files` のファイルを `conformance/data/<言語>/` に展開する。
+`--all` を付けると、手元で `golden/make-manifest.sh` を動かすために、全体を展開する。
+
+参照実装は、ワークフロー `.github/workflows/golden-<言語>.yml` でだけ動かす。
+このワークフローは、ブランチ `golden/<言語>` への push と手動の起動でだけ動き、プルリクエストの CI では参照実装を動かさない。
+各ワークフローは、参照実装を入れ、`SOURCE` のテストを取得し、`golden/make-manifest.sh` を二回動かして二つの一覧を `cmp` で比べ、一覧を成果物として上げる。
+`manifest.tsv` は、その成果物からコミットする。
+
+`scripts/conformance-languages.sh <言語> <LIBPEGHS> <PEG_HS> [--snapshot | --cases]` は、libpeghs で言語を検証する。
+言語に文法が無ければ、終了コード 0 で終わる。
+まず `cases/` の入力を `packages/peg-clib/test/codes.c` で解析し、戻り値をファイル名の期待と、CST の形を `cst.json` と比べる。
+`--cases` を付けたときは、ここで終わる。
+続けて `manifest.tsv` の全ての入力を解析し、群ごとと全体で、`accept` の数と 0 を返した数、`reject` の数と 1 を返した数、期待と違った数、2 を返した数（UTF-8 でない入力）、ほかを返した数を書く。
+期待と違った `accept` の入力は、最初の構文エラーの期待した記号ごとに数える。
+CI のジョブ `conformance-languages` は、6 つの言語のそれぞれで、これを `--snapshot` を付けて動かす。
+ジョブが失敗するのは、文法を読めないか警告があるとき、`cases/` の入力が違う戻り値か違う CST の形を返したとき、取得に失敗したとき、0、1、2 のほかを返した入力があるとき、2 を返さない最初の 20 の入力で `codes.c` の戻り値と `peg-hs parse --interpret --format json` の終了コードが違うときである。
+期待と違う入力があっても、ジョブは失敗しない。
+文法を足したときと数が変わったときに、その数を `docs/conformance/<言語>/` に記録する。
 
 ## ファジング
 

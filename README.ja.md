@@ -25,6 +25,7 @@ peg-hs は、PEG（Parsing Expression Grammar）で書いた文法から、Haske
 - **CommonMark 0.31.2**：仕様の例 652 件すべてに適合する
 - **Lua 5.5**（Lua 5.5.1 の公式のテストスイート）：マニュアルの構文を間接の左再帰のまま書いた文法で、34 ファイルすべてを受理する。優先順位、結合性、拒否は、参照実装から作った正解と一致する
 - **TOML 1.1.0**（[toml-test](https://github.com/toml-lang/toml-test) v2.2.0）：受理すべき 214 件のすべてで期待する JSON と一致し、拒否すべき 467 件をすべて拒否する。回復するモードでは、全件でロスレスな構文木を返す
+- **Rust、Scala 3、F#、Koka、Idris 2、OCaml 5**（各言語の公式のコンパイラのテストのソース）：文法のインタプリタが評価できる述語だけで文法を書き、インタプリタで検証する。libpeghs と `peg-hs.wasm` が CLI と同じ結果を返すためである。受理すべき入力と拒否すべき入力は各言語の参照実装で決め、数は `docs/conformance/` に記録する（[ADR 0114](docs/adr/0114-conformance-of-six-languages-with-the-interpreter.md)）
 
 **状態**：リリース候補（最新は v0.1.0-rc9）を、GitHub の [Releases](https://github.com/tett23/peg-hs/releases) で配布している。
 Hackage にはまだ上げていない（[ADR 0044](docs/adr/0044-release-v0-1-0.md)）。

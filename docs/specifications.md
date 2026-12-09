@@ -521,7 +521,7 @@ They compare the results with those of `peg-hs parse --interpret --ignore-predic
 They also check the boundary inputs, the invalid arguments, eight threads that make the first calls at once, an input nested 100,000 deep on a stack of 256 KiB, and the handler of `SIGINT`.
 The results are kept in `packages/peg-clib/test/expected/`, and the tests of the wasm compare its `parse` with `"predicates": "ignore"` with them.
 [examples/peghs-c](../examples/peghs-c) links a C program with the static and the dynamic library, and runs it from a copy of `lib/shared/`.
-On Linux, `peghs_parse` returns 0 or 1 for every valid input of the conformance tests of TOML, Lua and CommonMark (`scripts/conformance-peghs.sh`).
+On Linux, `peghs_parse` returns 0 or 1 for every valid input of the conformance tests of TOML and CommonMark, and 0 for every one of the 34 inputs of Lua, whose grammar loads without warnings (`scripts/conformance-peghs.sh`, [ADR 0114](adr/0114-conformance-of-six-languages-with-the-interpreter.md)).
 
 ### Tools for grammar files
 
@@ -755,6 +755,53 @@ The four languages have different roles.
 - **TOML 1.1.0**: verifies the division of work with the checks after the syntax, and recovery from errors. Duplicate keys and redefined tables are rejected in the assembly after the grammar, and the stage of rejection is recorded. All the cases of toml-test check that recovery is total and that the tree is lossless ([ADR 0023](adr/0023-toml-conformance.md), [ADR 0025](adr/0025-lua-toml-implementation-deviations.md))
 
 The snapshots of the conformance rate and the classification of failures of CommonMark, the records and measurements of the rewriting of the Lua grammar, and the tallies of the stages of rejection of TOML are in `docs/conformance/`.
+
+### Six languages with the grammar interpreter
+
+The grammars of six more languages are checked with the grammar interpreter, not with a generated parser, on the sources that the official compiler of each language uses in its own tests ([ADR 0114](adr/0114-conformance-of-six-languages-with-the-interpreter.md)).
+Each grammar aims at the whole syntax of the latest stable version, except what the ADR of the language leaves out.
+
+| Language | Tests | Grammar | ADR |
+| --- | --- | --- | --- |
+| Rust | rust-lang/rust 1.100.1 | `conformance/rust/Rust.hpeg` | [ADR 0115](adr/0115-rust-conformance.md) |
+| Scala 3 | scala/scala3 3.10.1 | `conformance/scala3/Scala3.hpeg` | [ADR 0116](adr/0116-scala-3-conformance.md) |
+| F# | dotnet/fsharp v15.2.405 | `conformance/fsharp/FSharp.hpeg` | [ADR 0117](adr/0117-fsharp-conformance.md) |
+| Koka | koka-lang/koka v3.2.9 | `conformance/koka/Koka.hpeg` | [ADR 0118](adr/0118-koka-conformance.md) |
+| Idris 2 | idris-lang/Idris2 v0.8.0 | `conformance/idris2/Idris2.hpeg` | [ADR 0119](adr/0119-idris-2-conformance.md) |
+| OCaml 5 | ocaml/ocaml 5.5.2 | `conformance/ocaml/OCaml.hpeg` | [ADR 0120](adr/0120-ocaml-5-conformance.md) |
+
+The demo page runs these grammars with `peg-hs.wasm` or libpeghs, so they use only the predicates that the interpreter evaluates, and so does the Lua grammar.
+`peg-hs parse --interpret` loads each of them, and gives no warning with `--ignore-predicates`.
+A predicate is `True`, `False` or a comparison of two terms.
+A term is an atom, or the sum or the difference of two atoms, and an atom is a nonnegative decimal integer, `_col`, or the name of a parameter of type `Int`.
+Syntax that matches counts, such as the `#`s of a raw string, counts them in parameters of type `Int`.
+Syntax whose structure comes from indentation compares `_col` with a parameter of type `Int` that holds the enclosing indentation.
+Actions only build the syntax tree and the AST; they do not decide whether an input is accepted.
+
+The directory `conformance/<language>/` holds the grammar and the following files.
+
+- `SOURCE`: where the tests come from, as `key=value` lines: `repository`, `tag`, `commit`, `sha256` (the SHA-256 of the GitHub archive of the commit), `license` and `license-files`. The archive of ocaml/ocaml leaves out `testsuite/tests`, so the `SOURCE` of OCaml has `tree-path` and `tree` (the SHA-1 of that tree at the commit) instead of `sha256`.
+- `manifest.tsv`: the inputs, one per line, sorted by path: the path from the root of the repository, `accept` or `reject`, the entry rule (`-` for the start rule), and the group of the records.
+- `golden/make-manifest.sh`: makes `manifest.tsv` with the reference implementation of the language. An input is `accept` when the reference implementation reports no syntax error, and `reject` when it reports one. Inputs whose result is not decided (an abnormal end, a time-out, or an exclusion of the ADR of the language) are left out, and their numbers are written by reason.
+- `cases/`: small inputs for the invariants of the ADR of the language, named `adr<NNNN>_i<number>_<content>[.<entry>].<accept|reject>.<extension>`. A file with the same name and the extension `cst.json` holds the expected CST shape: the `rule` and `error` nodes of the `cst` of `peg-hs parse --interpret --format json` as `{"type", "kind", "children"}`, without tokens, ranges and labels.
+
+The test files are not committed.
+`scripts/fetch-conformance.sh [--all] LANGUAGE` downloads the archive of the commit of `SOURCE` into the cache directory (`PEGHS_CONFORMANCE_CACHE`, by default `$HOME/.cache/peg-hs-conformance`) and compares its SHA-256 with `SOURCE`.
+With `tree-path` and `tree`, it fetches only the commit with `git fetch --depth 1` into a bare repository in the cache, and compares the SHA-1 of the tree.
+On a mismatch it removes what it fetched, extracts nothing and exits with 1.
+Otherwise it extracts the files of `manifest.tsv` and of `license-files` into `conformance/data/<language>/`, or with `--all` the whole archive, for running `golden/make-manifest.sh` by hand.
+
+The reference implementations run only in the workflows `.github/workflows/golden-<language>.yml`, on a push to the branch `golden/<language>` or by hand, and never in the CI of a pull request.
+Each workflow installs the reference implementation, fetches the tests of `SOURCE`, runs `golden/make-manifest.sh` twice and compares the two manifests with `cmp`, and uploads the manifest as an artifact, from which it is committed.
+
+`scripts/conformance-languages.sh LANGUAGE LIBPEGHS PEG_HS [--snapshot | --cases]` checks a language with libpeghs.
+It exits with 0 when the language has no grammar.
+It first parses the inputs of `cases/` with `packages/peg-clib/test/codes.c`, and compares the codes with the names and the CST shapes with the `cst.json` files; `--cases` stops there.
+It then parses every input of `manifest.tsv`, and writes, by group and in total, the numbers of `accept` inputs and of those that return 0, of `reject` inputs and of those that return 1, of mismatched inputs, of inputs that return 2 (not UTF-8) and of inputs that return another code.
+The mismatched `accept` inputs are counted by the expected symbols of their first syntax error.
+The CI job `conformance-languages` runs it with `--snapshot` for each of the six languages.
+The job fails when a grammar does not load or has a warning, when a case returns another code or another CST shape, when the fetch fails, when an input returns a code other than 0, 1 and 2, or when, for the first 20 inputs that do not return 2, the code of `codes.c` differs from the exit status of `peg-hs parse --interpret --format json`.
+Inputs that do not match their expectation do not fail the job; the numbers are recorded in `docs/conformance/<language>/` when a grammar is added or its numbers change.
 
 ## Fuzzing
 
