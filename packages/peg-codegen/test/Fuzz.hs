@@ -26,7 +26,7 @@ module Main (main) where
 
 import AgreementCheck (Entry, agree, differential, literalChars, prepare)
 import Control.Exception (IOException, SomeException, evaluate, finally, try)
-import Control.Monad (foldM, forM, forM_)
+import Control.Monad (filterM, foldM, forM, forM_)
 import qualified Data.ByteString as BS
 import Data.Functor ((<&>))
 import Data.Int (Int64)
@@ -356,12 +356,19 @@ tomlSeedFiles dir = do
   filter (`elem` seeds) <$> filesUnder tests True ".toml"
 
 -- | The inputs of the seed sources under a root, by the path of their
--- grammar.
+-- grammar. A directory of inputs that is not there fails with the
+-- commands that fetch it (ADR 0123 I5).
 seedInputsUnder :: FilePath -> [SeedSource] -> IO [(FilePath, [Text])]
-seedInputsUnder root sources =
-  forM sources $ \s -> do
-    files <- sourceFiles s (root </> sourceDirectory s)
-    (,) (root </> sourceGrammar s) <$> mapM readText files
+seedInputsUnder root sources = do
+  missing <- filterM (fmap not . doesDirectoryExist . (root </>) . sourceDirectory) sources
+  case missing of
+    [] -> forM sources $ \s -> do
+      files <- sourceFiles s (root </> sourceDirectory s)
+      (,) (root </> sourceGrammar s) <$> mapM readText files
+    _ ->
+      ioError . userError . unlines $
+        "the inputs of the seeds are not there; fetch them first:"
+          : ["  scripts/fetch-conformance.sh " <> sourceLanguage s <> "  (" <> sourceDirectory s <> ")" | s <- missing]
 
 -- | The seeds: @packages/*/test/fixtures/*.hpeg@ and
 -- @conformance/**/*.hpeg@, and the inputs of the table. Grammars that are
