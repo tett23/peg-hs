@@ -1,6 +1,6 @@
 # ADR 0092: ほかのファイルの規則を取り込む
 
-Status: accepted
+Status: superseded [{"part":"名前","by":["docs/adr/0125-write-the-syntax-tree-variant-in-hpeg.md"],"kind":"supplement"}]
 
 ## 文脈
 

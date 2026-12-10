@@ -1,6 +1,6 @@
 # ADR 0125: 記法の構文木の変種を、取り込みで `.hpeg` だけで書く
 
-Status: proposed
+Status: accepted-pending
 
 ## 文脈
 

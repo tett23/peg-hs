@@ -1,6 +1,6 @@
 # ADR 0124: hpeg から TextMate と tree-sitter のハイライトの定義を生成する
 
-Status: proposed
+Status: accepted-pending
 
 ## 文脈
 
