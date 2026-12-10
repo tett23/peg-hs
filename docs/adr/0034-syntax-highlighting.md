@@ -1,6 +1,6 @@
 # ADR 0034: 文法ファイルのシンタックスハイライト
 
-Status: accepted
+Status: superseded [{"part":"字句の分類の表","by":["docs/adr/0124-generate-highlighting-definitions.md"]},{"part":"構文木との一致のテスト","by":["docs/adr/0124-generate-highlighting-definitions.md"]},{"part":"畳み込み、字下げ、locals のクエリ","by":["docs/adr/0124-generate-highlighting-definitions.md"]}]
 
 ## 文脈
 
