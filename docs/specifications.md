@@ -391,9 +391,14 @@ The order is fixed, so the same value has the same bytes.
 Indefinite lengths, tags, floating-point numbers, byte strings (major type 2) and simple values other than 20 to 22 are not used.
 The JSON of a parse has no `false`, `true` or negative numbers, but the table decides them so that every value has its CBOR.
 
-The writing of CBOR is `renderCbor` of `Peg.Runtime.Cbor` of peg-runtime, and both paths use it.
-It is written in peg-runtime without a library of CBOR, and peg-hs has no reader of CBOR.
-The compiled path uses the executable of `--format json`, which writes the bytes of `renderCbor` without the text encoding of the standard output.
+Both parse paths write CBOR to standard output incrementally via `Peg.Runtime.Cbor.hPutCbor` without applying the text encoding of the output handle ([ADR 0128](adr/0128-stream-cbor-output.md)).
+The compiled path runs the same executable as `--format json` and lets it write directly to the inherited standard output.
+If encoding or writing fails midway, the output may contain an incomplete CBOR data item.
+
+`hPutCbor :: Handle -> Json -> IO ()` writes the same bytes as `renderCbor` to the supplied handle.
+The caller manages buffering and closes the handle.
+peg-runtime implements both functions with a shared encoder and has no CBOR library dependency.
+peg-hs has no CBOR reader.
 
 ### C library of a grammar
 
