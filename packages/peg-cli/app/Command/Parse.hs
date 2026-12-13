@@ -49,11 +49,11 @@ import System.Exit (ExitCode (..))
 import System.FilePath (takeDirectory, (</>))
 import System.IO (hPutStrLn, stderr, stdout)
 import Peg.Runtime (renderParseError)
-import Peg.Runtime.Cbor (renderCbor)
+import Peg.Runtime.Cbor (hPutCbor)
 import Peg.Runtime.Json (parseResultJson, renderJson)
 import Peg.Runtime.Syntax (debugTree)
 import qualified Pretty
-import ProcessBytes (readProcessBytes)
+import ProcessBytes (readProcessBytes, streamProcessBytes)
 import WorkDir (withWorkDir)
 
 parseCommand :: Command
@@ -176,11 +176,13 @@ parseText grammarFile input format entry ghcArgs src =
                     _ -> AstParser
               compiledParser ghc base grammarFile g src libraries kind entry ghcArgs >>= \case
                 Nothing -> pure (ExitFailure 1)
-                Just exe -> do
-                  (code, out', err) <- readProcessBytes exe [modeArg format, input]
-                  BS.hPut stdout out'
-                  BS.hPut stderr err
-                  pure code
+                Just exe
+                  | format == Cbor -> streamProcessBytes exe [modeArg format, input]
+                  | otherwise -> do
+                      (code, out', err) <- readProcessBytes exe [modeArg format, input]
+                      BS.hPut stdout out'
+                      BS.hPut stderr err
+                      pure code
   where
     failWith msg = hPutStrLn stderr ("peg-hs: " <> msg) >> pure (ExitFailure 1)
     modeArg = \case
@@ -225,7 +227,7 @@ interpretFile ignore grammarFile input format entry =
                     | format `elem` [Json, Cbor] -> do
                         let (tree, errs, ast) = interpretValueRecover ip (T.pack <$> entry) text
                             v = parseResultJson (interpreterKindName ip) tree errs ast
-                        if format == Cbor then BS.hPut stdout (renderCbor v) else TIO.putStrLn (renderJson v)
+                        if format == Cbor then hPutCbor stdout v else TIO.putStrLn (renderJson v)
                         pure (if null errs then ExitSuccess else ExitFailure 1)
                     | otherwise -> case interpret ip (T.pack <$> entry) text of
                         Left err -> TIO.hPutStrLn stderr (renderParseError err) >> pure (ExitFailure 1)
@@ -365,7 +367,7 @@ writeUtf8String path = BS.writeFile path . TE.encodeUtf8 . T.pack
 -- The version of the main module below, in the key of the cache: a parser
 -- built with an older main module is built again.
 mainVersion :: String
-mainVersion = "4"
+mainVersion = "5"
 
 -- The main module of the parser. It reads the input as UTF-8 without a byte
 -- order mark, and writes UTF-8, whatever the locale (ADR 0045). The JSON
@@ -386,7 +388,7 @@ mainSource moduleName astName kind entry =
     ]
       ++ ["import qualified " <> astName <> " as A" | kind == JsonParser True]
       ++ [ "import Peg.Runtime (renderParseError)"
-         , "import Peg.Runtime.Cbor (renderCbor)"
+         , "import Peg.Runtime.Cbor (hPutCbor)"
          , "import Peg.Runtime.Json (parseResultJson, renderJson)"
          , "import Peg.Runtime.Syntax (debugTree)"
          , "import Pretty (pretty, readable)"
@@ -409,7 +411,7 @@ mainSource moduleName astName kind entry =
          , "          cst = either failed (putStr . readable . T.unpack . debugTree G.nameOfSyntaxKind) (G.parseSyntax" <> e <> " input)"
          , "          result = " <> resultCode
          , "          json = result (TIO.putStrLn . renderJson)"
-         , "          cbor = result (BS.hPut stdout . renderCbor)"
+         , "          cbor = result (hPutCbor stdout)"
          , "      case mode of"
          , "        \"ast\" -> ast"
          , "        \"cst\" -> cst"

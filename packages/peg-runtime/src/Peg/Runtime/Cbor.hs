@@ -26,6 +26,7 @@
 -- @
 module Peg.Runtime.Cbor
   ( renderCbor
+  , hPutCbor
   ) where
 
 import qualified Data.ByteString as BS
@@ -36,10 +37,16 @@ import qualified Data.Text.Encoding as TE
 import Data.Text (Text)
 import Data.Word (Word64, Word8)
 import Peg.Runtime.Json (Json (..))
+import System.IO (Handle)
 
 -- | The CBOR of a value: one data item, as described above.
 renderCbor :: Json -> BS.ByteString
 renderCbor = BL.toStrict . B.toLazyByteString . item
+
+-- | Write one CBOR data item to a handle using its current buffering.
+-- The handle stays open, and the bytes match 'renderCbor'.
+hPutCbor :: Handle -> Json -> IO ()
+hPutCbor handle = B.hPutBuilder handle . item
 
 item :: Json -> B.Builder
 item = \case

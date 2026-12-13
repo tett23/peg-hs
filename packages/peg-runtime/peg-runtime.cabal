@@ -61,6 +61,7 @@ test-suite peg-runtime-test
     , base
     , bytestring
     , containers
+    , directory
     , peg-runtime
     , tasty             >=1.4  && <1.6
     , tasty-hunit       >=0.10 && <0.11

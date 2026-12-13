@@ -39,6 +39,9 @@ import Control.Exception (bracket_)
 import qualified Control.Exception
 import System.IO (hClose, hSetBinaryMode)
 import System.Process (CreateProcess (..), StdStream (..), createProcess, waitForProcess)
+#if !defined(mingw32_HOST_OS)
+import System.Process (withCreateProcess)
+#endif
 import System.Directory (doesPathExist, emptyPermissions, setOwnerWritable)
 import FileIO (utf8ErrorOffset, decodeUtf8File)
 import GhcVersion (supportedGhc)
@@ -50,6 +53,9 @@ import System.IO (hFlush)
 import System.Process (terminateProcess)
 import System.Timeout (timeout)
 import WorkDir (createWorkDir, maxAttempts, withWorkDirIn)
+#if !defined(mingw32_HOST_OS)
+import WorkDir (withWorkDir)
+#endif
 import Command.Parse (Ghc (..))
 import CborDecode (decodeCbor)
 import Peg.Runtime.Json (Json (..), renderJson)
@@ -1820,7 +1826,97 @@ cborTests =
         (code, out) @?= (ExitFailure 1, BS.empty)
         assertBool (show err) (BC.pack "undefined rule Missing" `BS.isInfixOf` err)
         cbor @?= json
+    , testCase "ADR 0128 I2: both paths write one complete large data item" $ do
+        let grammar = "%module M\nS <- $'a'+\n"
+            input = BS.replicate (64 * 1024) 97
+            run = parseJsonRun "cbor-stream-large" grammar input
+        expected <- run ["--format", "json", "--interpret"]
+        compiled@(code, out, err) <- run ["--format", "cbor"]
+        (code, err) @?= (ExitSuccess, BS.empty)
+        interpreted <- run ["--format", "cbor", "--interpret"]
+        interpreted @?= compiled
+        fmap (\decoded -> (code, decoded, err)) (cborAsJson out) @?= Right expected
+    , testCase "ADR 0128 I2: both paths write one data item and exit 1 after recovery" $ do
+        let grammar = unlines ["%module M", "%recover semi SkipSemi", "S <- Item*", "Item <- '(' Word (';' ^semi) ')' / Word ';'", "Word <- $[ab]+ ' '?", "SkipSemi <- (!';' .)* ';'?"]
+            run = parseJsonRun "cbor-stream-recovery" grammar (BC.pack "(a b;)")
+        forM_ [[], ["--interpret"]] $ \flags -> do
+          (code, out, err) <- run (["--format", "cbor"] ++ flags)
+          (code, err) @?= (ExitFailure 1, BS.empty)
+          case decodeCbor out of
+            Right (JObject fields) ->
+              assertBool "the CBOR contains the recovered syntax error" $
+                case lookup (T.pack "errors") fields of
+                  Just (JArray [_]) -> True
+                  _ -> False
+            decoded -> assertFailure (show decoded)
+    , testCase "ADR 0128 I3: preflight failures write no CBOR" $ do
+        let grammar = "%module M\nS <- 'a'\n"
+        dir <- treeWith "cbor-stream-missing" [("G.hpeg", grammar)]
+        (_, e) <- parseEnv (takeFileName dir)
+        forM_ [[], ["--interpret"]] $ \flags -> do
+          let assertEmpty (code, out, err) = do
+                (code, out) @?= (ExitFailure 1, BS.empty)
+                assertBool "failure is reported on standard error" (not (BS.null err))
+              formatArgs = ["--format", "cbor"] ++ flags
+          pegHsBytes dir e (["parse", "G.hpeg", "missing.txt"] ++ formatArgs) >>= assertEmpty
+          parseJsonRun "cbor-stream-utf8" grammar (BS.pack [0xff]) formatArgs >>= assertEmpty
+          parseJsonRun "cbor-stream-grammar" "%module M\nS <- Missing\n" (BC.pack "a") formatArgs >>= assertEmpty
+        (code, out, err) <- parseJsonRun "cbor-stream-ghc" grammar (BC.pack "a") ["--format", "cbor", "--ghc-arg", "-fpeg-hs-test-invalid-flag"]
+        (code, out) @?= (ExitFailure 1, BS.empty)
+        assertBool "GHC reports the invalid flag" (BC.pack "-fpeg-hs-test-invalid-flag" `BS.isInfixOf` err)
+#if !defined(mingw32_HOST_OS)
+    , testCase "ADR 0128 I4: the parent forwards bytes before the generated parser exits" cborPipeTest
+#endif
     ]
+
+#if !defined(mingw32_HOST_OS)
+cborPipeTest :: Assertion
+cborPipeTest = withWorkDir $ \dir -> do
+  let ghcPath = dir </> "ghc"
+      parser = dir </> "test-parser"
+      done = dir </> "done"
+      prefix = BS.pack [0x63, 0xe3, 0x81, 0x82]
+      end = writeFile done ""
+  writeFile (dir </> "G.hpeg") "%module M\nS <- 'a'\n"
+  writeFile (dir </> "in.txt") "a"
+  writeFile ghcPath $ unlines
+    [ "#!/bin/sh"
+    , "if [ \"$1\" = --numeric-version ]; then printf '9.10.3\\n'; exit; fi"
+    , "while [ \"$1\" != -o ] && [ \"$#\" -gt 0 ]; do shift; done"
+    , "cp \"$PEG_TEST_PARSER\" \"$2\" && chmod +x \"$2\""
+    ]
+  writeFile parser $ unlines
+    [ "#!/bin/sh"
+    , "if IFS= read -r line; then exit 8; fi"
+    , "printf '\\143\\343\\201\\202'"
+    , "while [ ! -f \"$PEG_TEST_DONE\" ]; do sleep 0.1; done"
+    , "printf 'test diagnostic\\n' >&2"
+    , "exit 7"
+    ]
+  getPermissions ghcPath >>= setPermissions ghcPath . setOwnerExecutable True
+  e <- getEnvironment
+  let overrides =
+        [ ("PATH", dir <> ":" <> maybe "" id (lookup "PATH" e))
+        , ("XDG_CACHE_HOME", dir </> "cache")
+        , ("PEG_TEST_PARSER", parser)
+        , ("PEG_TEST_DONE", done)
+        ]
+      child = (proc "peg-hs" ["parse", "--format", "cbor", "G.hpeg", "in.txt"])
+        {cwd = Just dir, env = Just (overrides ++ filter ((`notElem` map fst overrides) . fst) e), std_out = CreatePipe, std_err = CreatePipe}
+  withCreateProcess child $ \_ stdoutPipe stderrPipe ph -> do
+    Just out <- pure stdoutPipe
+    Just err <- pure stderrPipe
+    hSetBinaryMode out True
+    hSetBinaryMode err True
+    first <- timeout (10 * 1000000) (BS.hGet out (BS.length prefix))
+      `Control.Exception.finally` end
+    status <- timeout (10 * 1000000) (waitForProcess ph)
+    status @?= Just (ExitFailure 7)
+    diagnostic <- BS.hGetContents err
+    assertEqual (BC.unpack diagnostic) (Just prefix) first
+    rest <- BS.hGetContents out
+    (rest, diagnostic) @?= (BS.empty, BC.pack "test diagnostic\n")
+#endif
 
 -- The C library of a grammar (ADR 0111) ---------------------------------------
 
