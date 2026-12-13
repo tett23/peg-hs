@@ -24,7 +24,7 @@ README の英語版は、仕様書へのリンクに「in Japanese」と添え�
 - `scripts/ci-changes.test.mjs:24` は、`docs/specifications.md` を文書だけの変更の例として使っている（[ADR 0101](0101-run-ci-for-documents-that-tests-read.md) の判定のテスト）。`git grep -n specifications -- '*.md' ':!docs/adr' ':!CONTRIBUTING*' ':!README*' ':!CLAUDE.md'` の出力は空で、ほかに仕様書のパスを書く文書はない。ADR は 43 本が仕様書へのリンクを持ち（`git grep -lE 'specifications\.md' -- docs/adr | wc -l`）、アンカー付きのリンクはない（`git grep -n 'specifications\.md#'` の出力は空）。
 - `docs/specifications.md:13-18` は CI の判定を述べ、文書だけの変更ではビルドとテストのジョブを飛ばして `ci` は成功すると書いている。
 - `.github/workflows/adr.yml` の `adr` のジョブは、文書だけの変更を含むすべての変更で動き（冒頭の注釈と `on:` の節）、main の必須の検査である（`docs/specifications.md:13`、[ADR 0072](0072-required-checks-for-auto-merge.md)）。`adr-guard` に、プルリクエストでは `pull_request.base.sha` と `pull_request.head.sha`、push では `event.before` と `sha` を渡している。[ADR 0101](0101-run-ci-for-documents-that-tests-read.md) の 68 行は、`adr.yml` の検査を文書だけの変更でも動かすと決めている。
-- 全リポジトリ共通の `docs/` の構成（dotfiles ADR 0129）は、仕様を `docs/specifications.md` に置くと決めている。
+- 全リポジトリ共通の `docs/` の構成（[dotfiles ADR 0129](https://github.com/tett23/dotfiles/blob/main/docs/adr/0129-standard-docs-layout.md)）は、仕様を `docs/specifications.md` に置くと決めている。
 
 ## 実装すること
 
@@ -38,7 +38,7 @@ README の英語版は、仕様書へのリンクに「in Japanese」と添え�
 ### 食い違ったときの扱い
 
 - 二つの版が食い違うときは、英語版を正とする。日本語版を英語版に合わせて直す。
-- ADR と仕様書が食い違うときは、これまでどおり ADR を正とする（dotfiles ADR 0129）。
+- ADR と仕様書が食い違うときは、これまでどおり ADR を正とする（[dotfiles ADR 0129](https://github.com/tett23/dotfiles/blob/main/docs/adr/0129-standard-docs-layout.md)）。
 - 二つの版の冒頭に、英語版が正であること、もう一方の版へのリンク、食い違いを見つけたら英語版に合わせることを書く。
 
 ### 更新の決まり
@@ -127,4 +127,4 @@ README の英語版は、仕様書へのリンクに「in Japanese」と添え�
 - [ADR 0072](0072-required-checks-for-auto-merge.md)：自動マージの必須の検査
 - [ADR 0084](0084-english-version-of-the-syntax-guide.md)：記法の解説の英語版
 - [ADR 0101](0101-run-ci-for-documents-that-tests-read.md)：テストが読む文書の CI
-- dotfiles ADR 0129：`docs/` の標準の構成
+- [dotfiles ADR 0129](https://github.com/tett23/dotfiles/blob/main/docs/adr/0129-standard-docs-layout.md)：`docs/` の標準の構成

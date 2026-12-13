@@ -1,6 +1,6 @@
 # ADR 0125: 記法の構文木の変種を、取り込みで `.hpeg` だけで書く
 
-Status: accepted-pending
+Status: superseded-pending [{"part":"ファイルの分け方","by":["docs/adr/0132-keep-file-and-topitem-in-the-root-grammars.md"],"kind":"replace"}]
 
 ## 文脈
 
