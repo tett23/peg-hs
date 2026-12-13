@@ -45,6 +45,7 @@ printf '%s\n' "$head" > "$logs/peg-hs-revision.txt"
 "$cli" gen "$here/Golem.hpeg" --Werror --export parseSyntaxRecover --export nameOfSyntaxKind -o "$work/Generated.hs" > "$logs/generation.log" 2>&1
 ln -sf "$here/Probe.hs" "$work/Probe.hs"
 modes=(head text ws blocks hot other all)
+if [ "$platform" = ci-pair ]; then modes=(head textws); fi
 for mode in "${modes[@]}"; do
   node "$here/subset.mjs" "$mode" "$work/Generated.hs" "$work/src/Golem/Parser/Generated.hs" > "$logs/$mode-repetitions.tsv"
   /usr/bin/time -p ghc-9.10.3 --make -j2 -O1 -XGHC2021 -threaded -rtsopts \

@@ -8,7 +8,7 @@ mkdir -p "$logs"/{timings,gc}
 run() {
   local stem=$1 mode=$2 file=$3
   shift 3
-  if [ "$platform" = ci ]; then
+  if [ "$platform" != mac ]; then
     /usr/bin/time -o "$stem.time" -f '%e real %U user %S sys\n%M maxrss_kib' \
       "$work/$mode" parse "$work/inputs/$file.gm" +RTS -N1 -T "$@" > "$stem.tsv" 2> "$stem.rts"
     awk '/maxrss_kib/ { printf "%.0f maximum resident set size\n", $1*1024; next } { print }' "$stem.time" >> "$stem.rts"
@@ -23,6 +23,9 @@ if [ "$platform" = mac ]; then
   sizes=(1000000)
   modes=(head hot other all)
   repeat=2
+elif [ "$platform" = ci-pair ]; then
+  sizes=(1000000)
+  modes=(head textws)
 else
   sizes=(10000 100000 1000000)
 fi
@@ -44,8 +47,10 @@ if [ "$platform" = ci ]; then
     done
   done
 fi
+gc_modes=(head hot other all)
+if [ "$platform" = ci-pair ]; then gc_modes=(head textws); fi
 for nursery in 64m 8m; do
-  for mode in head hot other all; do
+  for mode in "${gc_modes[@]}"; do
     run "$logs/gc/$mode-A$nursery" "$mode" 1000000-normal "-A$nursery" -S
   done
 done

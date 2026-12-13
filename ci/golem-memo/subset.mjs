@@ -5,6 +5,7 @@ const source = readFileSync(input, 'utf8');
 const hot = new Set(['Text*1', 'Ws*1', 'Blocks*1']);
 const selection = {
   head: () => false,
+  textws: name => name === 'Text*1' || name === 'Ws*1',
   text: name => name === 'Text*1',
   ws: name => name === 'Ws*1',
   blocks: name => name === 'Blocks*1',
