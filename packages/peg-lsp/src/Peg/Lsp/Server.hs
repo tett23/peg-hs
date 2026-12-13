@@ -73,7 +73,7 @@ import Data.Maybe (fromMaybe, isJust, listToMaybe, mapMaybe)
 import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
-import Peg.Grammar (Diagnostic (..), Grammar (..), Loc (..), Located (Located))
+import Peg.Grammar (Diagnostic (..), Grammar (..), Loc (..), Located (Located, unLoc), messageText)
 import Peg.Grammar.Assemble (assemble, isIdentChar)
 import Peg.Grammar.Check (check)
 import Peg.Grammar.Constructors (constructorNameEdits)
@@ -378,7 +378,7 @@ publishPending :: State -> Step
 publishPending st =
   plain
     st {stPending = waiting}
-    [ publish uri (map (diagnosticValue (stEncoding st) d) (docChecks d))
+    [ publish uri (map (diagnosticValue (stEncoding st) uri d) (docChecks d))
     | uri <- Set.toAscList (Set.difference (stPending st) waiting)
     , Just d <- [M.lookup uri (stDocuments st)]
     ]
@@ -544,9 +544,9 @@ diagnoseWith (Libraries docs importErrors) o parsed = case parsed of
           ds -> errors ds
       | not (null importErrors) -> errors importErrors
       | otherwise -> case resolveImports g0 texts >>= \g1 -> either (Left . templateNotes g1) (Right . (,) g1) (expandTemplates g1 >>= \g -> g <$ check g) of
-          Left ds -> errors (map (atImport g0) ds)
+          Left ds -> errors ds
           Right (g1, g) ->
-            [(Warning, atImport g0 w, Nothing) | w <- templateNotes g1 (labelWarnings g)]
+            [(Warning, w, Nothing) | w <- templateNotes g1 (labelWarnings g)]
               ++ lints (filter ((== 0) . locFile . lintLoc) (lintGrammar g1))
   where
     texts = [(p, docText x) | (p, _, x) <- docs]
@@ -554,14 +554,11 @@ diagnoseWith (Libraries docs importErrors) o parsed = case parsed of
     lints ws = [(severity (lintLevel w), Diagnostic (lintLoc w) (lintMessage w <> " [" <> lintRule w <> "]; " <> lintHint w), Just (lintRule w)) | w <- ws]
     severity LevelWarning = Warning
     severity LevelInfo = Hint
-    -- A diagnostic in a library, at the %import of the library.
-    atImport g0 x@(Diagnostic (Loc f l c) m) = case drop (f - 1) (grammarImports g0) of
-      Located il p : _ | f > 0 -> Diagnostic il (T.pack p <> ":" <> T.pack (show l) <> ":" <> T.pack (show c) <> ": " <> m)
-      _ -> x
 
-
-diagnosticValue :: Encoding -> Document -> (Severity, Diagnostic, Maybe Text) -> Value
-diagnosticValue enc d (sev, Diagnostic l@(Loc _ line col) msg, code) =
+-- Keep the source file of a library diagnostic until the message has
+-- been rendered, then publish its range on the corresponding %import.
+diagnosticValue :: Encoding -> Text -> Document -> (Severity, Diagnostic, Maybe Text) -> Value
+diagnosticValue enc uri d (sev, diagnostic, code) =
   object $
     [ ("range", rangeValue enc d l (Loc 0 line (col + max 1 (T.length (T.takeWhile isIdentChar (T.drop (col - 1) (lineAt d line)))))))
     , ("severity", int (case sev of Error -> 1; Warning -> 2; Hint -> 4))
@@ -569,6 +566,18 @@ diagnosticValue enc d (sev, Diagnostic l@(Loc _ line col) msg, code) =
     , ("message", String msg)
     ]
       ++ [("code", String c) | Just c <- [code]]
+  where
+    primary@(Loc f sourceLine sourceCol) = diagLoc diagnostic
+    basename = T.takeWhileEnd (/= '/') uri
+    grammarName = fromMaybe basename (percentDecode basename)
+    library i = case drop (i - 1) (docImports d) of
+      x : _ | i > 0 -> Just x
+      _ -> Nothing
+    name i = maybe grammarName (T.pack . unLoc) (library i)
+    body = messageText name diagnostic
+    (l@(Loc _ line col), msg) = case library f of
+      Just (Located at p) -> (at, T.pack p <> ":" <> T.pack (show sourceLine) <> ":" <> T.pack (show sourceCol) <> ": " <> body)
+      Nothing -> (primary, body)
 
 -- Positions -----------------------------------------------------------------------
 

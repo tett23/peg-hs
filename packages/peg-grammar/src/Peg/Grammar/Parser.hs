@@ -11,7 +11,7 @@
 --
 -- @
 -- case parseGrammar src of
---   Left diags -> mapM_ (TIO.putStrLn . renderDiagnostic \"Calc.hpeg\") diags
+--   Left diags -> mapM_ (TIO.putStrLn . renderDiagnostic \"Calc.hpeg\" []) diags
 --   Right g -> print (map ruleName (grammarRules g))
 -- @
 module Peg.Grammar.Parser

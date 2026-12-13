@@ -11,6 +11,7 @@ import Peg.Grammar
 import Peg.Grammar.Check (check)
 import Peg.Grammar.Import
 import Peg.Grammar.Import.Files (readImport, readImports)
+import Peg.Grammar.Labels (labelWarnings)
 import Peg.Grammar.Parser (parseGrammar)
 import Peg.Grammar.Templates (expandTemplates, templateNotes)
 import System.Directory
@@ -48,6 +49,7 @@ importTests =
         map (\(_, _, _, message) -> message) (parseErrors (T.unlines ["%library", "%highlight Token keyword", "Token <- 't'"]))
           @?= ["a library cannot have %highlight; write it in the grammar that imports the library"]
     , renderTests
+    , diagnosticTests
     , importErrorTests
     , aloneTests
     , fileTests
@@ -235,6 +237,87 @@ renderTests =
     renderDiagnostic "grammar/Calc.hpeg" imports (Diagnostic (Loc 1 3 5) "m") @?= "grammar/lex/Ident.hpeg:3:5: error: m"
     renderDiagnostic "Calc.hpeg" imports (Diagnostic (Loc 1 3 5) "m") @?= "lex/Ident.hpeg:3:5: error: m"
     importedPath "a/b/Calc.hpeg" "lex/Ident.hpeg" @?= "a/b/lex/Ident.hpeg"
+
+diagnosticTests :: TestTree
+diagnosticTests = testGroup "ADR 0096"
+  [ testCase "template calls get their own file name" $ do
+      let src = "%module M\n%import lex/Lib.hpeg\n\nS :: Int\nS <- O<'a'>\n"
+          libs = [("lex/Lib.hpeg", "%library\n\nO<p> :: Int\n\nO<p> <- p\n")]
+      Right g0 <- pure (resolved src libs)
+      Left [d] <- pure (either (Left . templateNotes g0) Right (expandTemplates g0 >>= check))
+      diagLoc d @?= Loc 1 5 9
+      [loc | Place loc <- diagParts d] @?= [Loc 0 5 6]
+      assertBool (T.unpack (diagMessage d)) ("expanded at 5:6)" `T.isSuffixOf` diagMessage d)
+      assertBool (T.unpack (renderDiagnostic "g/Tmpl.hpeg" (grammarImports g0) d))
+        ("expanded at g/Tmpl.hpeg:5:6)" `T.isSuffixOf` renderDiagnostic "g/Tmpl.hpeg" (grammarImports g0) d)
+  , testCase "a call and a definition can have the same line and column in different files" $ do
+      let src = "%module M\n%import lex/Lib.hpeg\n\nS :: Int\nS <-    O<'a'>\n"
+          libs = [("lex/Lib.hpeg", "%library\n\nO<p> :: Int\n\nO<p> <- p\n")]
+      Right g0 <- pure (resolved src libs)
+      Left [d] <- pure (either (Left . templateNotes g0) Right (expandTemplates g0 >>= check))
+      diagLoc d @?= Loc 1 5 9
+      [loc | Place loc <- diagParts d] @?= [Loc 0 5 9]
+  , testCase "template notes preserve a warning's alternative in another file" $ do
+      let src = "%module M\n%import lex/Q.hpeg\n\nS :: ()\nS <- O<'x'>\n   / 'a' 'c' { () }\n"
+          libs = [("lex/Q.hpeg", "%library\n\nO<p> :: ()\nO<p> <- 'a' ('b' ^l) { () }\n")]
+      Right g0 <- pure (resolved src libs)
+      Right g <- pure (expandTemplates g0)
+      case templateNotes g0 (labelWarnings g) of
+        [d] -> do
+          diagLoc d @?= Loc 1 4 14
+          [loc | Place loc <- diagParts d] @?= [Loc 0 6 6, Loc 0 5 6]
+          assertBool (T.unpack (renderDiagnostic "Lbl.hpeg" (grammarImports g0) d))
+            ("the alternative at Lbl.hpeg:6:6 can match (in the template O, expanded at Lbl.hpeg:5:6)" `T.isSuffixOf` renderDiagnostic "Lbl.hpeg" (grammarImports g0) d)
+        ds -> assertFailure (show ds)
+  , testCase "an argument can refer to an alternative inside a library" $ do
+      let src = "%module M\n%import lex/Q.hpeg\n\nS :: ()\nS <- P<('b' ^l)> { () }\n"
+          libs = [("lex/Q.hpeg", "%library\n\nP<x> :: ()\nP<x> <- 'a' x { () } / 'a' 'c' { () }\n")]
+      Right g0 <- pure (resolved src libs)
+      Right g <- pure (expandTemplates g0)
+      case labelWarnings g of
+        [d] -> do
+          diagLoc d @?= Loc 0 5 9
+          assertBool (T.unpack (renderDiagnostic "Arg.hpeg" (grammarImports g0) d))
+            ("the alternative at lex/Q.hpeg:4:24 can match" `T.isSuffixOf` renderDiagnostic "Arg.hpeg" (grammarImports g0) d)
+        ds -> assertFailure (show ds)
+  , testCase "a label in an argument retains the continuation, repetition and lookahead positions" $ do
+      let src = "%module M\n%import lex/Q.hpeg\n\nS :: ()\nS <- P<('a' ('b' ^l))> { () }\n"
+          cases =
+            [ ("x? 'a' { () }", Loc 1 4 12, "the parse can continue at lex/Q.hpeg:4:12")
+            , ("'z' ('a' x?)* { () }", Loc 1 4 13, "the repetition at lex/Q.hpeg:4:13 can continue")
+            , ("'z' &(x?) 'a' { () }", Loc 1 4 13, "the lookahead at lex/Q.hpeg:4:13 can match")
+            ]
+      mapM_ (checkLabel src) cases
+  , testCase "checking an imported library relocates both positions to that library" $ do
+      let src = "%module M\n%import lex/Q.hpeg\n\nS <- A\n"
+          lib = "%library\n\nA <- P<'a'>\n\nP<x> :: ()\nP<x> <- Missing x\n"
+      Left [d] <- pure (resolved src [("lex/Q.hpeg", lib)])
+      diagLoc d @?= Loc 1 6 9
+      [loc | Place loc <- diagParts d] @?= [Loc 1 3 6]
+      messageText (const "incorrect") d @?= "undefined rule Missing (in the template P, expanded at 3:6)"
+  , testCase "the compatibility constructor makes text and the pattern can render positions" $ do
+      let primary = Loc 0 1 2
+          secondary = Loc 1 3 4
+          d = DiagnosticWith primary [Words "see ", Place secondary]
+          Diagnostic l msg = d
+      diagParts (Diagnostic primary "plain") @?= [Words "plain"]
+      (l, msg) @?= (primary, "see 3:4")
+      let moved = relocateDiagnostic (\loc -> loc {locFile = locFile loc + 2}) d
+      diagLoc moved @?= Loc 2 1 2
+      diagParts moved @?= [Words "see ", Place (Loc 3 3 4)]
+  ]
+  where
+    checkLabel src (body, loc, suffix) = do
+      let lib = "%library\n\nP<x> :: ()\nP<x> <- " <> body <> "\n"
+      Right g0 <- pure (resolved src [("lex/Q.hpeg", lib)])
+      Right g <- pure (expandTemplates g0)
+      case labelWarnings g of
+        [d] -> do
+          diagLoc d @?= Loc 0 5 14
+          [position | Place position <- diagParts d] @?= [loc]
+          let msg = messageText (T.pack . diagnosticFile "Arg.hpeg" (grammarImports g0)) d
+          assertBool (T.unpack msg) (suffix `T.isSuffixOf` msg)
+        ds -> assertFailure (show ds)
 
 importErrorTests :: TestTree
 importErrorTests =

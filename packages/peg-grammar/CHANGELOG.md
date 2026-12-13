@@ -3,6 +3,17 @@
 The format follows the release notes of peg-hs: each version lists what was
 Added, Changed, Removed and Fixed, with the ADRs that decided it.
 
+## Unreleased
+
+### Changed
+
+- Keep diagnostic message positions as `MessagePart` values so that
+  renderers can name the source file of each cross-file reference.
+  `Diagnostic` is now a pattern that still constructs plain messages.
+  Use `relocateDiagnostic` to move a diagnostic and its message positions
+  together, and `messageText` to render them with file names.
+  ([ADR 0096](https://github.com/tett23/peg-hs/blob/main/docs/adr/0096-file-names-of-positions-in-messages.md))
+
 ## 0.1.0.0
 
 The first release. peg-grammar reads `.hpeg` grammars and checks them.

@@ -230,8 +230,11 @@ generateWithWarnings opts strip libraries src = do
 -- | Like 'renderDiagnostic', for a warning:
 -- @file:line:column: warning: message@ (ADR 0037).
 renderWarning :: FilePath -> [Located FilePath] -> Diagnostic -> Text
-renderWarning file imports (Diagnostic (Loc f l c) msg) =
-  T.pack (diagnosticFile file imports f) <> ":" <> showT l <> ":" <> showT c <> ": warning: " <> msg
+renderWarning file imports d =
+  name f <> ":" <> showT l <> ":" <> showT c <> ": warning: " <> messageText name d
+  where
+    Loc f l c = diagLoc d
+    name = T.pack . diagnosticFile file imports
 
 -- The control characters of ADR 0080.
 isControlChar :: Char -> Bool

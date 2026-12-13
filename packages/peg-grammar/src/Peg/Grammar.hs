@@ -1,3 +1,5 @@
+{-# LANGUAGE PatternSynonyms #-}
+{-# LANGUAGE ViewPatterns #-}
 {-# LANGUAGE OverloadedStrings #-}
 
 -- | The abstract syntax of @.hpeg@ grammar files, and the diagnostics that
@@ -58,7 +60,11 @@ module Peg.Grammar
   , Item (..)
   , Expr (..)
     -- * Diagnostics
-  , Diagnostic (..)
+  , Diagnostic (DiagnosticWith, Diagnostic, diagLoc, diagMessage)
+  , MessagePart (..)
+  , diagParts
+  , messageText
+  , relocateDiagnostic
   , renderDiagnostic
   , diagnosticFile
   , importedPath
@@ -253,14 +259,51 @@ data Expr
     EDiscard Expr
   deriving (Eq, Show)
 
--- | A message about a location in a grammar: an error, or a warning such
--- as those of 'Peg.Grammar.Labels.labelWarnings'. The message is one line
--- of English without the location.
-data Diagnostic = Diagnostic
-  { diagLoc :: Loc
-  , diagMessage :: Text
-  }
+-- | A piece of a diagnostic's message.
+data MessagePart = Words Text | Place Loc
   deriving (Eq, Show)
+
+-- | A one-line message about a location in a grammar, with any positions
+-- in the text kept until the caller can name their files.
+data Diagnostic = DiagnosticWith Loc [MessagePart]
+  deriving (Eq, Show)
+
+-- | A diagnostic with plain text when constructed, or all its positions
+-- written as line:column when matched. To preserve message parts when
+-- changing locations, use 'relocateDiagnostic' instead of rebuilding it.
+pattern Diagnostic :: Loc -> Text -> Diagnostic
+pattern Diagnostic {diagLoc, diagMessage} <- DiagnosticWith diagLoc (renderMessage lineColumn -> diagMessage)
+  where Diagnostic loc message = DiagnosticWith loc [Words message]
+{-# COMPLETE Diagnostic #-}
+{-# COMPLETE DiagnosticWith #-}
+
+-- | The message pieces, without rendering their locations.
+diagParts :: Diagnostic -> [MessagePart]
+diagParts (DiagnosticWith _ parts) = parts
+
+-- | Name the file of any message position in a different file.
+messageText :: (Int -> Text) -> Diagnostic -> Text
+messageText filename (DiagnosticWith loc parts) = renderMessage display parts
+  where
+    display position
+      | locFile position == locFile loc = lineColumn position
+      | otherwise = filename (locFile position) <> ":" <> lineColumn position
+
+renderMessage :: (Loc -> Text) -> [MessagePart] -> Text
+renderMessage display = T.concat . map part
+  where
+    part (Words t) = t
+    part (Place position) = display position
+
+lineColumn :: Loc -> Text
+lineColumn (Loc _ line col) = T.pack (show line) <> ":" <> T.pack (show col)
+
+-- | Apply a location change to the main position and message positions.
+relocateDiagnostic :: (Loc -> Loc) -> Diagnostic -> Diagnostic
+relocateDiagnostic move (DiagnosticWith loc parts) = DiagnosticWith (move loc) (map relocate parts)
+  where
+    relocate (Place l) = Place (move l)
+    relocate (Words t) = Words t
 
 -- | Render as @file:line:column: error: message@, the form @peg-hs@ uses
 -- for errors, given the path of the grammar and its @%import@s
@@ -272,8 +315,11 @@ data Diagnostic = Diagnostic
 -- either (mapM_ (TIO.hPutStrLn stderr . renderDiagnostic \"Calc.hpeg\" [])) (const (pure ())) (parseGrammar src)
 -- @
 renderDiagnostic :: FilePath -> [Located FilePath] -> Diagnostic -> Text
-renderDiagnostic file imports (Diagnostic (Loc f l c) msg) =
-  T.concat [T.pack (diagnosticFile file imports f), ":", T.pack (show l), ":", T.pack (show c), ": error: ", msg]
+renderDiagnostic file imports d =
+  T.concat [name f, ":", T.pack (show l), ":", T.pack (show c), ": error: ", messageText name d]
+  where
+    Loc f l c = diagLoc d
+    name = T.pack . diagnosticFile file imports
 
 -- | The path of the file of a location ('locFile'), given the path of the
 -- grammar and its @%import@s: the grammar for @0@, and for @i@ the path of

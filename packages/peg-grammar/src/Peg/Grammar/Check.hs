@@ -15,7 +15,7 @@
 --
 -- @
 -- case expandTemplates g0 >>= check of
---   Left diags -> mapM_ (TIO.putStrLn . renderDiagnostic file) (templateNotes g0 diags)
+--   Left diags -> mapM_ (TIO.putStrLn . renderDiagnostic file (grammarImports g0)) (templateNotes g0 diags)
 --   Right analysis -> print (analysisLeftRecursive analysis)
 -- @
 --
