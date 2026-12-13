@@ -10,9 +10,10 @@ import qualified Data.Set as S
 import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
-import qualified Data.Text.IO as TIO
+import GrammarFiles (readGrammarFile)
 import Peg.Grammar
 import Peg.Grammar.Check (check)
+import Peg.Grammar.Import (libraryErrors)
 import Peg.Grammar.Lint
 import Peg.Grammar.Parser (parseGrammar)
 import Peg.Grammar.Templates (expandTemplates)
@@ -63,7 +64,7 @@ lintTests files =
             ++ concat [n : map (("  " <>) . renderLintWarning "G.hpeg") (either (const []) (only "omittable-identity-action") (lintOf src)) | (n, _, src) <- identities]
             ++ concat [n : map (("  " <>) . renderLintWarning "G.hpeg") (either (const []) (only "omittable-unit-annotation") (lintOf src)) | (n, _, src) <- unitAnnotations]
     , testCase "the grammars of the repository have no warnings and no infos" $ do
-        ws <- mapM (\f -> (,) f . lintOf <$> TIO.readFile f) files
+        ws <- mapM (\f -> (,) f . (>>= lintFixture) <$> readGrammarFile f) files
         [(f, w) | (f, w) <- ws, w /= Right []] @?= []
     ]
       ++ [ testGroup "the failures of the interpreter are those of peg-runtime (ADR 0049)" [testCase (T.unpack body <> " on " <> show input) (fmap renderFailure (run (grammarOf body) input) @?= Just message) | (body, input, message) <- runtimeErrors]
@@ -105,6 +106,17 @@ lintOf src = do
   g <- parseGrammar src
   _ <- expandTemplates g >>= check
   pure (lintGrammar g)
+
+-- Imported rules are checked with their root. Their lint findings belong
+-- to the library's own file, as in the CLI.
+lintFixture :: Grammar -> Either [Diagnostic] [LintWarning]
+lintFixture g = case grammarLibrary g of
+  Just _ -> case libraryErrors g of
+    [] -> Right (lintGrammar g)
+    ds -> Left ds
+  Nothing -> do
+    _ <- expandTemplates g >>= check
+    pure (filter ((== 0) . locFile . lintLoc) (lintGrammar g))
 
 rulesOf :: Text -> Either [Diagnostic] [Text]
 rulesOf src = map lintRule . warnings <$> lintOf src

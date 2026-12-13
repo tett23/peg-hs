@@ -12,7 +12,7 @@ import Data.Char (isSpace)
 import qualified Data.Set as S
 import Data.Text (Text)
 import qualified Data.Text as T
-import qualified Data.Text.IO as TIO
+import GrammarFiles (readGrammarFile)
 import GHC.Conc (disableAllocationLimit, enableAllocationLimit, setAllocationCounter)
 import Labels (genGrammar, grammar)
 import Peg.Grammar
@@ -70,7 +70,7 @@ recoverLeftRecursionTests =
           @?= ["rule S takes part in left recursion and must be memoised"]
     , testCase "the left recursive rules of the grammars with %recover in the repository" $ do
         present <- filterM (doesFileExist . fst) repositoryGrammars
-        found <- mapM (\(f, _) -> (,) f . leftRecursive <$> TIO.readFile f) present
+        found <- mapM (\(f, _) -> (,) f . (>>= leftRecursiveRules) <$> readGrammarFile f) present
         found @?= [(f, Right (S.fromList lr)) | (f, lr) <- present]
     , testProperty "a recovering parse of a random grammar ends" $
         withNumTests 300 $
@@ -133,14 +133,19 @@ recoverGrammar = do
 
 -- Parse, expand and check a grammar.
 analysed :: Text -> Either [Diagnostic] (Grammar, Analysis)
-analysed src = do
-  g0 <- parseGrammar src
+analysed src = parseGrammar src >>= analyse
+
+analyse :: Grammar -> Either [Diagnostic] (Grammar, Analysis)
+analyse g0 = do
   g <- either (Left . templateNotes g0) Right (expandTemplates g0)
   an <- either (Left . templateNotes g0) Right (check g)
   pure (g, an)
 
 leftRecursive :: Text -> Either [Diagnostic] (S.Set Text)
-leftRecursive = fmap (analysisLeftRecursive . snd) . analysed
+leftRecursive src = parseGrammar src >>= leftRecursiveRules
+
+leftRecursiveRules :: Grammar -> Either [Diagnostic] (S.Set Text)
+leftRecursiveRules = fmap (analysisLeftRecursive . snd) . analyse
 
 errorsOf :: Text -> [Text]
 errorsOf = either (map (\(Diagnostic _ m) -> m)) (const []) . analysed
