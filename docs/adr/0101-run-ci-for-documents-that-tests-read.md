@@ -14,7 +14,7 @@ Status: superseded [{"part":"不変条件（I2、I4）","by":["docs/adr/0110-cou
 [ADR 0018](0018-tab-partial-consumption.md) の CommonMark の検査と、[ADR 0073](0073-editor-grammars-in-releases.md) のエディタの文法の写しの検査も、`.md` のファイルを読む。
 そのため、これらの文書だけを変えたプルリクエストでは、その文書を確かめるテストが動かずにマージされる。
 
-リポジトリの持ち主が全リポジトリに置いた決まり（dotfiles ADR 0129）は、標準の `docs/` の構成のパスの中だけの変更では CI のビルドとテストを省き、ビルドやテストの入力になるファイルの変更では省かないとしている。
+リポジトリの持ち主が全リポジトリに置いた決まり（[dotfiles ADR 0129](https://github.com/tett23/dotfiles/blob/main/docs/adr/0129-standard-docs-layout.md)）は、標準の `docs/` の構成のパスの中だけの変更では CI のビルドとテストを省き、ビルドやテストの入力になるファイルの変更では省かないとしている。
 この ADR は、このリポジトリの判定を、その決まりに合わせる。
 
 ## 調査した事項
