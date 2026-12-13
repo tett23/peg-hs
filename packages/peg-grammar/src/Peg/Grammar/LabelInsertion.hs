@@ -551,6 +551,7 @@ eraseGrammar g =
     , grammarLanguages = map erase (grammarLanguages g)
     , grammarSyntax = fmap (const z) (grammarSyntax g)
     , grammarTokens = map erase (grammarTokens g)
+    , grammarHighlights = [(erase name, category) | (name, category) <- grammarHighlights g]
     , grammarTrivia = map erase (grammarTrivia g)
     , grammarInline = map erase (grammarInline g)
     , grammarRecovers = [(erase a, erase b) | (a, b) <- grammarRecovers g]

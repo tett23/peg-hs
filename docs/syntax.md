@@ -109,12 +109,18 @@ Hash <- '#' # リテラルの '#' はコメントではない
 | `%expect Name "表示名"` | 誤りの期待の一覧で、規則 `Name` の終端の代わりに表示名を表示する | [ADR 0089](adr/0089-rule-names-and-label-messages-in-errors.md) |
 | `%message label "文言"` | ラベル `label` で失敗したときの誤りの文言 | [ADR 0089](adr/0089-rule-names-and-label-messages-in-errors.md) |
 | `%deriving クラス, ...` | 生成する型が導出するクラス。引数なしなら何も導出しない | [ADR 0075](adr/0075-generated-types-for-rules-without-actions.md) |
+| `%highlight Name 種類` | 規則のハイライトの種類を指定する | [ADR 0124](adr/0124-generate-highlighting-definitions.md) |
 | `%import パス` | ライブラリの規則を取り込む | [ADR 0092](adr/0092-import-rules-from-other-grammars.md) |
 | `%library` | このファイルを、ほかの文法が取り込むライブラリにする | [ADR 0092](adr/0092-import-rules-from-other-grammars.md) |
 
 `%module`、`%start`、`%env`、`%tabstop`、`%syntax`、`%deriving`、`%library` は一度しか書けない。
-`%entry`、`%export`、`%language`、`%nomemo`、`%token`、`%trivia`、`%inline`、`%recover`、`%safe`、`%expect`、`%message`、`%import` は何度でも書ける。
+`%entry`、`%export`、`%language`、`%nomemo`、`%token`、`%trivia`、`%inline`、`%recover`、`%safe`、`%expect`、`%message`、`%highlight`、`%import` は何度でも書ける。
 一行に一つの規則を書くディレクティブ（`%entry`、`%nomemo` など）は、規則ごとに一行を書く。
+
+`%highlight` は、規則ごとに一つ書く。
+種類は `keyword`、`string`、`comment`、`number`、`constant`、`operator`、`punctuation`、`type`、`function`、`variable` または `embed 言語` である。
+`言語` には英小文字、数字、`_` を使う。
+取り込んだ規則も、根の文法から指定できる。
 
 `%module` の値と `%export` の項目は、生成モジュールにそのまま書き出される。
 そのため peg-hs は、Haskell の宣言として読める値を拒む（[ADR 0080](adr/0080-fixes-of-the-security-audit-of-2026-11-07.md)）。

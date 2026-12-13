@@ -219,7 +219,7 @@ directive root n =
 
 -- The directives whose arguments are read word by word (ADR 0069).
 wordDirectives :: [Text]
-wordDirectives = ["module", "start", "entry", "nomemo", "token", "trivia", "inline", "recover", "safe"]
+wordDirectives = ["module", "start", "entry", "nomemo", "token", "trivia", "inline", "recover", "safe", "highlight"]
 
 -- The kind of the k-th word of the argument of a directive; a word that
 -- cannot be what the directive expects there stays an argument.
@@ -228,6 +228,7 @@ wordKind name k w
   | name == "module", k == 0 = HModuleName
   | not (T.all isIdentChar w) = HDirectiveArgument
   | name `elem` ["start", "entry", "nomemo", "token", "trivia", "inline"] = HDirectiveRule
+  | name == "highlight", k == 0 = HDirectiveRule
   | name == "recover", k == 0 = HDirectiveLabel
   | name == "recover", k == 1 = HDirectiveRule
   | name == "safe", k == 0 = HDirectiveLabel

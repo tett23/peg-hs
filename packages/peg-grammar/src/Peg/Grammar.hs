@@ -50,6 +50,7 @@ module Peg.Grammar
   , Located (..)
     -- * Grammars
   , Grammar (..)
+  , HighlightClass (..)
   , Rule (..)
   , Param (..)
   , TemplateParam (..)
@@ -125,6 +126,8 @@ data Grammar = Grammar
   -- ^ @%syntax@: also generate a lossless syntax tree.
   , grammarTokens :: [Located Text]
   -- ^ @%token@: rules that become single tokens in the syntax tree.
+  , grammarHighlights :: [(Located Text, HighlightClass)]
+  -- ^ @%highlight@: explicit categories used only by editor definitions.
   , grammarTrivia :: [Located Text]
   -- ^ @%trivia@: token rules that are trivia (whitespace, comments).
   , grammarInline :: [Located Text]
@@ -148,6 +151,21 @@ data Grammar = Grammar
   , grammarRules :: [Rule]
   -- ^ Rules, in the order of their definitions.
   }
+  deriving (Eq, Show)
+
+-- | The fixed categories of @%highlight@ (ADR 0124).
+data HighlightClass
+  = HighlightKeyword
+  | HighlightString
+  | HighlightComment
+  | HighlightNumber
+  | HighlightConstant
+  | HighlightOperator
+  | HighlightPunctuation
+  | HighlightType
+  | HighlightFunction
+  | HighlightVariable
+  | HighlightEmbed Text
   deriving (Eq, Show)
 
 -- | A rule: a definition together with its type annotation. A rule without

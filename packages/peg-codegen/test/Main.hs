@@ -102,6 +102,11 @@ main =
             text <- T.pack <$> readFile "peg-codegen.cabal"
             let squeeze = T.unwords . T.words
             assertBool "the range of peg-runtime in peg-codegen.cabal" (squeeze runtimeVersions `T.isInfixOf` squeeze text)
+      , testCase "ADR 0124 I7: metadata leaves generated code byte-identical at unchanged positions" $ do
+          let src = "%module M\nA :: Int\nA <- 'a' { 42 }\n"
+          case generateFromSource defaultOptions src of
+            Left ds -> assertFailure (show ds)
+            Right generated -> generateFromSource defaultOptions (src <> "%highlight A keyword\n") @?= Right generated
       , importTests
       , sumTests
       , arithTests
