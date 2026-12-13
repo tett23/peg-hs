@@ -225,12 +225,12 @@ cliDiagnostic file l
 importedDiagnostics :: FilePath -> T.Text -> IO [(Int, Int, String, String)]
 importedDiagnostics file text = do
   let opened = handleMessage (stepState initialized) (message "textDocument/didOpen" document)
-      initialized = handleMessage initialState (L.object
-        [("jsonrpc", L.String "2.0"), ("id", L.int 1), ("method", L.String "initialize"), ("params", L.object [])])
-      message method params = L.object
-        [("jsonrpc", L.String "2.0"), ("method", L.String method), ("params", params)]
-      document = L.object [("textDocument", L.object
-        [("uri", L.String "file:///grammar.hpeg"), ("languageId", L.String "peg"), ("version", L.int 1), ("text", L.String text)])]
+      initialized = handleMessage initialState (obj
+        [("jsonrpc", str "2.0"), ("id", L.int 1), ("method", str "initialize"), ("params", obj [])])
+      message method params = obj
+        [("jsonrpc", str "2.0"), ("method", str method), ("params", params)]
+      document = obj [("textDocument", obj
+        [("uri", str "file:///grammar.hpeg"), ("languageId", str "peg"), ("version", L.int 1), ("text", L.String text)])]
       load r = (,) (requestUri r) <$> readLibrary (takeDirectory file) (requestPath r)
   files <- mapM load (stepReads opened)
   let loaded = receiveFiles (stepState opened) files
@@ -238,14 +238,14 @@ importedDiagnostics file text = do
   pure
     [ (line + 1, column + 1, level severity, T.unpack msg)
     | notice <- published
-    , Just params <- [L.member "params" notice]
-    , Just diagnostics <- [L.member "diagnostics" params >>= L.asArray]
+    , Just params <- [member' "params" notice]
+    , Just diagnostics <- [member' "diagnostics" params >>= L.asArray]
     , diagnostic <- diagnostics
-    , Just start <- [L.member "range" diagnostic >>= L.member "start"]
-    , Just line <- [L.member "line" start >>= L.asInt]
-    , Just column <- [L.member "character" start >>= L.asInt]
-    , Just severity <- [L.member "severity" diagnostic >>= L.asInt]
-    , Just msg <- [L.member "message" diagnostic >>= L.asText]
+    , Just start <- [path' ["range", "start"] diagnostic]
+    , Just line <- [member' "line" start >>= L.asInt]
+    , Just column <- [member' "character" start >>= L.asInt]
+    , Just severity <- [member' "severity" diagnostic >>= L.asInt]
+    , Just msg <- [member' "message" diagnostic >>= L.asText]
     ]
   where
     level 1 = "error"
