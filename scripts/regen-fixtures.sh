@@ -14,11 +14,6 @@ peg=$("$cabal" list-bin exe:peg-hs)
 (
   cd packages/peg-grammar
   "$peg" gen grammar/Peg.hpeg -o src/Peg/Grammar/SelfHosted.hs >/dev/null
-  # The variant with a lossless syntax tree and recovery, for the formatter
-  # and the language server (ADR 0032, ADR 0035).
-  sed -e 's/^%module Peg.Grammar.SelfHosted$/%module Peg.Grammar.SelfHostedSyntax/' \
-    -e 's/^TopItem <- TopOne Ws$/TopItem <- \&. (TopOne ^topitem) Ws/' grammar/Peg.hpeg > grammar/PegSyntax.hpeg
-  cat grammar/SyntaxVariant.txt >> grammar/PegSyntax.hpeg
   "$peg" gen grammar/PegSyntax.hpeg -o src/Peg/Grammar/SelfHostedSyntax.hs >/dev/null
 )
 # Rebuild, since the generator itself contains the parser just generated.

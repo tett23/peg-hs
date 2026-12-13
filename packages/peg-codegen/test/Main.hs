@@ -62,10 +62,11 @@ import qualified Fixture.UntypedSyntax as UntypedSyntax
 import Peg.Codegen
 import Peg.Grammar (Diagnostic (..), Loc (..))
 import Peg.Grammar.Import.Files (readImports)
+import Peg.Grammar.Assemble (Top (..))
 import Peg.Grammar.Constructors (constructorNameEdits)
-import Peg.Grammar.LabelInsertion (Edit (..), insertLabels)
 import Peg.Grammar.Labels (stripLabelsAs)
-import Peg.Grammar.Parser (parseGrammar)
+import Peg.Grammar.LabelInsertion (Edit (..), insertLabels)
+import Peg.Grammar.Parser (parseGrammar, parseTops)
 import Peg.Runtime
 import Peg.Runtime.Internal (Config (..), Stats (..), defaultConfig)
 import Peg.Runtime.Syntax
@@ -554,11 +555,14 @@ variantTests =
     "committed self-hosted parser and label-free variants are up to date"
     [ check "self-hosted parser" "../peg-grammar" "grammar/Peg.hpeg" "src/Peg/Grammar/SelfHosted.hs" Nothing
     , check "self-hosted parser with a syntax tree" "../peg-grammar" "grammar/PegSyntax.hpeg" "src/Peg/Grammar/SelfHostedSyntax.hs" Nothing
-    , skippedWithout "../peg-grammar/grammar/Peg.hpeg" "the syntax tree variant of the notation's grammar is derived from it" $ do
-          src <- TIO.readFile "../peg-grammar/grammar/Peg.hpeg"
-          extra <- TIO.readFile "../peg-grammar/grammar/SyntaxVariant.txt"
-          variant <- TIO.readFile "../peg-grammar/grammar/PegSyntax.hpeg"
-          assertBool "regenerate with scripts/regen-fixtures.sh: grammar/PegSyntax.hpeg" (syntaxVariant src extra == variant)
+    , skippedWithout "../peg-grammar/grammar/Peg.hpeg" "ADR 0125 I4: the syntax variant contains the typed parser directives" $ do
+        src <- TIO.readFile "../peg-grammar/grammar/Peg.hpeg"
+        variant <- TIO.readFile "../peg-grammar/grammar/PegSyntax.hpeg"
+        srcTops <- either (assertFailure . show) pure (parseTops src)
+        variantTops <- either (assertFailure . show) pure (parseTops variant)
+        let directives tops = S.fromList [(name, arg) | TDirective _ name _ arg <- tops, name /= "module"]
+        assertBool "PegSyntax.hpeg is missing typed parser directives"
+          (directives srcTops `S.isSubsetOf` directives variantTops)
     , check "JSON parser of the language server" "../peg-lsp" "grammar/Json.hpeg" "src/Peg/Lsp/JsonParser.hs" Nothing
     , skippedWithout "../../conformance/json/Json.hpeg" "the JSON grammar of the language server is the conformance one without memoising its lexical rules (ADR 0070)" $ do
           src <- TIO.readFile "../../conformance/json/Json.hpeg"
@@ -621,23 +625,13 @@ variantTests =
     checkWith name dir src out strip exports = skippedWithout (dir </> src) name $ do
         grammarText <- TIO.readFile (dir </> src)
         committed <- BL.readFile (dir </> out)
+        grammar <- either (assertFailure . show) pure (parseGrammar grammarText)
+        libraries <- readImports (dir </> src) grammar >>= either (assertFailure . show) pure
         let opts = Options {optSourceName = src, optOutputName = out, optDebugEntry = False, optExports = exports, optRecoverEntries = False, optJsonValues = False}
-            code = case strip of
-              Nothing -> generateFromSource opts grammarText
-              Just m -> parseGrammar grammarText >>= generate opts . stripLabelsAs m
+            code = generateWithWarnings opts strip libraries grammarText >>= generationModule
         case code of
           Left ds -> assertFailure (show ds)
           Right c -> assertBool ("regenerate with scripts/regen-fixtures.sh: " <> out) (BL.fromStrict (TE.encodeUtf8 c) == committed)
-
--- The notation's grammar with a lossless syntax tree and recovery, as
--- derived by scripts/regen-fixtures.sh (ADR 0032, ADR 0035).
-syntaxVariant :: Text -> Text -> Text
-syntaxVariant src extra = T.unlines (map line (T.lines src)) <> extra
-  where
-    line l
-      | l == "%module Peg.Grammar.SelfHosted" = "%module Peg.Grammar.SelfHostedSyntax"
-      | l == "TopItem <- TopOne Ws" = "TopItem <- &. (TopOne ^topitem) Ws"
-      | otherwise = l
 
 templateInput :: Text
 templateInput = "lists 1, 2; 3 expr 1 + 2 + 3 vars a, b"

@@ -2,7 +2,7 @@
 set -eu
 scratch=${1:?pass the verification scratch directory}
 extract_order() {
-  "${CABAL:-cabal}" exec -v0 -- runghc-9.10.3 -package=peg-grammar verification/ExtractCallOrder.hs "$@"
+  "${CABAL:-cabal}" exec -v0 -- runghc-9.10.3 -iverification -package=peg-grammar verification/ExtractCallOrder.hs "$@"
 }
 extract_order packages/peg-grammar/grammar/Peg.hpeg packages/peg-grammar/grammar/PegSyntax.hpeg > "$scratch/CallTables.lean"
 (cd verification && lean -DwarningAsError=true -R "$scratch" -o "$scratch/CallTables.olean" "$scratch/CallTables.lean")

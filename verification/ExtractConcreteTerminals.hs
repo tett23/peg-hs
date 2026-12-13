@@ -12,9 +12,8 @@ import Data.Maybe (listToMaybe)
 import qualified Data.Map.Strict as M
 import qualified Data.Set as S
 import qualified Data.Text as T
-import qualified Data.Text.IO as TIO
+import Metagrammar (readGrammar)
 import Peg.Grammar
-import Peg.Grammar.Parser (parseGrammar)
 import System.Environment (getArgs)
 import System.Exit (die)
 
@@ -300,9 +299,9 @@ emit index g = do
       names = map ruleName rs
       count = length rs
       nameToIndex = M.fromList (zip names [0 ..])
-  when (null rs || length rs /= S.size (S.fromList names) || not (null (grammarImports g)) ||
+  when (null rs || length rs /= S.size (S.fromList names) ||
         any (not . null . ruleTemplateParams) rs)
-    (Left "duplicate/empty rules, imports, or unexpanded templates in metagrammar")
+    (Left "duplicate/empty rules or unexpanded templates in metagrammar")
   let start = maybe (listToMaybe names) (Just . unLoc) (grammarStart g)
   when (start /= Just "File") (Left "expected File as the metagrammar start rule")
   startId <- maybe (Left "missing start rule") Right (start >>= (`M.lookup` nameToIndex))
@@ -483,6 +482,5 @@ main = do
   when (null paths) (die "pass the actual metagrammar files")
   putStrLn "import ConcreteTerminalBody\nimport LabeledConcreteBody\nimport EnvironmentEval\nimport EnvironmentDepth\nimport CallTables\nopen PegHs.ConcreteTerminal PegHs.ConcreteTerminalBody\nset_option maxRecDepth 16384\nset_option maxHeartbeats 12000000"
   forM_ (zip [1 ..] paths) $ \(index, path) -> do
-    src <- TIO.readFile path
-    either (die . ((path ++ ": ") ++)) (mapM_ putStrLn) $
-      either (Left . show) Right (parseGrammar src) >>= emit index
+    grammar <- readGrammar path
+    either (die . ((path ++ ": ") ++)) (mapM_ putStrLn) (emit index grammar)

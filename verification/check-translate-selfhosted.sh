@@ -14,7 +14,7 @@
 #    (capture, predicate, withCol, getOffset, spanFrom) are translated by
 #    ExtractRuntimeCore.hs, as the rest of the runtime.
 # 3. SelfHosted.hs is translated (translate-selfhosted.hints): its 59 rules,
-#    the functions of its header, and the functions of Peg.Grammar.Assemble
+#    the functions of Peg.Grammar.SelfHostedSupport, and those of Peg.Grammar.Assemble
 #    from the translation of check-translate-assemble.sh.
 #
 # Mutants: three changes of SelfHosted.hs outside the translator's subset (a

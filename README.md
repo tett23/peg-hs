@@ -56,6 +56,12 @@ cd peg-hs
 cabal install exe:peg-hs --installdir="$HOME/.local/bin" --install-method=copy --overwrite-policy=always
 ```
 
+The typed parser and the syntax-tree parser used by peg-hs come from
+[`Peg.hpeg`](packages/peg-grammar/grammar/Peg.hpeg) and
+[`PegSyntax.hpeg`](packages/peg-grammar/grammar/PegSyntax.hpeg).
+Both import their shared rules from
+[`PegRules.hpeg`](packages/peg-grammar/grammar/PegRules.hpeg).
+
 ## A first grammar
 
 This section generates and uses a grammar of expressions with addition, multiplication and parentheses.

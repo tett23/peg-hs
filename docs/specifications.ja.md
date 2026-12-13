@@ -150,6 +150,12 @@ GHC の誤りの位置を `.hpeg` の行で示すためである。
 
 ライブラリを `peg-hs gen` に渡すと、これまでどおり `missing %module directive` になる。
 
+自己記述パーサーの `Peg.hpeg` と `PegSyntax.hpeg` は、`PegRules.hpeg` の規則を共有する
+（[root ADR 0125](adr/0125-write-the-syntax-tree-variant-in-hpeg.md)）。
+二つの根の文法にそれぞれ `TopItem` と、それを呼ぶ同じ `File` を定義する
+（[root ADR 0132](adr/0132-keep-file-and-topitem-in-the-root-grammars.md)）。
+構文木の根の文法は、誤りからの回復に使う規則も定義する。
+
 ### ビルドの中での生成
 
 コマンドで生成してコミットする代わりに、利用者の cabal パッケージのビルドの中で文法からモジュールを生成することもできる（[ADR 0085](adr/0085-generate-modules-in-the-build-with-setup-hooks.md)）。

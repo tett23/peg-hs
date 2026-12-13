@@ -4,7 +4,7 @@ set -eu
 scratch=${1:?pass the verification scratch directory}
 : "${LEAN_PATH:?set LEAN_PATH to the shared Lean object directory}"
 
-"${CABAL:-cabal}" exec -v0 -- runghc-9.10.3 -package=peg-grammar -package=mtl \
+"${CABAL:-cabal}" exec -v0 -- runghc-9.10.3 -iverification -package=peg-grammar -package=mtl \
   verification/ExtractConcreteTerminals.hs \
   packages/peg-grammar/grammar/Peg.hpeg \
   packages/peg-grammar/grammar/PegSyntax.hpeg > "$scratch/ConcreteTables.lean"

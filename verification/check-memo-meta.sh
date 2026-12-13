@@ -7,7 +7,7 @@ cabal=${CABAL:-cabal}
 generated_dir=${GENERATED_DIR:-packages/peg-grammar/src/Peg/Grammar}
 
 extract_plan() {
-  "$cabal" exec -v0 -- runghc-9.10.3 -package=peg-grammar \
+  "$cabal" exec -v0 -- runghc-9.10.3 -iverification -package=peg-grammar \
     verification/ExtractMemoPlan.hs "$1" > "$2"
 }
 

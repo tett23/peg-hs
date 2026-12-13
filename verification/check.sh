@@ -88,7 +88,7 @@ verification/check-inner-unicode.sh
 MEMO_PROOF_DIR="$work" verification/check-memo-tables.sh
 
 extract_file() {
-  "${CABAL:-cabal}" exec -v0 -- runghc-9.10.3 -package=peg-grammar verification/ExtractFile.hs "$@"
+  "${CABAL:-cabal}" exec -v0 -- runghc-9.10.3 -iverification -package=peg-grammar verification/ExtractFile.hs "$@"
 }
 extract_file packages/peg-grammar/grammar/Peg.hpeg packages/peg-grammar/grammar/PegSyntax.hpeg > "$work/FileTrees.lean"
 (cd verification && lean -DwarningAsError=true -R "$work" -o "$work/FileTrees.olean" "$work/FileTrees.lean" &&
@@ -147,7 +147,14 @@ reject_mutation() {
   grammar=$1
   edit=$2
   expected=$3
-  sed "$edit" "packages/peg-grammar/grammar/$grammar.hpeg" > "$work/Mutant.hpeg"
+  dir=packages/peg-grammar/grammar
+  if [ "$grammar" = PegRules ]; then
+    cp "$dir/Peg.hpeg" "$work/Mutant.hpeg"
+    sed "$edit" "$dir/PegRules.hpeg" > "$work/PegRules.hpeg"
+  else
+    cp "$dir/PegRules.hpeg" "$work/PegRules.hpeg"
+    sed "$edit" "$dir/$grammar.hpeg" > "$work/Mutant.hpeg"
+  fi
   extract_file "$work/Mutant.hpeg" > "$work/Mutant.lean"
   if (cd verification && lean "$work/Mutant.lean") > "$work/mutant.log" 2>&1; then
     echo "invariant1: Lean accepted the mutation $edit" >&2
@@ -156,10 +163,10 @@ reject_mutation() {
   grep -Fq "$expected" "$work/mutant.log" || { cat "$work/mutant.log" >&2; exit 1; }
 }
 reject_mutation Peg 's/^File <- Ws TopItem\* (!\.) \^top$/File <- Ws TopItem*/' 'fileExpr ws item'
-reject_mutation Peg 's/^Verbatim <-.*/Verbatim <- Here/' 'run (ruleTopItem rest) []'
+reject_mutation PegRules 's/^Verbatim <-.*/Verbatim <- Here/' 'run (ruleTopItem rest) []'
 reject_mutation PegSyntax 's/^TopItem <- \&\. /TopItem <- /' 'run (ruleTopItem rest) []'
-reject_mutation Peg 's/^Ws <-.*/Ws <- ./' 'run (ruleWs rest) []'
-"${CABAL:-cabal}" exec -v0 -- runghc-9.10.3 -package=peg-grammar \
+reject_mutation PegRules 's/^Ws <-.*/Ws <- ./' 'run (ruleWs rest) []'
+"${CABAL:-cabal}" exec -v0 -- runghc-9.10.3 -iverification -package=peg-grammar \
   verification/ExtractSignatures.hs \
   packages/peg-grammar/grammar/Peg.hpeg \
   packages/peg-grammar/grammar/PegSyntax.hpeg \
