@@ -1,6 +1,6 @@
 # ADR 0107: `peg-hs parse` の CST と AST を CBOR でも出す
 
-Status: accepted
+Status: superseded [{"part":"実装の置き場所（CLI の CBOR 書き出し）","by":["docs/adr/0128-stream-cbor-output.md"],"kind":"replace"}]
 
 ## 文脈
 
