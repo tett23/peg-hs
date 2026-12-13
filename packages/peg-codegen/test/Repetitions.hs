@@ -26,6 +26,8 @@ import qualified Data.Map.Strict as M
 import qualified Data.Set as S
 import Data.Text (Text)
 import qualified Data.Text as T
+import qualified Data.Text.IO as TIO
+import qualified Fixture.RepeatOptOut as RepeatOptOut
 import qualified Fixture.Differential as Differential
 import qualified Fixture.Repetitions as Repetitions
 import qualified Fixture.RepetitionsBinding as RepetitionsBinding
@@ -198,6 +200,41 @@ repetitionTests =
         -- The repetitions of memoised rules have entries.
         let (_, mst) = interpretWith counted (interpreterOf repetitionGrammar) Nothing "cc"
         assertBool (show (statsEntriesByRule mst)) (M.member "S*1" (statsEntriesByRule mst))
+    , testCase "ADR 0129: the selector preserves results, trees and recovery" $ do
+        selectedSource <- TIO.readFile "test/repetitions/RepeatOptOut.txt"
+        let plainSource = T.unlines (filter (not . T.isPrefixOf "%nomemo-repeat ") (T.lines selectedSource))
+        plain <- either (assertFailure . show) pure (prepare plainSource)
+        selected <- either (assertFailure . show) pure (prepare selectedSource)
+        mapM_
+          ( \x -> do
+              interpreterResults selected counted x @?= interpreterResults plain counted x
+              let (expectedResult, _) = interpretWith counted plain Nothing x
+                  (actualResult, _) = RepeatOptOut.peg'parseWith counted x
+                  (expected, es, expectedValue, _) = interpretValueRecoverWith counted plain Nothing x
+                  (actual, generatedErrors, _) = RepeatOptOut.peg'parseSyntaxRecoverWith counted x
+                  (actualValue, valueErrors, _) = RepeatOptOut.peg'parseRecoverWith counted x
+              fmap (const ()) actualResult @?= fmap (const ()) expectedResult
+              fmap (T.pack . show) actualValue @?= fmap RJ.renderJson expectedValue
+              generatedErrors @?= es
+              valueErrors @?= es
+              debugTree RepeatOptOut.nameOfSyntaxKind actual @?= debugTree (interpreterKindName plain) expected
+          )
+          ["", "aabcd", "あabcd", "あabxd", "あab"]
+    , testCase "ADR 0129: only the selected repetition has no memo table or entries" $ do
+        src <- TIO.readFile "test/repetitions/RepeatOptOut.txt"
+        ip <- either (assertFailure . show) pure (prepare src)
+        let input = "あabcd"
+            (_, ist) = interpretWith counted ip Nothing input
+            (_, gst) = RepeatOptOut.peg'parseWith counted input
+        mapM_
+          ( \st -> do
+              let entries = statsEntriesByRule st
+              M.member "S" entries @?= True
+              M.member "S*1" entries @?= True
+              M.member "S*2" entries @?= False
+              assertBool (show (statsEvaluations st)) (any ((== "S*2") . fst) (M.keys (statsEvaluations st)))
+          )
+          [ist, gst]
     ]
   where
     total = sum . M.elems . statsEvaluations

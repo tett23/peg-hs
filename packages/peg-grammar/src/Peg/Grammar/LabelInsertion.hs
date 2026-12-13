@@ -548,6 +548,7 @@ eraseGrammar g =
     , grammarEnv = fmap erase (grammarEnv g)
     , grammarTabstop = fmap erase (grammarTabstop g)
     , grammarNoMemo = map erase (grammarNoMemo g)
+    , grammarNoMemoRepeats = [(erase name, n) | (name, n) <- grammarNoMemoRepeats g]
     , grammarLanguages = map erase (grammarLanguages g)
     , grammarSyntax = fmap (const z) (grammarSyntax g)
     , grammarTokens = map erase (grammarTokens g)

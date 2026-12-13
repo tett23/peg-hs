@@ -586,6 +586,22 @@ checkTests =
         errorsOf "%module M\n%language OverloadedStrings, overloaded\nA :: ()\nA <- 'a' { () }\n" @?= [(2, 30)]
     , testCase "%language RebindableSyntax is rejected" $
         errorsOf "%module M\n%language RebindableSyntax\nA :: ()\nA <- 'a' { () }\n" @?= [(2, 11)]
+    , testCase "ADR 0129: a repetition can be excluded by rule and index" $
+        messagesOf "%module M\n%nomemo-repeat S 2\nS <- 'a'* 'b'+\n" @?= []
+    , testCase "ADR 0129: a missing repetition rule is rejected at the directive" $
+        errorsOf "%module M\n%nomemo-repeat Missing 1\nS <- 'a'*\n" @?= [(2, 1)]
+    , testCase "ADR 0129: a missing repetition index is rejected at the directive" $
+        errorsOf "%module M\n%nomemo-repeat S 2\nS <- 'a'*\n" @?= [(2, 1)]
+    , testCase "ADR 0129: a zero index is rejected at the directive" $
+        errorsOf "%module M\n%nomemo-repeat S 0\nS <- 'a'*\n" @?= [(2, 1)]
+    , testCase "ADR 0129: extra arguments are rejected at the directive" $
+        errorsOf "%module M\n%nomemo-repeat S 1 extra\nS <- 'a'*\n" @?= [(2, 1)]
+    , testCase "ADR 0129: a repeated selection is rejected at the duplicate directive" $
+        errorsOf "%module M\n%nomemo-repeat S 1\n%nomemo-repeat S 01\nS <- 'a'*\n" @?= [(3, 1)]
+    , testCase "ADR 0129: a repetition that refers to an enclosing binding is rejected" $
+        errorsOf "%module M\n%nomemo-repeat S 1\nS <- c:$'a' (&{ c /= \"\" } 'b')*\n" @?= [(2, 1)]
+    , testCase "ADR 0129: a repetition in an unmemoised rule is rejected" $
+        errorsOf "%module M\n%nomemo S\n%nomemo-repeat S 1\nS <- 'a'*\n" @?= [(3, 1)]
     , testCase "%nomemo on a left-recursive rule" $
         errorsOf "%module M\n%nomemo A\nA :: ()\nA <- A 'a' { () } / 'a' { () }\n" @?= [(2, 1)]
     , testCase "%nomemo of an undefined rule (ADR 0081)" $

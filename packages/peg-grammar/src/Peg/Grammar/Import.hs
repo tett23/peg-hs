@@ -118,7 +118,7 @@ libraryErrors g = templateNotes g (either id checkLibrary (expandTemplates g))
 directiveRules :: Grammar -> [Text]
 directiveRules g =
   map unLoc (maybeToList (grammarStart g))
-    ++ map unLoc (grammarEntries g ++ grammarNoMemo g ++ grammarTokens g ++ grammarTrivia g ++ grammarInline g)
+    ++ map unLoc (grammarEntries g ++ grammarNoMemo g ++ map fst (grammarNoMemoRepeats g) ++ grammarTokens g ++ grammarTrivia g ++ grammarInline g)
     ++ map (unLoc . snd) (grammarRecovers g)
     ++ map (unLoc . fst) (grammarExpects g)
 

@@ -235,6 +235,7 @@ assemble items =
             , grammarEnv = single "env"
             , grammarTabstop = tabstop
             , grammarNoMemo = [Located l a | TDirective l "nomemo" _ a <- items]
+            , grammarNoMemoRepeats = [entry | Right entry <- noMemoRepeatArgs]
             , grammarLanguages = concat [splitExports al a | TDirective _ "language" al a <- items]
             , grammarSyntax = case [l | TDirective l "syntax" _ _ <- items] of
                 l : _ -> Just l
@@ -282,7 +283,7 @@ assemble items =
       | binderKeyword name = Just " is a Haskell reserved word"
       | startsWithModifier name = Just " starts with a Unicode modifier letter"
       | otherwise = Nothing
-    known = ["module", "start", "entry", "export", "env", "tabstop", "nomemo", "language", "syntax", "token", "trivia", "inline", "recover", "safe", "deriving", "expect", "message", "import", "library", "highlight"]
+    known = ["module", "start", "entry", "export", "env", "tabstop", "nomemo", "nomemo-repeat", "language", "syntax", "token", "trivia", "inline", "recover", "safe", "deriving", "expect", "message", "import", "library", "highlight"]
     -- ADR 0092
     libraryLoc = case [l | (l, "library", _) <- directives] of
       l : _ -> Just l
@@ -300,6 +301,17 @@ assemble items =
           ++ [Diagnostic l "a library cannot have %{ ... }%; write it in the grammar that imports the library" | TVerbatim l _ <- items]
     -- ADR 0089
     highlightArgs = [highlightArg al a | ("highlight", al, a) <- argLocs, not (T.null a)]
+    -- ADR 0129
+    noMemoRepeatArgs = [noMemoRepeatArg l a | (l, "nomemo-repeat", a) <- directives, not (T.null a)]
+    noMemoRepeatArg l a = case T.words a of
+      [name, number]
+        | isValidIdent name
+        , Just n <- foldM repetitionDigit 0 (T.unpack number)
+        , n > 0 -> Right (Located l name, n)
+      _ -> Left (Diagnostic l "%nomemo-repeat expects a rule name and a positive repetition number")
+    repetitionDigit acc c
+      | isDigit c = Just (acc * 10 + toInteger (digitToInt c))
+      | otherwise = Nothing
     stringArgs d = [(l, stringArg d l (Located al a)) | TDirective l d' al a <- items, d' == d, not (T.null a)]
     expects = stringArgs "expect"
     messages = stringArgs "message"
@@ -375,6 +387,11 @@ assemble items =
            ]
         ++ [d | (_, Left d) <- expects ++ messages]
         ++ [d | Left d <- highlightArgs]
+        ++ [d | Left d <- noMemoRepeatArgs]
+        ++ [ Diagnostic l ("duplicate %nomemo-repeat for " <> name <> "*" <> T.pack (show n))
+           | (index, Right (Located l name, n)) <- zip [0 :: Int ..] noMemoRepeatArgs
+           , (name, n) `elem` [(previous, k) | Right (Located _ previous, k) <- take index noMemoRepeatArgs]
+           ]
         ++ [ Diagnostic loc ("duplicate %highlight for " <> name)
            | (index, Right (Located loc name, _)) <- zip [0 :: Int ..] highlightArgs
            , name `elem` [previous | Right (Located _ previous, _) <- take index highlightArgs]

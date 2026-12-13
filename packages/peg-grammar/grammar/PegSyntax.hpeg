@@ -181,7 +181,7 @@ Verbatim :: Top
 Verbatim <- '%{' l:Here b:$(!'}%' .)* ('}%' ^verbatim) { uncurry TVerbatim (verbatimBody l b) }
 
 Directive :: Top
-Directive <- l:Here '%' n:(Ident ^ident) InlineSp al:Here raw:$(!'\n' .)* { TDirective l n al (directiveArg n raw) }
+Directive <- l:Here '%' n:(($('nomemo-repeat' !IdentChar) / Ident) ^ident) InlineSp al:Here raw:$(!'\n' .)* { TDirective l n al (directiveArg n raw) }
 
 Declaration :: Top
 # 三つめの選択肢は必ずラベルを送出する。最上位の識別子は宣言の始まりでしかありえない。

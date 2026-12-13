@@ -1891,31 +1891,38 @@ peg'rule'Directive =
           ; (l, peg'k0) <- PegRt.label "l" (peg'rule'Here)
           ; PegRt.touch l
           ; (_, peg'k1) <- PegRt.plain (PegRt.lit "%" "'%'")
-          ; (n, peg'k4) <- PegRt.label "n" (PegRt.choice [do { (peg'v3, peg'k2) <- PegRt.labeledMessageS "ident" "expected an identifier" (PegPrelude.Just peg'rule'RecoverText) (peg'rule'Ident)
-          ; PegPrelude.pure (peg'v3, peg'k2)
+          ; (n, peg'k10) <- PegRt.label "n" (PegRt.choice [do { (peg'v9, peg'k8) <- PegRt.labeledMessageS "ident" "expected an identifier" (PegPrelude.Just peg'rule'RecoverText) (PegRt.choice [do { (peg'v5, peg'k4) <- (PegRt.captureS) (PegRt.choice [do { (_, peg'k2) <- PegRt.plain (PegRt.lit "nomemo-repeat" "'nomemo-repeat'")
+          ; (_, peg'k3) <- (PegRt.plain PegPrelude.. PegRt.notP) (peg'rule'IdentChar)
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k2, peg'k3])
+          }])
+          ; PegPrelude.pure (peg'v5, peg'k4)
+          }, do { (peg'v7, peg'k6) <- peg'rule'Ident
+          ; PegPrelude.pure (peg'v7, peg'k6)
+          }])
+          ; PegPrelude.pure (peg'v9, peg'k8)
           }])
           ; PegRt.touch n
-          ; (_, peg'k5) <- peg'rule'InlineSp
-          ; (al, peg'k6) <- PegRt.label "al" (peg'rule'Here)
+          ; (_, peg'k11) <- peg'rule'InlineSp
+          ; (al, peg'k12) <- PegRt.label "al" (peg'rule'Here)
           ; PegRt.touch al
-          ; (raw, peg'k9) <- PegRt.label "raw" ((PegRt.captureS) ((PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'Directive'1) "Directive*1") (PegRt.choice [do { (_, peg'k7) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "\n" "'\\n'"))
-          ; (_, peg'k8) <- PegRt.plain (PegRt.anyChar)
-          ; PegPrelude.pure ((), PegPrelude.concat [peg'k7, peg'k8])
+          ; (raw, peg'k15) <- PegRt.label "raw" ((PegRt.captureS) ((PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'Directive'1) "Directive*1") (PegRt.choice [do { (_, peg'k13) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "\n" "'\\n'"))
+          ; (_, peg'k14) <- PegRt.plain (PegRt.anyChar)
+          ; PegPrelude.pure ((), PegPrelude.concat [peg'k13, peg'k14])
           }])))
           ; PegRt.touch raw
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 184 "grammar/PegSyntax.hpeg" #-}
- {-# COLUMN 76 #-} TDirective l n al (directiveArg n raw) 
-{-# LINE 1911 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
-    ), PegPrelude.concat [peg'k0, peg'k1, peg'k4, peg'k5, peg'k6, peg'k9])
+ {-# COLUMN 110 #-} TDirective l n al (directiveArg n raw) 
+{-# LINE 1918 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+    ), PegPrelude.concat [peg'k0, peg'k1, peg'k10, peg'k11, peg'k12, peg'k15])
           }
       ]))
 
 peg'rule'Declaration :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 186 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 16 #-}Top
-{-# LINE 1919 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 1926 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'Declaration =
   PegRt.memo peg'memo'Declaration "Declaration"
@@ -1942,7 +1949,7 @@ peg'rule'Declaration =
           ; PegPrelude.pure ((
 {-# LINE 189 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 111 #-} TAnnot l n (maybe [] id ps) (maybe [] id tps) (Located tl ty) 
-{-# LINE 1946 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 1953 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3, peg'k4, peg'k5, peg'k6, peg'k7, peg'k10])
           }
       , do { peg'start <- PegRt.getOffset
@@ -1960,7 +1967,7 @@ peg'rule'Declaration =
           ; PegPrelude.pure ((
 {-# LINE 190 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 67 #-} TDef l n (maybe [] (map templateParamName) tps) as 
-{-# LINE 1964 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 1971 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k11, peg'k12, peg'k13, peg'k14, peg'k15, peg'k16])
           }
       , do { peg'start <- PegRt.getOffset
@@ -1982,7 +1989,7 @@ peg'rule'Declaration =
           ; PegPrelude.pure ((
 {-# LINE 191 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 90 #-} TVerbatim (Loc 0 0 0) T.empty 
-{-# LINE 1986 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 1993 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k17, peg'k18, peg'k19, peg'k20, peg'k22, peg'k26])
           }
       ]))
@@ -1990,7 +1997,7 @@ peg'rule'Declaration =
 peg'rule'TemplateParams :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 194 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 19 #-}[TemplateParam]
-{-# LINE 1994 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2001 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'TemplateParams =
   PegRt.memo peg'memo'TemplateParams "TemplateParams"
@@ -2013,7 +2020,7 @@ peg'rule'TemplateParams =
           ; PegPrelude.pure ((
 {-# LINE 195 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 80 #-} p : ps 
-{-# LINE 2017 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2024 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k8, peg'k9, peg'k10])
           }
       ]))
@@ -2021,7 +2028,7 @@ peg'rule'TemplateParams =
 peg'rule'TemplateParam :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 197 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 18 #-}TemplateParam
-{-# LINE 2025 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2032 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'TemplateParam =
   PegRt.memo peg'memo'TemplateParam "TemplateParam"
@@ -2040,7 +2047,7 @@ peg'rule'TemplateParam =
           ; PegPrelude.pure ((
 {-# LINE 198 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 50 #-} TemplateParam n ty 
-{-# LINE 2044 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2051 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k6])
           }
       ]))
@@ -2048,7 +2055,7 @@ peg'rule'TemplateParam =
 peg'rule'TypeText :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 200 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 13 #-}Text
-{-# LINE 2052 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2059 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'TypeText =
   PegRt.memo peg'memo'TypeText "TypeText"
@@ -2062,13 +2069,13 @@ peg'rule'TypeText =
           ; (_, peg'k3) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 201 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 30 #-} not (T.null (T.stripEnd ty)) 
-{-# LINE 2066 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2073 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 201 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 63 #-} T.stripEnd ty 
-{-# LINE 2072 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2079 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k2, peg'k3])
           }
       ]))
@@ -2076,7 +2083,7 @@ peg'rule'TypeText =
 peg'rule'ParamList :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 203 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 14 #-}[Param]
-{-# LINE 2080 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2087 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'ParamList =
   PegRt.memo peg'memo'ParamList "ParamList"
@@ -2090,7 +2097,7 @@ peg'rule'ParamList =
 peg'rule'ParamChunks :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 206 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 16 #-}[Param]
-{-# LINE 2094 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2101 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'ParamChunks =
   PegRt.memo peg'memo'ParamChunks "ParamChunks"
@@ -2105,7 +2112,7 @@ peg'rule'ParamChunks =
           ; PegPrelude.pure ((
 {-# LINE 207 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 51 #-} p : rest 
-{-# LINE 2109 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2116 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2116,7 +2123,7 @@ peg'rule'ParamChunks =
           ; PegPrelude.pure ((
 {-# LINE 208 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 33 #-} [p] 
-{-# LINE 2120 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2127 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k3, peg'k4])
           }
       ]))
@@ -2124,7 +2131,7 @@ peg'rule'ParamChunks =
 peg'rule'ParamChunk :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 210 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 15 #-}Param
-{-# LINE 2128 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2135 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'ParamChunk =
   PegRt.memo peg'memo'ParamChunk "ParamChunk"
@@ -2138,21 +2145,21 @@ peg'rule'ParamChunk =
           ; (_, peg'k4) <- PegRt.labeledMessageS "argument" "expected an argument" (PegPrelude.Just (PegRt.voidS peg'rule'SkipToTop)) (PegRt.voidS (PegRt.choice [do { (_, peg'k3) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 211 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 39 #-} not (T.null (T.strip c)) 
-{-# LINE 2142 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2149 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ))
           ; PegPrelude.pure ((), peg'k3)
           }]))
           ; (_, peg'k6) <- PegRt.labeledMessageS "paramform" "expected a parameter of the form name :: Type" (PegPrelude.Just (PegRt.voidS peg'rule'SkipToTop)) (PegRt.voidS (PegRt.choice [do { (_, peg'k5) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 211 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 81 #-} paramError l c /= Just paramFormMessage 
-{-# LINE 2149 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2156 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ))
           ; PegPrelude.pure ((), peg'k5)
           }]))
           ; (_, peg'k8) <- PegRt.labeledMessageS "paramtype" "expected a parameter type" (PegPrelude.Just (PegRt.voidS peg'rule'SkipToTop)) (PegRt.voidS (PegRt.choice [do { (_, peg'k7) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 211 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 139 #-} paramError l c == Nothing 
-{-# LINE 2156 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2163 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ))
           ; PegPrelude.pure ((), peg'k7)
           }]))
@@ -2163,7 +2170,7 @@ peg'rule'ParamChunk =
           ; PegPrelude.pure ((
 {-# LINE 211 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 198 #-} param l c 
-{-# LINE 2167 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2174 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k4, peg'k6, peg'k8, peg'k10])
           }
       ]))
@@ -2171,7 +2178,7 @@ peg'rule'ParamChunk =
 peg'rule'Alts :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 214 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 9 #-}[Alt]
-{-# LINE 2175 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2182 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'Alts =
   PegRt.memo peg'memo'Alts "Alts"
@@ -2185,7 +2192,7 @@ peg'rule'Alts =
           ; PegPrelude.pure ((
 {-# LINE 215 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 28 #-} a : as 
-{-# LINE 2189 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2196 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       ]))
@@ -2193,7 +2200,7 @@ peg'rule'Alts =
 peg'rule'MoreAlt :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 217 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 12 #-}Alt
-{-# LINE 2197 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2204 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'MoreAlt =
   PegRt.memo peg'memo'MoreAlt "MoreAlt"
@@ -2208,7 +2215,7 @@ peg'rule'MoreAlt =
 peg'rule'Alt :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 220 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 8 #-}Alt
-{-# LINE 2212 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2219 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'Alt =
   PegRt.memo peg'memo'Alt "Alt"
@@ -2220,7 +2227,7 @@ peg'rule'Alt =
           ; (is, peg'k2) <- PegRt.label "is" ((PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'Alt'1) "Alt*1") (PegRt.withCol (\_col -> peg'rule'Item (
 {-# LINE 221 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 26 #-}0
-{-# LINE 2224 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2231 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ))))
           ; PegRt.touch is
           ; (_, peg'k3) <- peg'rule'Ws
@@ -2232,7 +2239,7 @@ peg'rule'Alt =
           ; PegPrelude.pure ((
 {-# LINE 221 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 61 #-} Alt l (map fst is) act c 
-{-# LINE 2236 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2243 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3, peg'k4, peg'k5])
           }
       ]))
@@ -2240,7 +2247,7 @@ peg'rule'Alt =
 peg'rule'Constructor :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 224 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 16 #-}Located Text
-{-# LINE 2244 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2251 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'Constructor =
   PegRt.memo peg'memo'Constructor "Constructor"
@@ -2258,7 +2265,7 @@ peg'rule'Constructor =
           ; PegPrelude.pure ((
 {-# LINE 225 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 54 #-} Located l n 
-{-# LINE 2262 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2269 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k5])
           }
       ]))
@@ -2266,11 +2273,11 @@ peg'rule'Constructor =
 peg'rule'Item :: (
 {-# LINE 232 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 11 #-}Int
-{-# LINE 2270 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2277 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 232 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 19 #-}(Item, Int)
-{-# LINE 2274 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2281 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'Item d =
   PegRt.memoArg peg'memo'Item "Item" d
@@ -2285,7 +2292,7 @@ peg'rule'Item d =
           ; (e, peg'k6) <- PegRt.label "e" (PegRt.choice [do { (peg'v5, peg'k4) <- PegRt.labeledMessageS "expression" "expected an expression" (PegPrelude.Just peg'rule'RecoverExpr) (PegRt.withCol (\_col -> peg'rule'PrefixE (
 {-# LINE 233 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 51 #-}d
-{-# LINE 2289 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2296 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     )))
           ; PegPrelude.pure (peg'v5, peg'k4)
           }])
@@ -2294,7 +2301,7 @@ peg'rule'Item d =
           ; PegPrelude.pure ((
 {-# LINE 233 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 68 #-} (Item l (Just b) (fst e), snd e) 
-{-# LINE 2298 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2305 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3, peg'k6])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2305,14 +2312,14 @@ peg'rule'Item d =
           ; (e, peg'k10) <- PegRt.label "e" (PegRt.withCol (\_col -> peg'rule'PrefixE (
 {-# LINE 234 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 39 #-}d
-{-# LINE 2309 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2316 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     )))
           ; PegRt.touch e
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 234 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 43 #-} (Item l Nothing (fst e), snd e) 
-{-# LINE 2316 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2323 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k7, peg'k8, peg'k9, peg'k10])
           }
       ]))
@@ -2335,7 +2342,7 @@ peg'rule'DeclStart =
           ; PegPrelude.pure ((
 {-# LINE 236 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 63 #-} () 
-{-# LINE 2339 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2346 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3, peg'k6])
           }
       ]))
@@ -2343,7 +2350,7 @@ peg'rule'DeclStart =
 peg'rule'Binding :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 238 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 12 #-}Text
-{-# LINE 2347 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2354 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'Binding =
   PegRt.memo peg'memo'Binding "Binding"
@@ -2358,11 +2365,11 @@ peg'rule'Binding =
 peg'rule'PrefixE :: (
 {-# LINE 243 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 2362 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2369 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 243 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 22 #-}(Expr, Int)
-{-# LINE 2366 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2373 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'PrefixE d =
   PegRt.memoArg peg'memo'PrefixE "PrefixE" d
@@ -2378,7 +2385,7 @@ peg'rule'PrefixE d =
           ; (_, peg'k7) <- PegRt.labeledMessageS "nest" "the expression nests deeper than 256" (PegPrelude.Just (PegRt.voidS peg'rule'SkipToTop)) (PegRt.voidS (PegRt.choice [do { (_, peg'k6) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 244 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 37 #-} d < maxDepth 
-{-# LINE 2382 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2389 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ))
           ; PegPrelude.pure ((), peg'k6)
           }]))
@@ -2387,7 +2394,7 @@ peg'rule'PrefixE d =
           ; (e, peg'k12) <- PegRt.label "e" (PegRt.choice [do { (peg'v11, peg'k10) <- PegRt.labeledMessageS "expression" "expected an expression" (PegPrelude.Just peg'rule'RecoverExpr) (PegRt.withCol (\_col -> peg'rule'PrefixE (
 {-# LINE 244 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 78 #-}d + 1
-{-# LINE 2391 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2398 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     )))
           ; PegPrelude.pure (peg'v11, peg'k10)
           }])
@@ -2396,7 +2403,7 @@ peg'rule'PrefixE d =
           ; PegPrelude.pure ((
 {-# LINE 244 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 99 #-} deeper EAnd e 
-{-# LINE 2400 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2407 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k5, peg'k7, peg'k8, peg'k9, peg'k12])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2410,7 +2417,7 @@ peg'rule'PrefixE d =
           ; PegPrelude.pure ((
 {-# LINE 245 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 37 #-} (EPred True c, 0) 
-{-# LINE 2414 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2421 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k13, peg'k14, peg'k15, peg'k16, peg'k17])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2424,7 +2431,7 @@ peg'rule'PrefixE d =
           ; (_, peg'k25) <- PegRt.labeledMessageS "nest" "the expression nests deeper than 256" (PegPrelude.Just (PegRt.voidS peg'rule'SkipToTop)) (PegRt.voidS (PegRt.choice [do { (_, peg'k24) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 246 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 36 #-} d < maxDepth 
-{-# LINE 2428 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2435 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ))
           ; PegPrelude.pure ((), peg'k24)
           }]))
@@ -2433,7 +2440,7 @@ peg'rule'PrefixE d =
           ; (e, peg'k30) <- PegRt.label "e" (PegRt.choice [do { (peg'v29, peg'k28) <- PegRt.labeledMessageS "expression" "expected an expression" (PegPrelude.Just peg'rule'RecoverExpr) (PegRt.withCol (\_col -> peg'rule'PrefixE (
 {-# LINE 246 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 77 #-}d + 1
-{-# LINE 2437 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2444 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     )))
           ; PegPrelude.pure (peg'v29, peg'k28)
           }])
@@ -2442,7 +2449,7 @@ peg'rule'PrefixE d =
           ; PegPrelude.pure ((
 {-# LINE 246 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 98 #-} deeper ENot e 
-{-# LINE 2446 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2453 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k18, peg'k19, peg'k23, peg'k25, peg'k26, peg'k27, peg'k30])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2456,7 +2463,7 @@ peg'rule'PrefixE d =
           ; PegPrelude.pure ((
 {-# LINE 247 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 37 #-} (EPred False c, 0) 
-{-# LINE 2460 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2467 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k31, peg'k32, peg'k33, peg'k34, peg'k35])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2465,7 +2472,7 @@ peg'rule'PrefixE d =
           ; (_, peg'k39) <- PegRt.labeledMessageS "nest" "the expression nests deeper than 256" (PegPrelude.Just (PegRt.voidS peg'rule'SkipToTop)) (PegRt.voidS (PegRt.choice [do { (_, peg'k38) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 248 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 22 #-} d < maxDepth 
-{-# LINE 2469 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2476 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ))
           ; PegPrelude.pure ((), peg'k38)
           }]))
@@ -2473,7 +2480,7 @@ peg'rule'PrefixE d =
           ; (e, peg'k43) <- PegRt.label "e" (PegRt.choice [do { (peg'v42, peg'k41) <- PegRt.labeledMessageS "expression" "expected an expression" (PegPrelude.Just peg'rule'RecoverExpr) (PegRt.withCol (\_col -> peg'rule'PrefixE (
 {-# LINE 248 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 60 #-}d + 1
-{-# LINE 2477 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2484 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     )))
           ; PegPrelude.pure (peg'v42, peg'k41)
           }])
@@ -2482,13 +2489,13 @@ peg'rule'PrefixE d =
           ; PegPrelude.pure ((
 {-# LINE 248 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 81 #-} deeper ECapture e 
-{-# LINE 2486 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2493 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k36, peg'k37, peg'k39, peg'k40, peg'k43])
           }
       , do { (peg'v45, peg'k44) <- PegRt.withCol (\_col -> peg'rule'Labeled (
 {-# LINE 249 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 19 #-}d
-{-# LINE 2492 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2499 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ))
           ; PegPrelude.pure (peg'v45, peg'k44)
           }
@@ -2497,11 +2504,11 @@ peg'rule'PrefixE d =
 peg'rule'Labeled :: (
 {-# LINE 251 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 2501 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2508 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 251 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 22 #-}(Expr, Int)
-{-# LINE 2505 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2512 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'Labeled d =
   PegRt.memoArg peg'memo'Labeled "Labeled" d
@@ -2510,20 +2517,20 @@ peg'rule'Labeled d =
           ; (e, peg'k0) <- PegRt.label "e" (PegRt.withCol (\_col -> peg'rule'SuffixE (
 {-# LINE 252 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 22 #-}d
-{-# LINE 2514 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2521 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     )))
           ; PegRt.touch e
           ; (lab, peg'k1) <- PegRt.label "lab" ((PegRt.optionalS) (PegRt.withCol (\_col -> peg'rule'LabelPart (
 {-# LINE 252 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 39 #-}d + snd e
-{-# LINE 2520 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2527 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ))))
           ; PegRt.touch lab
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 252 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 52 #-} maybe e (\(l, n) -> deeper (\x -> ELabel l x n) e) lab 
-{-# LINE 2527 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2534 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       ]))
@@ -2531,11 +2538,11 @@ peg'rule'Labeled d =
 peg'rule'LabelPart :: (
 {-# LINE 254 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 16 #-}Int
-{-# LINE 2535 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2542 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 254 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 24 #-}(Loc, Text)
-{-# LINE 2539 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2546 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'LabelPart d =
   PegRt.memoArg peg'memo'LabelPart "LabelPart" d
@@ -2548,7 +2555,7 @@ peg'rule'LabelPart d =
           ; (_, peg'k4) <- PegRt.labeledMessageS "nest" "the expression nests deeper than 256" (PegPrelude.Just (PegRt.voidS peg'rule'SkipToTop)) (PegRt.voidS (PegRt.choice [do { (_, peg'k3) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 255 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 32 #-} d < maxDepth 
-{-# LINE 2552 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2559 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ))
           ; PegPrelude.pure ((), peg'k3)
           }]))
@@ -2559,7 +2566,7 @@ peg'rule'LabelPart d =
           ; PegPrelude.pure ((
 {-# LINE 255 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 68 #-} (l, n) 
-{-# LINE 2563 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2570 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k4, peg'k5, peg'k6])
           }
       ]))
@@ -2567,11 +2574,11 @@ peg'rule'LabelPart d =
 peg'rule'SuffixE :: (
 {-# LINE 257 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 2571 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2578 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 257 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 22 #-}(Expr, Int)
-{-# LINE 2575 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2582 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'SuffixE d =
   PegRt.memoArg peg'memo'SuffixE "SuffixE" d
@@ -2580,20 +2587,20 @@ peg'rule'SuffixE d =
           ; (p, peg'k0) <- PegRt.label "p" (PegRt.withCol (\_col -> peg'rule'Primary (
 {-# LINE 258 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 22 #-}d
-{-# LINE 2584 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2591 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     )))
           ; PegRt.touch p
           ; (ops, peg'k1) <- PegRt.label "ops" (PegRt.withCol (\_col -> peg'rule'PostOps (
 {-# LINE 258 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 37 #-}d + snd p
-{-# LINE 2590 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2597 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     )))
           ; PegRt.touch ops
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 258 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 49 #-} (foldl applyOp (fst p) ops, snd p + length ops) 
-{-# LINE 2597 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2604 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       ]))
@@ -2601,11 +2608,11 @@ peg'rule'SuffixE d =
 peg'rule'PostOps :: (
 {-# LINE 261 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 2605 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2612 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 261 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 22 #-}[Char]
-{-# LINE 2609 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2616 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'PostOps d =
   PegRt.memoArg peg'memo'PostOps "PostOps" d
@@ -2614,20 +2621,20 @@ peg'rule'PostOps d =
           ; (c, peg'k0) <- PegRt.label "c" (PegRt.withCol (\_col -> peg'rule'PostOp (
 {-# LINE 262 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 21 #-}d
-{-# LINE 2618 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2625 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     )))
           ; PegRt.touch c
           ; (cs, peg'k1) <- PegRt.label "cs" (PegRt.withCol (\_col -> peg'rule'PostOps (
 {-# LINE 262 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 35 #-}d + 1
-{-# LINE 2624 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2631 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     )))
           ; PegRt.touch cs
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 262 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 43 #-} c : cs 
-{-# LINE 2631 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2638 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2635,7 +2642,7 @@ peg'rule'PostOps d =
           ; PegPrelude.pure ((
 {-# LINE 263 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 12 #-} [] 
-{-# LINE 2639 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2646 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [])
           }
       ])
@@ -2643,11 +2650,11 @@ peg'rule'PostOps d =
 peg'rule'PostOp :: (
 {-# LINE 265 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 13 #-}Int
-{-# LINE 2647 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2654 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 265 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 21 #-}Char
-{-# LINE 2651 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2658 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'PostOp d =
   PegRt.memoArg peg'memo'PostOp "PostOp" d
@@ -2658,7 +2665,7 @@ peg'rule'PostOp d =
           ; (_, peg'k3) <- PegRt.labeledMessageS "nest" "the expression nests deeper than 256" (PegPrelude.Just (PegRt.voidS peg'rule'SkipToTop)) (PegRt.voidS (PegRt.choice [do { (_, peg'k2) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 266 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 24 #-} d < maxDepth 
-{-# LINE 2662 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2669 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ))
           ; PegPrelude.pure ((), peg'k2)
           }]))
@@ -2668,7 +2675,7 @@ peg'rule'PostOp d =
           ; PegPrelude.pure ((
 {-# LINE 266 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 57 #-} firstChar c 
-{-# LINE 2672 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2679 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k3, peg'k4])
           }
       ]))
@@ -2676,11 +2683,11 @@ peg'rule'PostOp d =
 peg'rule'Primary :: (
 {-# LINE 268 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 2680 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2687 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 268 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 22 #-}(Expr, Int)
-{-# LINE 2684 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2691 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'Primary d =
   PegRt.memoArg peg'memo'Primary "Primary" d
@@ -2693,7 +2700,7 @@ peg'rule'Primary d =
           ; PegPrelude.pure ((
 {-# LINE 269 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 24 #-} (ELit (decodeLiteral o) o, 0) 
-{-# LINE 2697 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2704 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2704,7 +2711,7 @@ peg'rule'Primary d =
           ; PegPrelude.pure ((
 {-# LINE 270 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 23 #-} (ELit (decodeLiteral o) o, 0) 
-{-# LINE 2708 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2715 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k2, peg'k3])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2715,7 +2722,7 @@ peg'rule'Primary d =
           ; PegPrelude.pure ((
 {-# LINE 271 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 27 #-} (EClass (classRanges o) o, 0) 
-{-# LINE 2719 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2726 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k4, peg'k5])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2725,7 +2732,7 @@ peg'rule'Primary d =
           ; PegPrelude.pure ((
 {-# LINE 272 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 19 #-} (EAny, 0) 
-{-# LINE 2729 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2736 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k6, peg'k7])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2734,7 +2741,7 @@ peg'rule'Primary d =
           ; (_, peg'k11) <- PegRt.labeledMessageS "nest" "the expression nests deeper than 256" (PegPrelude.Just (PegRt.voidS peg'rule'SkipToTop)) (PegRt.voidS (PegRt.choice [do { (_, peg'k10) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 273 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 22 #-} d < maxDepth 
-{-# LINE 2738 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2745 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ))
           ; PegPrelude.pure ((), peg'k10)
           }]))
@@ -2742,7 +2749,7 @@ peg'rule'Primary d =
           ; (g, peg'k13) <- PegRt.label "g" (PegRt.withCol (\_col -> peg'rule'GroupAlts (
 {-# LINE 273 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 61 #-}d + 1
-{-# LINE 2746 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2753 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     )))
           ; PegRt.touch g
           ; (_, peg'k14) <- peg'rule'Ws
@@ -2756,7 +2763,7 @@ peg'rule'Primary d =
           ; PegPrelude.pure ((
 {-# LINE 273 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 105 #-} deeper EGroup g 
-{-# LINE 2760 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2767 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k8, peg'k9, peg'k11, peg'k12, peg'k13, peg'k14, peg'k16, peg'k18])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2771,7 +2778,7 @@ peg'rule'Primary d =
           ; PegPrelude.pure ((
 {-# LINE 274 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 44 #-} (ERef l n args, 0) 
-{-# LINE 2775 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2782 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k19, peg'k20, peg'k21, peg'k22])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2783,7 +2790,7 @@ peg'rule'Primary d =
           ; (as, peg'k26) <- PegRt.label "as" (PegRt.withCol (\_col -> peg'rule'TemplateArgs (
 {-# LINE 275 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 45 #-}d
-{-# LINE 2787 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2794 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     )))
           ; PegRt.touch as
           ; (vs, peg'k27) <- PegRt.label "vs" ((PegRt.optionalS) (peg'rule'CallArgs))
@@ -2792,7 +2799,7 @@ peg'rule'Primary d =
           ; PegPrelude.pure ((
 {-# LINE 275 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 62 #-} deeper (\x -> ETemplate l n x (maybe [] id vs)) as 
-{-# LINE 2796 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2803 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k23, peg'k24, peg'k25, peg'k26, peg'k27])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2806,7 +2813,7 @@ peg'rule'Primary d =
           ; PegPrelude.pure ((
 {-# LINE 276 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 35 #-} (ERef l n [], 0) 
-{-# LINE 2810 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2817 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k28, peg'k29, peg'k30, peg'k31])
           }
       ]))
@@ -2814,11 +2821,11 @@ peg'rule'Primary d =
 peg'rule'TemplateArgs :: (
 {-# LINE 280 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 19 #-}Int
-{-# LINE 2818 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2825 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 280 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 27 #-}([Expr], Int)
-{-# LINE 2822 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2829 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'TemplateArgs d =
   let peg'key = d in
@@ -2832,7 +2839,7 @@ peg'rule'TemplateArgs d =
           ; (_, peg'k4) <- PegRt.labeledMessageS "nest" "the expression nests deeper than 256" (PegPrelude.Just (PegRt.voidS peg'rule'SkipToTop)) (PegRt.voidS (PegRt.choice [do { (_, peg'k3) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 281 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 32 #-} d < maxDepth 
-{-# LINE 2836 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2843 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ))
           ; PegPrelude.pure ((), peg'k3)
           }]))
@@ -2840,7 +2847,7 @@ peg'rule'TemplateArgs d =
           ; (a, peg'k6) <- PegRt.label "a" (PegRt.withCol (\_col -> peg'rule'TemplateArg (
 {-# LINE 281 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 73 #-}d + 1
-{-# LINE 2844 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2851 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     )))
           ; PegRt.touch a
           ; (as, peg'k11) <- PegRt.label "as" ((PegRt.manyMemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'TemplateArgs'1) "TemplateArgs*1") (PegRt.choice [do { (_, peg'k7) <- peg'rule'Ws
@@ -2848,7 +2855,7 @@ peg'rule'TemplateArgs d =
           ; (peg'v10, peg'k9) <- PegRt.withCol (\_col -> peg'rule'TemplateArg (
 {-# LINE 281 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 103 #-}d + 1
-{-# LINE 2852 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2859 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ))
           ; PegPrelude.pure (peg'v10, PegPrelude.concat [peg'k7, peg'k8, peg'k9])
           }]))
@@ -2859,7 +2866,7 @@ peg'rule'TemplateArgs d =
           ; PegPrelude.pure ((
 {-# LINE 281 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 120 #-} (map fst (a : as), maximum (map snd (a : as))) 
-{-# LINE 2863 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2870 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k2, peg'k4, peg'k5, peg'k6, peg'k11, peg'k12, peg'k13])
           }
       ]))
@@ -2867,11 +2874,11 @@ peg'rule'TemplateArgs d =
 peg'rule'TemplateArg :: (
 {-# LINE 283 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 18 #-}Int
-{-# LINE 2871 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2878 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 283 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 26 #-}(Expr, Int)
-{-# LINE 2875 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2882 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'TemplateArg d =
   PegRt.memoArg peg'memo'TemplateArg "TemplateArg" d
@@ -2880,14 +2887,14 @@ peg'rule'TemplateArg d =
           ; (g, peg'k0) <- PegRt.label "g" (PegRt.withCol (\_col -> peg'rule'GroupAlts (
 {-# LINE 284 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 28 #-}d
-{-# LINE 2884 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2891 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     )))
           ; PegRt.touch g
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 284 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 32 #-} case fst g of { [[Item _ Nothing e]] -> (e, snd g); gs -> (EGroup gs, snd g) } 
-{-# LINE 2891 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2898 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), peg'k0)
           }
       ]))
@@ -2895,7 +2902,7 @@ peg'rule'TemplateArg d =
 peg'rule'CallArgs :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 286 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 13 #-}[Located Text]
-{-# LINE 2899 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2906 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'CallArgs =
   PegRt.memo peg'memo'CallArgs "CallArgs"
@@ -2909,11 +2916,11 @@ peg'rule'CallArgs =
 peg'rule'GroupAlts :: (
 {-# LINE 289 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 16 #-}Int
-{-# LINE 2913 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2920 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 289 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 24 #-}([[Item]], Int)
-{-# LINE 2917 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2924 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'GroupAlts d =
   let peg'key = d in
@@ -2923,20 +2930,20 @@ peg'rule'GroupAlts d =
           ; (s, peg'k0) <- PegRt.label "s" ((PegRt.manyMemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'GroupAlts'1) "GroupAlts*1") (PegRt.withCol (\_col -> peg'rule'Item (
 {-# LINE 290 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 21 #-}d
-{-# LINE 2927 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2934 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ))))
           ; PegRt.touch s
           ; (ss, peg'k1) <- PegRt.label "ss" ((PegRt.manyMemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'GroupAlts'2) "GroupAlts*2") (PegRt.withCol (\_col -> peg'rule'MoreGroup (
 {-# LINE 290 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 38 #-}d
-{-# LINE 2933 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2940 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ))))
           ; PegRt.touch ss
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 290 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 43 #-} withDepth (s : ss) 
-{-# LINE 2940 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2947 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       ]))
@@ -2944,11 +2951,11 @@ peg'rule'GroupAlts d =
 peg'rule'MoreGroup :: (
 {-# LINE 292 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 16 #-}Int
-{-# LINE 2948 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2955 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 292 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 24 #-}[(Item, Int)]
-{-# LINE 2952 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2959 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'MoreGroup d =
   let peg'key = d in
@@ -2959,7 +2966,7 @@ peg'rule'MoreGroup d =
           ; (peg'v3, peg'k2) <- (PegRt.manyMemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'MoreGroup'1) "MoreGroup*1") (PegRt.withCol (\_col -> peg'rule'Item (
 {-# LINE 293 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 26 #-}d
-{-# LINE 2963 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 2970 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     )))
           ; PegPrelude.pure (peg'v3, PegPrelude.concat [peg'k0, peg'k1, peg'k2])
           }
@@ -3033,7 +3040,7 @@ peg'rule'EscapeBody =
           ; (_, peg'k8) <- PegRt.labeledMessageS "uescape" "invalid \\u escape" (PegPrelude.Just (PegRt.voidS peg'rule'SkipToTop)) (PegRt.voidS (PegRt.choice [do { (_, peg'k7) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 303 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 65 #-} validHex h 
-{-# LINE 3037 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 3044 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ))
           ; PegPrelude.pure ((), peg'k7)
           }]))
@@ -3041,7 +3048,7 @@ peg'rule'EscapeBody =
           ; PegPrelude.pure ((
 {-# LINE 303 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 90 #-} () 
-{-# LINE 3045 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 3052 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k1, peg'k3, peg'k4, peg'k6, peg'k8])
           }
       ]))
@@ -3079,7 +3086,7 @@ peg'rule'ClassItem =
           ; (_, peg'k7) <- PegRt.labeledMessageS "range" "the range is empty" (PegPrelude.Just (PegRt.voidS peg'rule'SkipToTop)) (PegRt.voidS (PegRt.choice [do { (_, peg'k6) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 307 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 54 #-} nonEmptyRanges s 
-{-# LINE 3083 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 3090 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ))
           ; PegPrelude.pure ((), peg'k6)
           }]))
@@ -3087,7 +3094,7 @@ peg'rule'ClassItem =
           ; PegPrelude.pure ((
 {-# LINE 307 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 83 #-} () 
-{-# LINE 3091 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 3098 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k5, peg'k7])
           }
       ]))
@@ -3108,7 +3115,7 @@ peg'rule'ClassChar =
 peg'rule'Action :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 313 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 11 #-}Located Text
-{-# LINE 3112 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 3119 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'Action =
   PegRt.memo peg'memo'Action "Action"
@@ -3126,7 +3133,7 @@ peg'rule'Action =
           ; PegPrelude.pure ((
 {-# LINE 314 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 51 #-} Located l c 
-{-# LINE 3130 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 3137 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k4])
           }
       ]))
@@ -3134,7 +3141,7 @@ peg'rule'Action =
 peg'rule'PredCode :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 316 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 13 #-}Located Text
-{-# LINE 3138 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 3145 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'PredCode =
   PegRt.memo peg'memo'PredCode "PredCode"
@@ -3151,7 +3158,7 @@ peg'rule'PredCode =
           ; PegPrelude.pure ((
 {-# LINE 317 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 49 #-} Located l c 
-{-# LINE 3155 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 3162 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k3])
           }
       ]))
@@ -3159,7 +3166,7 @@ peg'rule'PredCode =
 peg'rule'ArgChunks :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 319 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 14 #-}[Located Text]
-{-# LINE 3163 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 3170 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'ArgChunks =
   PegRt.memo peg'memo'ArgChunks "ArgChunks"
@@ -3174,7 +3181,7 @@ peg'rule'ArgChunks =
           ; PegPrelude.pure ((
 {-# LINE 320 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 45 #-} c : rest 
-{-# LINE 3178 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 3185 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
           }
       , do { peg'start <- PegRt.getOffset
@@ -3185,7 +3192,7 @@ peg'rule'ArgChunks =
           ; PegPrelude.pure ((
 {-# LINE 321 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 29 #-} [c] 
-{-# LINE 3189 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 3196 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k3, peg'k4])
           }
       ]))
@@ -3193,7 +3200,7 @@ peg'rule'ArgChunks =
 peg'rule'ArgChunk :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 323 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 13 #-}Located Text
-{-# LINE 3197 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 3204 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'ArgChunk =
   PegRt.memo peg'memo'ArgChunk "ArgChunk"
@@ -3207,7 +3214,7 @@ peg'rule'ArgChunk =
           ; (_, peg'k4) <- PegRt.labeledMessageS "argument" "expected an argument" (PegPrelude.Just (PegRt.voidS peg'rule'SkipToTop)) (PegRt.voidS (PegRt.choice [do { (_, peg'k3) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 324 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 37 #-} not (T.null (T.strip c)) 
-{-# LINE 3211 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 3218 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ))
           ; PegPrelude.pure ((), peg'k3)
           }]))
@@ -3218,7 +3225,7 @@ peg'rule'ArgChunk =
           ; PegPrelude.pure ((
 {-# LINE 324 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 94 #-} Located l c 
-{-# LINE 3222 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 3229 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k4, peg'k6])
           }
       ]))
@@ -3374,14 +3381,14 @@ peg'rule'HsIdent =
           ; (_, peg'k1) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 359 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 19 #-} isIdentChar (firstChar c) && firstChar c /= '\'' 
-{-# LINE 3378 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 3385 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ))
           ; (_, peg'k2) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'HsIdent'1) "HsIdent*1") (peg'rule'IdentChar)
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 359 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 83 #-} () 
-{-# LINE 3385 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 3392 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
           }
       ]))
@@ -3404,7 +3411,7 @@ peg'rule'SkipToTop =
 peg'rule'RecoverTop :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 417 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 15 #-}Top
-{-# LINE 3408 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 3415 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'RecoverTop =
   PegRt.memo peg'memo'RecoverTop "RecoverTop"
@@ -3415,7 +3422,7 @@ peg'rule'RecoverTop =
           ; PegPrelude.pure ((
 {-# LINE 418 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 26 #-} TVerbatim (Loc 0 0 0) T.empty 
-{-# LINE 3419 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 3426 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), peg'k0)
           }
       ]))
@@ -3423,7 +3430,7 @@ peg'rule'RecoverTop =
 peg'rule'RecoverText :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 420 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 16 #-}Text
-{-# LINE 3427 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 3434 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'RecoverText =
   PegRt.memo peg'memo'RecoverText "RecoverText"
@@ -3434,7 +3441,7 @@ peg'rule'RecoverText =
           ; PegPrelude.pure ((
 {-# LINE 421 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 27 #-} T.empty 
-{-# LINE 3438 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 3445 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), peg'k0)
           }
       ]))
@@ -3442,7 +3449,7 @@ peg'rule'RecoverText =
 peg'rule'RecoverExpr :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 423 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 16 #-}(Expr, Int)
-{-# LINE 3446 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 3453 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'RecoverExpr =
   PegRt.memo peg'memo'RecoverExpr "RecoverExpr"
@@ -3453,7 +3460,7 @@ peg'rule'RecoverExpr =
           ; PegPrelude.pure ((
 {-# LINE 424 "grammar/PegSyntax.hpeg" #-}
  {-# COLUMN 27 #-} (EAny, 0) 
-{-# LINE 3457 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
+{-# LINE 3464 "src/Peg/Grammar/SelfHostedSyntax.hs" #-}
     ), peg'k0)
           }
       ]))
