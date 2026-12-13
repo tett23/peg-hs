@@ -88,3 +88,9 @@ V<p, q> <- p q { n }
 T<p> :: Int
 T<p> <- p { 0 }
 #    ^ @keyword.operator
+
+%nomemo-repeat Term 1 # only the plus
+# <- @keyword.directive
+#              ^ @function.call
+#                   ^ @number
+#                     ^ @comment

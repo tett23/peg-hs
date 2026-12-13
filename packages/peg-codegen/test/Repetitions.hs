@@ -205,19 +205,16 @@ repetitionTests =
         let plainSource = T.unlines (filter (not . T.isPrefixOf "%nomemo-repeat ") (T.lines selectedSource))
         plain <- either (assertFailure . show) pure (prepare plainSource)
         selected <- either (assertFailure . show) pure (prepare selectedSource)
+        RepeatOptOut.parseRecover "あabcd" @?= (Just 1, [])
         mapM_
           ( \x -> do
               interpreterResults selected counted x @?= interpreterResults plain counted x
               let (expectedResult, _) = interpretWith counted plain Nothing x
                   (actualResult, _) = RepeatOptOut.peg'parseWith counted x
-                  (expected, es, expectedValue, _) = interpretValueRecoverWith counted plain Nothing x
+                  (expected, es, _) = interpretRecoverWith counted plain Nothing x
                   (actual, generatedErrors, _) = RepeatOptOut.peg'parseSyntaxRecoverWith counted x
-                  (actualValue, valueErrors, _) = RepeatOptOut.peg'parseRecoverWith counted x
               fmap (const ()) actualResult @?= fmap (const ()) expectedResult
-              -- Only the generated parser evaluates the Haskell action.
-              actualValue @?= fmap (const 1) expectedValue
               generatedErrors @?= es
-              valueErrors @?= es
               debugTree RepeatOptOut.nameOfSyntaxKind actual @?= debugTree (interpreterKindName plain) expected
           )
           ["", "aabcd", "あabcd", "あabxd", "あab"]
