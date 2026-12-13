@@ -4,6 +4,10 @@
 この文書は、何を証明したか、証明がどの前提に依存するか、前提をどの検査が見張るかを、公開の入口から順にたどれるように書く。
 数とファイルの行は、この文書を書いた時点の main のファイルから取った。
 
+[root ADR 0131](../docs/adr/0131-separate-caught-and-uncaught-label-proof-obligations.md) の
+ラベルの境界例は `verification/check-strict-label-observation.sh` で単独に検査できる。
+[Lean の依存関係](../docs/lean-dependencies.md) に、検査する定理と、静的検査との対応に残る条件を記す。
+
 ## 用語
 
 [ADR 0097](../docs/adr/0097-verify-hpeg-and-generated-haskell-in-lean.md) は、次の三つの不変条件を定める。

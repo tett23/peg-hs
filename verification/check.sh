@@ -20,6 +20,7 @@ else
   trap 'rm -rf "$work"' EXIT
 fi
 export LEAN_PATH="$work"
+./check-strict-label-observation.sh "$work"
 
 runghc-9.10.3 -Werror ExtractReservedWords.hs ../packages/peg-grammar/src/Peg/Grammar.hs > "$work/GrammarReservedWords.lean"
 lean -DwarningAsError=true -R "$work" -o "$work/GrammarReservedWords.olean" "$work/GrammarReservedWords.lean"
