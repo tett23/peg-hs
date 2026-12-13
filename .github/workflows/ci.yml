@@ -714,6 +714,22 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: lts/*
+      - uses: actions/cache/restore@v6
+        with:
+          path: /home/runner/toolchain/.ghcup
+          key: ghcup-${{ runner.os }}-${{ env.GHC_VERSION }}-${{ env.CABAL_VERSION }}
+      - name: Install GHC and cabal
+        run: |
+          mkdir -p "$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin"
+          ghcup install ghc "$GHC_VERSION" --set
+          ghcup install cabal "$CABAL_VERSION" --set
+          echo "$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin" >> "$GITHUB_PATH"
+      - name: Build peg-hs for the highlighting comparison
+        working-directory: .
+        run: |
+          cabal update
+          cabal build exe:peg-hs
+          echo "PEG_HS=$(cabal list-bin exe:peg-hs)" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm test
       # The generated parser is committed and up to date.

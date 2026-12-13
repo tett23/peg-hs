@@ -122,6 +122,15 @@ Hash <- '#' # リテラルの '#' はコメントではない
 `言語` には英小文字、数字、`_` を使う。
 取り込んだ規則も、根の文法から指定できる。
 
+`peg-hs highlight` は、指定のない `%token` の規則にも名前から種類を付ける。
+名前を大文字と `_` で区切り、comment、string、keyword または reserved、number または numeral・integer・float・decimal、operator、punctuation の順で語を照らす。
+最初に当たった種類を使う。
+
+`embed 言語` を指定できるのは、開きの文字列、中身の繰り返し、閉じの文字列で書いた囲みの規則である。
+基準の範囲出力では両端を `punctuation`、中身を `embed:言語` で塗る。
+TextMate の定義は、中身に埋め込み先の言語のスコープを使う。
+TextMate の埋め込みでは、`'{' (!'}' .)* '}'` のように、閉じを否定の先読みで除いて一文字ずつ読む形を使う。
+
 `%module` の値と `%export` の項目は、生成モジュールにそのまま書き出される。
 そのため peg-hs は、Haskell の宣言として読める値を拒む（[ADR 0080](adr/0080-fixes-of-the-security-audit-of-2026-11-07.md)）。
 `%module` の値は、ドットで区切ったモジュール名である。
