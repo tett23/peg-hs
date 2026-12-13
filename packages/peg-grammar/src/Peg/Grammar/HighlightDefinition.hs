@@ -266,19 +266,19 @@ potential rules seen = \case
   Anything -> (False, True)
   Ref ref | S.notMember ref seen -> maybe (False, False) (potential rules (S.insert ref seen)) (M.lookup ref rules)
   Ref _ -> (False, False)
-  Sequence xs -> foldr together (True, False) (map next xs)
-  Choice xs -> foldr union (False, False) (map next xs)
-  Star x -> (True, snd (next x))
-  Plus x -> next x
-  Optional x -> (True, snd (next x))
-  Look True x -> (uncurry (||) (next x), False)
+  Sequence xs -> foldr together (True, False) (map classify xs)
+  Choice xs -> foldr union (False, False) (map classify xs)
+  Star x -> (True, snd (classify x))
+  Plus x -> classify x
+  Optional x -> (True, snd (classify x))
+  Look True x -> (uncurry (||) (classify x), False)
   Look False (Sequence []) -> (False, False)
   Look False _ -> (True, False)
-  Label x -> next x
+  Label x -> classify x
   Region {} -> (False, True)
   _ -> (False, False)
   where
-    next = potential rules seen
+    classify = potential rules seen
     together (emptyA, consumeA) (emptyB, consumeB) =
       (emptyA && emptyB, (emptyA && consumeB) || (consumeA && (emptyB || consumeB)))
     union (emptyA, consumeA) (emptyB, consumeB) = (emptyA || emptyB, consumeA || consumeB)
