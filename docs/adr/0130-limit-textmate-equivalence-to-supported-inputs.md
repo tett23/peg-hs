@@ -1,6 +1,6 @@
 # ADR 0130: ハイライトを生成するときの一致条件を明確にする
 
-Status: proposed
+Status: accepted-pending
 
 ## 文脈
 

@@ -1,6 +1,6 @@
 # ADR 0129: 規則内の繰り返しごとにメモ化を外せるようにする
 
-Status: proposed
+Status: accepted-pending
 
 ## 文脈
 

@@ -1,6 +1,6 @@
 # ADR 0131: ラベルを捕捉する場合と入口まで届く場合の証明を分ける
 
-Status: proposed
+Status: accepted-pending
 
 ## 文脈
 

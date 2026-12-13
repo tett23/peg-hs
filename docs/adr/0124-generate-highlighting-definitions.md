@@ -1,6 +1,6 @@
 # ADR 0124: hpeg から TextMate と tree-sitter のハイライトの定義を生成する
 
-Status: accepted-pending
+Status: superseded-pending [{"part":"TextMate の変換可否とラベル付き失敗、I1・I7 および対応するテスト設計","by":["docs/adr/0130-limit-textmate-equivalence-to-supported-inputs.md"],"kind":"replace"}]
 
 ## 文脈
 

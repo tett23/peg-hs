@@ -1,6 +1,6 @@
 # ADR 0122: 繰り返しを位置ごとにメモ化する
 
-Status: accepted
+Status: superseded [{"part":"実装しないこと（繰り返しのメモ化を外す記法）と不変条件の対象文法","by":["docs/adr/0129-selectively-disable-repetition-memoisation.md"],"kind":"replace"}]
 
 ## 文脈
 
