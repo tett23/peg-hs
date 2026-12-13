@@ -262,6 +262,9 @@ source-repository-package
 - `%recover` を書いた文法では、誤りから回復して複数の誤りを返す `parseRecover`。`%syntax` も書くと、誤りのノードを含む構文木を返す `parseSyntaxRecover` も公開する（[ADR 0021](docs/adr/0021-error-recovery.md)）
 - `%env` を書いた文法では、どの入口も最初の引数に解析環境の値を取る（[ADR 0012](docs/adr/0012-context-sensitive-extensions.md)）
 
+構文木の走査で種類、子のラベル、トークンのテキストだけを使う場合は、`Peg.Runtime.Syntax.syntaxGreen` で green tree を取得する。
+取得は定数時間で、走査時に位置と親を持つビューの組み立てを省ける。 [ADR 0134](docs/adr/0134-expose-the-green-syntax-tree.md)
+
 詳しい一覧は、Hackage の文書（peg-codegen の `Peg.Codegen` と peg-runtime の `Peg.Runtime`）にある。
 入口と `%syntax` の名前は、`gen --export` でプログラムが使うものだけに狭められる（[ADR 0061](docs/adr/0061-select-generated-exports.md)）。
 

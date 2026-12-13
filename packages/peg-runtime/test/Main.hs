@@ -11,10 +11,11 @@ import qualified Data.Text.Encoding as TE
 import Data.Word (Word8)
 import Peg.Runtime (Utf8Error (..), decodeInput, renderUtf8Error)
 import Peg.Runtime.Internal
+import qualified Peg.Runtime.Syntax as Syntax
 import CborTests (cborTests)
 import Test.Tasty
 import Test.Tasty.HUnit
-import Test.Tasty.QuickCheck
+import Test.Tasty.QuickCheck hiding (label)
 
 main :: IO ()
 main =
@@ -28,6 +29,7 @@ main =
       , leftRecursionTests
       , columnTests
       , recoveryTests
+      , greenTreeTests
       , expectingTests
       , messageTests
       , inputTests
@@ -413,6 +415,67 @@ recoveryTests =
         v @?= Just (Add (Add (Leaf 1) (Leaf (-1))) (Leaf 2))
         ranges errs @?= [(Just "num", (2, 3))]
     ]
+
+-- Green tree traversal ---------------------------------------------------------
+
+data TreeView
+  = ViewNode Syntax.SyntaxKind [(Maybe T.Text, TreeView)]
+  | ViewToken Syntax.SyntaxKind T.Text
+  deriving (Eq, Show)
+
+greenView :: Syntax.GreenNode -> TreeView
+greenView n = ViewNode (Syntax.greenNodeKind n) (map child (Syntax.greenNodeChildren n))
+  where
+    child (l, Syntax.GreenNodeElement m) = (l, greenView m)
+    child (l, Syntax.GreenTokenElement t) = (l, ViewToken (Syntax.greenTokenKind t) (Syntax.greenTokenText t))
+
+positionedView :: Syntax.SyntaxNode -> TreeView
+positionedView n = ViewNode (Syntax.syntaxKind n) (map child (Syntax.syntaxChildrenWithTokens n))
+  where
+    child (Syntax.NodeElement m) = (Syntax.syntaxLabel m, positionedView m)
+    child (Syntax.TokenElement t) = (Syntax.tokenLabel t, ViewToken (Syntax.tokenKind t) (Syntax.tokenText t))
+
+greenTreeTests :: TestTree
+greenTreeTests =
+  testGroup
+    "green trees"
+    [ testCase "root ADR 0134 I1: an empty parse has a green root with no children" $ do
+        let (root, errors, _) = runSyntaxRecover defaultConfig (pure NoStore) (plain (pure ())) rootKind ""
+        errors @?= []
+        greenView (Syntax.syntaxGreen root) @?= ViewNode rootKind []
+        greenView (Syntax.syntaxGreen root) @?= positionedView root
+    , testCase "root ADR 0134 I1: preserve labelled siblings, whitespace and token text" $ do
+        let (root, errors, _) = parsePair "(あ A)"
+        errors @?= []
+        map Syntax.elementLabel (Syntax.syntaxChildrenWithTokens root) @?= [Nothing, Just "first", Nothing, Just "second", Nothing]
+        greenView (Syntax.syntaxGreen root) @?= positionedView root
+    , testCase "root ADR 0134 I1: start from a subtree at a nonzero UTF-8 offset" $ do
+        let (root, _, _) = parsePair "(あ A)"
+        case Syntax.syntaxChildren root of
+          [_, second] -> do
+            Syntax.syntaxRange second @?= (5, 6)
+            greenView (Syntax.syntaxGreen second) @?= positionedView second
+          children -> assertFailure ("expected two child nodes, got " <> show children)
+    , testCase "root ADR 0134 I1: include zero-width recovery at an unfinished expression" $ do
+        let (root, errors, _) = parsePair "(あ A"
+        map syntaxErrorRange errors @?= [(6, 6)]
+        [(Syntax.syntaxKind n, Syntax.syntaxRange n) | n <- Syntax.syntaxChildren root, Syntax.syntaxKind n == Syntax.errorKind]
+          @?= [(Syntax.errorKind, (6, 6))]
+        Syntax.syntaxText root @?= "(あ A"
+        greenView (Syntax.syntaxGreen root) @?= positionedView root
+    ]
+  where
+    rootKind = Syntax.SyntaxKind 2
+    wordKind = Syntax.SyntaxKind 3
+    whitespaceKind = Syntax.SyntaxKind 4
+    pair = node rootKind $ do
+      lit "(" "'('"
+      (_, first) <- label "first" (node wordKind (label "text" (plain (lit "あ" "'あ'"))))
+      (_, whitespace) <- token whitespaceKind (plain (lit " " "' '"))
+      (_, second) <- label "second" (node wordKind (label "text" (plain (lit "A" "'A'"))))
+      (_, close) <- labeledS "close" (Just (plain (pure ()))) (plain (lit ")" "')'"))
+      pure ((), first <> whitespace <> second <> close)
+    parsePair = runSyntaxRecover defaultConfig (pure NoStore) pair rootKind
 
 -- Display names of rules (ADR 0089) -------------------------------------------
 
