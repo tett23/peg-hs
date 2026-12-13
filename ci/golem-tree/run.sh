@@ -4,7 +4,7 @@ work=${1:?experiment directory}
 here=$(cd -- "$(dirname -- "$0")" && pwd)
 memo="$here/../golem-memo"
 repo=$(git -C "$here" rev-parse --show-toplevel)
-peg=065acb7a41519cef63b27c309d51e6300533590d
+peg=8055e5245e04b30c2816655c107c3db7c48cfa36
 golem=f0da5465ac0d62cce52f6be0b2050be5e6034333
 mkdir -p "$work"/{source,logs,obj} "$work/src/Golem/"{Parser,Syntax}
 logs="$work/logs"
@@ -25,7 +25,10 @@ git -C "$repo" archive "$peg" | tar -xf - -C "$work/source"
   cabal build -j2 exe:peg-hs
 ) > "$logs/cli-build.log" 2>&1
 cli=$(cd "$work/source" && cabal list-bin exe:peg-hs)
-"$cli" gen "$memo/Golem.hpeg" --Werror --export parseSyntaxRecover --export nameOfSyntaxKind -o "$work/src/Golem/Parser/Generated.hs" > "$logs/generation.log" 2>&1
+awk '{print} $0 == "%syntax" {print "%nomemo-repeat Text 1\n%nomemo-repeat Ws 1"}' "$memo/Golem.hpeg" > "$work/Golem.hpeg"
+grep -Fx '%nomemo-repeat Text 1' "$work/Golem.hpeg" > /dev/null
+grep -Fx '%nomemo-repeat Ws 1' "$work/Golem.hpeg" > /dev/null
+"$cli" gen "$work/Golem.hpeg" --Werror --export parseSyntaxRecover --export nameOfSyntaxKind -o "$work/src/Golem/Parser/Generated.hs" > "$logs/generation.log" 2>&1
 node "$memo/fixtures.mjs" "$work/inputs"
 (cd "$work/inputs" && shasum -a 256 *.gm) > "$logs/input-sha256.tsv"
 fetch() {
@@ -46,7 +49,7 @@ for mode in original green; do
     -i"$work/src" -i"$runtime" -outputdir "$work/obj" "$here/ProbeCst.hs" -o "$work/$mode" > "$logs/$mode-build.log" 2>&1
 done
 for n in 100000 1000000; do
-  for rep in 1 2 3 4 5; do
+  for rep in 1 2 3 4 5 6 7; do
     if (( rep % 2 == 0 )); then modes=(green original); else modes=(original green); fi
     for mode in "${modes[@]}"; do
       stem="$logs/$mode-$n-edited-convert-$rep"
