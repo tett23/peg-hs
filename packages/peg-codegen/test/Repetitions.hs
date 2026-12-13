@@ -214,7 +214,8 @@ repetitionTests =
                   (actual, generatedErrors, _) = RepeatOptOut.peg'parseSyntaxRecoverWith counted x
                   (actualValue, valueErrors, _) = RepeatOptOut.peg'parseRecoverWith counted x
               fmap (const ()) actualResult @?= fmap (const ()) expectedResult
-              fmap (T.pack . show) actualValue @?= fmap RJ.renderJson expectedValue
+              -- Only the generated parser evaluates the Haskell action.
+              actualValue @?= fmap (const 1) expectedValue
               generatedErrors @?= es
               valueErrors @?= es
               debugTree RepeatOptOut.nameOfSyntaxKind actual @?= debugTree (interpreterKindName plain) expected
