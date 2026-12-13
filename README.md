@@ -255,6 +255,9 @@ A generated module also exports:
 - with `%recover`, `parseRecover`, which recovers from errors and returns all of them, and, with `%syntax` too, `parseSyntaxRecover`, which returns the syntax tree with error nodes ([ADR 0021](docs/adr/0021-error-recovery.md));
 - with `%env`, every entry point takes the value of the parse environment as its first argument ([ADR 0012](docs/adr/0012-context-sensitive-extensions.md)).
 
+Use `Peg.Runtime.Syntax.syntaxGreen` when a syntax tree traversal needs only kinds, child labels, and token text.
+It returns the node's green tree in constant time, so the traversal can skip building views with positions and parents. [ADR 0134](docs/adr/0134-expose-the-green-syntax-tree.md)
+
 The Haddock of `Peg.Codegen` (peg-codegen) and `Peg.Runtime` (peg-runtime) has the full list.
 
 The entry points take `Text`.

@@ -185,6 +185,10 @@ Concatenating the tree gives back the original input.
 From each node of the tree, its parent and its absolute position can be followed, and a typed accessor function is generated for each binding.
 It is for uses that handle white space and comments, such as linters and formatters.
 
+For traversals that only need kinds, child labels, and token text, `Peg.Runtime.Syntax.syntaxGreen :: SyntaxNode -> GreenNode` returns the green node held by a root or subtree in constant time.
+`greenNodeChildren` lists its children in source order, paired with their optional binding labels.
+The current node's absolute offset, parent, and label in its parent are available through its `SyntaxNode` view. [ADR 0134](adr/0134-expose-the-green-syntax-tree.md)
+
 A grammar that uses only the syntax tree can be written with `%syntax` and without type annotations or actions.
 The value of a rule without a type annotation is `()` even when it contains captures or calls of rules with type annotations, and the user takes values out of the syntax tree ([ADR 0068](adr/0068-untyped-rules-in-syntax-grammars.md)).
 The cost of building the syntax tree is the same in this style too, so a grammar that needs speed is written without `%syntax`, with type annotations and actions.

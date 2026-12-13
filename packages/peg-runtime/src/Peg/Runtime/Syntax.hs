@@ -5,7 +5,19 @@
 -- A t'GreenNode' is an immutable tree of kinds and text: every byte of the
 -- input belongs to exactly one token, so the text of the tree is the input.
 -- t'SyntaxNode' and t'SyntaxToken' wrap green elements with their absolute
--- offset and parent, and are what applications navigate.
+-- offset and parent. For traversals that use kinds, child labels and token
+-- text, 'syntaxGreen' gives direct access to the green tree (ADR 0134):
+--
+-- @
+-- data Tree = Node SyntaxKind [(Maybe Text, Tree)] | Token SyntaxKind Text
+--
+-- convert :: SyntaxNode -> Tree
+-- convert = go . syntaxGreen
+--   where
+--     go n = Node (greenNodeKind n) (map (fmap child) (greenNodeChildren n))
+--     child (GreenNodeElement n) = go n
+--     child (GreenTokenElement t) = Token (greenTokenKind t) (greenTokenText t)
+-- @
 --
 -- Parsers generated from a grammar with @%syntax@ build these trees. For a
 -- grammar with the rules @Expr@ and @Num@, the generated module exports:
@@ -49,6 +61,7 @@ module Peg.Runtime.Syntax
   , SyntaxNode
   , SyntaxToken
   , SyntaxElement (..)
+  , syntaxGreen
   , syntaxKind
   , syntaxLabel
   , syntaxRange
@@ -190,6 +203,11 @@ instance Eq SyntaxElement where
   NodeElement a == NodeElement b = a == b
   TokenElement a == TokenElement b = a == b
   _ == _ = False
+
+-- | The green node already held by this view, in constant time.
+-- Use 'greenNodeChildren' to traverse it in source order with child labels.
+syntaxGreen :: SyntaxNode -> GreenNode
+syntaxGreen = snGreen
 
 -- | The kind of a node.
 syntaxKind :: SyntaxNode -> SyntaxKind
