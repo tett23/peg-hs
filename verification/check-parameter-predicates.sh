@@ -3,8 +3,9 @@ set -eu
 cd "$(dirname "$0")/.."
 support=packages/peg-grammar/src/Peg/Grammar/SelfHostedSupport.hs
 grammar=packages/peg-grammar/grammar/PegRules.hpeg
+# Top-level Haskell comments document the pinned helper code.
 actual=$({
-  sed -n '/^paramFormMessage ::/,/^param l c =/p' "$support"
+  sed -n '/^paramFormMessage ::/,/^param l c =/{ /^--[[:space:]]/!p; }' "$support"
   sed -n -e '/^ParamChunk <-/p' -e '/^TypeText <-/p' -e '/^ArgChunk <-/p' "$grammar"
   sed -n -e '/^isIdentStart ::/,/^  Nothing -> False$/p' -e '/^toParam ::/,/^  _ -> Left /p' \
     packages/peg-grammar/src/Peg/Grammar/Assemble.hs

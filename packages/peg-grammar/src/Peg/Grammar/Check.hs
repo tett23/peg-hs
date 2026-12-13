@@ -15,7 +15,7 @@
 --
 -- @
 -- case expandTemplates g0 >>= check of
---   Left diags -> mapM_ (TIO.putStrLn . renderDiagnostic file) (templateNotes g0 diags)
+--   Left diags -> mapM_ (TIO.putStrLn . renderDiagnostic file (grammarImports g0)) (templateNotes g0 diags)
 --   Right analysis -> print (analysisLeftRecursive analysis)
 -- @
 --
@@ -142,7 +142,8 @@ data Repetition = Repetition
   -- contain @*@.
   , repetitionMemoised :: Bool
   -- ^ Whether the suffixes of the repetition are memoised: the rule is
-  -- memoised (not @%nomemo@), and the expression repeated refers to no
+  -- memoised (not @%nomemo@), the repetition is not in @%nomemo-repeat@,
+  -- and the expression repeated refers to no
   -- binding of the rule outside the repetition, in a predicate or an
   -- argument. Such a binding would make the suffix depend on its value,
   -- which is not part of the key.
@@ -161,7 +162,9 @@ ruleRepetitions :: Grammar -> Analysis -> Rule -> [Repetition]
 ruleRepetitions g an r = zipWith repetition [1 :: Int ..] (concatMap alternative (ruleAlts r))
   where
     memoised = ruleMemoisation g an r /= NotMemoised
-    repetition n free = Repetition (ruleName r <> "*" <> T.pack (show n)) (memoised && free)
+    excluded = S.fromList [n | (name, n) <- grammarNoMemoRepeats g, unLoc name == ruleName r]
+    repetition n free =
+      Repetition (ruleName r <> "*" <> T.pack (show n)) (memoised && free && S.notMember (toInteger n) excluded)
     -- The bindings at the top of the alternative on the left of each
     -- element are those that its code can see (ADR 0082, ADR 0083).
     alternative a = concat [inExpr visible (itemExpr i) | (visible, i) <- zip (scanl bind S.empty (altItems a)) (altItems a)]
@@ -235,7 +238,7 @@ checkLibrary g = case grammarRules g of
 checkRules :: Bool -> Grammar -> Rule -> Either [Diagnostic] Analysis
 checkRules root g firstRule =
   case sortOn diagLoc (if root then errors else libraryErrors) of
-    [] -> Right (Analysis start lr nullable units classes)
+    [] -> Right analysis
     es -> Left es
   where
     libraryErrors =
@@ -255,6 +258,7 @@ checkRules root g firstRule =
     lr = leftRecursiveRules (M.fromList [(unLoc l, unLoc r) | (l, r) <- grammarRecovers g]) rules
     classes = classify g
     units = classUnits classes
+    analysis = Analysis start lr nullable units classes
     errors =
       undefinedErrors
         ++ arityErrors
@@ -269,6 +273,7 @@ checkRules root g firstRule =
         ++ concatMap hygieneErrors (grammarVerbatim g)
         ++ languageErrors
         ++ nomemoErrors
+        ++ nomemoRepeatErrors
         ++ syntaxErrors
         ++ recoverErrors
 
@@ -376,6 +381,22 @@ checkRules root g firstRule =
       | Located l n <- grammarNoMemo g
       , S.member n lr
       ]
+
+    -- ADR 0129. Validate against the repetitions that would be memoised
+    -- without any overrides, using the numbering shared with parser generation.
+    nomemoRepeatErrors =
+      [ Diagnostic l msg
+      | (Located l name, n) <- grammarNoMemoRepeats g
+      , Just msg <- [noMemoRepeatError name n]
+      ]
+    withoutOverrides = g {grammarNoMemoRepeats = []}
+    noMemoRepeatError name n = case M.lookup name ruleMap of
+      Nothing -> Just ("undefined rule " <> name <> " in %nomemo-repeat")
+      Just r -> case lookup n (zip [1 ..] (ruleRepetitions withoutOverrides analysis r)) of
+        Nothing -> Just ("rule " <> name <> " has no repetition " <> T.pack (show n))
+        Just rep
+          | not (repetitionMemoised rep) -> Just ("repetition " <> repetitionName rep <> " is already not memoised")
+          | otherwise -> Nothing
 
     -- ADR 0019
     tokenNames = S.fromList (map unLoc (grammarTokens g))

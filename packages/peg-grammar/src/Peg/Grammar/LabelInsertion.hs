@@ -27,7 +27,7 @@
 --
 -- @
 -- case insertLabels [] src of
---   Left diags -> mapM_ (TIO.putStrLn . renderDiagnostic \"Calc.hpeg\") diags
+--   Left diags -> mapM_ (TIO.putStrLn . renderDiagnostic \"Calc.hpeg\" []) diags
 --   Right (labels, out) -> do
 --     mapM_ (\\i -> print (insertionStart i, insertionName i)) labels
 --     TIO.writeFile \"Calc.hpeg\" out
@@ -548,6 +548,7 @@ eraseGrammar g =
     , grammarEnv = fmap erase (grammarEnv g)
     , grammarTabstop = fmap erase (grammarTabstop g)
     , grammarNoMemo = map erase (grammarNoMemo g)
+    , grammarNoMemoRepeats = [(erase name, n) | (name, n) <- grammarNoMemoRepeats g]
     , grammarLanguages = map erase (grammarLanguages g)
     , grammarSyntax = fmap (const z) (grammarSyntax g)
     , grammarTokens = map erase (grammarTokens g)

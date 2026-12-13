@@ -302,6 +302,16 @@
           }
         ]
       },
+      "number": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "repetition_number",
+            "named": true
+          }
+        ]
+      },
       "string": {
         "multiple": false,
         "required": false,
@@ -919,6 +929,10 @@
   },
   {
     "type": "import_path",
+    "named": true
+  },
+  {
+    "type": "repetition_number",
     "named": true
   },
   {

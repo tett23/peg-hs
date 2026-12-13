@@ -7,6 +7,7 @@
 (directive_name) @keyword.directive
 
 (directive_argument) @string.special
+(repetition_number) @number
 
 (module_name) @module
 

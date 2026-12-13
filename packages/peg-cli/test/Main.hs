@@ -357,6 +357,61 @@ genBytes =
           ]
       )
 
+highlightTests :: TestTree
+highlightTests =
+  testGroup "highlight (root ADR 0124 and root ADR 0130)"
+    [ goldenVsString "root ADR 0124 T9: peg-hs help highlight" "test/golden/help-highlight.txt" (stdoutOf ["help", "highlight"])
+    , testCase "root ADR 0130 I5: labelled failure skips to the next candidate" $
+        withGrammar ["%highlight A keyword", "%highlight B string", "A <- ('a' ^bad) / 'b'", "B <- 'b'"] "あb" $ \dir -> do
+          pegHsIn dir ranges @?=> (ExitSuccess, "3 4 string\n", "")
+          (code, _, err) <- pegHsIn dir textmate
+          code @?= ExitFailure 1
+          assertBool err ("labelled failure" `isInfixOf` err)
+    , testCase "root ADR 0130 I1: a direct or referenced multiline lookahead is rejected" $
+        forM_ ["A <- 'if' &'\\nx'", "A <- 'if' &B\nB <- '\\nx'"] $ \rule ->
+          withGrammar ["%highlight A keyword", rule] "if\nx" $ \dir -> do
+            pegHsIn dir ranges @?=> (ExitSuccess, "0 2 keyword\n", "")
+            (code, _, err) <- pegHsIn dir textmate
+            code @?= ExitFailure 1
+            assertBool err ("line" `isInfixOf` err && "A" `isInfixOf` err)
+    , testCase "root ADR 0130 I3: a comment without its closing delimiter has no reference range" $
+        withGrammar ["%highlight Comment comment", "Comment <- '/*' (!'*/' .)* '*/'"] "/* あ\nb */\n/* missing" $ \dir -> do
+          pegHsIn dir ranges @?=> (ExitSuccess, "0 11 comment\n", "")
+          (code, _, err) <- pegHsIn dir textmate
+          (code, err) @?= (ExitSuccess, "")
+    , testCase "root ADR 0124 I3: recursive regions and embedded regions use nested UTF-8 ranges" $
+        withGrammar ["%highlight Block comment", "%highlight Code embed haskell", "Block <- '{' (Block / !'}' .)* '}'", "Code <- '%{' (!'}%' .)* '}%'"] "{あ{b}}%{c\nd}%" $ \dir ->
+          pegHsIn dir ranges @?=> (ExitSuccess, "0 8 comment\n4 7 comment\n8 10 punctuation\n10 13 embed:haskell\n13 15 punctuation\n", "")
+    , testCase "root ADR 0130 I4: highlighting preserves generated source apart from moved LINE pragmas" $
+        withGrammar ["S <- 'a' { () }"] "a" $ \dir -> do
+          let gen flag = do
+                writeFile (dir </> "G.hpeg") ("%module M\n" <> flag <> "S <- 'a' { () }\n")
+                (code, _, err) <- pegHsIn dir ["gen", "G.hpeg", "-o", "M.hs"]
+                (code, err) @?= (ExitSuccess, "")
+                parsed <- pegHsIn dir ["parse", "--interpret", "G.hpeg", "in.txt"]
+                output <- TIO.readFile (dir </> "M.hs")
+                pure (output, parsed)
+          (plain, parsed) <- gen "\n"
+          (same, parsedSame) <- gen "%highlight S keyword\n"
+          (inserted, parsedInserted) <- gen "\n%highlight S keyword\n"
+          same @?= plain
+          parsedSame @?= parsed
+          parsedInserted @?= parsed
+          let at n = T.pack ("{-# LINE " <> n <> " \"G.hpeg\" #-}")
+          assertBool "a source line pragma should move" (inserted /= plain)
+          inserted @?= T.replace (at "3") (at "4") plain
+    ]
+  where
+    ranges = ["highlight", "G.hpeg", "--format", "ranges", "--input", "in.txt"]
+    textmate = ["highlight", "G.hpeg", "--format", "textmate"]
+    withGrammar rules input action = do
+      tmp <- getTemporaryDirectory
+      withWorkDirIn (pure . ("peg-highlight-" <>) . show) tmp $ \dir -> do
+        writeFile (dir </> "G.hpeg") (unlines ("%module M" : rules))
+        TIO.writeFile (dir </> "in.txt") (T.pack input)
+        action dir
+    actual @?=> expected = actual >>= (@?= expected)
+
 main :: IO ()
 main = do
   writeGhcWrapper
@@ -415,6 +470,7 @@ main = do
               assertBool out ("wrote " `isInfixOf` out)
               err @?= ""
           ]
+      , highlightTests
       , testGroup
           "the details of the command line (ADR 0046)"
           [ goldenVsString "ADR 0105 A1, ADR 0107 A1: peg-hs help parse" "test/golden/help-parse.txt" (stdoutOf ["help", "parse"])
@@ -1381,6 +1437,18 @@ importTests =
         (code, _, err) <- pegHsIn dir ["gen", "grammar/G.hpeg"]
         code @?= ExitFailure 1
         err @?= "grammar/lex/Word.hpeg:3:13: error: undefined rule Missing\n"
+    , testCase "ADR 0096: gen names the files of a template call and a continuation" $ do
+        let tmpl = "%module M\n%import lex/Lib.hpeg\n\nS :: Int\nS <- O<'a'>\n"
+            arg = "%module M\n%import lex/Q.hpeg\n\nS :: ()\nS <- P<('a' ('b' ^l))> { () }\n"
+            lib = "%library\n\nO<p> :: Int\n\nO<p> <- p\n"
+            q = "%library\n\nP<x> :: ()\nP<x> <- x? 'a' { () }\n"
+        dir <- treeWith "import-embedded-positions" [("g/Tmpl.hpeg", tmpl), ("g/Arg.hpeg", arg), ("g/lex/Lib.hpeg", lib), ("g/lex/Q.hpeg", q)]
+        (code, _, err) <- pegHsIn dir ["gen", "g/Tmpl.hpeg"]
+        code @?= ExitFailure 1
+        err @?= "g/lex/Lib.hpeg:5:9: error: an alternative without an action must have exactly one element with a value, but it has none (in the template O, expanded at g/Tmpl.hpeg:5:6)\n"
+        (warnCode, _, warn) <- pegHsIn dir ["gen", "g/Arg.hpeg"]
+        warnCode @?= ExitSuccess
+        warn @?= "g/Arg.hpeg:5:14: warning: the label l may reject valid input: where it fails, the parse can continue at g/lex/Q.hpeg:4:12\n"
     , testCase "gen generates a grammar with a library, and a library is not a grammar to generate" $ do
         dir <- treeWith "import-gen-ok" [("G.hpeg", importingGrammar), ("lex/Word.hpeg", wordLibrary)]
         (code, _, err) <- pegHsIn dir ["gen", "G.hpeg"]

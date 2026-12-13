@@ -66,6 +66,11 @@ formatTests files =
         out <- either (assertFailure . show) pure (formatGrammar src)
         out @?= "%module M\n\nS :: ()\nS <- T<'a', 'b'>(x  +  1) T<'c'> (U) { () }\n"
         formatGrammar out @?= Right out
+    , testCase "ADR 0129: formatting preserves the repetition selector and its comment" $ do
+        let src = "%module M\n%nomemo-repeat   S 1  # selector\nS <- 'a'*\n"
+            expected = "%module M\n%nomemo-repeat S 1 # selector\n\nS <- 'a'*\n"
+        formatGrammar src @?= Right expected
+        grammarComments src @?= ["# selector"]
     , testCase "a grammar with a syntax error is not formatted" $
         assertBool "error" (isLeft (formatGrammar "%module M\nA :: ()\nA <- 'a { () }\n"))
     ]

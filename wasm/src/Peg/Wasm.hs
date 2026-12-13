@@ -42,7 +42,7 @@ import Peg.Grammar.Labels (labelWarnings)
 import Peg.Grammar.Parser (parseGrammar, parseTops)
 import Peg.Grammar.Templates (expandTemplates, templateNotes)
 import Peg.Grammar.Types (Classification (..), classify, dataTypeText)
-import Peg.Lsp.Interpret (Predicates, diagnostic, entryOf, grammarOf, importsOf, interpreted, predicatesOf)
+import Peg.Lsp.Interpret (Predicates, diagnostic, diagnosticAt, entryOf, grammarOf, importsOf, interpretedAt, predicatesOf)
 import Peg.Lsp.Json
 import Peg.Runtime (Expected (..), ParseError (..), Pos (..), renderParseError)
 import Peg.Runtime.Cbor (renderCbor)
@@ -116,8 +116,8 @@ parseInputJson = respond treeResponse
 treeResponse :: Value -> Either Text Value
 treeResponse req = do
   _ <- formatOf req
-  (libraries, grammar, input, entry, predicates) <- parseRequest req
-  pure $ case interpreted predicates libraries grammar entry of
+  (source, libraries, grammar, input, entry, predicates) <- parseRequest req
+  pure $ case interpretedAt source predicates libraries grammar entry of
     Left ds -> object [("diagnostics", Array ds), ("accepted", Null), ("parseError", Null), ("tree", Null)]
     Right (ws, ip) -> case interpret ip entry input of
       Left err -> result ws (Bool False) (parseErrorValue err) Null
@@ -167,8 +167,8 @@ parseInput t = case parseJson t of
     Right Tree -> TE.encodeUtf8 (either errorJson renderJson (treeResponse req))
     Right f -> either (errorResponse f) id (answer f <$> parseRequest req)
   where
-    answer f (libraries, grammar, input, entry, predicates) =
-      let prepared = interpreted predicates libraries grammar entry
+    answer f (source, libraries, grammar, input, entry, predicates) =
+      let prepared = interpretedAt source predicates libraries grammar entry
           diagnostics = either id fst prepared
        in case f of
             Cbor -> renderCbor (RJ.JObject [("diagnostics", RJ.JArray (map runtimeJson diagnostics)), ("result", either (const RJ.JNull) (\(_, ip) -> parseResult ip entry input) prepared)])
@@ -203,10 +203,9 @@ formatOf req = case member "format" req of
   Just (String "cbor") -> Right Cbor
   Just _ -> Left "format is not one of tree, cst, json or cbor"
 
--- The libraries, the grammar, the input, the entry and the predicates of
--- a request of parse, read in the order grammar, input, entry, imports and
--- predicates.
-parseRequest :: Value -> Either Text ([(FilePath, Text)], Text, Text, Maybe Text, Predicates)
+-- The grammar and input, libraries, and options of a parse request.
+-- Validate the source name last, preserving the existing request errors.
+parseRequest :: Value -> Either Text (FilePath, [(FilePath, Text)], Text, Text, Maybe Text, Predicates)
 parseRequest req = do
   grammar <- grammarOf req
   input <- case member "input" req of
@@ -215,7 +214,8 @@ parseRequest req = do
   entry <- entryOf req
   libraries <- importsOf req
   predicates <- predicatesOf req
-  pure (libraries, grammar, input, entry, predicates)
+  source <- optional "sourceName" asText "a string" "Grammar.hpeg" req
+  pure (T.unpack source, libraries, grammar, input, entry, predicates)
 
 -- A value of JSON as one of peg-runtime, for CBOR (ADR 0112). The members
 -- keep their order. A number that is not an integer, which no diagnostic
@@ -306,7 +306,7 @@ analysis opts libraries src = case parseGrammar src of
     response errors warnings parsed expanded code =
       let imports = maybe [] grammarImports parsed
        in object
-            [ ("diagnostics", Array (map (diagnostic imports "warning") warnings ++ map (diagnostic imports "error") errors))
+            [ ("diagnostics", Array (map (diagnosticAt (optSourceName opts) imports "warning") warnings ++ map (diagnosticAt (optSourceName opts) imports "error") errors))
             , ("ast", maybe Null (grammarNode tops) parsed)
             , ("types", maybe Null (String . types) expanded)
             , ("module", maybe Null String code)

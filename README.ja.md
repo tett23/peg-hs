@@ -98,6 +98,8 @@ Sp <- ' '*
 `Sp` のように型注釈がなく値を持たない規則の型は `()` である。引数付き規則と雛形には型注釈が要る（[ADR 0066](docs/adr/0066-omit-unit-type-annotations.md)）。
 `l:Expr` は結果に名前を付け（束縛）、`{ Add l r }` はアクションである。
 規則の引数名と束縛名には、`case` などの Haskell の予約語を使えない。`RecursiveDo` の `mdo` など、言語拡張で予約される名前は `%language` に従って検査する。引数名の `_` はワイルドカードとして使え、メモ化するときはその成分のキーを `()` にする（[ADR 0097](docs/adr/0097-verify-hpeg-and-generated-haskell-in-lean.md)）。
+
+`%nomemo-repeat Rule 1` で、規則内の繰り返しを番号で選んでメモ化の対象から外せる（[ADR 0129](docs/adr/0129-selectively-disable-repetition-memoisation.md)）。
 `$[0-9]+` は、読んだ範囲の文字列（`Text`）を値にする。
 記法の詳しい解説は [docs/syntax.md](docs/syntax.md) にある。
 
@@ -326,6 +328,7 @@ Assign <- n:Ident '=' Sp v:Ident { (n, v) }
 ライブラリは `%library` のほかに指示と verbatim ブロックを持てず、ライブラリの Haskell は文法のモジュールの中で解決される。
 取り込みは一段だけで、ライブラリは取り込みを書けない。
 `gen`、`parse`、`test`、`lint`、`label`、言語サーバー、peg-hooks、WebAssembly がライブラリを読み、ライブラリの中の誤りは `grammar/lex/Ident.hpeg:行:桁: error: ...` の形でライブラリの位置に報告する。
+文言の中で別のファイルの位置を指すときは、そのファイル名も付ける。
 決まりは [docs/syntax.md](docs/syntax.md#ほかのファイルの規則を取り込む) にある。
 
 ## ビルドの中でモジュールを生成する
@@ -690,6 +693,7 @@ static class Peghs
 | `peg-hs test [GRAMMAR.hpeg\|DIR...] [--accept]` | 文法の入力の例を解析して、期待と比べる |
 | `peg-hs lsp` | 言語サーバーを標準入出力で動かす |
 | `peg-hs ffi GRAMMAR.hpeg -o DIR [--prefix NAME]` | 文法の C のライブラリのソースを書く（[C と Rust から文法を使う](#c-と-rust-から文法を使う)） |
+| `peg-hs highlight GRAMMAR.hpeg --format FORMAT` | TextMate の文法を生成するか、基準のハイライト範囲を表示する |
 
 終了状態は、成功で 0、コマンドの使い方の誤りで 2 である。`-o` の無い `ffi` や、`[a-z_][a-z0-9_]*` に合わない `--prefix` も、使い方の誤りである。
 文法の誤り、読み書きできないファイル、`lint` の警告、`fmt --check` で見つかった整形されていないファイル、`gen --Werror` での警告、`test` で通らない例、`ffi` が扱わない文法（`%env` を持つもの、`%module` が `PegHsFfi` か `Peg.Runtime` のもの、既定の prefix が `[a-z_][a-z0-9_]*` に合わないもの）では 1 になる。
@@ -876,6 +880,7 @@ CI は、Memo と Golem の文法で、言語サーバーの編集応答時間�
 下の設定は四つをすべて設定し、既定で保存のたびに文法を整形する。`fmt` の流儀は一つしかないからである（[ADR 0069](docs/adr/0069-richer-highlighting-and-format-on-save.md)）。
 
 文法に [`%highlight`](docs/syntax.md#ディレクティブ) を書くと、規則のハイライトの種類を記録できる。
+`peg-hs highlight Language.hpeg --format textmate` で `language.tmLanguage.json` を生成できる。`--format ranges --input FILE` は、基準のハイライト範囲を UTF-8 のバイト位置で表示する。
 その指定を使うエディタ定義の設計は [ADR 0124](docs/adr/0124-generate-highlighting-definitions.md) にある。
 
 `editors/` に、シンタックスハイライトの文法と VS Code の拡張機能を置いている（[ADR 0034](docs/adr/0034-syntax-highlighting.md)）。
@@ -1114,7 +1119,7 @@ call("analyze", { grammar: "%module Calc\n..." });
 ```
 
 - `grammar`（必須）：文法のテキスト。
-- `sourceName`（既定は `Grammar.hpeg`）：`LINE` プラグマに書く文法のファイル名。`peg-hs gen` に渡すパスにあたる。
+- `sourceName`（既定は `Grammar.hpeg`）：`LINE` プラグマに書く文法のファイル名。`peg-hs gen` に渡すパスにあたる。診断の文言が根の文法を指すときもこの名前を使う。
 - `outputName`（既定は `sourceName` の拡張子を `.hs` にしたもの）：生成するファイルの名前。`gen` の `-o` にあたる。
 - `debugEntry`（既定は `false`）：`gen` の `--debug-entry` にあたる。
 - `imports`（既定は `{}`）：文法が取り込むライブラリのテキストを、`%import` のパスごとに `{"lex/Ident.hpeg": "%library\n..."}` の形で渡す（[ADR 0092](docs/adr/0092-import-rules-from-other-grammars.md)）。WebAssembly はファイルを読まないので、`imports` にないパスは `cannot import lex/Ident.hpeg: no such file` の誤りになる。
@@ -1140,6 +1145,7 @@ call("analyze", { grammar: "%module Calc\n..." });
 `parse` の要求は `{"grammar": "...", "input": "...", "entry": null}` である。
 `entry` は `%entry` の規則の名前で、省くか `null` にすると開始規則で解析する。
 ライブラリは `analyze` と同じく `imports` で渡す。
+根の文法を診断の文言で名指すための `sourceName` は省略でき、既定は `Grammar.hpeg` である。
 `peg-hs parse --interpret` と同じに入力を解析し、次の応答を返す。
 
 ```json

@@ -27,7 +27,7 @@
 -- @
 -- case expandTemplates g0 >>= \\g -> g \<$ check g of
 --   Left diags -> ...
---   Right g -> mapM_ (TIO.putStrLn . renderDiagnostic file) (templateNotes g0 (labelWarnings g))
+--   Right g -> mapM_ (TIO.putStrLn . renderDiagnostic file (grammarImports g0)) (templateNotes g0 (labelWarnings g))
 -- @
 --
 -- 'stripLabels' and 'stripLabelsAs' make the grammar without labels, to
@@ -294,8 +294,8 @@ sites r =
 data Verdict
   = Safe
   | -- | Where the other way is, and what it is.
-    Unsafe Text
-  | Unchecked Text
+    Unsafe [MessagePart]
+  | Unchecked [MessagePart]
   deriving (Eq)
 
 andAlso :: Verdict -> Verdict -> Verdict
@@ -359,7 +359,7 @@ modify' f = State $ \s -> let s' = f s in s' `seq` ((), s')
 -- other labels do not change the verdict on a label.
 labelWarnings :: Grammar -> [Diagnostic]
 labelWarnings g =
-  [ Diagnostic l msg
+  [ DiagnosticWith l msg
   | Site rule fs l (ELabel _ x name) <- concatMap sites (grammarRules g)
   , name `notElem` safe
   , Just msg <- [verdictMessage name (verdictOf ctx rule (unlabelFrames fs) (unlabelExpr x))]
@@ -505,14 +505,11 @@ context g =
       ETemplate {} -> True
       e -> any (elem "_env" . identifiers) (exprCodes e)
 
-verdictMessage :: Text -> Verdict -> Maybe Text
+verdictMessage :: Text -> Verdict -> Maybe [MessagePart]
 verdictMessage name = \case
   Safe -> Nothing
-  Unsafe why -> Just ("the label " <> name <> " may reject valid input: where it fails, " <> why)
-  Unchecked why -> Just ("the label " <> name <> " cannot be checked: " <> why)
-
-showLoc :: Loc -> Text
-showLoc (Loc _ l c) = T.pack (show l) <> ":" <> T.pack (show c)
+  Unsafe why -> Just (Words ("the label " <> name <> " may reject valid input: where it fails, ") : why)
+  Unchecked why -> Just (Words ("the label " <> name <> " cannot be checked: ") : why)
 
 visit :: Text -> [Frame] -> Mode -> ([Item], Int) -> CharSet -> State Visited Verdict -> State Visited Verdict
 visit rule fs mode (pre, lifts) k act = do
@@ -545,10 +542,10 @@ failed ctx rule fs (pre0, lifts) k0 = visit rule fs Failed (pre, lifts) k $ case
           let m = commonPrefix matched a'
               rest' = drop m a'
            in if possible (seqAbs (ctxPass ctx) rest') `meets` kAt m && not (knownFails ctx (drop m matched) rest')
-                then Unsafe ("the alternative at " <> showLoc al <> " can match")
+                then Unsafe [Words "the alternative at ", Place al, Words " can match"]
                 else Safe
     if body && S.member rule (ctxOtherLr ctx) && ctxGrowing ctx rule i
-      then pure (Unchecked ("it is in a growing alternative of " <> rule <> ", which takes part in indirect or hidden left recursion"))
+      then pure (Unchecked [Words ("it is in a growing alternative of " <> rule <> ", which takes part in indirect or hidden left recursion")])
       else case foldr andAlso Safe (map laterCheck later) of
         Safe
           | growingAlt -> succeeded ctx rule [] (kAt 1)
@@ -597,10 +594,10 @@ succeeded ctx rule fs k = visit rule fs Succeeded ([], 0) k $ case fs of
           | growingAlt = allOf (succeeded ctx rule [] k' : [succeeded ctx rule [FSeq is 0, FAlts as' gi True] k' | FAlts as' _ _ <- [alts], (gi, (_, is)) <- zip [0 ..] as', ctxGrowing ctx rule gi])
           | otherwise = succeeded ctx rule rest k'
     if body && S.member rule (ctxOtherLr ctx) && ctxGrowing ctx rule i
-      then pure (Unchecked ("it reaches a growing alternative of " <> rule <> ", which takes part in indirect or hidden left recursion"))
+      then pure (Unchecked [Words ("it reaches a growing alternative of " <> rule <> ", which takes part in indirect or hidden left recursion")])
       else
         case after of
-          next : _ | absConsume a `meets` k -> pure (Unsafe ("the parse can continue at " <> showLoc (itemLoc next)))
+          next : _ | absConsume a `meets` k -> pure (Unsafe [Words "the parse can continue at ", Place (itemLoc next)])
           _ ->
             allOf $
               [failed ctx rule (FSeq items (j + 1) : alts : rest) ([], 0) k | not (null after)]
@@ -611,15 +608,15 @@ succeeded ctx rule fs k = visit rule fs Succeeded ([], 0) k $ case fs of
   FOpt : rest -> succeeded ctx rule rest k
   -- Without the label, the body of the lookahead can succeed, while the
   -- throw makes it fail: the lookahead decides the other way.
-  FAnd l : _ -> pure (Unsafe ("the lookahead at " <> showLoc l <> " can match"))
-  FNot l : _ -> pure (Unsafe ("the lookahead at " <> showLoc l <> " can match"))
+  FAnd l : _ -> pure (Unsafe [Words "the lookahead at ", Place l, Words " can match"])
+  FNot l : _ -> pure (Unsafe [Words "the lookahead at ", Place l, Words " can match"])
   FLabel : rest -> succeeded ctx rule rest k
   FCapture : rest -> succeeded ctx rule rest k
   [] -> ruleSucceeded ctx rule k
   _ -> pure Safe
   where
     again x l rest
-      | possible (exprAbs (ctxPass ctx) x) `meets` k = pure (Unsafe ("the repetition at " <> showLoc l <> " can continue"))
+      | possible (exprAbs (ctxPass ctx) x) `meets` k = pure (Unsafe [Words "the repetition at ", Place l, Words " can continue"])
       | otherwise = succeeded ctx rule rest k
 
 ruleFailed :: Ctx -> Text -> ([Item], Int) -> CharSet -> State Visited Verdict
@@ -639,7 +636,7 @@ ruleFailed ctx rule (pre, lifts) k
 ruleSucceeded :: Ctx -> Text -> CharSet -> State Visited Verdict
 ruleSucceeded ctx rule k
   | S.member rule (ctxRecovery ctx) = pure Safe
-  | S.member rule (ctxEntries ctx) && k `meets` endOfInput = pure (Unsafe ("the input can end after the rule " <> rule <> ", which is an entry"))
+  | S.member rule (ctxEntries ctx) && k `meets` endOfInput = pure (Unsafe [Words ("the input can end after the rule " <> rule <> ", which is an entry")])
   | otherwise = allOf [succeeded ctx (siteRule s) (siteFrames s) k | s <- callersOf ctx rule]
 
 -- The calls of a rule, except the calls that start the growing alternatives

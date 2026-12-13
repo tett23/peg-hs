@@ -238,7 +238,7 @@ wildcardArgumentTests =
       (T.replace "P(1)" "P(undefined, 1)" body)
 
 fixtures :: [String]
-fixtures = ["Arith", "Calc", "Expect", "ExpectSyntax", "Discard", "DiscardSyntax", "Extensions", "Indent", "Link", "Located", "Misc", "NoMemo", "Recover", "RecoverInsert", "RecoverVoid", "RecoverVoidSyntax", "Runs", "RunsSyntax", "Sum", "Syntax", "Templates", "TemplatesSyntax", "Unicode", "UnicodeSyntax", "Units", "UnitsSyntax", "UnitActions", "UnitActionsExplicit", "UnitActionsSyntax", "UnitActionsExplicitSyntax", "UnitRepeats", "UnitRepeatsExplicit", "UnitRepeatsSyntax", "UnitRepeatsExplicitSyntax", "IdentityActions", "IdentityActionsExplicit", "UnitAnnotations", "UnitAnnotationsExplicit", "UntypedSyntax", "Generated", "GeneratedNames", "GeneratedPlain", "Differential", "Imports", "Repetitions", "RepetitionsBinding"]
+fixtures = ["Arith", "Calc", "Expect", "ExpectSyntax", "Discard", "DiscardSyntax", "Extensions", "Indent", "Link", "Located", "Misc", "NoMemo", "Recover", "RecoverInsert", "RecoverVoid", "RecoverVoidSyntax", "Runs", "RunsSyntax", "Sum", "Syntax", "Templates", "TemplatesSyntax", "Unicode", "UnicodeSyntax", "Units", "UnitsSyntax", "UnitActions", "UnitActionsExplicit", "UnitActionsSyntax", "UnitActionsExplicitSyntax", "UnitRepeats", "UnitRepeatsExplicit", "UnitRepeatsSyntax", "UnitRepeatsExplicitSyntax", "IdentityActions", "IdentityActionsExplicit", "UnitAnnotations", "UnitAnnotationsExplicit", "UntypedSyntax", "Generated", "GeneratedNames", "GeneratedPlain", "Differential", "Imports", "Repetitions", "RepetitionsBinding", "RepeatOptOut"]
 
 -- The grammar of a fixture. The versions with { () } that the linter
 -- would have omitted are .txt files outside test/fixtures, which
@@ -250,7 +250,7 @@ fixtureSource n
   -- outside the walk of peg-hs lint and fmt.
   | n == "Differential" = "test/random/" <> n <> ".txt"
   -- The grammars of the boundaries of ADR 0122, outside the walk too.
-  | "Repetitions" `isPrefixOf` n = "test/repetitions/" <> n <> ".txt"
+  | n == "RepeatOptOut" || "Repetitions" `isPrefixOf` n = "test/repetitions/" <> n <> ".txt"
   -- A grammar and its library (ADR 0092), outside test/fixtures, whose
   -- grammars the tests of peg-grammar check without their libraries.
   | n == "Imports" = "test/imports/" <> n <> ".hpeg"

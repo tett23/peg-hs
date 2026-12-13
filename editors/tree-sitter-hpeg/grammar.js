@@ -63,6 +63,14 @@ module.exports = grammar({
         optional(seq($._directive_space, field('argument', $.rule_name_argument))),
       ),
       seq(
+        field('name', alias('%nomemo-repeat', $.directive_name)),
+        optional(seq(
+          $._directive_space,
+          field('argument', $.rule_name_argument),
+          optional(seq($._directive_space, field('number', $.repetition_number))),
+        )),
+      ),
+      seq(
         field('name', alias('%recover', $.directive_name)),
         optional(seq(
           $._directive_space,
@@ -137,6 +145,8 @@ module.exports = grammar({
     module_name: _ => token.immediate(/[\p{L}_][\p{L}\p{N}_'.]*/u),
 
     rule_name_argument: _ => token.immediate(IDENT),
+
+    repetition_number: _ => token.immediate(/[0-9]+/),
 
     label_argument: _ => token.immediate(IDENT),
 

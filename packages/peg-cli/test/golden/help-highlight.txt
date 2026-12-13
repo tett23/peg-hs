@@ -1,0 +1,17 @@
+usage: peg-hs highlight [options] GRAMMAR.hpeg
+
+Generate a TextMate grammar or print reference highlighting ranges.
+Ranges are UTF-8 byte offsets, followed by the highlighting category.
+
+options:
+  --format FORMAT           textmate or ranges (required)
+  --name NAME               language name (defaults to the lowercase grammar basename)
+  -o, --output FILE         TextMate output file (defaults to NAME.tmLanguage.json)
+  --input FILE              document for ranges (required for ranges)
+  -h, --help                show this help
+
+examples:
+  peg-hs highlight --format textmate Language.hpeg
+      write language.tmLanguage.json
+  peg-hs highlight --format ranges --input example.txt Language.hpeg
+      print ranges for example.txt

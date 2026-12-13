@@ -109,6 +109,7 @@ expandOnce known0 g
           , ("entry", grammarEntries g)
           , ("recover", map snd (grammarRecovers g))
           , ("nomemo", grammarNoMemo g)
+          , ("nomemo-repeat", map fst (grammarNoMemoRepeats g))
           , ("token", grammarTokens g)
           , ("trivia", grammarTrivia g)
           , ("inline", grammarInline g)
@@ -387,10 +388,10 @@ templateNotes g = nub . map note
       ELabel _ x _ -> calls x
       x -> concatMap calls (children x)
     owners = [(ruleName r, locsOf r) | r <- templates]
-    note d@(Diagnostic l msg) = case mapMaybe (\(n, ls) -> if S.member l ls then Just n else Nothing) owners of
-      n : _ | Just c <- M.lookup n firstCall -> Diagnostic l (msg <> " (in the template " <> n <> ", expanded at " <> showLoc c <> ")")
+    note d@(DiagnosticWith l parts) = case mapMaybe (\(n, ls) -> if S.member l ls then Just n else Nothing) owners of
+      n : _ | Just c <- M.lookup n firstCall ->
+        DiagnosticWith l (parts ++ [Words (" (in the template " <> n <> ", expanded at "), Place c, Words ")"])
       _ -> d
-    showLoc (Loc _ a b) = T.pack (show a) <> ":" <> T.pack (show b)
 
 -- The rule whose body has a template call: its name, for the messages,
 -- and its parameters (ADR 0055).

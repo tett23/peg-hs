@@ -24,7 +24,7 @@ import Data.Char (isAlphaNum, isUpper)
 import Data.Text (Text)
 import qualified Data.Text as T
 import Peg.Grammar (Loc (..))
-import Peg.Grammar.Assemble (directiveComment, isIdentChar, isValidIdent)
+import Peg.Grammar.Assemble (directiveComment, isIdentChar, isValidIdent, splitDirectiveName)
 import qualified Peg.Grammar.SelfHostedSyntax as S
 import Peg.Runtime (Pos (..))
 import Peg.Runtime.Syntax
@@ -180,8 +180,7 @@ declaration root n = go True (syntaxChildrenWithTokens n)
 directive :: SyntaxNode -> SyntaxNode -> [Highlight]
 directive root n =
   let (start, _) = syntaxRange n
-      text = syntaxText n
-      (name, rest) = T.span isIdentChar (T.drop 1 text)
+      (name, rest) = splitDirectiveName (syntaxText n)
       nameEnd = start + 1 + bytes name
       lead = T.takeWhile (`elem` [' ', '\t']) rest
       raw = T.drop (T.length lead) rest
@@ -219,7 +218,7 @@ directive root n =
 
 -- The directives whose arguments are read word by word (ADR 0069).
 wordDirectives :: [Text]
-wordDirectives = ["module", "start", "entry", "nomemo", "token", "trivia", "inline", "recover", "safe", "highlight"]
+wordDirectives = ["module", "start", "entry", "nomemo", "nomemo-repeat", "token", "trivia", "inline", "recover", "safe", "highlight"]
 
 -- The kind of the k-th word of the argument of a directive; a word that
 -- cannot be what the directive expects there stays an argument.
@@ -228,7 +227,7 @@ wordKind name k w
   | name == "module", k == 0 = HModuleName
   | not (T.all isIdentChar w) = HDirectiveArgument
   | name `elem` ["start", "entry", "nomemo", "token", "trivia", "inline"] = HDirectiveRule
-  | name == "highlight", k == 0 = HDirectiveRule
+  | name `elem` ["highlight", "nomemo-repeat"], k == 0 = HDirectiveRule
   | name == "recover", k == 0 = HDirectiveLabel
   | name == "recover", k == 1 = HDirectiveRule
   | name == "safe", k == 0 = HDirectiveLabel

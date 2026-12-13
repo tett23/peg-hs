@@ -158,7 +158,9 @@ uninterpretableTests =
               g0 <- parseGrammar src
               either (Left . templateNotes g0) Right (expandTemplates g0 >>= \g -> check g >>= interpreter g)
         case diags of
-          Left ds -> ds @?= [Diagnostic (Loc 0 4 13) "the interpreter cannot evaluate the predicate &{ f 1 } (in the template T, expanded at 2:6)"]
+          Left ds ->
+            map (\d -> (diagLoc d, diagMessage d)) ds
+              @?= [(Loc 0 4 13, "the interpreter cannot evaluate the predicate &{ f 1 } (in the template T, expanded at 2:6)")]
           Right _ -> assertFailure "the interpreter accepted the grammar"
     ]
   where
@@ -218,7 +220,9 @@ ignoredPredicateTests =
     , testCase "ADR 0113 I6: the warnings of a template name its call" $ do
         let src = grammar ["S <- T<'a'>", "T<p> :: ()", "T<p> <- p &{ f 1 }"]
         case parseGrammar src >>= \g0 -> either (Left . templateNotes g0) Right (expandTemplates g0 >>= \g -> (,) g <$> check g) >>= \(g, an) -> pure (g0, interpreterIgnoringPredicates g an) of
-          Right (g0, (ws, Right _)) -> templateNotes g0 ws @?= [Diagnostic (Loc 0 4 13) "the predicate &{ f 1 } is ignored (in the template T, expanded at 2:6)"]
+          Right (g0, (ws, Right _)) ->
+            map (\d -> (diagLoc d, diagMessage d)) (templateNotes g0 ws)
+              @?= [(Loc 0 4 13, "the predicate &{ f 1 } is ignored (in the template T, expanded at 2:6)")]
           _ -> assertFailure "the interpreter rejected the grammar"
     ]
   where

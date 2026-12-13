@@ -534,3 +534,18 @@ A <- Ident
         (item
           (rule_reference
             (identifier)))))))
+
+========================================================================
+selective repetition memoisation (ADR 0129)
+========================================================================
+
+%nomemo-repeat Text 2 # selected repetition
+
+------------------------------------------------------------------------
+
+(source_file
+  (directive
+    (directive_name)
+    (rule_name_argument)
+    (repetition_number))
+  (comment))

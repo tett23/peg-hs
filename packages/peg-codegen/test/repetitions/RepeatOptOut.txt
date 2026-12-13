@@ -1,0 +1,9 @@
+%module Fixture.RepeatOptOut
+%syntax
+%recover g Skip
+%nomemo-repeat S 2
+
+S :: Int
+S <- [aあ]* ('b' 'c' ^g)* 'd'? { 1 }
+
+Skip <- (!'b' !'d' .)*

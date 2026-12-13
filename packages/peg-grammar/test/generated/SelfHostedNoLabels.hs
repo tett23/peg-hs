@@ -550,6 +550,17 @@ peg'rule'Directive =
           ; n <- PegRt.choice [do { peg'v0 <- peg'rule'Ident
           ; PegPrelude.pure peg'v0
           }]
+          ; suffix <- PegRt.optional (PegRt.choice [do { PegRt.predicate (\_col -> 
+{-# LINE 33 "grammar/PegRules.hpeg" #-}
+ {-# COLUMN 52 #-} n == T.pack "nomemo" 
+{-# LINE 557 "test/generated/SelfHostedNoLabels.hs" #-}
+    )
+          ; peg'v1 <- PegRt.capture (PegRt.choice [do { PegRt.lit "-repeat" "'-repeat'"
+          ; PegRt.notP (peg'rule'IdentChar)
+          ; PegPrelude.pure ()
+          }])
+          ; PegPrelude.pure peg'v1
+          }])
           ; _ <- peg'rule'InlineSp
           ; al <- peg'rule'Here
           ; raw <- PegRt.capture (PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'Directive'1) "Directive*1" (PegRt.choice [do { PegRt.notP (PegRt.lit "\n" "'\\n'")
@@ -559,8 +570,8 @@ peg'rule'Directive =
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 33 "grammar/PegRules.hpeg" #-}
- {-# COLUMN 76 #-} TDirective l n al (directiveArg n raw) 
-{-# LINE 564 "test/generated/SelfHostedNoLabels.hs" #-}
+ {-# COLUMN 136 #-} let name = n <> maybe T.empty id suffix in TDirective l name al (directiveArg name raw) 
+{-# LINE 575 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       ])
@@ -568,7 +579,7 @@ peg'rule'Directive =
 peg'rule'Declaration :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 35 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 16 #-}Top
-{-# LINE 572 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 583 "test/generated/SelfHostedNoLabels.hs" #-}
     )
 peg'rule'Declaration =
   PegRt.memo peg'memo'Declaration "Declaration"
@@ -589,7 +600,7 @@ peg'rule'Declaration =
           ; PegPrelude.pure (
 {-# LINE 38 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 111 #-} TAnnot l n (maybe [] id ps) (maybe [] id tps) (Located tl ty) 
-{-# LINE 593 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 604 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -603,7 +614,7 @@ peg'rule'Declaration =
           ; PegPrelude.pure (
 {-# LINE 39 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 67 #-} TDef l n (maybe [] (map templateParamName) tps) as 
-{-# LINE 607 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 618 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -625,7 +636,7 @@ peg'rule'Declaration =
           ; PegPrelude.pure (
 {-# LINE 40 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 90 #-} TVerbatim (Loc 0 0 0) T.empty 
-{-# LINE 629 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 640 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       ])
@@ -633,7 +644,7 @@ peg'rule'Declaration =
 peg'rule'TemplateParams :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 43 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 19 #-}[TemplateParam]
-{-# LINE 637 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 648 "test/generated/SelfHostedNoLabels.hs" #-}
     )
 peg'rule'TemplateParams =
   PegRt.memo peg'memo'TemplateParams "TemplateParams"
@@ -654,7 +665,7 @@ peg'rule'TemplateParams =
           ; PegPrelude.pure (
 {-# LINE 44 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 80 #-} p : ps 
-{-# LINE 658 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 669 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       ])
@@ -662,7 +673,7 @@ peg'rule'TemplateParams =
 peg'rule'TemplateParam :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 46 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 18 #-}TemplateParam
-{-# LINE 666 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 677 "test/generated/SelfHostedNoLabels.hs" #-}
     )
 peg'rule'TemplateParam =
   PegRt.memo peg'memo'TemplateParam "TemplateParam"
@@ -679,7 +690,7 @@ peg'rule'TemplateParam =
           ; PegPrelude.pure (
 {-# LINE 47 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 50 #-} TemplateParam n ty 
-{-# LINE 683 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 694 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       ])
@@ -687,7 +698,7 @@ peg'rule'TemplateParam =
 peg'rule'TypeText :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 49 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 13 #-}Text
-{-# LINE 691 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 702 "test/generated/SelfHostedNoLabels.hs" #-}
     )
 peg'rule'TypeText =
   PegRt.memo peg'memo'TypeText "TypeText"
@@ -700,13 +711,13 @@ peg'rule'TypeText =
           ; PegRt.predicate (\_col -> 
 {-# LINE 50 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 30 #-} not (T.null (T.stripEnd ty)) 
-{-# LINE 704 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 715 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 50 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 63 #-} T.stripEnd ty 
-{-# LINE 710 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 721 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       ])
@@ -714,7 +725,7 @@ peg'rule'TypeText =
 peg'rule'ParamList :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 52 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 14 #-}[Param]
-{-# LINE 718 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 729 "test/generated/SelfHostedNoLabels.hs" #-}
     )
 peg'rule'ParamList =
   PegRt.memo peg'memo'ParamList "ParamList"
@@ -728,7 +739,7 @@ peg'rule'ParamList =
 peg'rule'ParamChunks :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 55 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 16 #-}[Param]
-{-# LINE 732 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 743 "test/generated/SelfHostedNoLabels.hs" #-}
     )
 peg'rule'ParamChunks =
   PegRt.memo peg'memo'ParamChunks "ParamChunks"
@@ -741,7 +752,7 @@ peg'rule'ParamChunks =
           ; PegPrelude.pure (
 {-# LINE 56 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 51 #-} p : rest 
-{-# LINE 745 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 756 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -751,7 +762,7 @@ peg'rule'ParamChunks =
           ; PegPrelude.pure (
 {-# LINE 57 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 33 #-} [p] 
-{-# LINE 755 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 766 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       ])
@@ -759,7 +770,7 @@ peg'rule'ParamChunks =
 peg'rule'ParamChunk :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 59 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 15 #-}Param
-{-# LINE 763 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 774 "test/generated/SelfHostedNoLabels.hs" #-}
     )
 peg'rule'ParamChunk =
   PegRt.memo peg'memo'ParamChunk "ParamChunk"
@@ -771,21 +782,21 @@ peg'rule'ParamChunk =
           ; PegRt.choice [do { PegRt.predicate (\_col -> 
 {-# LINE 60 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 39 #-} not (T.null (T.strip c)) 
-{-# LINE 775 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 786 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           ; PegPrelude.pure ()
           }]
           ; PegRt.choice [do { PegRt.predicate (\_col -> 
 {-# LINE 60 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 81 #-} paramError l c /= Just paramFormMessage 
-{-# LINE 782 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 793 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           ; PegPrelude.pure ()
           }]
           ; PegRt.choice [do { PegRt.predicate (\_col -> 
 {-# LINE 60 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 139 #-} paramError l c == Nothing 
-{-# LINE 789 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 800 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           ; PegPrelude.pure ()
           }]
@@ -796,7 +807,7 @@ peg'rule'ParamChunk =
           ; PegPrelude.pure (
 {-# LINE 60 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 198 #-} param l c 
-{-# LINE 800 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 811 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       ])
@@ -804,7 +815,7 @@ peg'rule'ParamChunk =
 peg'rule'Alts :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 63 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 9 #-}[Alt]
-{-# LINE 808 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 819 "test/generated/SelfHostedNoLabels.hs" #-}
     )
 peg'rule'Alts =
   PegRt.memo peg'memo'Alts "Alts"
@@ -816,7 +827,7 @@ peg'rule'Alts =
           ; PegPrelude.pure (
 {-# LINE 64 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 28 #-} a : as 
-{-# LINE 820 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 831 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       ])
@@ -824,7 +835,7 @@ peg'rule'Alts =
 peg'rule'MoreAlt :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 66 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 12 #-}Alt
-{-# LINE 828 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 839 "test/generated/SelfHostedNoLabels.hs" #-}
     )
 peg'rule'MoreAlt =
   PegRt.memo peg'memo'MoreAlt "MoreAlt"
@@ -839,7 +850,7 @@ peg'rule'MoreAlt =
 peg'rule'Alt :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 69 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 8 #-}Alt
-{-# LINE 843 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 854 "test/generated/SelfHostedNoLabels.hs" #-}
     )
 peg'rule'Alt =
   PegRt.memo peg'memo'Alt "Alt"
@@ -850,7 +861,7 @@ peg'rule'Alt =
           ; is <- PegRt.manyMemo (PegRt.repSlot PegPrelude.. peg'rep'Alt'1) "Alt*1" (PegRt.withCol (\_col -> peg'rule'Item (
 {-# LINE 70 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 26 #-}0
-{-# LINE 854 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 865 "test/generated/SelfHostedNoLabels.hs" #-}
     )))
           ; _ <- peg'rule'Ws
           ; act <- PegRt.optional (peg'rule'Action)
@@ -859,7 +870,7 @@ peg'rule'Alt =
           ; PegPrelude.pure (
 {-# LINE 70 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 61 #-} Alt l (map fst is) act c 
-{-# LINE 863 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 874 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       ])
@@ -867,7 +878,7 @@ peg'rule'Alt =
 peg'rule'Constructor :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 73 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 16 #-}Located Text
-{-# LINE 871 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 882 "test/generated/SelfHostedNoLabels.hs" #-}
     )
 peg'rule'Constructor =
   PegRt.memo peg'memo'Constructor "Constructor"
@@ -883,7 +894,7 @@ peg'rule'Constructor =
           ; PegPrelude.pure (
 {-# LINE 74 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 54 #-} Located l n 
-{-# LINE 887 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 898 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       ])
@@ -891,11 +902,11 @@ peg'rule'Constructor =
 peg'rule'Item :: (
 {-# LINE 81 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 11 #-}Int
-{-# LINE 895 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 906 "test/generated/SelfHostedNoLabels.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 81 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 19 #-}(Item, Int)
-{-# LINE 899 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 910 "test/generated/SelfHostedNoLabels.hs" #-}
     )
 peg'rule'Item d =
   PegRt.memoArg peg'memo'Item "Item" d
@@ -908,7 +919,7 @@ peg'rule'Item d =
           ; e <- PegRt.choice [do { peg'v0 <- PegRt.withCol (\_col -> peg'rule'PrefixE (
 {-# LINE 82 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 51 #-}d
-{-# LINE 912 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 923 "test/generated/SelfHostedNoLabels.hs" #-}
     ))
           ; PegPrelude.pure peg'v0
           }]
@@ -916,7 +927,7 @@ peg'rule'Item d =
           ; PegPrelude.pure (
 {-# LINE 82 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 68 #-} (Item l (Just b) (fst e), snd e) 
-{-# LINE 920 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 931 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -926,13 +937,13 @@ peg'rule'Item d =
           ; e <- PegRt.withCol (\_col -> peg'rule'PrefixE (
 {-# LINE 83 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 39 #-}d
-{-# LINE 930 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 941 "test/generated/SelfHostedNoLabels.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 83 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 43 #-} (Item l Nothing (fst e), snd e) 
-{-# LINE 936 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 947 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       ])
@@ -955,7 +966,7 @@ peg'rule'DeclStart =
           ; PegPrelude.pure (
 {-# LINE 85 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 63 #-} () 
-{-# LINE 959 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 970 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       ])
@@ -963,7 +974,7 @@ peg'rule'DeclStart =
 peg'rule'Binding :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 87 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 12 #-}Text
-{-# LINE 967 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 978 "test/generated/SelfHostedNoLabels.hs" #-}
     )
 peg'rule'Binding =
   PegRt.memo peg'memo'Binding "Binding"
@@ -978,11 +989,11 @@ peg'rule'Binding =
 peg'rule'PrefixE :: (
 {-# LINE 92 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 982 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 993 "test/generated/SelfHostedNoLabels.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 92 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 22 #-}(Expr, Int)
-{-# LINE 986 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 997 "test/generated/SelfHostedNoLabels.hs" #-}
     )
 peg'rule'PrefixE d =
   PegRt.memoArg peg'memo'PrefixE "PrefixE" d
@@ -998,7 +1009,7 @@ peg'rule'PrefixE d =
           ; PegRt.choice [do { PegRt.predicate (\_col -> 
 {-# LINE 93 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 37 #-} d < maxDepth 
-{-# LINE 1002 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1013 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           ; PegPrelude.pure ()
           }]
@@ -1007,7 +1018,7 @@ peg'rule'PrefixE d =
           ; e <- PegRt.choice [do { peg'v0 <- PegRt.withCol (\_col -> peg'rule'PrefixE (
 {-# LINE 93 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 78 #-}d + 1
-{-# LINE 1011 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1022 "test/generated/SelfHostedNoLabels.hs" #-}
     ))
           ; PegPrelude.pure peg'v0
           }]
@@ -1015,7 +1026,7 @@ peg'rule'PrefixE d =
           ; PegPrelude.pure (
 {-# LINE 93 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 99 #-} deeper EAnd e 
-{-# LINE 1019 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1030 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -1028,7 +1039,7 @@ peg'rule'PrefixE d =
           ; PegPrelude.pure (
 {-# LINE 94 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 37 #-} (EPred True c, 0) 
-{-# LINE 1032 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1043 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -1042,7 +1053,7 @@ peg'rule'PrefixE d =
           ; PegRt.choice [do { PegRt.predicate (\_col -> 
 {-# LINE 95 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 36 #-} d < maxDepth 
-{-# LINE 1046 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1057 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           ; PegPrelude.pure ()
           }]
@@ -1051,7 +1062,7 @@ peg'rule'PrefixE d =
           ; e <- PegRt.choice [do { peg'v1 <- PegRt.withCol (\_col -> peg'rule'PrefixE (
 {-# LINE 95 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 77 #-}d + 1
-{-# LINE 1055 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1066 "test/generated/SelfHostedNoLabels.hs" #-}
     ))
           ; PegPrelude.pure peg'v1
           }]
@@ -1059,7 +1070,7 @@ peg'rule'PrefixE d =
           ; PegPrelude.pure (
 {-# LINE 95 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 98 #-} deeper ENot e 
-{-# LINE 1063 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1074 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -1072,7 +1083,7 @@ peg'rule'PrefixE d =
           ; PegPrelude.pure (
 {-# LINE 96 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 37 #-} (EPred False c, 0) 
-{-# LINE 1076 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1087 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -1081,7 +1092,7 @@ peg'rule'PrefixE d =
           ; PegRt.choice [do { PegRt.predicate (\_col -> 
 {-# LINE 97 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 22 #-} d < maxDepth 
-{-# LINE 1085 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1096 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           ; PegPrelude.pure ()
           }]
@@ -1089,7 +1100,7 @@ peg'rule'PrefixE d =
           ; e <- PegRt.choice [do { peg'v2 <- PegRt.withCol (\_col -> peg'rule'PrefixE (
 {-# LINE 97 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 60 #-}d + 1
-{-# LINE 1093 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1104 "test/generated/SelfHostedNoLabels.hs" #-}
     ))
           ; PegPrelude.pure peg'v2
           }]
@@ -1097,13 +1108,13 @@ peg'rule'PrefixE d =
           ; PegPrelude.pure (
 {-# LINE 97 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 81 #-} deeper ECapture e 
-{-# LINE 1101 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1112 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       , do { peg'v3 <- PegRt.withCol (\_col -> peg'rule'Labeled (
 {-# LINE 98 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 19 #-}d
-{-# LINE 1107 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1118 "test/generated/SelfHostedNoLabels.hs" #-}
     ))
           ; PegPrelude.pure peg'v3
           }
@@ -1112,11 +1123,11 @@ peg'rule'PrefixE d =
 peg'rule'Labeled :: (
 {-# LINE 100 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 1116 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1127 "test/generated/SelfHostedNoLabels.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 100 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 22 #-}(Expr, Int)
-{-# LINE 1120 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1131 "test/generated/SelfHostedNoLabels.hs" #-}
     )
 peg'rule'Labeled d =
   PegRt.memoArg peg'memo'Labeled "Labeled" d
@@ -1125,18 +1136,18 @@ peg'rule'Labeled d =
           ; e <- PegRt.withCol (\_col -> peg'rule'SuffixE (
 {-# LINE 101 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 22 #-}d
-{-# LINE 1129 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1140 "test/generated/SelfHostedNoLabels.hs" #-}
     ))
           ; lab <- PegRt.optional (PegRt.withCol (\_col -> peg'rule'LabelPart (
 {-# LINE 101 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 39 #-}d + snd e
-{-# LINE 1134 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1145 "test/generated/SelfHostedNoLabels.hs" #-}
     )))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 101 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 52 #-} maybe e (\(l, n) -> deeper (\x -> ELabel l x n) e) lab 
-{-# LINE 1140 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1151 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       ])
@@ -1144,11 +1155,11 @@ peg'rule'Labeled d =
 peg'rule'LabelPart :: (
 {-# LINE 103 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 16 #-}Int
-{-# LINE 1148 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1159 "test/generated/SelfHostedNoLabels.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 103 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 24 #-}(Loc, Text)
-{-# LINE 1152 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1163 "test/generated/SelfHostedNoLabels.hs" #-}
     )
 peg'rule'LabelPart d =
   PegRt.memoArg peg'memo'LabelPart "LabelPart" d
@@ -1160,7 +1171,7 @@ peg'rule'LabelPart d =
           ; PegRt.choice [do { PegRt.predicate (\_col -> 
 {-# LINE 104 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 32 #-} d < maxDepth 
-{-# LINE 1164 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1175 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           ; PegPrelude.pure ()
           }]
@@ -1170,7 +1181,7 @@ peg'rule'LabelPart d =
           ; PegPrelude.pure (
 {-# LINE 104 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 68 #-} (l, n) 
-{-# LINE 1174 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1185 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       ])
@@ -1178,11 +1189,11 @@ peg'rule'LabelPart d =
 peg'rule'SuffixE :: (
 {-# LINE 106 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 1182 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1193 "test/generated/SelfHostedNoLabels.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 106 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 22 #-}(Expr, Int)
-{-# LINE 1186 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1197 "test/generated/SelfHostedNoLabels.hs" #-}
     )
 peg'rule'SuffixE d =
   PegRt.memoArg peg'memo'SuffixE "SuffixE" d
@@ -1191,18 +1202,18 @@ peg'rule'SuffixE d =
           ; p <- PegRt.withCol (\_col -> peg'rule'Primary (
 {-# LINE 107 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 22 #-}d
-{-# LINE 1195 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1206 "test/generated/SelfHostedNoLabels.hs" #-}
     ))
           ; ops <- PegRt.withCol (\_col -> peg'rule'PostOps (
 {-# LINE 107 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 37 #-}d + snd p
-{-# LINE 1200 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1211 "test/generated/SelfHostedNoLabels.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 107 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 49 #-} (foldl applyOp (fst p) ops, snd p + length ops) 
-{-# LINE 1206 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1217 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       ])
@@ -1210,11 +1221,11 @@ peg'rule'SuffixE d =
 peg'rule'PostOps :: (
 {-# LINE 110 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 1214 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1225 "test/generated/SelfHostedNoLabels.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 110 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 22 #-}[Char]
-{-# LINE 1218 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1229 "test/generated/SelfHostedNoLabels.hs" #-}
     )
 peg'rule'PostOps d =
   PegRt.memoArg peg'memo'PostOps "PostOps" d
@@ -1223,18 +1234,18 @@ peg'rule'PostOps d =
           ; c <- PegRt.withCol (\_col -> peg'rule'PostOp (
 {-# LINE 111 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 21 #-}d
-{-# LINE 1227 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1238 "test/generated/SelfHostedNoLabels.hs" #-}
     ))
           ; cs <- PegRt.withCol (\_col -> peg'rule'PostOps (
 {-# LINE 111 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 35 #-}d + 1
-{-# LINE 1232 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1243 "test/generated/SelfHostedNoLabels.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 111 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 43 #-} c : cs 
-{-# LINE 1238 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1249 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -1242,7 +1253,7 @@ peg'rule'PostOps d =
           ; PegPrelude.pure (
 {-# LINE 112 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 12 #-} [] 
-{-# LINE 1246 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1257 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       ])
@@ -1250,11 +1261,11 @@ peg'rule'PostOps d =
 peg'rule'PostOp :: (
 {-# LINE 114 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 13 #-}Int
-{-# LINE 1254 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1265 "test/generated/SelfHostedNoLabels.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 114 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 21 #-}Char
-{-# LINE 1258 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1269 "test/generated/SelfHostedNoLabels.hs" #-}
     )
 peg'rule'PostOp d =
   PegRt.memoArg peg'memo'PostOp "PostOp" d
@@ -1265,7 +1276,7 @@ peg'rule'PostOp d =
           ; PegRt.choice [do { PegRt.predicate (\_col -> 
 {-# LINE 115 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 24 #-} d < maxDepth 
-{-# LINE 1269 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1280 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           ; PegPrelude.pure ()
           }]
@@ -1274,7 +1285,7 @@ peg'rule'PostOp d =
           ; PegPrelude.pure (
 {-# LINE 115 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 57 #-} firstChar c 
-{-# LINE 1278 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1289 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       ])
@@ -1282,11 +1293,11 @@ peg'rule'PostOp d =
 peg'rule'Primary :: (
 {-# LINE 117 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 1286 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1297 "test/generated/SelfHostedNoLabels.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 117 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 22 #-}(Expr, Int)
-{-# LINE 1290 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1301 "test/generated/SelfHostedNoLabels.hs" #-}
     )
 peg'rule'Primary d =
   PegRt.memoArg peg'memo'Primary "Primary" d
@@ -1298,7 +1309,7 @@ peg'rule'Primary d =
           ; PegPrelude.pure (
 {-# LINE 118 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 24 #-} (ELit (decodeLiteral o) o, 0) 
-{-# LINE 1302 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1313 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -1308,7 +1319,7 @@ peg'rule'Primary d =
           ; PegPrelude.pure (
 {-# LINE 119 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 23 #-} (ELit (decodeLiteral o) o, 0) 
-{-# LINE 1312 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1323 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -1318,7 +1329,7 @@ peg'rule'Primary d =
           ; PegPrelude.pure (
 {-# LINE 120 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 27 #-} (EClass (classRanges o) o, 0) 
-{-# LINE 1322 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1333 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -1328,7 +1339,7 @@ peg'rule'Primary d =
           ; PegPrelude.pure (
 {-# LINE 121 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 19 #-} (EAny, 0) 
-{-# LINE 1332 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1343 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -1337,7 +1348,7 @@ peg'rule'Primary d =
           ; PegRt.choice [do { PegRt.predicate (\_col -> 
 {-# LINE 122 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 22 #-} d < maxDepth 
-{-# LINE 1341 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1352 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           ; PegPrelude.pure ()
           }]
@@ -1345,7 +1356,7 @@ peg'rule'Primary d =
           ; g <- PegRt.withCol (\_col -> peg'rule'GroupAlts (
 {-# LINE 122 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 61 #-}d + 1
-{-# LINE 1349 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1360 "test/generated/SelfHostedNoLabels.hs" #-}
     ))
           ; _ <- peg'rule'Ws
           ; PegRt.choice [do { PegRt.notP (PegRt.lit "{" "'{'")
@@ -1358,7 +1369,7 @@ peg'rule'Primary d =
           ; PegPrelude.pure (
 {-# LINE 122 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 105 #-} deeper EGroup g 
-{-# LINE 1362 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1373 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -1370,7 +1381,7 @@ peg'rule'Primary d =
           ; PegPrelude.pure (
 {-# LINE 123 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 44 #-} (ERef l n args, 0) 
-{-# LINE 1374 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1385 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -1380,14 +1391,14 @@ peg'rule'Primary d =
           ; as <- PegRt.withCol (\_col -> peg'rule'TemplateArgs (
 {-# LINE 124 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 45 #-}d
-{-# LINE 1384 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1395 "test/generated/SelfHostedNoLabels.hs" #-}
     ))
           ; vs <- PegRt.optional (peg'rule'CallArgs)
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 124 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 62 #-} deeper (\x -> ETemplate l n x (maybe [] id vs)) as 
-{-# LINE 1391 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1402 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -1399,7 +1410,7 @@ peg'rule'Primary d =
           ; PegPrelude.pure (
 {-# LINE 125 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 35 #-} (ERef l n [], 0) 
-{-# LINE 1403 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1414 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       ])
@@ -1407,11 +1418,11 @@ peg'rule'Primary d =
 peg'rule'TemplateArgs :: (
 {-# LINE 129 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 19 #-}Int
-{-# LINE 1411 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1422 "test/generated/SelfHostedNoLabels.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 129 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 27 #-}([Expr], Int)
-{-# LINE 1415 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1426 "test/generated/SelfHostedNoLabels.hs" #-}
     )
 peg'rule'TemplateArgs d =
   let peg'key = d in
@@ -1425,7 +1436,7 @@ peg'rule'TemplateArgs d =
           ; PegRt.choice [do { PegRt.predicate (\_col -> 
 {-# LINE 130 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 32 #-} d < maxDepth 
-{-# LINE 1429 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1440 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           ; PegPrelude.pure ()
           }]
@@ -1433,14 +1444,14 @@ peg'rule'TemplateArgs d =
           ; a <- PegRt.withCol (\_col -> peg'rule'TemplateArg (
 {-# LINE 130 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 73 #-}d + 1
-{-# LINE 1437 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1448 "test/generated/SelfHostedNoLabels.hs" #-}
     ))
           ; as <- PegRt.manyMemo (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'TemplateArgs'1) "TemplateArgs*1" (PegRt.choice [do { _ <- peg'rule'Ws
           ; PegRt.lit "," "','"
           ; peg'v0 <- PegRt.withCol (\_col -> peg'rule'TemplateArg (
 {-# LINE 130 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 103 #-}d + 1
-{-# LINE 1444 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1455 "test/generated/SelfHostedNoLabels.hs" #-}
     ))
           ; PegPrelude.pure peg'v0
           }])
@@ -1450,7 +1461,7 @@ peg'rule'TemplateArgs d =
           ; PegPrelude.pure (
 {-# LINE 130 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 120 #-} (map fst (a : as), maximum (map snd (a : as))) 
-{-# LINE 1454 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1465 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       ])
@@ -1458,11 +1469,11 @@ peg'rule'TemplateArgs d =
 peg'rule'TemplateArg :: (
 {-# LINE 132 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 18 #-}Int
-{-# LINE 1462 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1473 "test/generated/SelfHostedNoLabels.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 132 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 26 #-}(Expr, Int)
-{-# LINE 1466 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1477 "test/generated/SelfHostedNoLabels.hs" #-}
     )
 peg'rule'TemplateArg d =
   PegRt.memoArg peg'memo'TemplateArg "TemplateArg" d
@@ -1471,13 +1482,13 @@ peg'rule'TemplateArg d =
           ; g <- PegRt.withCol (\_col -> peg'rule'GroupAlts (
 {-# LINE 133 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 28 #-}d
-{-# LINE 1475 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1486 "test/generated/SelfHostedNoLabels.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 133 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 32 #-} case fst g of { [[Item _ Nothing e]] -> (e, snd g); gs -> (EGroup gs, snd g) } 
-{-# LINE 1481 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1492 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       ])
@@ -1485,7 +1496,7 @@ peg'rule'TemplateArg d =
 peg'rule'CallArgs :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 135 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 13 #-}[Located Text]
-{-# LINE 1489 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1500 "test/generated/SelfHostedNoLabels.hs" #-}
     )
 peg'rule'CallArgs =
   PegRt.memo peg'memo'CallArgs "CallArgs"
@@ -1499,11 +1510,11 @@ peg'rule'CallArgs =
 peg'rule'GroupAlts :: (
 {-# LINE 138 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 16 #-}Int
-{-# LINE 1503 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1514 "test/generated/SelfHostedNoLabels.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 138 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 24 #-}([[Item]], Int)
-{-# LINE 1507 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1518 "test/generated/SelfHostedNoLabels.hs" #-}
     )
 peg'rule'GroupAlts d =
   let peg'key = d in
@@ -1513,18 +1524,18 @@ peg'rule'GroupAlts d =
           ; s <- PegRt.manyMemo (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'GroupAlts'1) "GroupAlts*1" (PegRt.withCol (\_col -> peg'rule'Item (
 {-# LINE 139 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 21 #-}d
-{-# LINE 1517 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1528 "test/generated/SelfHostedNoLabels.hs" #-}
     )))
           ; ss <- PegRt.manyMemo (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'GroupAlts'2) "GroupAlts*2" (PegRt.withCol (\_col -> peg'rule'MoreGroup (
 {-# LINE 139 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 38 #-}d
-{-# LINE 1522 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1533 "test/generated/SelfHostedNoLabels.hs" #-}
     )))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 139 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 43 #-} withDepth (s : ss) 
-{-# LINE 1528 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1539 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       ])
@@ -1532,11 +1543,11 @@ peg'rule'GroupAlts d =
 peg'rule'MoreGroup :: (
 {-# LINE 141 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 16 #-}Int
-{-# LINE 1536 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1547 "test/generated/SelfHostedNoLabels.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 141 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 24 #-}[(Item, Int)]
-{-# LINE 1540 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1551 "test/generated/SelfHostedNoLabels.hs" #-}
     )
 peg'rule'MoreGroup d =
   let peg'key = d in
@@ -1547,7 +1558,7 @@ peg'rule'MoreGroup d =
           ; peg'v0 <- PegRt.manyMemo (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'MoreGroup'1) "MoreGroup*1" (PegRt.withCol (\_col -> peg'rule'Item (
 {-# LINE 142 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 26 #-}d
-{-# LINE 1551 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1562 "test/generated/SelfHostedNoLabels.hs" #-}
     )))
           ; PegPrelude.pure peg'v0
           }
@@ -1620,7 +1631,7 @@ peg'rule'EscapeBody =
           ; PegRt.choice [do { PegRt.predicate (\_col -> 
 {-# LINE 152 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 65 #-} validHex h 
-{-# LINE 1624 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1635 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           ; PegPrelude.pure ()
           }]
@@ -1628,7 +1639,7 @@ peg'rule'EscapeBody =
           ; PegPrelude.pure (
 {-# LINE 152 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 90 #-} () 
-{-# LINE 1632 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1643 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       ])
@@ -1665,7 +1676,7 @@ peg'rule'ClassItem =
           ; PegRt.choice [do { PegRt.predicate (\_col -> 
 {-# LINE 156 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 54 #-} nonEmptyRanges s 
-{-# LINE 1669 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1680 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           ; PegPrelude.pure ()
           }]
@@ -1673,7 +1684,7 @@ peg'rule'ClassItem =
           ; PegPrelude.pure (
 {-# LINE 156 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 83 #-} () 
-{-# LINE 1677 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1688 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       ])
@@ -1694,7 +1705,7 @@ peg'rule'ClassChar =
 peg'rule'Action :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 162 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 11 #-}Located Text
-{-# LINE 1698 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1709 "test/generated/SelfHostedNoLabels.hs" #-}
     )
 peg'rule'Action =
   PegRt.memo peg'memo'Action "Action"
@@ -1710,7 +1721,7 @@ peg'rule'Action =
           ; PegPrelude.pure (
 {-# LINE 163 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 51 #-} Located l c 
-{-# LINE 1714 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1725 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       ])
@@ -1718,7 +1729,7 @@ peg'rule'Action =
 peg'rule'PredCode :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 165 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 13 #-}Located Text
-{-# LINE 1722 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1733 "test/generated/SelfHostedNoLabels.hs" #-}
     )
 peg'rule'PredCode =
   PegRt.memo peg'memo'PredCode "PredCode"
@@ -1733,7 +1744,7 @@ peg'rule'PredCode =
           ; PegPrelude.pure (
 {-# LINE 166 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 49 #-} Located l c 
-{-# LINE 1737 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1748 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       ])
@@ -1741,7 +1752,7 @@ peg'rule'PredCode =
 peg'rule'ArgChunks :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 168 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 14 #-}[Located Text]
-{-# LINE 1745 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1756 "test/generated/SelfHostedNoLabels.hs" #-}
     )
 peg'rule'ArgChunks =
   PegRt.memo peg'memo'ArgChunks "ArgChunks"
@@ -1754,7 +1765,7 @@ peg'rule'ArgChunks =
           ; PegPrelude.pure (
 {-# LINE 169 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 45 #-} c : rest 
-{-# LINE 1758 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1769 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -1764,7 +1775,7 @@ peg'rule'ArgChunks =
           ; PegPrelude.pure (
 {-# LINE 170 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 29 #-} [c] 
-{-# LINE 1768 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1779 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       ])
@@ -1772,7 +1783,7 @@ peg'rule'ArgChunks =
 peg'rule'ArgChunk :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 172 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 13 #-}Located Text
-{-# LINE 1776 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1787 "test/generated/SelfHostedNoLabels.hs" #-}
     )
 peg'rule'ArgChunk =
   PegRt.memo peg'memo'ArgChunk "ArgChunk"
@@ -1784,7 +1795,7 @@ peg'rule'ArgChunk =
           ; PegRt.choice [do { PegRt.predicate (\_col -> 
 {-# LINE 173 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 37 #-} not (T.null (T.strip c)) 
-{-# LINE 1788 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1799 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           ; PegPrelude.pure ()
           }]
@@ -1795,7 +1806,7 @@ peg'rule'ArgChunk =
           ; PegPrelude.pure (
 {-# LINE 173 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 94 #-} Located l c 
-{-# LINE 1799 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1810 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       ])
@@ -1950,14 +1961,14 @@ peg'rule'HsIdent =
           ; PegRt.predicate (\_col -> 
 {-# LINE 208 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 19 #-} isIdentChar (firstChar c) && firstChar c /= '\'' 
-{-# LINE 1954 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1965 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           ; _ <- PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'HsIdent'1) "HsIdent*1" (peg'rule'IdentChar)
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 208 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 83 #-} () 
-{-# LINE 1961 "test/generated/SelfHostedNoLabels.hs" #-}
+{-# LINE 1972 "test/generated/SelfHostedNoLabels.hs" #-}
     )
           }
       ])

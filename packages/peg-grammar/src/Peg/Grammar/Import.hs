@@ -118,7 +118,7 @@ libraryErrors g = templateNotes g (either id checkLibrary (expandTemplates g))
 directiveRules :: Grammar -> [Text]
 directiveRules g =
   map unLoc (maybeToList (grammarStart g))
-    ++ map unLoc (grammarEntries g ++ grammarNoMemo g ++ grammarTokens g ++ grammarTrivia g ++ grammarInline g)
+    ++ map unLoc (grammarEntries g ++ grammarNoMemo g ++ map fst (grammarNoMemoRepeats g) ++ grammarTokens g ++ grammarTrivia g ++ grammarInline g)
     ++ map (unLoc . snd) (grammarRecovers g)
     ++ map (unLoc . fst) (grammarExpects g)
 
@@ -162,7 +162,7 @@ duplicates rules =
 
 -- A diagnostic in the file of the given number.
 inFile :: Int -> Diagnostic -> Diagnostic
-inFile i (Diagnostic l m) = Diagnostic (l {locFile = i}) m
+inFile i = relocateDiagnostic (\l -> l {locFile = i})
 
 -- A rule whose locations are in the file of the given number.
 relocateRule :: Int -> Rule -> Rule

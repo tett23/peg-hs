@@ -4,6 +4,7 @@ module Main (main) where
 import Command.Ffi (ffiCommand)
 import Command.Fmt (fmtCommand)
 import Command.Gen (genCommand)
+import Command.Highlight (highlightCommand)
 import Command.Label (labelCommand)
 import Command.Lint (lintCommand)
 import Command.Lsp (lspCommand)
@@ -20,14 +21,14 @@ import System.Exit (ExitCode (..), exitWith)
 import System.IO (hPutStr, hPutStrLn, stderr)
 
 commands :: [Command]
-commands = [genCommand, fmtCommand, lintCommand, labelCommand, lspCommand, parseCommand, testCommand, ffiCommand]
+commands = [genCommand, fmtCommand, lintCommand, labelCommand, lspCommand, parseCommand, testCommand, ffiCommand, highlightCommand]
 
 overview :: String
 overview =
   unlines $
     ["usage: peg-hs <command> [options] [arguments]", "", "commands:"]
-      ++ ["  " <> cmdName c <> replicate (8 - length (cmdName c)) ' ' <> cmdSummary c | c <- commands]
-      ++ [ "  help    show the commands, or the help of a command"
+      ++ ["  " <> cmdName c <> replicate (commandWidth - length (cmdName c)) ' ' <> cmdSummary c | c <- commands]
+      ++ [ "  help" <> replicate (commandWidth - 4) ' ' <> "show the commands, or the help of a command"
          , ""
          , "options:"
          , "  -h, --help    show this help"
@@ -36,6 +37,9 @@ overview =
          , "Run peg-hs help <command> for the options and examples of a command. An option that"
          , "takes a value takes it as --name VALUE or as --name=VALUE."
          ]
+
+commandWidth :: Int
+commandWidth = 2 + maximum (map (length . cmdName) commands)
 
 main :: IO ()
 main = setUtf8StdHandles >> getArgs >>= dispatch >>= exitWith
