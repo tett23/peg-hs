@@ -1,6 +1,6 @@
 # ADR 0126: 有界左再帰とラベルの安全性の Lean 証明を命題のレビューと証明の二段に分ける
 
-Status: proposed
+Status: accepted-pending
 
 ## 文脈
 
