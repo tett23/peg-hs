@@ -1,4 +1,4 @@
-name: Golem memo residency Text plus Ws
+name: Golem green CST traversal
 on:
   push:
     branches: [research/golem-memo-ci]
@@ -25,7 +25,7 @@ jobs:
           echo "$HOME/.ghcup/bin" >> "$GITHUB_PATH"
       - name: Build and run the paired measurements
         run: |
-          bash ci/golem-memo/experiment.sh "$RUNNER_TEMP/golem-memo" ci-pair
+          bash ci/golem-tree/run.sh "$RUNNER_TEMP/golem-memo"
       - name: Upload raw measurements and summaries
         if: always()
         uses: actions/upload-artifact@v7
