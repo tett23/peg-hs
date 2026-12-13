@@ -38,7 +38,7 @@
 --
 -- @
 -- case parseGrammar src >>= \\g0 -> either (Left . templateNotes g0) Right (expandTemplates g0 >>= \\g -> check g >>= interpreter g) of
---   Left diags -> mapM_ (TIO.putStrLn . renderDiagnostic file) diags
+--   Left diags -> mapM_ (TIO.putStrLn . renderDiagnostic file []) diags
 --   Right ip -> case interpret ip Nothing input of
 --     Left err -> TIO.putStrLn (renderParseError err)
 --     Right tree -> TIO.putStr (debugTree (interpreterKindName ip) tree)

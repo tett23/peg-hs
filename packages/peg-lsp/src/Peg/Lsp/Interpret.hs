@@ -20,11 +20,13 @@
 module Peg.Lsp.Interpret
   ( Predicates (..)
   , interpreted
+  , interpretedAt
   , grammarOf
   , entryOf
   , importsOf
   , predicatesOf
   , diagnostic
+  , diagnosticAt
   ) where
 
 import Data.Maybe (fromMaybe)
@@ -54,7 +56,11 @@ data Predicates
 -- the paths of its @%import@s (ADR 0092). When the errors are those of the
 -- interpreter, the warnings of the predicates ignored come before them.
 interpreted :: Predicates -> [(FilePath, Text)] -> Text -> Maybe Text -> Either [Value] ([Value], Interpreter)
-interpreted predicates libraries src entry = case parseGrammar src of
+interpreted = interpretedAt "Grammar.hpeg"
+
+-- | Like 'interpreted', with the root file name used for embedded positions.
+interpretedAt :: FilePath -> Predicates -> [(FilePath, Text)] -> Text -> Maybe Text -> Either [Value] ([Value], Interpreter)
+interpretedAt source predicates libraries src entry = case parseGrammar src of
   Left ds -> Left (errors [] ds)
   Right root -> case resolveImports root libraries of
     Left ds -> Left (errors (grammarImports root) ds)
@@ -67,10 +73,10 @@ interpreted predicates libraries src entry = case parseGrammar src of
                   RejectPredicates -> ([], interpreter g an)
                   IgnorePredicates -> interpreterIgnoringPredicates g an
                 imports = grammarImports g0
-                warnings = map (diagnostic imports "warning") (templateNotes g0 ws)
+                warnings = map (diagnosticAt source imports "warning") (templateNotes g0 ws)
              in either (Left . (warnings ++) . errors imports . templateNotes g0) (Right . (,) warnings) prepared
   where
-    errors imports = map (diagnostic imports "error")
+    errors imports = map (diagnosticAt source imports "error")
 
 -- | The grammar of a request, without the byte order mark that peg-hs
 -- skips when it reads a file. The errors are
@@ -114,9 +120,15 @@ predicatesOf req = case member "predicates" req of
 -- @warning@). One in a library has the path of its import as @file@ (ADR
 -- 0092).
 diagnostic :: [Located FilePath] -> Text -> Diagnostic -> Value
-diagnostic imports severity (Diagnostic (Loc f l c) m) =
+diagnostic = diagnosticAt "Grammar.hpeg"
+
+-- | Like 'diagnostic', with the root file name used for embedded positions.
+diagnosticAt :: FilePath -> [Located FilePath] -> Text -> Diagnostic -> Value
+diagnosticAt source imports severity d =
   object ([("severity", String severity), ("line", int l), ("column", int c), ("message", String m)] ++ file)
   where
+    Loc f l c = diagLoc d
+    m = messageText (T.pack . diagnosticFile source imports) d
     file = case drop (f - 1) imports of
       Located _ p : _ | f > 0 -> [("file", String (T.pack p))]
       _ -> []

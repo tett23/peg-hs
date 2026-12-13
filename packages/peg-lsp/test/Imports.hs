@@ -57,6 +57,18 @@ importTests =
           @?= Just [(1, "imports need a file: save the grammar first")]
     , testCase "the URI of a library is under the directory of the grammar" $
         stepReads (handleMessage started (openAt "file:///a%20b/c/G.hpeg" calc)) @?= [FileRequest "file:///a%20b/c/lex/Ident.hpeg" "/a b/c" "lex/Ident.hpeg"]
+    , testCase "ADR 0096: library diagnostics name the decoded root filename" $ do
+        let uri = "file:///w/My%20Lbl.hpeg"
+            src = "%module M\n%import lex/Ident.hpeg\n\nS :: ()\nS <- O<'x'>\n   / 'a' 'c' { () }\n"
+            lib = "%library\n\nO<p> :: ()\nO<p> <- 'a' ('b' ^l) { () }\n"
+            step = withPending (receiveFiles (stepState (handleMessage started (openAt uri src))) [(libUri, Right lib)])
+        diagnosticsOf uri (stepOutput step)
+          @?= Just [(1, "lex/Ident.hpeg:4:14: the label l may reject valid input: where it fails, the alternative at My Lbl.hpeg:6:6 can match (in the template O, expanded at My Lbl.hpeg:5:6)")]
+    , testCase "ADR 0096: root diagnostics name the library of a continuation" $ do
+        let src = "%module M\n%import lex/Ident.hpeg\n\nS :: ()\nS <- P<('a' ('b' ^l))> { () }\n"
+            lib = "%library\n\nP<x> :: ()\nP<x> <- x? 'a' { () }\n"
+        diagnosticsOf rootUri (stepOutput (opened [(libUri, Right lib)] src))
+          @?= Just [(4, "the label l may reject valid input: where it fails, the parse can continue at lex/Ident.hpeg:4:12")]
     , fileTest
     ]
 

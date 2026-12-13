@@ -1333,6 +1333,18 @@ importTests =
         (code, _, err) <- pegHsIn dir ["gen", "grammar/G.hpeg"]
         code @?= ExitFailure 1
         err @?= "grammar/lex/Word.hpeg:3:13: error: undefined rule Missing\n"
+    , testCase "ADR 0096: gen names the files of a template call and a continuation" $ do
+        let tmpl = "%module M\n%import lex/Lib.hpeg\n\nS :: Int\nS <- O<'a'>\n"
+            arg = "%module M\n%import lex/Q.hpeg\n\nS :: ()\nS <- P<('a' ('b' ^l))> { () }\n"
+            lib = "%library\n\nO<p> :: Int\n\nO<p> <- p\n"
+            q = "%library\n\nP<x> :: ()\nP<x> <- x? 'a' { () }\n"
+        dir <- treeWith "import-embedded-positions" [("g/Tmpl.hpeg", tmpl), ("g/Arg.hpeg", arg), ("g/lex/Lib.hpeg", lib), ("g/lex/Q.hpeg", q)]
+        (code, _, err) <- pegHsIn dir ["gen", "g/Tmpl.hpeg"]
+        code @?= ExitFailure 1
+        err @?= "g/lex/Lib.hpeg:5:9: error: an alternative without an action must have exactly one element with a value, but it has none (in the template O, expanded at g/Tmpl.hpeg:5:6)\n"
+        (warnCode, _, warn) <- pegHsIn dir ["gen", "g/Arg.hpeg"]
+        warnCode @?= ExitSuccess
+        warn @?= "g/Arg.hpeg:5:14: warning: the label l may reject valid input: where it fails, the parse can continue at g/lex/Q.hpeg:4:12\n"
     , testCase "gen generates a grammar with a library, and a library is not a grammar to generate" $ do
         dir <- treeWith "import-gen-ok" [("G.hpeg", importingGrammar), ("lex/Word.hpeg", wordLibrary)]
         (code, _, err) <- pegHsIn dir ["gen", "G.hpeg"]

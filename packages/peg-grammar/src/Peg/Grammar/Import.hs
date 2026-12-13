@@ -146,7 +146,7 @@ duplicates rules =
 
 -- A diagnostic in the file of the given number.
 inFile :: Int -> Diagnostic -> Diagnostic
-inFile i (Diagnostic l m) = Diagnostic (l {locFile = i}) m
+inFile i = relocateDiagnostic (\l -> l {locFile = i})
 
 -- A rule whose locations are in the file of the given number.
 relocateRule :: Int -> Rule -> Rule

@@ -236,6 +236,28 @@ importTests =
     , testCase "a diagnostic in a library has its path as file" $ do
         let r = analyze [("grammar", String importingGrammar), ("imports", object [("lex/Ident.hpeg", String (identLibrary <> "Bad <- Missing\n"))])]
         map (\d -> (diagnostic d, member "file" d)) (diagnostics r) @?= [(("error", 7, 8, "undefined rule Missing"), Just (String "lex/Ident.hpeg"))]
+    , testCase "ADR 0096: analyze names the library of a continuation" $ do
+        let src = "%module M\n%import lex/Q.hpeg\n\nS :: ()\nS <- P<('a' ('b' ^l))> { () }\n"
+            lib = "%library\n\nP<x> :: ()\nP<x> <- x? 'a' { () }\n"
+            r = analyze [("grammar", String src), ("imports", object [("lex/Q.hpeg", String lib)])]
+        map (\d -> let (severity, _, _, msg) = diagnostic d in (severity, msg)) (diagnostics r)
+          @?= [("warning", "the label l may reject valid input: where it fails, the parse can continue at lex/Q.hpeg:4:12")]
+    , testCase "ADR 0096: analyze and parse name the root file of a template call" $ do
+        let src = "%module M\n%import lex/Lib.hpeg\n\nS :: Int\nS <- O<'a'>\n"
+            lib = "%library\n\nO<p> :: Int\n\nO<p> <- p\n"
+            req = [("grammar", String src), ("imports", object [("lex/Lib.hpeg", String lib)])]
+            runParse more = response (parseInputJson (renderJson (object (req ++ [("input", String "a")] ++ more))))
+            checkResult file r = case diagnostics r of
+              [d] -> do
+                member "file" d @?= Just (String "lex/Lib.hpeg")
+                let (_, _, _, msg) = diagnostic d
+                assertBool (T.unpack msg) (("expanded at " <> file <> ":5:6)") `T.isSuffixOf` msg)
+              ds -> assertFailure (show ds)
+        checkResult "g/Tmpl.hpeg" (analyze (req ++ [("sourceName", String "g/Tmpl.hpeg")]))
+        checkResult "Grammar.hpeg" (analyze req)
+        checkResult "g/Tmpl.hpeg" (runParse [("sourceName", String "g/Tmpl.hpeg")])
+        checkResult "Grammar.hpeg" (runParse [])
+        runParse [("sourceName", int 7)] @?= object [("error", String "sourceName is not a string")]
     , testCase "imports that are not an object of strings are an error" $
         analyze [("grammar", String importingGrammar), ("imports", Array [])] @?= object [("error", String "imports is not an object of strings")]
     , testCase "parse takes the libraries in imports" $ do

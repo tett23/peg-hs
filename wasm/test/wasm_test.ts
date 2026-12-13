@@ -348,6 +348,22 @@ for (const line of read("wasm/test/golden/parse.jsonl").split("\n").filter((l) =
   });
 }
 
+Deno.test("ADR 0096: analyze and parse name the root file of a template call", () => {
+  const grammar = "%module M\n%import lex/Lib.hpeg\n\nS :: Int\nS <- O<'a'>\n";
+  const imports = { "lex/Lib.hpeg": "%library\n\nO<p> :: Int\n\nO<p> <- p\n" };
+  for (const name of ["analyze", "parse"] as const) {
+    const request = { grammar, imports, sourceName: "g/Tmpl.hpeg", ...(name === "parse" ? { input: "a" } : {}) };
+    const result = JSON.parse(reactor.call(name, encode(request)));
+    assertEquals(result.diagnostics, [{
+      severity: "error",
+      line: 5,
+      column: 9,
+      message: "an alternative without an action must have exactly one element with a value, but it has none (in the template O, expanded at g/Tmpl.hpeg:5:6)",
+      file: "lex/Lib.hpeg",
+    }]);
+  }
+});
+
 Deno.test("parse of a request without input gets only an error", () => {
   assertEquals(Object.keys(JSON.parse(reactor.call("parse", encode({ grammar: "%module A\nS <- 'a'\n" })))), ["error"]);
 });

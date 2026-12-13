@@ -27,7 +27,7 @@
 --
 -- @
 -- case insertLabels [] src of
---   Left diags -> mapM_ (TIO.putStrLn . renderDiagnostic \"Calc.hpeg\") diags
+--   Left diags -> mapM_ (TIO.putStrLn . renderDiagnostic \"Calc.hpeg\" []) diags
 --   Right (labels, out) -> do
 --     mapM_ (\\i -> print (insertionStart i, insertionName i)) labels
 --     TIO.writeFile \"Calc.hpeg\" out

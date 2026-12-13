@@ -321,6 +321,7 @@ Assign <- n:Ident '=' Sp v:Ident { (n, v) }
 ライブラリは `%library` のほかに指示と verbatim ブロックを持てず、ライブラリの Haskell は文法のモジュールの中で解決される。
 取り込みは一段だけで、ライブラリは取り込みを書けない。
 `gen`、`parse`、`test`、`lint`、`label`、言語サーバー、peg-hooks、WebAssembly がライブラリを読み、ライブラリの中の誤りは `grammar/lex/Ident.hpeg:行:桁: error: ...` の形でライブラリの位置に報告する。
+文言の中で別のファイルの位置を指すときは、そのファイル名も付ける。
 決まりは [docs/syntax.md](docs/syntax.md#ほかのファイルの規則を取り込む) にある。
 
 ## ビルドの中でモジュールを生成する
@@ -1106,7 +1107,7 @@ call("analyze", { grammar: "%module Calc\n..." });
 ```
 
 - `grammar`（必須）：文法のテキスト。
-- `sourceName`（既定は `Grammar.hpeg`）：`LINE` プラグマに書く文法のファイル名。`peg-hs gen` に渡すパスにあたる。
+- `sourceName`（既定は `Grammar.hpeg`）：`LINE` プラグマに書く文法のファイル名。`peg-hs gen` に渡すパスにあたる。診断の文言が根の文法を指すときもこの名前を使う。
 - `outputName`（既定は `sourceName` の拡張子を `.hs` にしたもの）：生成するファイルの名前。`gen` の `-o` にあたる。
 - `debugEntry`（既定は `false`）：`gen` の `--debug-entry` にあたる。
 - `imports`（既定は `{}`）：文法が取り込むライブラリのテキストを、`%import` のパスごとに `{"lex/Ident.hpeg": "%library\n..."}` の形で渡す（[ADR 0092](docs/adr/0092-import-rules-from-other-grammars.md)）。WebAssembly はファイルを読まないので、`imports` にないパスは `cannot import lex/Ident.hpeg: no such file` の誤りになる。
@@ -1132,6 +1133,7 @@ call("analyze", { grammar: "%module Calc\n..." });
 `parse` の要求は `{"grammar": "...", "input": "...", "entry": null}` である。
 `entry` は `%entry` の規則の名前で、省くか `null` にすると開始規則で解析する。
 ライブラリは `analyze` と同じく `imports` で渡す。
+根の文法を診断の文言で名指すための `sourceName` は省略でき、既定は `Grammar.hpeg` である。
 `peg-hs parse --interpret` と同じに入力を解析し、次の応答を返す。
 
 ```json

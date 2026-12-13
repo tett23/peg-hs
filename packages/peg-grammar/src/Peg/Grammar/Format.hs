@@ -15,7 +15,7 @@
 --
 -- @
 -- case formatGrammar src of
---   Left diags -> mapM_ (TIO.putStrLn . renderDiagnostic \"Calc.hpeg\") diags
+--   Left diags -> mapM_ (TIO.putStrLn . renderDiagnostic \"Calc.hpeg\" []) diags
 --   Right out -> when (out /= src) (TIO.writeFile \"Calc.hpeg\" out)
 -- @
 --

@@ -312,6 +312,7 @@ The rules of the grammar and of its libraries make one set of names, and a rule 
 The grammar alone decides about the generated module: a library has no directives other than `%library` and no verbatim blocks, and its Haskell is resolved in the module of the grammar.
 Imports are one level deep: a library cannot import.
 `gen`, `parse`, `test`, `lint`, `label`, the language server, peg-hooks and the WebAssembly read the libraries; errors in a library are reported at the library, in the form `grammar/lex/Ident.hpeg:LINE:COLUMN: error: ...`.
+Diagnostics include the file name for any position in the message that refers to another file.
 [docs/syntax.en.md](docs/syntax.en.md#importing-the-rules-of-other-files) has the rules.
 
 ## Generating the module in the build
@@ -1072,7 +1073,7 @@ The request of `analyze`:
 ```
 
 - `grammar` (required): the text of the grammar.
-- `sourceName` (default `Grammar.hpeg`): the name of the grammar file that the `LINE` pragmas name, the path given to `peg-hs gen`.
+- `sourceName` (default `Grammar.hpeg`): the name of the grammar file that the `LINE` pragmas name, the path given to `peg-hs gen`. Diagnostics also use this name for positions in the root grammar.
 - `outputName` (default `sourceName` with the extension `.hs`): the name of the generated file, the `-o` of `gen`.
 - `debugEntry` (default `false`): the `--debug-entry` of `gen`.
 - `imports` (default `{}`): the texts of the libraries that the grammar imports, by the paths of its `%import`s, such as `{"lex/Ident.hpeg": "%library\n..."}` ([ADR 0092](docs/adr/0092-import-rules-from-other-grammars.md)). The WebAssembly reads no file: a path not in `imports` is the error `cannot import lex/Ident.hpeg: no such file`.
@@ -1096,6 +1097,7 @@ The response:
 The request of `format` is `{"grammar": "..."}`, and its response is `{"text": "...", "diagnostics": [...]}`.
 `text` is what `peg-hs fmt` writes, or `null` with errors in `diagnostics`.
 The request of `parse` is `{"grammar": "...", "input": "...", "entry": null}`, where `entry`, a rule of `%entry`, may be left out or `null` for the start rule, and `imports` gives the libraries as for `analyze`.
+The optional `sourceName` names the root grammar in diagnostics and defaults to `Grammar.hpeg`.
 It parses the input as `peg-hs parse --interpret` does, and its response is:
 
 ```json
