@@ -19,6 +19,7 @@ module Peg.Grammar.Assemble
   , verbatimBody
   , directiveArg
   , directiveComment
+  , splitDirectiveName
   , isImportPath
   , isModuleName
   ) where
@@ -64,6 +65,16 @@ advanceLoc = T.foldl' step
   where
     step (Loc f l _) '\n' = Loc f (l + 1) 1
     step (Loc f l c) _ = Loc f l (c + 1)
+
+-- | Split a directive line beginning with @%@ into its name and the rest.
+-- Directive names are identifiers, except for @%nomemo-repeat@.
+splitDirectiveName :: Text -> (Text, Text)
+splitDirectiveName text =
+  case T.span isIdentChar (T.drop 1 text) of
+    ("nomemo", rest)
+      | Just suffix <- T.stripPrefix "-repeat" rest
+      , maybe True (not . isIdentChar . fst) (T.uncons suffix) -> ("nomemo-repeat", suffix)
+    parts -> parts
 
 -- | A parameter @name :: Type@ from an argument chunk.
 toParam :: Located Text -> Either Text Param

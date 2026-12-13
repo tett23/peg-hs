@@ -24,7 +24,7 @@ import Data.Char (isAlphaNum, isUpper)
 import Data.Text (Text)
 import qualified Data.Text as T
 import Peg.Grammar (Loc (..))
-import Peg.Grammar.Assemble (directiveComment, isIdentChar, isValidIdent)
+import Peg.Grammar.Assemble (directiveComment, isIdentChar, isValidIdent, splitDirectiveName)
 import qualified Peg.Grammar.SelfHostedSyntax as S
 import Peg.Runtime (Pos (..))
 import Peg.Runtime.Syntax
@@ -180,12 +180,7 @@ declaration root n = go True (syntaxChildrenWithTokens n)
 directive :: SyntaxNode -> SyntaxNode -> [Highlight]
 directive root n =
   let (start, _) = syntaxRange n
-      text = syntaxText n
-      directiveText = T.drop 1 text
-      (name, rest)
-        | Just suffix <- T.stripPrefix "nomemo-repeat" directiveText
-        , maybe True (not . isIdentChar . fst) (T.uncons suffix) = ("nomemo-repeat", suffix)
-        | otherwise = T.span isIdentChar directiveText
+      (name, rest) = splitDirectiveName (syntaxText n)
       nameEnd = start + 1 + bytes name
       lead = T.takeWhile (`elem` [' ', '\t']) rest
       raw = T.drop (T.length lead) rest
