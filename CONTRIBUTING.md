@@ -34,12 +34,12 @@ After cloning, install [adr-guard](https://github.com/tett23/adr-guard) and enab
 adr-guard is a tool that checks that committed ADRs and benchmark records have not changed (see "ADRs and adr-guard").
 
 ```sh
-cargo install --git https://github.com/tett23/adr-guard --tag v0.13.1
+cargo install --git https://github.com/tett23/adr-guard --tag v0.14.0
 git config core.hooksPath .githooks
 ```
 
 `git config core.hooksPath .githooks` is needed in every clone.
-Keep the version of adr-guard the same as the one in CI (`.github/workflows/adr.yml`) ([ADR 0100](docs/adr/0100-adr-guard-v0.13.1.md)).
+Keep the version of adr-guard the same as the one in CI (`.github/workflows/adr.yml`) ([ADR 0127](docs/adr/0127-update-adr-guard-to-v0.14.0.md)).
 
 The tests of the editor grammars (see "Tests of the editor grammars") need the LTS version of Node.
 
