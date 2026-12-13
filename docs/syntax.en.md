@@ -8,7 +8,7 @@ The norms are in the ADRs, and this document puts them together in a form that c
 Where the description disagrees with an ADR, the ADR takes precedence.
 
 This document reflects only the content of adopted ADRs.
-The reflected ADRs are [ADR 0001](adr/0001-bounded-left-recursion.md), [ADR 0003](adr/0003-typed-semantic-actions.md), [ADR 0004](adr/0004-peg-notation.md), [ADR 0005](adr/0005-error-reporting.md), [ADR 0006](adr/0006-memoization-control.md), [ADR 0008](adr/0008-source-positions.md), [ADR 0012](adr/0012-context-sensitive-extensions.md), [ADR 0014](adr/0014-generated-module-api.md), [ADR 0015](adr/0015-implementation-deviations.md), [ADR 0016](adr/0016-language-extensions.md), [ADR 0017](adr/0017-nomemo-implementation.md), [ADR 0018](adr/0018-tab-partial-consumption.md), [ADR 0019](adr/0019-lossless-syntax-tree.md), [ADR 0020](adr/0020-unicode-identifiers-self-hosted.md), [ADR 0021](adr/0021-error-recovery.md), [ADR 0026](adr/0026-discard-unused-values.md), [ADR 0027](adr/0027-switch-to-self-hosted-parser.md), [ADR 0028](adr/0028-label-safety-check.md), [ADR 0029](adr/0029-label-safety-implementation-deviations.md), [ADR 0030](adr/0030-unit-values-are-not-counted.md), [ADR 0031](adr/0031-rule-templates.md), [ADR 0033](adr/0033-grammar-linter.md), [ADR 0038](adr/0038-label-check-precision-and-strip-labels-entries.md), [ADR 0049](adr/0049-lint-false-positive-test-and-expected-sets.md), [ADR 0050](adr/0050-hpeg-extension.md), [ADR 0053](adr/0053-type-names-of-rules-without-case.md), [ADR 0054](adr/0054-automatic-label-insertion.md), [ADR 0055](adr/0055-templates-and-parameterized-rules-in-stages.md), [ADR 0056](adr/0056-label-insertion-and-template-deviations.md), [ADR 0061](adr/0061-select-generated-exports.md), [ADR 0062](adr/0062-warnings-of-pruned-generated-modules.md), [ADR 0063](adr/0063-omit-unit-actions.md), [ADR 0064](adr/0064-unit-rules-always-return-unit.md), [ADR 0065](adr/0065-omittable-identity-actions.md), [ADR 0066](adr/0066-omit-unit-type-annotations.md), [ADR 0067](adr/0067-lint-info-with-verbose.md), [ADR 0068](adr/0068-untyped-rules-in-syntax-grammars.md), [ADR 0075](adr/0075-generated-types-for-rules-without-actions.md), [ADR 0080](adr/0080-fixes-of-the-security-audit-of-2026-11-07.md), [ADR 0082](adr/0082-static-check-of-binding-references.md), [ADR 0083](adr/0083-bindings-inside-a-group-are-not-visible.md), [ADR 0086](adr/0086-inserted-labels-pass-the-label-check.md), [ADR 0087](adr/0087-other-labels-do-not-change-the-label-check.md), [ADR 0088](adr/0088-correct-the-second-example-of-adr-0087.md), [ADR 0089](adr/0089-rule-names-and-label-messages-in-errors.md), [ADR 0092](adr/0092-import-rules-from-other-grammars.md), [ADR 0094](adr/0094-fixes-of-recovered-labels-duplicate-alternatives-and-incremental-quotes.md), [ADR 0095](adr/0095-left-recursion-through-recovery-rules.md) and [ADR 0096](adr/0096-file-names-of-positions-in-messages.md).
+The reflected ADRs are [ADR 0001](adr/0001-bounded-left-recursion.md), [ADR 0003](adr/0003-typed-semantic-actions.md), [ADR 0004](adr/0004-peg-notation.md), [ADR 0005](adr/0005-error-reporting.md), [ADR 0006](adr/0006-memoization-control.md), [ADR 0008](adr/0008-source-positions.md), [ADR 0012](adr/0012-context-sensitive-extensions.md), [ADR 0014](adr/0014-generated-module-api.md), [ADR 0015](adr/0015-implementation-deviations.md), [ADR 0016](adr/0016-language-extensions.md), [ADR 0017](adr/0017-nomemo-implementation.md), [ADR 0018](adr/0018-tab-partial-consumption.md), [ADR 0019](adr/0019-lossless-syntax-tree.md), [ADR 0020](adr/0020-unicode-identifiers-self-hosted.md), [ADR 0021](adr/0021-error-recovery.md), [ADR 0026](adr/0026-discard-unused-values.md), [ADR 0027](adr/0027-switch-to-self-hosted-parser.md), [ADR 0028](adr/0028-label-safety-check.md), [ADR 0029](adr/0029-label-safety-implementation-deviations.md), [ADR 0030](adr/0030-unit-values-are-not-counted.md), [ADR 0031](adr/0031-rule-templates.md), [ADR 0033](adr/0033-grammar-linter.md), [ADR 0038](adr/0038-label-check-precision-and-strip-labels-entries.md), [ADR 0049](adr/0049-lint-false-positive-test-and-expected-sets.md), [ADR 0050](adr/0050-hpeg-extension.md), [ADR 0053](adr/0053-type-names-of-rules-without-case.md), [ADR 0054](adr/0054-automatic-label-insertion.md), [ADR 0055](adr/0055-templates-and-parameterized-rules-in-stages.md), [ADR 0056](adr/0056-label-insertion-and-template-deviations.md), [ADR 0061](adr/0061-select-generated-exports.md), [ADR 0062](adr/0062-warnings-of-pruned-generated-modules.md), [ADR 0063](adr/0063-omit-unit-actions.md), [ADR 0064](adr/0064-unit-rules-always-return-unit.md), [ADR 0065](adr/0065-omittable-identity-actions.md), [ADR 0066](adr/0066-omit-unit-type-annotations.md), [ADR 0067](adr/0067-lint-info-with-verbose.md), [ADR 0068](adr/0068-untyped-rules-in-syntax-grammars.md), [ADR 0075](adr/0075-generated-types-for-rules-without-actions.md), [ADR 0080](adr/0080-fixes-of-the-security-audit-of-2026-11-07.md), [ADR 0082](adr/0082-static-check-of-binding-references.md), [ADR 0083](adr/0083-bindings-inside-a-group-are-not-visible.md), [ADR 0086](adr/0086-inserted-labels-pass-the-label-check.md), [ADR 0087](adr/0087-other-labels-do-not-change-the-label-check.md), [ADR 0088](adr/0088-correct-the-second-example-of-adr-0087.md), [ADR 0089](adr/0089-rule-names-and-label-messages-in-errors.md), [ADR 0092](adr/0092-import-rules-from-other-grammars.md), [ADR 0094](adr/0094-fixes-of-recovered-labels-duplicate-alternatives-and-incremental-quotes.md), [ADR 0095](adr/0095-left-recursion-through-recovery-rules.md), [ADR 0096](adr/0096-file-names-of-positions-in-messages.md) and [ADR 0129](adr/0129-selectively-disable-repetition-memoisation.md).
 
 Among the code blocks of this document, those that start with `%module` are complete grammars, and `peg-hs gen` can generate code from them as they are.
 The others are fragments taken out of a grammar.
@@ -100,6 +100,7 @@ A directive is a line that starts with `%`, and specifies something about the wh
 | `%env Type` | Declares the type of an environment that does not change through the whole parse | [ADR 0012](adr/0012-context-sensitive-extensions.md) |
 | `%tabstop N` | In computing `_col`, advances a tab to a column that is a multiple of N | [ADR 0012](adr/0012-context-sensitive-extensions.md) |
 | `%nomemo Name` | Turns off the memoization of a rule | [ADR 0017](adr/0017-nomemo-implementation.md) |
+| `%nomemo-repeat Name Number` | Turns off memoization for one repetition of a rule | [ADR 0129](adr/0129-selectively-disable-repetition-memoisation.md) |
 | `%syntax` | Also generates entry points that return a lossless syntax tree | [ADR 0019](adr/0019-lossless-syntax-tree.md) |
 | `%token Name` | Makes a match of the rule one token in the syntax tree | [ADR 0019](adr/0019-lossless-syntax-tree.md) |
 | `%trivia Name` | Treats a `%token` rule as trivia, such as whitespace and comments | [ADR 0019](adr/0019-lossless-syntax-tree.md) |
@@ -114,7 +115,7 @@ A directive is a line that starts with `%`, and specifies something about the wh
 | `%library` | Makes this file a library, whose rules other grammars import | [ADR 0092](adr/0092-import-rules-from-other-grammars.md) |
 
 `%module`, `%start`, `%env`, `%tabstop`, `%syntax`, `%deriving` and `%library` can be written only once.
-`%entry`, `%export`, `%language`, `%nomemo`, `%token`, `%trivia`, `%inline`, `%recover`, `%safe`, `%expect`, `%message`, `%highlight` and `%import` can be written any number of times.
+`%entry`, `%export`, `%language`, `%nomemo`, `%nomemo-repeat`, `%token`, `%trivia`, `%inline`, `%recover`, `%safe`, `%expect`, `%message`, `%highlight` and `%import` can be written any number of times.
 For directives that take one rule per line (`%entry`, `%nomemo` and so on), write one line for each rule.
 
 Write one `%highlight` directive per annotated rule.
@@ -860,7 +861,7 @@ Each expanded rule has its own memo table, and left recursion is also parsed on 
 In grammars with `%syntax`, a call of a template does not make a node, and places its children in the caller.
 Errors inside an expanded rule are reported at the position of the definition of the template.
 
-Templates cannot be written in `%start`, `%entry`, `%recover`, `%nomemo`, `%token`, `%trivia` or `%inline`.
+Templates cannot be written in `%start`, `%entry`, `%recover`, `%nomemo`, `%nomemo-repeat`, `%token`, `%trivia` or `%inline`.
 
 ### Template arguments that use the caller's parameters
 
@@ -1241,6 +1242,14 @@ Turning off memoization does not change the results of parsing or the reports of
 However, turning off the memoization of a rule that is called many times inside deep backtracking makes the parse time no longer proportional to the length of the input.
 Compare benchmarks before and after turning it off.
 It cannot be specified for rules that take part in left recursion ([Left recursion](#left-recursion)).
+
+`%nomemo-repeat Text 1` disables memoization for the first repetition in the rule `Text` ([ADR 0129](adr/0129-selectively-disable-repetition-memoisation.md)).
+Write it in the root grammar. It can name an imported rule.
+Number `*` and `+` from one in alternative order, visiting each enclosing repetition before the repetitions inside it.
+For example, in `('a' 'b'*)*` the outer star is one and the inner star is two.
+Run `cabal bench peg-bench --benchmark-options=--memo-report` to see the benchmark's memoized repetitions under names such as `Text*1`.
+Check the number again after editing the rule in a way that reorders its repetitions.
+A repeated selection or a selection of an already unmemoized repetition is an error.
 
 ## The generated module
 

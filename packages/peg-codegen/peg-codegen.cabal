@@ -99,6 +99,7 @@ test-suite peg-codegen-test
     Fixture.RecoverSharedNoLabels
     Fixture.RecoverVoid
     Fixture.RecoverVoidSyntax
+    Fixture.RepeatOptOut
     Fixture.Repetitions
     Fixture.RepetitionsBinding
     Fixture.Runs
@@ -155,6 +156,7 @@ test-suite fuzz
     AgreementCheck
     Differential
     Fixture.Differential
+    Fixture.RepeatOptOut
     Fixture.Repetitions
     Fixture.RepetitionsBinding
     Repetitions

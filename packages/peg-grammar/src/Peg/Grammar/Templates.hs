@@ -109,6 +109,7 @@ expandOnce known0 g
           , ("entry", grammarEntries g)
           , ("recover", map snd (grammarRecovers g))
           , ("nomemo", grammarNoMemo g)
+          , ("nomemo-repeat", map fst (grammarNoMemoRepeats g))
           , ("token", grammarTokens g)
           , ("trivia", grammarTrivia g)
           , ("inline", grammarInline g)

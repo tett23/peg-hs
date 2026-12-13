@@ -125,6 +125,7 @@ data Grammar = Grammar
   , grammarTabstop :: Maybe (Located Int)
   -- ^ @%tabstop@: the tab stop used by @_col@.
   , grammarNoMemo :: [Located Text]
+  , grammarNoMemoRepeats :: [(Located Text, Integer)]
   -- ^ @%nomemo@: rules that are not memoised.
   , grammarLanguages :: [Located Text]
   -- ^ @%language@: language extensions of the generated module, in order.

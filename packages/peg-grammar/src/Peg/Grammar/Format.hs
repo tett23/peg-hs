@@ -30,7 +30,7 @@ module Peg.Grammar.Format
 import Data.Text (Text)
 import qualified Data.Text as T
 import Peg.Grammar
-import Peg.Grammar.Assemble (Top (..), directiveComment, isIdentChar)
+import Peg.Grammar.Assemble (Top (..), directiveComment, splitDirectiveName)
 import Peg.Grammar.Parser (parseTops)
 import qualified Peg.Grammar.SelfHostedSyntax as S
 import Peg.Runtime.Syntax
@@ -59,7 +59,9 @@ grammarComments :: Text -> [Text]
 grammarComments src = either (const []) comments (S.parseSyntax (T.replace "\r\n" "\n" src))
   where
     comments n
-      | kindOf n == "Directive" = maybe [] pure (snd (directiveParts (syntaxText n)))
+      | kindOf n == "Directive" =
+          let (_, _, comment) = directiveParts (syntaxText n)
+           in maybe [] pure comment
       | otherwise = concatMap commentsIn (syntaxChildrenWithTokens n)
     commentsIn = \case
       NodeElement n -> comments n
@@ -244,18 +246,17 @@ spaced = go False
 -- @%name argument # comment@, with one space between them.
 directive :: Text -> Text
 directive t =
-  let (name, _) = T.span isIdentChar (T.drop 1 t)
-      (arg, comment) = directiveParts t
+  let (name, arg, comment) = directiveParts t
    in T.concat ["%", name, if T.null arg then "" else " " <> arg, maybe "" (" " <>) comment]
 
--- The argument of a directive and its comment. The inside of the string of
--- @%expect@ and @%message@ is kept as written (ADR 0089).
-directiveParts :: Text -> (Text, Maybe Text)
+-- The name, argument and comment of a directive. The inside of the string
+-- of @%expect@ and @%message@ is kept as written (ADR 0089).
+directiveParts :: Text -> (Text, Text, Maybe Text)
 directiveParts t =
-  let (name, rest) = T.span isIdentChar (T.drop 1 t)
+  let (name, rest) = splitDirectiveName t
       raw = T.strip rest
       (a, c) = directiveComment name raw
-   in if not (T.null c) then (T.strip a, Just (T.stripEnd c)) else (raw, Nothing)
+   in if not (T.null c) then (name, T.strip a, Just (T.stripEnd c)) else (name, raw, Nothing)
 
 -- @%{@ and @}%@ on their own lines.
 verbatim :: Text -> Text

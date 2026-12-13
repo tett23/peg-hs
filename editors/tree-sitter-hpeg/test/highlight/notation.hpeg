@@ -32,6 +32,11 @@ import Data.Char (isDigit)
 #        ^ @string.special.path
 #                      ^ @comment
 %entry Pair
+%nomemo-repeat Term 1 # only the plus
+# <- @keyword.directive
+#              ^ @function.call
+#                   ^ @number
+#                     ^ @comment
 %nomemo Skip
 
 Expr :: Int
