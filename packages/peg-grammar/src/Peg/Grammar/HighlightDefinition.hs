@@ -10,6 +10,7 @@ module Peg.Grammar.HighlightDefinition
   , buildDefinition
   , candidates
   , resolveReference
+  , mayMatchEmpty
   , categoryName
   , highlightRanges
   ) where
@@ -25,42 +26,70 @@ import qualified Data.Text as T
 import qualified Data.Text.Unsafe as TU
 import Peg.Grammar
 
+-- | A rule name and whether the reference is in an odd number of negative
+-- lookaheads. The polarity determines how semantic predicates are replaced.
 type Reference = (Text, Bool)
 
+-- | A PEG expression after removing semantic actions and capture structure.
 data Pattern
   = Literal Text
+  -- ^ Match the literal text.
   | Characters [(Char, Char)]
+  -- ^ Match one character in the inclusive ranges.
   | Anything
+  -- ^ Match one Unicode code point.
   | Ref Reference
+  -- ^ Match the referenced approximation.
   | Sequence [Pattern]
+  -- ^ Match each expression consecutively.
   | Choice [Pattern]
+  -- ^ Match the first successful alternative.
   | Star Pattern
+  -- ^ Repeat until the body fails or stops consuming input.
   | Plus Pattern
+  -- ^ Match one occurrence, followed by zero or more occurrences.
   | Optional Pattern
+  -- ^ Match the expression if it succeeds.
   | Look Bool Pattern
+  -- ^ Test without consuming input. 'True' selects positive lookahead.
   | Label Pattern
+  -- ^ Turn a mismatch into a labelled failure.
   | Never
+  -- ^ Always fail.
   | Unconvertible Text
+  -- ^ Retain the reason that an expression cannot be lowered.
   | Region Pattern Text Pattern Pattern Text
+  -- ^ The opening expression and literal, repeated body, closing expression
+  -- and literal. The expressions retain the original failure behaviour.
   deriving (Eq, Show)
 
+-- | A rule selected by a directive or inferred from a token name.
 data Candidate = Candidate
   { candidateName :: Text
+  -- ^ The rule name.
   , candidateLoc :: Loc
+  -- ^ The location used for diagnostics.
   , candidateClass :: HighlightClass
+  -- ^ The category selected for the rule.
   , candidateExplicit :: Bool
+  -- ^ Whether the category came from a @%highlight@ directive.
   , candidatePattern :: Pattern
+  -- ^ The approximation used by the range oracle and the editor generator.
   }
 
+-- | The validated set of candidates and their referenced approximations.
 data Definition = Definition
   { candidates :: [Candidate]
+  -- ^ Candidates in rule definition order.
   , definitions :: M.Map Reference Pattern
   , classes :: M.Map Text HighlightClass
   }
 
+-- | Find the approximated expression of a rule at the specified polarity.
 resolveReference :: Definition -> Reference -> Maybe Pattern
 resolveReference definition ref = M.lookup ref (definitions definition)
 
+-- | Give the category name used in the reference range format.
 categoryName :: HighlightClass -> Text
 categoryName = \case
   HighlightKeyword -> "keyword"
@@ -75,6 +104,8 @@ categoryName = \case
   HighlightVariable -> "variable"
   HighlightEmbed language -> "embed:" <> language
 
+-- | Compile the grammar into highlight rules, returning errors and warnings
+-- in separate lists. Imported rules must already have been resolved.
 buildDefinition :: Grammar -> (Definition, [Diagnostic], [Diagnostic])
 buildDefinition grammar =
   (Definition valid patterns (M.fromList [(candidateName c, candidateClass c) | c <- valid]), errors, warnings)
@@ -221,6 +252,11 @@ validateCandidate rules candidate
       Ref ref | S.notMember ref seen -> maybe False (isRegion (S.insert ref seen)) (M.lookup ref rules)
       _ -> False
 
+-- | Conservatively check whether an expression can succeed without
+-- consuming any input.
+mayMatchEmpty :: Definition -> Pattern -> Bool
+mayMatchEmpty definition = fst . potential (definitions definition) S.empty
+
 -- Potential empty and consuming success. Regions already establish progress
 -- before revisiting a recursive reference.
 potential :: M.Map Reference Pattern -> S.Set Reference -> Pattern -> (Bool, Bool)
@@ -296,6 +332,8 @@ advance (Cursor offset text) = do
 byteLength :: Text -> Int
 byteLength = TU.lengthWord8
 
+-- | Scan a document from left to right, giving the start and end byte
+-- offsets and the category of each nonempty range.
 highlightRanges :: Definition -> Text -> [(Int, Int, Text)]
 highlightRanges definition =
   sortOn (\(start, end, _) -> (start, Down end)) . scan . Cursor 0

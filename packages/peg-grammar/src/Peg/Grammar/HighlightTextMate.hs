@@ -13,6 +13,8 @@ import Peg.Grammar (Diagnostic (..), HighlightClass (..))
 import Peg.Grammar.HighlightDefinition
 import Peg.Runtime.Json (Json (..))
 
+-- | Generate the TextMate grammar and return the number of emitted
+-- candidates, errors for explicit rules and warnings for inferred rules.
 textMateDefinition :: Text -> Definition -> (Json, Int, [Diagnostic], [Diagnostic])
 textMateDefinition name definition =
   ( JObject
@@ -82,11 +84,8 @@ lower definition kinds language kind pat = case unwrap pat of
     pure (JObject [("patterns", JArray patterns)], concat refs)
   expression -> do
     labelSafe definition S.empty False expression
-    if readsAcrossLine definition S.empty expression
-      then Left "match may read across a line boundary"
-      else do
-        regex <- regexOf definition S.empty expression
-        pure (JObject (named ++ [("match", JString regex)]), [])
+    regex <- checkedMatch (readsAcrossLine definition S.empty expression) expression
+    pure (JObject (named ++ [("match", JString regex)]), [])
   where
     named = [("name", JString (scope language k)) | Just k <- [kind]]
     unwrap = \case
@@ -107,13 +106,16 @@ lower definition kinds language kind pat = case unwrap pat of
       Ref ref@(name, _) | M.member name kinds || maybe False isRegion (resolveReference definition ref) ->
         pure (include (key ref), [ref])
       expression | isRegion expression -> lower definition kinds language Nothing expression
-      expression
-        | guardedCharacter definition closing expression || not (readsAcrossLine definition S.empty expression) -> do
-            regex <- regexOf definition S.empty expression
-            -- An unnamed match still consumes its bytes before an end rule
-            -- or a later body alternative can use them.
-            pure (JObject [("match", JString regex)], [])
-        | otherwise -> Left "a delimited body pattern may read across a line boundary"
+      expression -> do
+        let crossesLine = not (guardedCharacter definition closing expression) && readsAcrossLine definition S.empty expression
+        regex <- checkedMatch crossesLine expression
+        -- An unnamed match still consumes its bytes before an end rule
+        -- or a later body alternative can use them.
+        pure (JObject [("match", JString regex)], [])
+    checkedMatch crossesLine expression
+      | crossesLine = Left "match may read across a line boundary"
+      | mayMatchEmpty definition expression = Left "an empty match could suppress a consuming pattern"
+      | otherwise = regexOf definition S.empty expression
 
 guardedCharacter :: Definition -> Text -> Pattern -> Bool
 guardedCharacter definition closing = guard S.empty
@@ -189,7 +191,10 @@ readsAcrossLine definition seen = \case
     -- A guard and the character it guards are tested together. On the
     -- synthetic newline added by vscode-textmate the pair fails, just as it
     -- fails on a real newline and when no input remains.
-    sequenceReads (Look False (Literal "\n") : Anything : xs) = sequenceReads xs
+    sequenceReads (Look False (Characters chars) : Anything : xs)
+      | all (\c -> any (\(lo, hi) -> lo <= c && c <= hi) chars) ['\r', '\n'] = sequenceReads xs
+    sequenceReads (Look False (Literal "\n") : Look False (Literal "\r") : Anything : xs) = sequenceReads xs
+    sequenceReads (Look False (Literal "\r") : Look False (Literal "\n") : Anything : xs) = sequenceReads xs
     sequenceReads (x : xs) = check x || sequenceReads xs
     sequenceReads [] = False
 

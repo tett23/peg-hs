@@ -125,6 +125,29 @@ test('root ADR 0130 I1: reject direct and referenced newline lookahead, warn for
     });
 });
 
+test('root ADR 0130 I1: a line guard must exclude carriage return as well as line feed', { skip }, async () => {
+  const rules = ['%highlight Comment comment', "Comment <- '#' (!'\\n' .)*"];
+  await withGrammar(rules, '#a\r\ny', ({ tm, reference }) => {
+    assert.equal(reference, '0 3 comment\n');
+    assert.equal(tm.status, 1);
+    assert.match(tm.stderr, /error: Comment: .*line boundary/);
+  });
+  await withGrammar(['%highlight Comment comment', "Comment <- '#' (![\\r\\n] .)*"], '#a\ny',
+    async ({ reference, load }) => {
+      assert.equal(reference, '0 2 comment\n');
+      assert.equal(ranges(await load(), '#a\ny'), reference);
+    });
+});
+
+test('a nullable TextMate match cannot suppress a consuming candidate at the same position', { skip }, async () => {
+  const rules = ['%highlight Word keyword', '%highlight Tick punctuation', "Word <- 'x'?", "Tick <- 'b'"];
+  await withGrammar(rules, 'b', ({ tm, reference }) => {
+    assert.equal(reference, '0 1 punctuation\n');
+    assert.equal(tm.status, 1);
+    assert.match(tm.stderr, /error: Word: .*empty match/);
+  });
+});
+
 test('root ADR 0130 I2: same-line lookahead and closed multiline regions agree byte for byte', { skip }, async () => {
   const input = 'あif iffy\n/* 😀\nend */\n{% a\nb %}';
   await withGrammar([
