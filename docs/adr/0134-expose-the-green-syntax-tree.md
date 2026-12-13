@@ -1,6 +1,6 @@
 # ADR 0134: 位置を必要としない構文木の走査に green tree を公開する
 
-Status: accepted-pending
+Status: accepted
 
 ## 文脈
 
