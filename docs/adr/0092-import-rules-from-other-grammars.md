@@ -1,6 +1,6 @@
 # ADR 0092: ほかのファイルの規則を取り込む
 
-Status: superseded [{"part":"名前","by":["docs/adr/0125-write-the-syntax-tree-variant-in-hpeg.md"],"kind":"supplement"},{"part":"名前","by":["docs/adr/0129-selectively-disable-repetition-memoisation.md"],"kind":"supplement"}]
+Status: superseded [{"part":"名前","by":["docs/adr/0125-write-the-syntax-tree-variant-in-hpeg.md"],"kind":"supplement"},{"part":"名前","by":["docs/adr/0129-selectively-disable-repetition-memoisation.md"],"kind":"supplement"},{"part":"診断の位置","by":["docs/adr/0096-file-names-of-positions-in-messages.md"],"kind":"supplement"}]
 
 ## 文脈
 
