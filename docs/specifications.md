@@ -13,7 +13,7 @@ It does not describe the details of the implementation; it links to the ADRs (Ar
 The ADRs are numbered in sequence in `docs/adr/`.
 A committed ADR is not changed, except for changes to its status line and changes to its links only.
 The records of the measurements on which decisions about performance are based are in `docs/benchmarks/`, and they are not changed after they are committed either.
-[adr-guard](https://github.com/tett23/adr-guard) v0.13.1 checks these two rules in a pre-commit hook and in CI ([ADR 0043](adr/0043-adr-guard-v0.8.0.md), [ADR 0047](adr/0047-adr-guard-v0.8.1.md), [ADR 0059](adr/0059-adr-guard-v0.8.2.md), [ADR 0060](adr/0060-adr-guard-v0.8.3.md), [ADR 0076](adr/0076-adr-guard-v0.10.0.md), [ADR 0100](adr/0100-adr-guard-v0.13.1.md)).
+[adr-guard](https://github.com/tett23/adr-guard) v0.14.0 checks these two rules in a pre-commit hook and in CI ([ADR 0043](adr/0043-adr-guard-v0.8.0.md), [ADR 0047](adr/0047-adr-guard-v0.8.1.md), [ADR 0059](adr/0059-adr-guard-v0.8.2.md), [ADR 0060](adr/0060-adr-guard-v0.8.3.md), [ADR 0076](adr/0076-adr-guard-v0.10.0.md), [ADR 0127](adr/0127-update-adr-guard-to-v0.14.0.md)).
 The `adr` job also runs `scripts/check-specification-translation.sh`, which checks that the two versions of the specification have the same links to ADRs and the same structure of headings, and that a change does not change only one of the two versions ([ADR 0106](adr/0106-english-specification-with-a-japanese-translation.md)).
 A pull request is merged automatically when the checks that main requires (`adr` and `ci`) pass.
 `ci` is the job that gathers the results of the CI jobs ([ADR 0072](adr/0072-required-checks-for-auto-merge.md)).

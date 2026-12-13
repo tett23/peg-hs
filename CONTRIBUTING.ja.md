@@ -35,12 +35,12 @@ clone した後に、[adr-guard](https://github.com/tett23/adr-guard) を入れ�
 adr-guard は、コミットした ADR とベンチマークの記録が変わっていないことを検査する道具である（「ADR と adr-guard」の節）。
 
 ```sh
-cargo install --git https://github.com/tett23/adr-guard --tag v0.13.1
+cargo install --git https://github.com/tett23/adr-guard --tag v0.14.0
 git config core.hooksPath .githooks
 ```
 
 `git config core.hooksPath .githooks` は clone ごとに要る。
-adr-guard の版は、CI（`.github/workflows/adr.yml`）の版にそろえる（[ADR 0100](docs/adr/0100-adr-guard-v0.13.1.md)）。
+adr-guard の版は、CI（`.github/workflows/adr.yml`）の版にそろえる（[ADR 0127](docs/adr/0127-update-adr-guard-to-v0.14.0.md)）。
 
 エディタの文法のテスト（「エディタの文法のテスト」の節）には Node の LTS が要る。
 
