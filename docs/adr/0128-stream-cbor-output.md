@@ -1,6 +1,6 @@
 # ADR 0128: 解析結果の CBOR をストリームに書く
 
-Status: proposed
+Status: accepted-pending
 
 ## 文脈
 
