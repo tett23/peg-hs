@@ -122,6 +122,18 @@ A category is `keyword`, `string`, `comment`, `number`, `constant`, `operator`, 
 The embedded language name uses lowercase ASCII letters, digits, and `_`.
 A root grammar can name a rule from an imported library.
 
+`peg-hs highlight` also considers unannotated `%token` rules. It splits the
+rule name at capital letters and underscores and checks the words in the
+order comment, string, keyword or reserved, number or numeral or integer or
+float or decimal, operator, punctuation. The first matching category wins.
+
+An embedded language needs a delimited rule: a literal opening delimiter,
+a repeated body, and a literal closing delimiter. The range output colors
+the delimiters as punctuation and the body as `embed:language`. The
+TextMate grammar uses the embedded language scope in the document body.
+Its supported embedding form repeats one character guarded by negative
+lookahead for the closing delimiter, as in `'{' (!'}' .)* '}'`.
+
 The value of `%module` and the items of `%export` are written into the generated module as they are.
 peg-hs therefore rejects values that would read as Haskell declarations ([ADR 0080](adr/0080-fixes-of-the-security-audit-of-2026-11-07.md)).
 The value of `%module` is a module name of parts separated by dots.
