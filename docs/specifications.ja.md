@@ -393,9 +393,14 @@ JSON の値は、次のように CBOR になる。
 長さを後から決める形、タグ、浮動小数点数、バイト列（主の型 2）、20 から 22 のほかの単純値は使わない。
 解析の JSON に `false`、`true`、負の数は現れないが、どの値にも CBOR が決まるよう、表で決めておく。
 
-CBOR の書き出しは peg-runtime の `Peg.Runtime.Cbor` の `renderCbor` で、二つの経路が同じ関数を使う。
-CBOR のライブラリを使わずに peg-runtime に書いてあり、peg-hs は CBOR を読む機能を持たない。
-コンパイルの経路は `--format json` の実行ファイルを使い、`renderCbor` のバイト列を標準出力の文字の符号化を通さずに書く。
+二つの経路は、`Peg.Runtime.Cbor.hPutCbor` で、標準出力の文字エンコーディングを介さず CBOR を順に書き出す（[ADR 0128](adr/0128-stream-cbor-output.md)）。
+コンパイル経路では `--format json` と同じ実行ファイルを使い、継承した標準出力へ直接書く。
+符号化や書き込みが途中で失敗すると、CBOR のデータ項目の一部が出力先に残ることがある。
+
+`hPutCbor :: Handle -> Json -> IO ()` は、`renderCbor` と同じバイト列を指定されたハンドルに書く。
+ハンドルのバッファリング設定とクローズは呼び出し側が管理する。
+peg-runtime の二つの関数は符号化処理を共有し、CBOR ライブラリに依存しない。
+peg-hs は CBOR を読む機能を持たない。
 
 ### 文法の C のライブラリ
 

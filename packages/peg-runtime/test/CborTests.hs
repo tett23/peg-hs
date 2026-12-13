@@ -5,13 +5,16 @@
 -- can express, and the round trip through the decoder of the tests.
 module CborTests (cborTests) where
 
+import Control.Exception (ErrorCall, bracket, try)
 import qualified Data.ByteString as BS
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
 import Data.Word (Word8)
 import CborDecode (decodeCbor)
-import Peg.Runtime.Cbor (renderCbor)
+import Peg.Runtime.Cbor (hPutCbor, renderCbor)
 import Peg.Runtime.Json (Json (..))
+import System.Directory (getTemporaryDirectory, removeFile)
+import System.IO (BufferMode (NoBuffering), Handle, SeekMode (AbsoluteSeek), hClose, hSeek, hSetBuffering, openBinaryTempFile)
 import Test.Tasty
 import Test.Tasty.HUnit
 import Test.Tasty.QuickCheck
@@ -55,7 +58,34 @@ cborTests =
           , [0x00, 0x00] -- two data items
           , [0x1b, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff] -- out of the range of Int
           ]
+    , testCase "ADR 0128 I1: writing empty and multibyte values preserves the encoding" $
+        mapM_ (\v -> writtenCbor v >>= (@?= renderCbor v))
+          [JArray [], JObject [], JString "あ"]
+    , testProperty "ADR 0128 I1: writing to a handle produces the same bytes as rendering" $
+        \(J v) -> ioProperty ((=== renderCbor v) <$> writtenCbor v)
+    , testCase "ADR 0128 I1: a prefix reaches an unbuffered handle before a later value throws" $
+        withCborFile $ \handle -> do
+          hSetBuffering handle NoBuffering
+          let first = JString (T.replicate 65536 "あ")
+              expected = BS.take 32 (renderCbor (JArray [first, JNull]))
+          result <- try @ErrorCall (hPutCbor handle (JArray [first, error "later value"]))
+          assertBool "the later value throws" (either (const True) (const False) result)
+          hSeek handle AbsoluteSeek 0
+          BS.hGet handle (BS.length expected) >>= (@?= expected)
     ]
+
+writtenCbor :: Json -> IO BS.ByteString
+writtenCbor v = withCborFile $ \handle -> do
+  hPutCbor handle v
+  hSeek handle AbsoluteSeek 0
+  BS.hGet handle (BS.length (renderCbor v) + 1)
+
+withCborFile :: (Handle -> IO a) -> IO a
+withCborFile act = do
+  tmp <- getTemporaryDirectory
+  bracket (openBinaryTempFile tmp "peg-runtime-cbor") closeFile (act . snd)
+  where
+    closeFile (path, handle) = hClose handle >> removeFile path
 
 integers :: [(Int, [Word8])]
 integers =

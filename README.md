@@ -775,6 +775,9 @@ The AST has the values of the rules without type annotations and actions, and `n
 Integers and lengths are in their shortest forms, and there are no indefinite lengths, tags or floating-point numbers.
 The exit status and the standard error are those of `--format json`, and when `--format json` writes no JSON, `--format cbor` writes nothing to the standard output.
 
+Both parse paths write the CBOR data item incrementally, so a pipe can receive bytes as they are encoded.
+For example, `peg-hs parse --format cbor Grammar.hpeg input.txt | tee result.cbor >/dev/null` copies the output to a file ([ADR 0128](docs/adr/0128-stream-cbor-output.md)).
+
 ### test
 
 `test` parses the examples of a grammar and compares the results with the expected ones ([ADR 0091](docs/adr/0091-grammar-test-command.md)).

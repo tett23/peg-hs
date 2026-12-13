@@ -795,6 +795,9 @@ peg-hs parse --interpret grammar/Calc.hpeg input.txt
 
 `--format cbor` は、`--format json` と同じ値を、末尾に改行を付けずに一つの CBOR（RFC 8949）のデータ項目にして書く（[ADR 0107](docs/adr/0107-cbor-output-of-the-parse-command.md)）。写像の鍵は JSON のメンバと同じ順に並ぶ。整数と長さは最も短い形で書き、長さを後から決める形、タグ、浮動小数点数は使わない。終了状態と標準エラーは `--format json` と同じで、`--format json` が JSON を書かないときは、`--format cbor` も標準出力に何も書かない。
 
+インタプリタとコンパイルの両経路とも、CBOR のデータ項目を順に書き出す。
+`peg-hs parse --format cbor Grammar.hpeg input.txt | tee result.cbor >/dev/null` とすれば、パイプから受け取ったバイトをファイルに保存できる（[ADR 0128](docs/adr/0128-stream-cbor-output.md)）。
+
 ### test
 
 `test` は、文法の入力の例を解析して、結果を期待と比べる（[ADR 0091](docs/adr/0091-grammar-test-command.md)）。

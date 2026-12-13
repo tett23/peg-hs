@@ -727,7 +727,7 @@ jobs:
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     env:
-      GHC_WASM_META: gitlab:haskell-wasm/ghc-wasm-meta/8079eb96bbc63823d99ad8acaff0765532625474?host=gitlab.haskell.org#all_9_10
+      GHC_WASM_META: github:haskell-wasm/ghc-wasm-meta/8079eb96bbc63823d99ad8acaff0765532625474#all_9_10
     steps:
       - uses: actions/checkout@v7
         with:
