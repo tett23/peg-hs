@@ -688,6 +688,7 @@ static class Peghs
 | `peg-hs test [GRAMMAR.hpeg\|DIR...] [--accept]` | 文法の入力の例を解析して、期待と比べる |
 | `peg-hs lsp` | 言語サーバーを標準入出力で動かす |
 | `peg-hs ffi GRAMMAR.hpeg -o DIR [--prefix NAME]` | 文法の C のライブラリのソースを書く（[C と Rust から文法を使う](#c-と-rust-から文法を使う)） |
+| `peg-hs highlight GRAMMAR.hpeg --format FORMAT` | TextMate の文法を生成するか、基準のハイライト範囲を表示する |
 
 終了状態は、成功で 0、コマンドの使い方の誤りで 2 である。`-o` の無い `ffi` や、`[a-z_][a-z0-9_]*` に合わない `--prefix` も、使い方の誤りである。
 文法の誤り、読み書きできないファイル、`lint` の警告、`fmt --check` で見つかった整形されていないファイル、`gen --Werror` での警告、`test` で通らない例、`ffi` が扱わない文法（`%env` を持つもの、`%module` が `PegHsFfi` か `Peg.Runtime` のもの、既定の prefix が `[a-z_][a-z0-9_]*` に合わないもの）では 1 になる。
@@ -874,6 +875,7 @@ CI は、Memo と Golem の文法で、言語サーバーの編集応答時間�
 下の設定は四つをすべて設定し、既定で保存のたびに文法を整形する。`fmt` の流儀は一つしかないからである（[ADR 0069](docs/adr/0069-richer-highlighting-and-format-on-save.md)）。
 
 文法に [`%highlight`](docs/syntax.md#ディレクティブ) を書くと、規則のハイライトの種類を記録できる。
+`peg-hs highlight Language.hpeg --format textmate` で `language.tmLanguage.json` を生成できる。`--format ranges --input FILE` は、基準のハイライト範囲を UTF-8 のバイト位置で表示する。
 その指定を使うエディタ定義の設計は [ADR 0124](docs/adr/0124-generate-highlighting-definitions.md) にある。
 
 `editors/` に、シンタックスハイライトの文法と VS Code の拡張機能を置いている（[ADR 0034](docs/adr/0034-syntax-highlighting.md)）。

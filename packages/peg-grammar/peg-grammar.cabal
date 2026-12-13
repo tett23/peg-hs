@@ -44,6 +44,8 @@ library
     Peg.Grammar.Constructors
     Peg.Grammar.Format
     Peg.Grammar.Highlight
+    Peg.Grammar.HighlightDefinition
+    Peg.Grammar.HighlightTextMate
     Peg.Grammar.Import
     Peg.Grammar.Import.Files
     Peg.Grammar.Incremental
