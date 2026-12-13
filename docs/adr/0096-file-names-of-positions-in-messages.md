@@ -1,6 +1,6 @@
 # ADR 0096: 診断の文言の中の位置にファイル名を付ける
 
-Status: accepted-pending
+Status: accepted
 
 ## 文脈
 
