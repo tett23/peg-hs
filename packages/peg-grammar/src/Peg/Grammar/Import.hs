@@ -25,6 +25,7 @@
 module Peg.Grammar.Import
   ( importPaths
   , resolveImports
+  , resolveHighlightImports
   , libraryErrors
   , isImportPath
   ) where
@@ -68,7 +69,15 @@ importPaths = grammarImports
 -- A library calls only its own rules, so a call of a rule of the grammar
 -- or of another library is an @undefined rule@ in the library.
 resolveImports :: Grammar -> [(FilePath, Text)] -> Either [Diagnostic] Grammar
-resolveImports root texts
+resolveImports = resolveImportsWith (const [])
+
+-- | Resolve imports for highlighting. Retain the rules that a highlighting
+-- annotation alone names, without expanding the ordinary parser's rule set.
+resolveHighlightImports :: Grammar -> [(FilePath, Text)] -> Either [Diagnostic] Grammar
+resolveHighlightImports = resolveImportsWith (map (unLoc . fst) . grammarHighlights)
+
+resolveImportsWith :: (Grammar -> [Text]) -> Grammar -> [(FilePath, Text)] -> Either [Diagnostic] Grammar
+resolveImportsWith retained root texts
   | isJust (grammarLibrary root) = Left [Diagnostic (Loc 0 1 1) "missing %module directive"]
   | otherwise = case partitionEithers (zipWith library [1 ..] (grammarImports root)) of
       ([], libs) -> merge (grammarRules root ++ concat libs)
@@ -86,11 +95,18 @@ resolveImports root texts
               Right g -> case libraryErrors g of
                 [] -> Right (map (relocateRule i) (grammarRules g))
                 ds -> Left (map (inFile i) ds)
-    merge rules = case duplicates rules of
+    merge rules = case duplicates rules ++ missingHighlights rules of
       [] -> Right root {grammarRules = filter (kept rules) rules}
-      ds -> Left ds
+      ds -> Left (sortOn diagLoc ds)
+    missingHighlights rules =
+      [ Diagnostic loc ("undefined rule " <> name <> " in %highlight")
+      | (Located loc name, _) <- grammarHighlights root
+      , S.notMember name names
+      ]
+      where
+        names = S.fromList (map ruleName rules)
     kept rules =
-      let reached = reachable rules (map ruleName (grammarRules root) ++ directiveRules root)
+      let reached = reachable rules (map ruleName (grammarRules root) ++ directiveRules root ++ retained root)
        in \r -> locFile (ruleLoc r) == 0 || S.member (ruleName r) reached
 
 -- | The errors of a library on its own, as parsed: the errors of the

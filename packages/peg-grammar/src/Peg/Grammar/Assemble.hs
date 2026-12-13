@@ -180,6 +180,33 @@ decodeString start = go (next start '"') []
               _ -> Left (Diagnostic l' "expected '}'")
       _ -> Left (Diagnostic l "expected '{'")
 
+-- Parse the arguments without modifying the notation's generated parser.
+highlightArg :: Loc -> Text -> Either Diagnostic (Located Text, HighlightClass)
+highlightArg loc args = case T.words args of
+  [name, kind] | isValidIdent name ->
+    case lookup kind highlightClasses of
+      Just cls -> Right (Located loc name, cls)
+      Nothing -> Left (Diagnostic loc ("unknown %highlight category " <> kind <> " for " <> name))
+  [name, "embed", language] | isValidIdent name ->
+    if T.all isLanguageChar language
+      then Right (Located loc name, HighlightEmbed language)
+      else Left (Diagnostic loc ("invalid %highlight embedded language " <> language <> " for " <> name))
+  _ -> Left (Diagnostic loc "%highlight expects a rule name and a category, or a rule name, embed and a language")
+  where
+    isLanguageChar c = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_'
+    highlightClasses =
+      [ ("keyword", HighlightKeyword)
+      , ("string", HighlightString)
+      , ("comment", HighlightComment)
+      , ("number", HighlightNumber)
+      , ("constant", HighlightConstant)
+      , ("operator", HighlightOperator)
+      , ("punctuation", HighlightPunctuation)
+      , ("type", HighlightType)
+      , ("function", HighlightFunction)
+      , ("variable", HighlightVariable)
+      ]
+
 -- | Check the top-level items and build the grammar: the directives and
 -- their arguments, the pairing of each rule's type annotation with its
 -- definition, and duplicate rules. The values that the generated module
@@ -213,6 +240,7 @@ assemble items =
                 l : _ -> Just l
                 [] -> Nothing
             , grammarTokens = [Located l a | TDirective l "token" _ a <- items]
+            , grammarHighlights = [entry | Right entry <- highlightArgs]
             , grammarTrivia = [Located l a | TDirective l "trivia" _ a <- items]
             , grammarInline = [Located l a | TDirective l "inline" _ a <- items]
             , grammarRecovers =
@@ -254,7 +282,7 @@ assemble items =
       | binderKeyword name = Just " is a Haskell reserved word"
       | startsWithModifier name = Just " starts with a Unicode modifier letter"
       | otherwise = Nothing
-    known = ["module", "start", "entry", "export", "env", "tabstop", "nomemo", "language", "syntax", "token", "trivia", "inline", "recover", "safe", "deriving", "expect", "message", "import", "library"]
+    known = ["module", "start", "entry", "export", "env", "tabstop", "nomemo", "language", "syntax", "token", "trivia", "inline", "recover", "safe", "deriving", "expect", "message", "import", "library", "highlight"]
     -- ADR 0092
     libraryLoc = case [l | (l, "library", _) <- directives] of
       l : _ -> Just l
@@ -271,6 +299,7 @@ assemble items =
              ]
           ++ [Diagnostic l "a library cannot have %{ ... }%; write it in the grammar that imports the library" | TVerbatim l _ <- items]
     -- ADR 0089
+    highlightArgs = [highlightArg al a | ("highlight", al, a) <- argLocs, not (T.null a)]
     stringArgs d = [(l, stringArg d l (Located al a)) | TDirective l d' al a <- items, d' == d, not (T.null a)]
     expects = stringArgs "expect"
     messages = stringArgs "message"
@@ -345,6 +374,11 @@ assemble items =
            , not (isClassName x)
            ]
         ++ [d | (_, Left d) <- expects ++ messages]
+        ++ [d | Left d <- highlightArgs]
+        ++ [ Diagnostic loc ("duplicate %highlight for " <> name)
+           | (index, Right (Located loc name, _)) <- zip [0 :: Int ..] highlightArgs
+           , name `elem` [previous | Right (Located _ previous, _) <- take index highlightArgs]
+           ]
         ++ [ Diagnostic l ("duplicate %" <> d <> " for " <> what <> " " <> n)
            | (d, what, xs) <- [("expect", "rule", expects), ("message", "label", messages)]
            , (k, (l, Right (Located _ n, _))) <- zip [0 :: Int ..] xs

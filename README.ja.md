@@ -870,6 +870,9 @@ CI は、Memo と Golem の文法で、言語サーバーの編集応答時間�
 エディタでは、文法のための四つの道具、言語サーバー、lint、整形、シンタックスハイライトがそろう。
 下の設定は四つをすべて設定し、既定で保存のたびに文法を整形する。`fmt` の流儀は一つしかないからである（[ADR 0069](docs/adr/0069-richer-highlighting-and-format-on-save.md)）。
 
+文法に [`%highlight`](docs/syntax.md#ディレクティブ) を書くと、規則のハイライトの種類を記録できる。
+その指定を使うエディタ定義の設計は [ADR 0124](docs/adr/0124-generate-highlighting-definitions.md) にある。
+
 `editors/` に、シンタックスハイライトの文法と VS Code の拡張機能を置いている（[ADR 0034](docs/adr/0034-syntax-highlighting.md)）。
 TextMate と tree-sitter の文法は、リリースにも入れている。[Releases](https://github.com/tett23/peg-hs/releases) の `peg-hs-editors-<版>.tar.gz` と、実行ファイルのアーカイブの `editors/` である。そこにある tree-sitter の文法は生成済みのパーサーを含むので、Neovim と Helix は tree-sitter の CLI なしでビルドできる。下の設定の `/path/to/peg-hs/editors/tree-sitter-hpeg` には、展開したアーカイブの `tree-sitter-hpeg/` を指定してもよい（[ADR 0073](docs/adr/0073-editor-grammars-in-releases.md)）。
 規則、リテラル、演算子のほか、括弧、アクションの波括弧、束縛と雛形の引数の区切り、指示の引数にも色を付ける。指示の引数は、規則、ラベル、モジュール、言語拡張のどれを指すかで色を分ける（[ADR 0069](docs/adr/0069-richer-highlighting-and-format-on-save.md)）。

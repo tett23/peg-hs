@@ -285,6 +285,7 @@ checkRules root g firstRule =
                  ++ grammarTrivia g
                  ++ grammarInline g
                  ++ map fst (grammarExpects g)
+                 ++ [name | null (grammarImports g), (name, _) <- grammarHighlights g]
            , not (M.member n ruleMap)
            ]
 

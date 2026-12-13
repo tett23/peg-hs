@@ -30,6 +30,23 @@ importTests =
     , reachTests
     , templateTests
     , directiveTests
+    , testCase "ADR 0124 I7: an annotation keeps a library rule only for highlighting" $ do
+        let src = T.unlines ["%module Probe", "%import Lex.hpeg", "%highlight Token keyword", "Start <- 'a'"]
+            libs = [("Lex.hpeg", T.unlines ["%library", "Token <- 't'"])]
+        case parseGrammar src of
+          Left ds -> assertFailure (show ds)
+          Right g -> do
+            fmap (map ruleName . grammarRules) (resolveImports g libs) @?= Right ["Start"]
+            fmap (map ruleName . grammarRules) (resolveHighlightImports g libs) @?= Right ["Start", "Token"]
+    , testCase "ADR 0124 I10: an unresolved imported highlighting rule names the missing rule" $ do
+        let src = T.unlines ["%module Probe", "%import Lex.hpeg", "%highlight Missing keyword", "Start <- 'a'"]
+            libs = [("Lex.hpeg", T.unlines ["%library", "Token <- 't'"])]
+        case resolved src libs of
+          Left ds -> map diagMessage ds @?= ["undefined rule Missing in %highlight"]
+          Right _ -> assertFailure "missing highlighted rule was accepted"
+    , testCase "ADR 0124 I10: a library rejects a highlighting directive" $
+        map (\(_, _, _, message) -> message) (parseErrors (T.unlines ["%library", "%highlight Token keyword", "Token <- 't'"]))
+          @?= ["a library cannot have %highlight; write it in the grammar that imports the library"]
     , renderTests
     , importErrorTests
     , aloneTests

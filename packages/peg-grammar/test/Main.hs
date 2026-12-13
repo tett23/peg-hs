@@ -295,6 +295,20 @@ notationTests =
         fmap unLoc (grammarTabstop g) @?= Just 4
         map unLoc (grammarVerbatim g) @?= ["import X"]
         map locOf (grammarVerbatim g) @?= [Loc 0 8 1]
+    , testCase "ADR 0124 I7: explicit highlighting categories are retained alongside the rules" $ do
+        g <- parseOk (highlightGrammar "%highlight A keyword\n%highlight B embed haskell_1 # comment\n" <> "B <- '{' '}'\n")
+        [(unLoc name, category) | (name, category) <- grammarHighlights g]
+          @?= [("A", HighlightKeyword), ("B", HighlightEmbed "haskell_1")]
+        checkErrorsAt (highlightGrammar "%highlight A keyword\n") @?= []
+    , testCase "ADR 0124 I10: an unknown highlighting category names the rule and category" $ do
+        let messages = map (\(_, _, msg) -> msg) (checkErrorsAt (highlightGrammar "%highlight A keywords\n"))
+        assertBool (show messages) (any (\msg -> "A" `T.isInfixOf` msg && "keywords" `T.isInfixOf` msg) messages)
+    , testCase "ADR 0124 I10: duplicate annotations name the rule" $ do
+        let messages = map (\(_, _, msg) -> msg) (checkErrorsAt (highlightGrammar "%highlight A keyword\n%highlight A string\n"))
+        assertBool (show messages) (any (\msg -> "duplicate" `T.isInfixOf` msg && "A" `T.isInfixOf` msg) messages)
+    , testCase "ADR 0124 I10: an undefined annotated rule is reported" $ do
+        let messages = map (\(_, _, msg) -> msg) (checkErrorsAt (highlightGrammar "%highlight Missing keyword\n"))
+        assertBool (show messages) (any (T.isInfixOf "undefined rule Missing") messages)
     , testCase "comments" $ do
         g <- parseOk "# top\n%module M # trailing\nA :: () \nA <- '#' # not the literal\n  { () } # after\n"
         exprs' g @?= [ELit "#" "'#'"]
@@ -780,6 +794,9 @@ hasTemplateCall g = any (any (any (expr . itemExpr) . altItems) . ruleAlts) (gra
       _ -> False
 
 -- The errors of parsing and checking a grammar, as (line, column, message).
+highlightGrammar :: Text -> Text
+highlightGrammar directives = "%module M\n" <> directives <> "A <- 'a'\n"
+
 checkErrorsAt :: Text -> [(Int, Int, Text)]
 checkErrorsAt src = case parseGrammar src >>= check of
   Left ds -> [(locLine l, locColumn l, m) | Diagnostic l m <- ds]

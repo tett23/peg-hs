@@ -109,12 +109,18 @@ A directive is a line that starts with `%`, and specifies something about the wh
 | `%expect Name "display name"` | Shows the display name instead of the terminals of the rule `Name` in the expected list of an error | [ADR 0089](adr/0089-rule-names-and-label-messages-in-errors.md) |
 | `%message label "message"` | The message of an error that fails with the label `label` | [ADR 0089](adr/0089-rule-names-and-label-messages-in-errors.md) |
 | `%deriving Class, ...` | The classes that the generated types derive. Without arguments, nothing is derived | [ADR 0075](adr/0075-generated-types-for-rules-without-actions.md) |
+| `%highlight Name category` | Assigns a highlighting category to a rule | [ADR 0124](adr/0124-generate-highlighting-definitions.md) |
 | `%import path` | Imports the rules of a library | [ADR 0092](adr/0092-import-rules-from-other-grammars.md) |
 | `%library` | Makes this file a library, whose rules other grammars import | [ADR 0092](adr/0092-import-rules-from-other-grammars.md) |
 
 `%module`, `%start`, `%env`, `%tabstop`, `%syntax`, `%deriving` and `%library` can be written only once.
-`%entry`, `%export`, `%language`, `%nomemo`, `%token`, `%trivia`, `%inline`, `%recover`, `%safe`, `%expect`, `%message` and `%import` can be written any number of times.
+`%entry`, `%export`, `%language`, `%nomemo`, `%token`, `%trivia`, `%inline`, `%recover`, `%safe`, `%expect`, `%message`, `%highlight` and `%import` can be written any number of times.
 For directives that take one rule per line (`%entry`, `%nomemo` and so on), write one line for each rule.
+
+Write one `%highlight` directive per annotated rule.
+A category is `keyword`, `string`, `comment`, `number`, `constant`, `operator`, `punctuation`, `type`, `function`, `variable`, or `embed language`.
+The embedded language name uses lowercase ASCII letters, digits, and `_`.
+A root grammar can name a rule from an imported library.
 
 The value of `%module` and the items of `%export` are written into the generated module as they are.
 peg-hs therefore rejects values that would read as Haskell declarations ([ADR 0080](adr/0080-fixes-of-the-security-audit-of-2026-11-07.md)).
