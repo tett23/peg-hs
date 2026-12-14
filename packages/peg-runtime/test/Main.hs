@@ -2,6 +2,7 @@
 module Main (main) where
 
 import qualified Data.ByteString as BS
+import Data.Char (ord)
 import Data.Either (isRight)
 import Data.Maybe (fromMaybe)
 import qualified Data.Map.Strict as M
@@ -12,6 +13,7 @@ import Data.Word (Word8)
 import Peg.Runtime (Utf8Error (..), decodeInput, renderUtf8Error)
 import Peg.Runtime.Internal
 import qualified Peg.Runtime.Syntax as Syntax
+import Peg.Runtime.Entry (parseCborCst)
 import CborTests (cborTests)
 import Test.Tasty
 import Test.Tasty.HUnit
@@ -34,6 +36,7 @@ main =
       , messageTests
       , inputTests
       , cborTests
+      , entryTests
       ]
 
 -- A store with no tables, for parsers that do not use rules.
@@ -659,3 +662,23 @@ inputTests =
              in (posLine p, posColumn p)
                   === (T.count "\n" prefix + 1, T.length (T.takeWhileEnd (/= '\n') prefix) + 1)
     ]
+
+-- The entry for mimoid (ADR 0136) ------------------------------------------------
+
+entryTests :: TestTree
+entryTests =
+  testGroup
+    "parseCborCst (ADR 0136)"
+    [ testCase "an input that is not UTF-8 gives 2 and the error value of libpeghs, without parsing" $
+        parseCborCst (error "parsed") (error "named") (BS.pack [0x61, 0x0A, 0xFF])
+          @?= ( 2
+              , BS.pack
+                  ( [0xA4, 0x65] ++ ascii "error" ++ [0x6D] ++ ascii "invalid UTF-8"
+                      ++ [0x66] ++ ascii "offset" ++ [0x02]
+                      ++ [0x64] ++ ascii "line" ++ [0x02]
+                      ++ [0x66] ++ ascii "column" ++ [0x01]
+                  )
+              )
+    ]
+  where
+    ascii = map (fromIntegral . ord)
