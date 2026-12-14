@@ -145,6 +145,15 @@ cases = do
           , "G<x> <- x / G<(x x)>"
           ]
       )
+    , ( "nomemo-repeat"
+      , T.unlines
+          [ "%module M"
+          , "%nomemo-repeat T 1"
+          , "S <- T<'a'>"
+          , "T<x> :: ()"
+          , "T<x> <- x*"
+          ]
+      )
     ]
 
 main :: IO ()
@@ -223,6 +232,7 @@ leanModule gs =
         ++ ", entries := " ++ located (grammarEntries g)
         ++ ", recovers := " ++ located (map snd (grammarRecovers g))
         ++ ", nomemo := " ++ located (grammarNoMemo g)
+        ++ ", nomemoRepeats := " ++ located (map fst (grammarNoMemoRepeats g))
         ++ ", tokens := " ++ located (grammarTokens g)
         ++ ", trivia := " ++ located (grammarTrivia g)
         ++ ", inline := " ++ located (grammarInline g)

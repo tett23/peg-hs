@@ -66,6 +66,7 @@ leanCase name g texts =
     ++ "\n  , isLibrary := " ++ (if isJust (grammarLibrary g) then "true" else "false")
     ++ "\n  , rootRules := " ++ leanList (map leanRule (grammarRules g))
     ++ "\n  , directiveNames := " ++ leanList (map leanText (directiveRules g))
+    ++ "\n  , highlights := " ++ leanList [ "(" ++ leanLoc l ++ ", " ++ leanText n ++ ")" | (Located l n, _) <- grammarHighlights g ]
     ++ "\n  , imports := " ++ leanList [ "(" ++ leanLoc l ++ ", " ++ leanString p ++ ")" | Located l p <- grammarImports g ]
     ++ "\n  , libraries := " ++ leanList [ "(" ++ leanString p ++ ", " ++ leanLib (classify texts p) ++ ")" | Located _ p <- grammarImports g ]
     ++ " }"
@@ -114,6 +115,10 @@ cases =
   , ("nested", "%module M\n%import a.hpeg\nS <- &(A) !B\n",
       [("a.hpeg", "%library\nA <- (x:B)+ ^l\nB <- C+\nC <- 'c'\nX <- 'x'\n")])
   , ("rootNameInLibrary", "%module M\n%import a.hpeg\nS <- 'a'\nT <- S\n", [("a.hpeg", "%library\nA <- 'a'\n")])
+  -- The rows of the boundary table of root ADR 0140 for I2.
+  , ("highlightFromLibrary", "%module M\n%import a.hpeg\n%highlight Foo keyword\nS <- 'a'\n", [("a.hpeg", "%library\nFoo <- 'f'\n")])
+  , ("highlightMissing", "%module M\n%import a.hpeg\n%highlight Foo keyword\nS <- 'a'\n", [("a.hpeg", "%library\nA <- 'a'\n")])
+  , ("highlightAndDuplicate", "%module M\n%import a.hpeg\n%highlight Foo keyword\nS <- 'a'\n", [("a.hpeg", "%library\nS <- 's'\n")])
   ]
 
 main :: IO ()
@@ -123,7 +128,7 @@ main = do
     _ -> die "usage: Probe CASES.lean OUTPUT"
   results <- forM cases $ \(name, src, texts) -> case parseGrammar src of
     Left ds -> die (name ++ ": the root does not parse: " ++ show ds)
-    Right g -> pure (leanCase name g texts, render name (resolveImports g texts))
+    Right g -> pure (leanCase name g texts, render name (resolveImports g texts) ++ render (name ++ "/highlight") (resolveHighlightImports g texts))
   writeFile dataFile $
     "def cases : List Case := [\n" ++ intercalate ",\n" (map fst results) ++ "\n]\n\n"
       ++ "def main : IO Unit := do\n  for c in cases do\n    for line in runCase c do\n      IO.println line\n"

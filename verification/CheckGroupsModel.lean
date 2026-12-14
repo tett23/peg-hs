@@ -2,7 +2,7 @@ import LabelCheckModel
 
 /-!
 A model of `check` of packages/peg-grammar/src/Peg/Grammar/Check.hs: the
-branch of `check`, `checkRules` with its fifteen groups of errors, and every
+branch of `check`, `checkRules` with its sixteen groups of errors, and every
 function of the module they reach, translated function by function, with
 `hasValue`, `countedItems`, `isUnit`, `valueRefs` and `isClassified` of
 Peg.Grammar.Types. check-check-groups.sh fixes the whole Haskell module
@@ -73,12 +73,19 @@ structure Rule where
   alts : List Alt
   deriving Repr
 
--- The fields of a grammar that `check` reads.
+-- The fields of a grammar that `check` reads. `imports`, `highlights` and
+-- `noMemoRepeats` (root ADR 0140) hold the part of `grammarImports`,
+-- `grammarHighlights` and `grammarNoMemoRepeats` that `check` reads: the
+-- locations, the rule names and the numbers of the repetitions. They default
+-- to `[]`, the grammars without these directives.
 structure Grammar where
   library : Option Loc
+  imports : List (Loc × String) := []
   start : Option (Loc × String)
   entries : List (Loc × String)
   noMemo : List (Loc × String)
+  noMemoRepeats : List (Loc × String × Nat) := []
+  highlights : List (Loc × String) := []
   languages : List (Loc × String)
   syntaxLoc : Option Loc
   tokens : List (Loc × String)
@@ -449,6 +456,89 @@ where
 
 def repetitionErrors (known : List String) (r : Rule) : List Diagnostic :=
   r.alts.flatMap (fun a => repExprErrs.seq known a.items)
+
+/-! ## The numbered repetitions of a rule (root ADR 0140) -/
+
+-- What `Analysis` holds, without `analysisTypes`, which is `classify g`.
+structure Analysis where
+  start : String
+  leftRecursive : List String
+  nullable : List String
+  units : List String
+  deriving Repr
+
+-- `Repetition`: `repetitionName` and `repetitionMemoised`.
+structure Repetition where
+  name : String
+  memoised : Bool
+  deriving DecidableEq, Repr
+
+-- `names (Located l c)`: the names of the variables of a piece of code.
+def codeVarNames (vars : Loc → String → List (Loc × String)) (c : Loc × String) : List String :=
+  (vars c.1 c.2).map Prod.snd
+
+-- `codeNames`: the names in the code of the predicates and arguments of an
+-- expression.
+def codeNames (vars : Loc → String → List (Loc × String)) : Expr → List String
+  | .pred _ c => codeVarNames vars c
+  | .ref _ _ args => args.flatMap (codeVarNames vars)
+  | .group alts => codeNames.alts vars alts
+  | .star x | .plus x | .opt x | .and x | .not x | .capture x | .discard x => codeNames vars x
+  | .label _ x _ => codeNames vars x
+  | _ => []
+termination_by e => sizeOf e
+decreasing_by all_goals simp_wf <;> omega
+where
+  alts (vars : Loc → String → List (Loc × String)) : List (List Item) → List String
+    | [] => []
+    | a :: as => codeNames.items vars a ++ codeNames.alts vars as
+  termination_by as => sizeOf as
+  decreasing_by all_goals simp_wf <;> omega
+  items (vars : Loc → String → List (Loc × String)) : List Item → List String
+    | [] => []
+    | (_, _, e) :: is => codeNames vars e ++ codeNames.items vars is
+  termination_by is => sizeOf is
+  decreasing_by all_goals simp_wf <;> omega
+
+-- `inExpr visible`: for each repetition of an expression in pre-order,
+-- whether its repeated expression refers to no binding of `visible`.
+def repFree (vars : Loc → String → List (Loc × String)) (visible : List String) : Expr → List Bool
+  | .star x | .plus x =>
+    (visible.all fun v => !(codeNames vars x).contains v) :: repFree vars visible x
+  | .group alts => repFree.alts vars visible alts
+  | .opt x | .and x | .not x | .capture x | .discard x => repFree vars visible x
+  | .label _ x _ => repFree vars visible x
+  | _ => []
+termination_by e => sizeOf e
+decreasing_by all_goals simp_wf <;> omega
+where
+  alts (vars : Loc → String → List (Loc × String)) (visible : List String) :
+      List (List Item) → List Bool
+    | [] => []
+    | a :: as => repFree.items vars visible a ++ repFree.alts vars visible as
+  termination_by as => sizeOf as
+  decreasing_by all_goals simp_wf <;> omega
+  items (vars : Loc → String → List (Loc × String)) (visible : List String) : List Item → List Bool
+    | [] => []
+    | (_, _, e) :: is => repFree vars visible e ++ repFree.items vars visible is
+  termination_by is => sizeOf is
+  decreasing_by all_goals simp_wf <;> omega
+
+-- `alternative a`: the items of an alternative, each with the bindings at
+-- the top of the alternative on its left (`scanl bind S.empty`).
+def altRepFree (vars : Loc → String → List (Loc × String)) (a : Alt) : List Bool :=
+  (indexed 0 a.items).flatMap fun (k, i) =>
+    repFree vars ((a.items.take k).filterMap (fun i => i.2.1)) i.2.2
+
+-- `ruleRepetitions g an r`. `ruleMemoisation g an r /= NotMemoised` holds
+-- exactly when the rule is not in `%nomemo`; `an` is not read otherwise.
+-- The code variables are those of the oracle.
+def ruleRepetitions (vars : Loc → String → List (Loc × String)) (g : Grammar) (_an : Analysis)
+    (r : Rule) : List Repetition :=
+  let memoised := !(g.noMemo.map Prod.snd).contains r.name
+  let excluded := (g.noMemoRepeats.filter fun x => x.2.1 == r.name).map fun x => x.2.2
+  (indexed 1 (r.alts.flatMap (altRepFree vars))).map fun (n, free) =>
+    ⟨r.name ++ "*" ++ toString n, memoised && free && !excluded.contains n⟩
 
 /-! ## Left recursion -/
 
@@ -896,9 +986,12 @@ def ruleNames (g : Grammar) : List String := g.rules.map (·.name)
 def refs (g : Grammar) : List (Loc × String × Nat) :=
   g.rules.flatMap fun r => r.alts.flatMap fun a => itemsRefs a.items
 
--- The names of the directives that must name rules.
+-- The names of the directives that must name rules; the names of
+-- `%highlight` only in a grammar without imports (root ADR 0140), whose
+-- imported names `resolveImports` checks.
 def directiveNames (g : Grammar) : List (Loc × String) :=
-  g.start.toList ++ g.entries ++ g.noMemo ++ g.tokens ++ g.trivia ++ g.inline ++ g.expects.map Prod.fst
+  g.start.toList ++ g.entries ++ g.noMemo ++ g.tokens ++ g.trivia ++ g.inline ++ g.expects.map Prod.fst ++
+    (if g.imports.isEmpty then g.highlights else [])
 
 def undefinedErrors (g : Grammar) : List Diagnostic :=
   (refs g).flatMap (fun (l, n, _) => if (ruleNames g).contains n then [] else [diag l ("undefined rule " ++ n)]) ++
@@ -983,6 +1076,27 @@ def nomemoErrors (g : Grammar) : List Diagnostic :=
   g.noMemo.flatMap fun (l, n) =>
     if (lrOf g).contains n then [diag l ("rule " ++ n ++ " takes part in left recursion and must be memoised")] else []
 
+-- `noMemoRepeatError name n` against the repetitions without overrides
+-- (root ADR 0140).
+def noMemoRepeatError (vars : Loc → String → List (Loc × String)) (g : Grammar) (an : Analysis)
+    (name : String) (n : Nat) : Option String :=
+  match lookupRule g.rules name with
+  | none => some ("undefined rule " ++ name ++ " in %nomemo-repeat")
+  | some r =>
+    match (indexed 1 (ruleRepetitions vars { g with noMemoRepeats := [] } an r)).lookup n with
+    | none => some ("rule " ++ name ++ " has no repetition " ++ showT n)
+    | some rep =>
+      if !rep.memoised then some ("repetition " ++ rep.name ++ " is already not memoised") else none
+
+-- `nomemoRepeatErrors` (root ADR 0140).
+def nomemoRepeatErrors (vars : Loc → String → List (Loc × String)) (g : Grammar) (an : Analysis) :
+    List Diagnostic :=
+  g.noMemoRepeats.filterMap fun (l, name, n) => (noMemoRepeatError vars g an name n).map (diag l)
+
+-- `analysis`: the `Analysis` that `checkRules` returns.
+def analysisOf (g : Grammar) (firstRule : Rule) (o : Oracle) : Analysis :=
+  ⟨startName g firstRule, lrOf g, nullableRules g.rules, o.classes.units⟩
+
 def syntaxErrors (g : Grammar) (firstRule : Rule) : List Diagnostic :=
   match g.syntaxLoc with
   | none =>
@@ -1005,7 +1119,7 @@ def paramLrErrors (g : Grammar) : List Diagnostic :=
       [diag r.loc ("rule " ++ r.name ++ " takes parameters and cannot take part in left recursion")]
     else []
 
--- The fifteen groups of `errors`, in the order of checkRules.
+-- The sixteen groups of `errors`, in the order of checkRules.
 def groups (g : Grammar) (firstRule : Rule) (o : Oracle) : List (List Diagnostic) :=
   let c := o.classes
   let nullable := nullableRules g.rules
@@ -1022,6 +1136,7 @@ def groups (g : Grammar) (firstRule : Rule) (o : Oracle) : List (List Diagnostic
   , g.verbatim.flatMap hygieneErrors
   , languageErrors g
   , nomemoErrors g
+  , nomemoRepeatErrors o.codeVariables g (analysisOf g firstRule o)
   , syntaxErrors g firstRule
   , recoverErrors g ]
 
@@ -1040,17 +1155,9 @@ def errors (g : Grammar) (firstRule : Rule) (o : Oracle) : List Diagnostic := (g
 
 def libraryErrors (g : Grammar) (o : Oracle) : List Diagnostic := (libraryGroups g o).flatten
 
--- What `Analysis` holds, without `analysisTypes`, which is `classify g`.
-structure Analysis where
-  start : String
-  leftRecursive : List String
-  nullable : List String
-  units : List String
-  deriving Repr
-
 def checkRules (root : Bool) (g : Grammar) (firstRule : Rule) (o : Oracle) : Except (List Diagnostic) Analysis :=
   match sortOnLoc (if root then errors g firstRule o else libraryErrors g o) with
-  | [] => .ok ⟨startName g firstRule, lrOf g, nullableRules g.rules, o.classes.units⟩
+  | [] => .ok (analysisOf g firstRule o)
   | es => .error es
 
 def check (g : Grammar) (o : Oracle) : Except (List Diagnostic) Analysis :=
