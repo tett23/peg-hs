@@ -623,17 +623,25 @@ jobs:
         with:
           repository: tett23/mimoid
           ref: ${{ steps.mimoid-rev.outputs.rev }}
-          path: ${{ runner.temp }}/mimoid
+          path: .external/mimoid
           persist-credentials: false
       - uses: actions/checkout@v7
         with:
           repository: tett23/emet
           ref: ${{ env.EMET_REV }}
-          path: ${{ runner.temp }}/emet
+          path: .external/emet
           persist-credentials: false
           sparse-checkout: |
             grammar
             tests/fixtures/adr0063/sources
+      # actions/checkout checks out only under the workspace; the two
+      # repositories move out of it, so that the hashes of the caches below
+      # and the packages of cabal.project do not see them.
+      - name: Move mimoid and Emet out of the workspace
+        run: |
+          mv .external/mimoid "$RUNNER_TEMP/mimoid"
+          mv .external/emet "$RUNNER_TEMP/emet"
+          rmdir .external
       - uses: actions/cache/restore@v6
         with:
           path: /home/runner/toolchain/.ghcup
