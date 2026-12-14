@@ -14,6 +14,7 @@ the location `Loc 0 0 0`.
 
 `renderMessage`, `lineColumn` and `diagParts` are those of Peg.Grammar,
 which the translation of Assemble.hs does not carry (root ADR 0139).
+`relocateDiagnostic` comes from the translation (root ADR 0140).
 
 Theorems:
 - `read_text` (`adr0139_i1_read_text`): `read` reads back the location and
@@ -176,15 +177,6 @@ def renderMessage (display : Loc → String) (parts : List MessagePart) : String
 def diagParts : Diagnostic → List MessagePart
   | .DiagnosticWith _ ps => ps
 
-/-- PLACEHOLDER (root ADR 0140): until `Peg.Grammar.relocateDiagnostic` is
-translated into `AssembleTranslated.relocateDiagnostic`. Then this
-definition is removed and the theorems below name the translated one. The
-equations are those of Grammar.hs:303-307. -/
-def relocateDiagnostic (move : Loc → Loc) : Diagnostic → Diagnostic
-  | .DiagnosticWith l ps => .DiagnosticWith (move l) (ps.map fun
-    | .Place p => .Place (move p)
-    | .Words t => .Words t)
-
 /-! ## The text of a diagnostic -/
 
 def text : Diagnostic → String
@@ -268,10 +260,10 @@ the file) leaves the rendered message as it is. -/
 theorem renderMessage_relocate_file (move : Loc → Loc)
     (keeps : ∀ l, (move l).locLine = l.locLine ∧ (move l).locColumn = l.locColumn)
     (d : Diagnostic) :
-    renderMessage lineColumn (diagParts (relocateDiagnostic move d)) =
+    renderMessage lineColumn (diagParts (AssembleTranslated.relocateDiagnostic move d)) =
       renderMessage lineColumn (diagParts d) := by
   obtain ⟨l, ps⟩ := d
-  simp only [relocateDiagnostic, diagParts, renderMessage, List.map_map]
+  simp only [AssembleTranslated.relocateDiagnostic, AssembleTranslated.relocateDiagnostic.relocate_306, diagParts, renderMessage, List.map_map]
   congr 1
   apply List.map_congr_left
   intro p _
@@ -294,7 +286,7 @@ theorem adr0139_i2_text_eq_iff {d e : Diagnostic} :
 theorem adr0139_i4_relocate_file_keeps_text (move : Loc → Loc)
     (keeps : ∀ l, (move l).locLine = l.locLine ∧ (move l).locColumn = l.locColumn)
     (d : Diagnostic) :
-    renderMessage lineColumn (diagParts (relocateDiagnostic move d)) =
+    renderMessage lineColumn (diagParts (AssembleTranslated.relocateDiagnostic move d)) =
       renderMessage lineColumn (diagParts d) :=
   renderMessage_relocate_file move keeps d
 
@@ -327,11 +319,11 @@ theorem adr0139_i2_other_loc_other_text {l l' : Loc} (h : l ≠ l') (ps : List M
 /-- Row "a move that changes the line" (I4): outside the premise of I4, the
 rendered message can change. -/
 theorem adr0139_i4_line_move_changes_text :
-    renderMessage lineColumn (diagParts (relocateDiagnostic
+    renderMessage lineColumn (diagParts (AssembleTranslated.relocateDiagnostic
         (fun | .Loc f l c => .Loc f (l + 1) c) (.DiagnosticWith (.Loc 0 1 1) [.Place (.Loc 0 1 1)]))) ≠
       renderMessage lineColumn (diagParts (.DiagnosticWith (.Loc 0 1 1) [.Place (.Loc 0 1 1)])) := by
   intro h
-  simp only [relocateDiagnostic, diagParts, renderMessage, List.map_cons, List.map_nil] at h
+  simp only [AssembleTranslated.relocateDiagnostic, AssembleTranslated.relocateDiagnostic.relocate_306, diagParts, renderMessage, List.map_cons, List.map_nil] at h
   simp only [String.join, List.foldl_cons, List.foldl_nil, String.empty_append] at h
   have := lineColumn_injective_line h
   omega

@@ -202,12 +202,22 @@ theorem directiveNames_agrees (g : AssembleTranslated.Grammar) :
 
 /-! ## inFile -/
 
-/-- Root ADR 0139: `ImportTranslated.inFile` moves the file with
-`relocateDiagnostic` (root ADR 0140), which leaves the rendered message as
-it is (`DiagnosticText.renderMessage_relocate_file`). The proof waits for the
-translation of `relocateDiagnostic` (root ADR 0140). -/
+/-- `ImportTranslated.inFile` moves the file with `relocateDiagnostic`
+(root ADR 0140), which keeps the line and the column, so the rendered message
+stays (`DiagnosticText.renderMessage_relocate_file`, root ADR 0139 I4). -/
 theorem inFile_agrees (i : Nat) (d : AssembleTranslated.Diagnostic) :
     inFile i (DiagnosticText.text d) = DiagnosticText.text (ImportTranslated.inFile (i : Int) d) := by
-  sorry
+  have keeps : ∀ l : AssembleTranslated.Loc,
+      (AssembleTranslated.Loc.Loc (i : Int) l.locLine l.locColumn).locLine = l.locLine ∧
+        (AssembleTranslated.Loc.Loc (i : Int) l.locLine l.locColumn).locColumn = l.locColumn :=
+    fun _ => ⟨rfl, rfl⟩
+  have hr := DiagnosticText.renderMessage_relocate_file _ keeps d
+  obtain ⟨⟨f, l, c⟩, ps⟩ := d
+  unfold inFile diagnostic
+  rw [DiagnosticText.loc_text, DiagnosticText.message_text]
+  refine DiagnosticText.text_eq_iff.mpr ⟨rfl, ?_⟩
+  simp only [ImportTranslated.inFile]
+  rw [hr]
+  simp [DiagnosticText.renderMessage, DiagnosticText.diagParts]
 
 end PegHs.PublicGeneration.ImportProof
