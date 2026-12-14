@@ -122,12 +122,12 @@ def highlightName (a : String) : Option String :=
   match words a with
   | [name, kind] => if validIdent name && highlightKinds.contains kind then some name else none
   | [name, "embed", language] =>
-    if validIdent name && language.all isLanguageChar then some name else none
+    if validIdent name && language.toList.all isLanguageChar then some name else none
   | _ => none
 
 -- `foldM repetitionDigit 0`: the value of a string of decimal digits.
 def decimalValue (s : String) : Option Nat :=
-  if s.all Char.isDigit then some (s.foldl (fun acc c => acc * 10 + (c.toNat - 48)) 0) else none
+  if s.toList.all Char.isDigit then some (s.toList.foldl (fun acc c => acc * 10 + (c.toNat - 48)) 0) else none
 
 def noMemoRepeatPair (a : String) : Option (String × Nat) :=
   match words a with
@@ -510,12 +510,12 @@ theorem adr0139_i6_highlight_keyword_accepted :
 
 theorem adr0139_i6_highlight_embed_accepted :
     adr0139Kinds [.directive "highlight" "Foo embed haskell"] = [] := by
-  sorry
+  decide +kernel
 
 theorem adr0139_i6_highlight_invalid :
     ["Foo bogus", "Foo embed", "Foo embed Has-kell", "1x keyword"].all
       (fun a => adr0139Kinds [.directive "highlight" a] == [.invalidHighlight]) = true := by
-  sorry
+  decide +kernel
 
 theorem adr0139_i6_highlight_duplicate :
     adr0139Kinds [.directive "highlight" "Foo keyword", .directive "highlight" "Foo string"] =
@@ -524,17 +524,17 @@ theorem adr0139_i6_highlight_duplicate :
 
 theorem adr0139_i6_nomemo_repeat_accepted :
     adr0139Kinds [.directive "nomemo-repeat" "Foo 1"] = [] := by
-  sorry
+  decide +kernel
 
 theorem adr0139_i6_nomemo_repeat_invalid :
     ["Foo 0", "Foo x", "Foo"].all
       (fun a => adr0139Kinds [.directive "nomemo-repeat" a] == [.invalidNoMemoRepeat]) = true := by
-  sorry
+  decide +kernel
 
 theorem adr0139_i6_nomemo_repeat_duplicate :
     adr0139Kinds [.directive "nomemo-repeat" "Foo 1", .directive "nomemo-repeat" "Foo 01"] =
       [.duplicateNoMemoRepeat] := by
-  sorry
+  decide +kernel
 
 theorem adr0139_i6_highlight_missing_argument :
     adr0139Kinds [.directive "highlight" ""] = [.missingArgument] := by
