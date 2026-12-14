@@ -94,6 +94,8 @@ Between `%{` and `}%` (a verbatim block) is Haskell that goes into the generated
 A rule without a type annotation and without values, such as `Sp`, has type `()`; rules with parameters and templates need one ([ADR 0066](docs/adr/0066-omit-unit-type-annotations.md)).
 `l:Expr` names a result (a binding), and `{ Add l r }` is an action.
 Rule parameters and bindings cannot use Haskell reserved words such as `case`. The check follows `%language` for extension keywords such as `mdo` under `RecursiveDo`. A parameter named `_` remains a wildcard; its memoization key uses `()` for that component ([ADR 0097](docs/adr/0097-verify-hpeg-and-generated-haskell-in-lean.md)).
+
+Use `%nomemo-repeat Rule 1` to disable memoization for a selected repetition by its number within a rule ([ADR 0129](docs/adr/0129-selectively-disable-repetition-memoisation.md)).
 `$[0-9]+` takes the text it read (a `Text`) as its value.
 [docs/syntax.en.md](docs/syntax.en.md) explains the notation in detail.
 
@@ -252,6 +254,9 @@ A generated module also exports:
 - with `%syntax`, `parseSyntax`, which returns the lossless syntax tree ([ADR 0019](docs/adr/0019-lossless-syntax-tree.md));
 - with `%recover`, `parseRecover`, which recovers from errors and returns all of them, and, with `%syntax` too, `parseSyntaxRecover`, which returns the syntax tree with error nodes ([ADR 0021](docs/adr/0021-error-recovery.md));
 - with `%env`, every entry point takes the value of the parse environment as its first argument ([ADR 0012](docs/adr/0012-context-sensitive-extensions.md)).
+
+Use `Peg.Runtime.Syntax.syntaxGreen` when a syntax tree traversal needs only kinds, child labels, and token text.
+It returns the node's green tree in constant time, so the traversal can skip building views with positions and parents. [ADR 0134](docs/adr/0134-expose-the-green-syntax-tree.md)
 
 The Haddock of `Peg.Codegen` (peg-codegen) and `Peg.Runtime` (peg-runtime) has the full list.
 
@@ -669,6 +674,7 @@ Files are read and written as UTF-8, whatever the locale ([ADR 0045](docs/adr/00
 | `peg-hs test [GRAMMAR.hpeg\|DIR...] [--accept]` | parse the examples of grammars and compare the results with the expected ones |
 | `peg-hs lsp` | run the language server on standard input and output |
 | `peg-hs ffi GRAMMAR.hpeg -o DIR [--prefix NAME]` | write the sources of a C library of a grammar ([Using a grammar from C and Rust](#using-a-grammar-from-c-and-rust)) |
+| `peg-hs highlight GRAMMAR.hpeg --format FORMAT` | generate a TextMate grammar or report reference ranges |
 
 The exit status is 0 on success and 2 for a mistake in the use of a command, such as `ffi` without `-o` or with a `--prefix` that is not of `[a-z_][a-z0-9_]*`.
 It is 1 for an error in a grammar, a file that cannot be read or written, a warning of `lint`, an unformatted file found by `fmt --check`, a warning with `gen --Werror`, an example that `test` finds failing, and a grammar that `ffi` does not support (with `%env`, with a `%module` of `PegHsFfi` or `Peg.Runtime`, or with a default prefix that is not of `[a-z_][a-z0-9_]*`).
@@ -846,6 +852,7 @@ An editor gets four tools for grammars: the language server, lint, formatting an
 The settings below set up all four, and format a grammar on every save by default, since `fmt` has only one style ([ADR 0069](docs/adr/0069-richer-highlighting-and-format-on-save.md)).
 
 A grammar can record rule categories with [`%highlight`](docs/syntax.en.md#directives).
+Run `peg-hs highlight Language.hpeg --format textmate` to generate `language.tmLanguage.json`. Use `--format ranges --input FILE` to inspect the reference ranges in UTF-8 bytes.
 [ADR 0124](docs/adr/0124-generate-highlighting-definitions.md) describes how those annotations feed editor definitions.
 
 `editors/` has grammars for syntax highlighting and a VS Code extension ([ADR 0034](docs/adr/0034-syntax-highlighting.md)).

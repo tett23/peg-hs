@@ -48,6 +48,13 @@ importTests =
     , testCase "ADR 0124 I10: a library rejects a highlighting directive" $
         map (\(_, _, _, message) -> message) (parseErrors (T.unlines ["%library", "%highlight Token keyword", "Token <- 't'"]))
           @?= ["a library cannot have %highlight; write it in the grammar that imports the library"]
+    , testCase "ADR 0129: a root rule can disable memoisation for a library repetition" $ do
+        let src = T.unlines ["%module Probe", "%import Lex.hpeg", "%nomemo-repeat Token 1", "Start <- Token"]
+            libs = [("Lex.hpeg", T.unlines ["%library", "Token <- 't'+"])]
+        checkErrors src libs @?= []
+    , testCase "ADR 0129: a library rejects repetition memoisation overrides" $
+        parseErrors (T.unlines ["%library", "%nomemo-repeat Token 1", "Token <- 't'+"])
+          @?= [(0, 2, 1, "a library cannot have %nomemo-repeat; write it in the grammar that imports the library")]
     , renderTests
     , diagnosticTests
     , importErrorTests

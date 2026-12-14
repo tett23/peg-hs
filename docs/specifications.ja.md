@@ -92,9 +92,10 @@ CommonMark のように、字下げの幅や開いた括弧の数といった文
 - **桁の参照** `_col`：評価位置の桁。`%tabstop N` でタブの幅を指定する。タブの一部だけを字下げとして読む場合も扱う（[ADR 0018](adr/0018-tab-partial-consumption.md)）
 
 メモ化は繰り返しにも効く。
-メモ化する規則の中では、`*` と `+` の繰り返しの、ある位置から後ろの部分（繰り返しの残り）を、位置ごとに高々一回だけ評価し、引数付き規則では引数の組ごとに高々一回だけ評価する。
+繰り返しのメモ化が有効なとき、`*` と `+` のある位置から後ろの部分（繰り返しの残り）を、位置ごとに高々一回だけ評価し、引数付き規則では引数の組ごとに高々一回だけ評価する。
 この回数は、繰り返しを右再帰の規則に書き換えた場合と同じである（[ADR 0122](adr/0122-memoise-repetitions.md)）。
-`%nomemo` の規則の中の繰り返しと、繰り返しより外の束縛を述語か引数で参照する繰り返しは、呼ばれるたびにループで評価するので、入力の長さの二乗の時間がかかりうる。
+`%nomemo` の規則の中の繰り返しと、繰り返しより外の束縛を述語か引数で参照する繰り返しと、`%nomemo-repeat` で指定した繰り返し（[ADR 0129](adr/0129-selectively-disable-repetition-memoisation.md)）は、呼ばれるたびにループで評価する。
+このループは入力の長さの二乗の時間がかかりうる。
 
 記法の利便のために、次の三つを持つ。
 
@@ -184,6 +185,10 @@ GHC 9.10 に付属する Cabal は 3.12 なので、最初のビルドで Cabal 
 木を連結すると、元の入力に戻る。
 木の各ノードから親と絶対位置をたどれ、束縛ごとに型の付いた取り出し関数が生成される。
 lint や formatter のように、空白とコメントを扱う用途のためのものである。
+
+種類、子のラベル、トークンのテキストだけを使う走査では、`Peg.Runtime.Syntax.syntaxGreen :: SyntaxNode -> GreenNode` でルートや部分木が保持する green node を定数時間で取り出せる。
+`greenNodeChildren` は子を入力順に返し、それぞれに束縛のラベルがあれば付ける。
+現在のノードの絶対位置、親、親の中でのラベルは、そのノードの `SyntaxNode` ビューから取得する。 [ADR 0134](adr/0134-expose-the-green-syntax-tree.md)
 
 構文木だけを使う文法は、`%syntax` を付けて型注釈もアクションも書かずに書ける。
 型注釈のない規則の値は、キャプチャや型注釈のある規則の呼び出しを含んでも `()` になり、利用者は値を構文木から取り出す（[ADR 0068](adr/0068-untyped-rules-in-syntax-grammars.md)）。
@@ -569,6 +574,7 @@ Linux では、TOML と CommonMark の適合性テストの正しい入力の全
 エディタの支援として、リポジトリの `editors/` に次のものを置く。
 
 - **ハイライトの指定**：`%highlight` は規則の種類を文法に記録する。文法を読むときに、種類と規則の名前を確かめ、同じ規則の重複を検出する。ハイライト用の取り込みは別に解決するので、取り込んだ規則への指定は生成するパーサーに影響しない（[ADR 0124](adr/0124-generate-highlighting-definitions.md)）
+- **ハイライトの生成**。 `peg-hs highlight --format ranges --input FILE` は、UTF-8 のバイト位置と種類を出す。候補を定義順に試し、アクションと束縛を除き、意味の述語を近似する。ラベル付き失敗では候補の照合を打ち切り、次の候補へ進む。`--format textmate` は、TextMate の文法を生成する。行をまたぐ読み取りがありうる語、空の範囲に当たりうる規則、ラベル付き失敗を外すと挙動が変わりうる規則は診断を出す。推測した規則を変換できない場合は警告を出して除外する。囲みの閉じがまだなければ、TextMate は文書の末尾まで色を付けることがある。[ADR 0124](adr/0124-generate-highlighting-definitions.md) と [ADR 0130](adr/0130-limit-textmate-equivalence-to-supported-inputs.md) を参照。
 - **シンタックスハイライト**：TextMate と tree-sitter の文法。`%import` の引数はパスとして区別し、tree-sitter では `@string.special.path`、TextMate では `string.other.path.hpeg` とする（[ADR 0092](adr/0092-import-rules-from-other-grammars.md)）。アクションや verbatim ブロックの中の Haskell の断片は、Haskell の文法に任せて色を付ける（[ADR 0034](adr/0034-syntax-highlighting.md)）。tree-sitter の文法は、verbatim ブロックの中身を `peg-hs gen` と同じ境界で読む（[ADR 0045](adr/0045-fixes-before-v0-1-0.md)）。括弧、アクションと verbatim ブロックの区切り、束縛の `:`、雛形の引数の `,`、ラベルの `^` にも色を付け、指示の引数は、規則の名前、ラベル、モジュールの名前、言語拡張の名前を区別する。capture の名前は nvim-treesitter と Helix の慣用に合わせる（[ADR 0069](adr/0069-richer-highlighting-and-format-on-save.md)）。構築子の名前（`@名前`）と `%deriving` のクラスの名前も区別する。tree-sitter では構築子の名前を `@constructor`、クラスを `@type`、`@` を `@punctuation.special` とし、TextMate では VS Code の Haskell の文法の構築子とクラスの scope（`constant.other`、`storage.type`）に合わせる（[ADR 0075](adr/0075-generated-types-for-rules-without-actions.md)）
 - **折り畳み、字下げ、名前の定義と参照**：tree-sitter の問い合わせ。型注釈と定義をまとめた規則、verbatim ブロック、複数行のアクションを畳み、続きの選択肢の行を定義の `<-` の桁に字下げする。規則の定義と参照、束縛を名前の定義と参照とする（[ADR 0069](adr/0069-richer-highlighting-and-format-on-save.md)）
 - **semantic tokens**：言語サーバーが、規則、束縛、ラベルなどの種類を返す（[ADR 0035](adr/0035-language-server.md)）。指示の引数の規則の名前は `function`、ラベルは `decorator`、`%module` の引数は `namespace` とし、括弧や区切りには返さない（[ADR 0069](adr/0069-richer-highlighting-and-format-on-save.md)）。構築子の名前は `enumMember`、`%deriving` のクラスの名前は `type` とする（[ADR 0075](adr/0075-generated-types-for-rules-without-actions.md)）

@@ -69,6 +69,23 @@
           }
         },
         {
+          "match": "^\\s*(%nomemo-repeat)(?![\\p{L}\\p{N}_'])(?:[ \\t]+([\\p{L}_][\\p{L}\\p{N}_']*)(?:[ \\t]+([0-9]+))?)?[ \\t]*(#.*)?$",
+          "captures": {
+            "1": {
+              "name": "keyword.other.directive.hpeg"
+            },
+            "2": {
+              "name": "variable.other.rule.directive.hpeg"
+            },
+            "3": {
+              "name": "constant.numeric.decimal.hpeg"
+            },
+            "4": {
+              "name": "comment.line.number-sign.hpeg"
+            }
+          }
+        },
+        {
           "match": "^\\s*(%(?:start|entry|nomemo|token|trivia|inline))(?![\\p{L}\\p{N}_'])(?:[ \\t]+([\\p{L}_][\\p{L}\\p{N}_']*))?[ \\t]*(#.*)?$",
           "captures": {
             "1": {
