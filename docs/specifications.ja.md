@@ -407,6 +407,15 @@ JSON の値は、次のように CBOR になる。
 peg-runtime の二つの関数は符号化処理を共有し、CBOR ライブラリに依存しない。
 peg-hs は CBOR を読む機能を持たない。
 
+### AST を作らない解析
+
+`peg-hs parse --interpret --no-ast` は、解析の JSON か CBOR を、構文エラーの有無によらず `ast` を `null` にして書き、AST を作る解析を走らせない（[ADR 0135](adr/0135-parse-without-the-ast-and-widen-the-allocation-area-in-libpeghs.md)）。
+CST と構文エラーだけを読むツールのためである。インタプリタの経路は、これが無いと、木とエラーを作る解析と、AST の値を作る解析とで、入力を 2 回読む。
+`--no-ast` を付けると、インタプリタの経路は `interpretRecover` だけで木とエラーを得る。
+`cst`、`errors`、終了コード、標準エラーは `--no-ast` が無いときと同じである。したがって出力が `--format json` や `cbor` と違うのは `ast` だけで、それも構文エラーが無いときだけである。
+`--interpret` が無いときと、`--format cst` を付けたときか `--format` が無いとき（`--format cst` の CST を書く）には、`--no-ast` は使い方の誤り（終了コード 2）である。
+出力は、[libpeghs](#文法のインタプリタの-c-のライブラリ) の形式 `PEGHS_JSON_CST` と `PEGHS_CBOR_CST` の値と同じである。
+
 ### 文法の C のライブラリ
 
 `peg-hs ffi [options] GRAMMAR.hpeg -o DIR` は、文法の C のライブラリの Haskell のソースを、ディレクトリ `DIR` に書く。C や Rust のプログラムが、プロセスを起動せずに関数呼び出しで[解析の CBOR](#解析の-cbor)を受け取るためである（[ADR 0111](adr/0111-c-library-of-a-grammar-for-ffi.md)）。
@@ -477,7 +486,7 @@ libpeghs は、文法のインタプリタを C のライブラリにしたも�
 ```c
 typedef struct peghs_grammar peghs_grammar;
 
-enum { PEGHS_JSON = 0, PEGHS_CBOR = 1 };
+enum { PEGHS_JSON = 0, PEGHS_CBOR = 1, PEGHS_JSON_CST = 2, PEGHS_CBOR_CST = 3 };
 
 int peghs_grammar_load(const uint8_t *request, size_t len, peghs_grammar **grammar,
                        uint8_t **diagnostics, size_t *diagnostics_len);
@@ -488,7 +497,9 @@ void peghs_free(uint8_t *bytes);
 const char *peghs_version(void);
 ```
 
-どの関数も、`pthread_once` で一度だけ、`-threaded` の GHC の RTS を、RTS のオプション `--install-signal-handlers=no` で `argv` を渡さずに初期化する。そのため、`SIGINT` などのシグナルのハンドラーは元のままである。
+どの関数も、`pthread_once` で一度だけ、`-threaded` の GHC の RTS を、RTS のオプション `--install-signal-handlers=no -A64m` で `argv` を渡さずに初期化する。そのため、`SIGINT` などのシグナルのハンドラーは元のままである。
+64 MB の割り当て領域は、`peg-hs` の実行ファイルの `-with-rtsopts=-A64m` と揃えたものである。既定の領域では、数百 MB を割り当てる解析で時間の約半分が GC になるので、それを減らす（[ADR 0135](adr/0135-parse-without-the-ast-and-widen-the-allocation-area-in-libpeghs.md)）。
+環境変数 `GHCRTS` はこのオプションの後に読まれ、上書きできる。たとえば `GHCRTS=-A4m` で領域を小さく戻せる。
 プログラムは `hs_init` と `hs_exit` を呼ばず、RTS は終了しない。
 
 `peghs_grammar_load` は、UTF-8 の JSON のオブジェクト `request` を読む。
@@ -498,6 +509,8 @@ wasm の `parse` と同じく、`grammar`（必須、文字列）、`entry`（�
 
 `peghs_parse` は、peg-runtime の `decodeInput` と同じく、先頭のバイト順マークを除いて入力を UTF-8 として読む。
 結果は、`peg-hs parse --interpret --ignore-predicates --format json`（同じ `--entry` を付ける）が同じ入力に書く一行から末尾の LF を除いたもの、または `--format cbor` が書くバイト列である。
+`PEGHS_JSON_CST` と `PEGHS_CBOR_CST` は、それに `--no-ast` を付けたものを返す（[AST を作らない解析](#ast-を作らない解析)）。`ast` は常に `null` で、AST を作る解析は走らない。戻り値、`cst`、`errors` は、同じ入力の `PEGHS_JSON` と `PEGHS_CBOR` のものと同じである。
+[ADR 0135](adr/0135-parse-without-the-ast-and-widen-the-allocation-area-in-libpeghs.md) より前のライブラリは形式 2 と 3 に -1 を返すので、プログラムはそれを見て `PEGHS_JSON` か `PEGHS_CBOR` に戻れる。
 
 | 関数 | 戻り値 | 場合 | 書くもの |
 | --- | --- | --- | --- |
@@ -511,7 +524,7 @@ wasm の `parse` と同じく、`grammar`（必須、文字列）、`entry`（�
 | どちらも | -2 | Haskell の例外 | なし |
 
 2 の理由は、`the request is not UTF-8`、`the request is not JSON`、`the request has no grammar`、`grammar is not a string`、`entry is not a string or null`、`imports is not an object of strings` のどれかである。
-引数が不正なのは、`grammar`、`out`、`out_len`、`diagnostics`、`diagnostics_len` のどれかが NULL のとき、長さが 0 でないのに `request` か `input` が NULL のとき、`format` が 0 と 1 のどちらでもないときである。
+引数が不正なのは、`grammar`、`out`、`out_len`、`diagnostics`、`diagnostics_len` のどれかが NULL のとき、長さが 0 でないのに `request` か `input` が NULL のとき、`format` が 0 から 3 のどれでもないときである。
 NULL で長さ 0 の `request` は空の要求として 2 を返し、NULL で長さ 0 の `input` は空の入力である。
 書いた領域にはその長さも書く。領域は NUL で終わらず、戻り値にかかわらず `peghs_free` で放す。
 `peghs_free(NULL)` と `peghs_grammar_free(NULL)` は何もしない。
@@ -534,7 +547,8 @@ Windows、musl、`wasm32` のものは作らない。
 
 CI は、Linux と macOS で二つのライブラリを作り、それぞれで `packages/peg-clib/test/` の C のプログラムを動かす（`scripts/test-peghs.sh`）。
 その結果を、`packages/peg-codegen/test/fixtures/` の文法、`packages/peg-codegen/test/random/Differential.txt` の 50 の入口、`packages/peg-clib/test/inputs/` の入力で、`peg-hs parse --interpret --ignore-predicates` の結果と比べる。
-境界の入力、不正な引数、最初の呼び出しを同時にする 8 つのスレッド、スタックが 256 KiB のスレッドでの 100,000 段の入れ子の入力、`SIGINT` のハンドラーも確かめる。
+同じ文法と入力で、`PEGHS_JSON_CST` と `PEGHS_CBOR_CST` を、`PEGHS_JSON` と `PEGHS_CBOR` とも、`peg-hs parse --interpret --ignore-predicates --no-ast` とも比べる。
+境界の入力、不正な引数、最初の呼び出しを同時にする 8 つのスレッド、スタックが 256 KiB のスレッドでの 100,000 段の入れ子の入力、`SIGINT` のハンドラー、`GHCRTS` が無いときの 64 MiB の割り当て領域も確かめる。
 結果は `packages/peg-clib/test/expected/` に置き、wasm のテストは、`"predicates": "ignore"` の `parse` をそれと比べる。
 [examples/peghs-c](../examples/peghs-c) は、C のプログラムを静的ライブラリとも動的ライブラリともリンクし、`lib/shared/` の写しから動かす。
 Linux では、TOML と CommonMark の適合性テストの正しい入力の全てで `peghs_parse` が 0 か 1 を返し、Lua の 34 の入力の全てで 0 を返すことを確かめる。Lua の文法は、警告なしで読める（`scripts/conformance-peghs.sh`、[ADR 0114](adr/0114-conformance-of-six-languages-with-the-interpreter.md)）。

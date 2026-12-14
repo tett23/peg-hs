@@ -405,6 +405,15 @@ The caller manages buffering and closes the handle.
 peg-runtime implements both functions with a shared encoder and has no CBOR library dependency.
 peg-hs has no CBOR reader.
 
+### Parses without the AST
+
+`peg-hs parse --interpret --no-ast` writes the JSON or the CBOR of a parse with `null` for `ast`, whether there are syntax errors or not, and does not parse the AST ([ADR 0135](adr/0135-parse-without-the-ast-and-widen-the-allocation-area-in-libpeghs.md)).
+It is for the tools that read only the CST and the syntax errors: the interpreter path otherwise parses the input twice, once for the tree and the errors and once for the value of the AST.
+With `--no-ast`, the interpreter path gets the tree and the errors with `interpretRecover` alone.
+`cst`, `errors`, the exit status and the standard error are those without `--no-ast`, so the output differs from that of `--format json` or `cbor` only in `ast`, and only when there are no syntax errors.
+`--no-ast` is a usage error (exit status 2) without `--interpret`, and with `--format cst` or without `--format` (which writes the CST of `--format cst`).
+The output is the same as that of the formats `PEGHS_JSON_CST` and `PEGHS_CBOR_CST` of [libpeghs](#c-library-of-the-grammar-interpreter).
+
 ### C library of a grammar
 
 `peg-hs ffi [options] GRAMMAR.hpeg -o DIR` writes the Haskell sources of a C library of a grammar to the directory `DIR`, so that a program in C or Rust can get the CBOR of [CBOR of a parse](#cbor-of-a-parse) by a function call, without starting a process ([ADR 0111](adr/0111-c-library-of-a-grammar-for-ffi.md)).
@@ -475,7 +484,7 @@ The header `include/peghs.h` declares the following, and does not include `HsFFI
 ```c
 typedef struct peghs_grammar peghs_grammar;
 
-enum { PEGHS_JSON = 0, PEGHS_CBOR = 1 };
+enum { PEGHS_JSON = 0, PEGHS_CBOR = 1, PEGHS_JSON_CST = 2, PEGHS_CBOR_CST = 3 };
 
 int peghs_grammar_load(const uint8_t *request, size_t len, peghs_grammar **grammar,
                        uint8_t **diagnostics, size_t *diagnostics_len);
@@ -486,7 +495,9 @@ void peghs_free(uint8_t *bytes);
 const char *peghs_version(void);
 ```
 
-Each function starts the threaded GHC runtime once, with `pthread_once`, with the RTS option `--install-signal-handlers=no` and no `argv`, so the handlers of signals such as `SIGINT` stay as they were.
+Each function starts the threaded GHC runtime once, with `pthread_once`, with the RTS options `--install-signal-handlers=no -A64m` and no `argv`, so the handlers of signals such as `SIGINT` stay as they were.
+With the default allocation area, the garbage collector takes about half the time of a parse that allocates hundreds of megabytes; the area of 64 MB, the same as that of the `peg-hs` executable (`-with-rtsopts=-A64m`), reduces that time ([ADR 0135](adr/0135-parse-without-the-ast-and-widen-the-allocation-area-in-libpeghs.md)).
+The environment variable `GHCRTS` is read after these options and overrides them, so `GHCRTS=-A4m`, for example, makes the area smaller again.
 The program does not call `hs_init` or `hs_exit`, and the runtime is not stopped.
 
 `peghs_grammar_load` reads `request`, a JSON object in UTF-8.
@@ -496,6 +507,8 @@ With `entry`, the grammar parses from that rule of `%entry` instead of the start
 
 `peghs_parse` reads the input as UTF-8 after a byte order mark at the start, as `decodeInput` of peg-runtime does.
 The result is the line that `peg-hs parse --interpret --ignore-predicates --format json` (with the same `--entry`) writes for the same input without the LF at the end, or the bytes that `--format cbor` writes.
+`PEGHS_JSON_CST` and `PEGHS_CBOR_CST` give the same with `--no-ast` ([Parses without the AST](#parses-without-the-ast)): `ast` is always `null` and the AST is not parsed, and the return value, `cst` and `errors` are those of `PEGHS_JSON` and `PEGHS_CBOR` for the same input.
+A library from before [ADR 0135](adr/0135-parse-without-the-ast-and-widen-the-allocation-area-in-libpeghs.md) returns -1 for the formats 2 and 3, and a program may then fall back to `PEGHS_JSON` or `PEGHS_CBOR`.
 
 | Function | Value | Case | Written |
 | --- | --- | --- | --- |
@@ -509,7 +522,7 @@ The result is the line that `peg-hs parse --interpret --ignore-predicates --form
 | both | -2 | A Haskell exception | nothing |
 
 The reason of 2 is one of `the request is not UTF-8`, `the request is not JSON`, `the request has no grammar`, `grammar is not a string`, `entry is not a string or null` and `imports is not an object of strings`.
-An argument is invalid when `grammar`, `out`, `out_len`, `diagnostics` or `diagnostics_len` is NULL, when `request` or `input` is NULL with a length other than 0, or when `format` is neither 0 nor 1.
+An argument is invalid when `grammar`, `out`, `out_len`, `diagnostics` or `diagnostics_len` is NULL, when `request` or `input` is NULL with a length other than 0, or when `format` is not one of 0 to 3.
 A `request` of NULL and length 0 is the empty request, and gives 2; an `input` of NULL and length 0 is the empty input.
 The lengths of the outputs are written with them; the outputs do not end with NUL, and are freed with `peghs_free` whatever the value.
 `peghs_free(NULL)` and `peghs_grammar_free(NULL)` do nothing.
@@ -532,7 +545,8 @@ Windows, musl and `wasm32` are not built.
 
 CI builds both libraries on Linux and macOS, and runs the C programs of `packages/peg-clib/test/` with each (`scripts/test-peghs.sh`).
 They compare the results with those of `peg-hs parse --interpret --ignore-predicates` for the grammars of `packages/peg-codegen/test/fixtures/`, the 50 entries of `packages/peg-codegen/test/random/Differential.txt` and the inputs of `packages/peg-clib/test/inputs/`.
-They also check the boundary inputs, the invalid arguments, eight threads that make the first calls at once, an input nested 100,000 deep on a stack of 256 KiB, and the handler of `SIGINT`.
+For the same grammars and inputs, they compare `PEGHS_JSON_CST` and `PEGHS_CBOR_CST` with `PEGHS_JSON` and `PEGHS_CBOR`, and with `peg-hs parse --interpret --ignore-predicates --no-ast`.
+They also check the boundary inputs, the invalid arguments, eight threads that make the first calls at once, an input nested 100,000 deep on a stack of 256 KiB, the handler of `SIGINT`, and the allocation area of 64 MiB without `GHCRTS`.
 The results are kept in `packages/peg-clib/test/expected/`, and the tests of the wasm compare its `parse` with `"predicates": "ignore"` with them.
 [examples/peghs-c](../examples/peghs-c) links a C program with the static and the dynamic library, and runs it from a copy of `lib/shared/`.
 On Linux, `peghs_parse` returns 0 or 1 for every valid input of the conformance tests of TOML and CommonMark, and 0 for every one of the 34 inputs of Lua, whose grammar loads without warnings (`scripts/conformance-peghs.sh`, [ADR 0114](adr/0114-conformance-of-six-languages-with-the-interpreter.md)).
