@@ -554,7 +554,7 @@ On Linux, `peghs_parse` returns 0 or 1 for every valid input of the conformance 
 ### Parsers compiled with mimoid
 
 A generated parser can be compiled with [mimoid](https://github.com/tett23/mimoid), a compiler backend that targets musl and `wasm32` among others, so that a program gets the parser of a grammar without the GHC runtime ([ADR 0136](adr/0136-compile-generated-parsers-with-mimoid.md)).
-The path is limited to grammars with `%syntax` and labels, the grammars for which `peg-hs gen` defines `parseSyntaxRecover`.
+The path is limited to grammars with `%syntax` and labels, the grammars for which `peg-hs gen` defines `parseSyntaxRecover` ([ADR 0137](adr/0137-name-kinds-and-limit-the-mimoid-entry-to-grammars-with-labels.md)).
 mimoid does not compile peg-runtime and the generated modules yet, so the path does not produce a parser today.
 
 The entry of such a parser is `parseCborCst` of `Peg.Runtime.Entry`, which does not depend on the grammar.

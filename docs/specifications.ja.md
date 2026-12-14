@@ -556,7 +556,7 @@ Linux では、TOML と CommonMark の適合性テストの正しい入力の全
 ### mimoid でコンパイルしたパーサー
 
 生成したパーサーは、musl や `wasm32` などに出力するコンパイラのバックエンド [mimoid](https://github.com/tett23/mimoid) でコンパイルできる。プログラムは、GHC の実行時システムなしで文法のパーサーを使える（[ADR 0136](adr/0136-compile-generated-parsers-with-mimoid.md)）。
-この経路は、`%syntax` とラベルを持つ文法、つまり `peg-hs gen` が `parseSyntaxRecover` を定義する文法に限る。
+この経路は、`%syntax` とラベルを持つ文法、つまり `peg-hs gen` が `parseSyntaxRecover` を定義する文法に限る（[ADR 0137](adr/0137-name-kinds-and-limit-the-mimoid-entry-to-grammars-with-labels.md)）。
 今の mimoid は peg-runtime も生成したモジュールもコンパイルできないので、この経路ではまだパーサーができない。
 
 このパーサーの入口は `Peg.Runtime.Entry` の `parseCborCst` で、文法によらない。

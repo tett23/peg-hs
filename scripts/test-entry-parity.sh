@@ -128,8 +128,9 @@ while [ $# -gt 0 ]; do
   mkdir -p "$dir"
   if ! "$peg_hs" gen --export parseSyntaxRecover --export nameOfSyntaxKind "$g" -o "$dir/Gen.hs" > /dev/null 2> "$dir/gen.err"; then
     if [ "$given" = false ] && grep -q parseSyntaxRecover "$dir/gen.err"; then
-      echo "skip ADR 0136 $invariant: $name has no labels, and peg-hs gen defines no parseSyntaxRecover"
+      echo "skip ADR 0137 I1: $name has no labels, and peg-hs gen defines no parseSyntaxRecover"
       skipped=$((skipped + 1))
+      [ -n "${unlabelled:-}" ] || unlabelled=$g
     else
       fail "ADR 0136 $invariant: $name: peg-hs gen failed"
       cat "$dir/gen.err"
@@ -175,6 +176,18 @@ done
 
 if [ "$grammars" = 0 ]; then
   fail "ADR 0136 $invariant: no grammar was compiled"
+fi
+# ADR 0137 I2: build-mimoid-parser.sh refuses a grammar without labels,
+# before it runs mimoid-hs.
+if [ -n "${unlabelled:-}" ]; then
+  if MIMOID_HS=false PEG_HS=$peg_hs "$root/scripts/build-mimoid-parser.sh" "$unlabelled" "$work/unlabelled.mcor" > /dev/null 2> "$work/unlabelled.err"; then
+    fail "ADR 0137 I2: build-mimoid-parser.sh accepted $(basename "$unlabelled" .hpeg), which has no labels"
+  elif ! grep -q 'needs %syntax and labels' "$work/unlabelled.err"; then
+    fail "ADR 0137 I2: build-mimoid-parser.sh did not say that $(basename "$unlabelled" .hpeg) needs labels"
+    cat "$work/unlabelled.err"
+  else
+    echo "ok ADR 0137 I2: build-mimoid-parser.sh refuses $(basename "$unlabelled" .hpeg), which has no labels"
+  fi
 fi
 if [ "$failed" != 0 ]; then
   echo "ADR 0136 $invariant: FAILED"
