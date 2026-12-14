@@ -520,7 +520,7 @@ int peghs_grammar_load(const uint8_t *request, size_t len, peghs_grammar **gramm
                        uint8_t **diagnostics, size_t *diagnostics_len);
 void peghs_grammar_free(peghs_grammar *grammar);
 int peghs_parse(const peghs_grammar *grammar, const uint8_t *input, size_t len,
-                int format, uint8_t **out, size_t *out_len); /* PEGHS_JSON or PEGHS_CBOR */
+                int format, uint8_t **out, size_t *out_len); /* PEGHS_JSON, PEGHS_CBOR, PEGHS_JSON_CST or PEGHS_CBOR_CST */
 void peghs_free(uint8_t *bytes);
 const char *peghs_version(void);
 ```
@@ -773,6 +773,7 @@ peg-hs parse --interpret grammar/Calc.hpeg input.txt
 - A grammar with other predicates, or that passes other arguments to a parameter that predicates read, is an error at each such predicate and argument; leave out `--interpret` to compile it. The interpreter never takes such a predicate as true or false.
 - A grammar with `%env` works with `--interpret` when its predicates do not read `_env`.
 - `--ignore-predicates` (only with `--interpret`) ignores the predicates that the interpreter cannot evaluate instead of rejecting the grammar: each succeeds without reading input, and gives the warning `the predicate &{ e } is ignored` ([ADR 0113](docs/adr/0113-c-library-of-the-grammar-interpreter.md)). The grammar may then accept more inputs, or reject valid ones; a grammar without such predicates gives the same output.
+- `--no-ast` (only with `--interpret` and `--format json` or `cbor`) writes `null` for the AST without parsing it, for tools that read only the CST and the syntax errors; the CST, the errors and the exit status are unchanged ([ADR 0135](docs/adr/0135-parse-without-the-ast-and-widen-the-allocation-area-in-libpeghs.md)).
 
 `--format json` writes the CST, the AST and the syntax errors as one line of JSON, for tools written in other languages; the JSON is the same with or without `--interpret` ([ADR 0105](docs/adr/0105-json-output-of-the-parse-command.md)).
 It parses with recovery from syntax errors, and exits with 1 if there are any.

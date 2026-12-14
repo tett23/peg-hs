@@ -2,11 +2,12 @@
 # The tests of libpeghs (ADR 0113): the C programs of packages/peg-clib/test
 # linked with the library of scripts/build-peghs.sh.
 #
-# Usage: PEG_HS=/path/to/peg-hs scripts/test-peghs.sh LIBPEGHS static|shared
+# Usage: PEG_HS=/path/to/peg-hs GHC=/path/to/ghc scripts/test-peghs.sh LIBPEGHS static|shared
 #
 # LIBPEGHS is the directory that scripts/build-peghs.sh made. With static,
 # the programs link lib/libpeghs.a; with shared, they link lib/shared/ and
-# find it by their rpath.
+# find it by their rpath. GHC is the ghc that built the library (default:
+# ghc), whose headers of the RTS rts.c includes.
 #
 # T3: check.c checks the boundary inputs, the invalid arguments, the
 # requests, the threads and the handler of SIGINT, and writes the requests
@@ -23,6 +24,12 @@
 # each rule of %entry) and packages/peg-clib/test/grammars. The results must
 # be those of packages/peg-clib/test/expected/<grammar>.tsv, which the Deno
 # tests of the wasm compare with (T4); UPDATE=1 writes them instead.
+#
+# ADR 0135: run.c also parses each input into PEGHS_JSON_CST and
+# PEGHS_CBOR_CST, which must give the codes of JSON and CBOR and their values
+# with the ast null (I1 to I4), and the bytes that peg-hs parse --interpret
+# --ignore-predicates --no-ast writes, with the same exit status (I6); check.c passes the formats 4 and -1 (I5); and
+# rts.c, run without GHCRTS, checks that the allocation area is 64 MiB (A2).
 set -eu
 
 if [ $# -ne 2 ]; then
@@ -33,6 +40,7 @@ lib=$(cd "$1" && pwd)
 mode=$2
 root=$(cd "$(dirname "$0")/.." && pwd)
 peg_hs=${PEG_HS:-peg-hs}
+ghc=${GHC:-ghc}
 cc=${CC:-cc}
 test_dir="$root/packages/peg-clib/test"
 work=$(mktemp -d)
@@ -51,6 +59,32 @@ for p in run check; do
   # shellcheck disable=SC2086
   "$cc" -O1 -Wall -Wextra -Werror -I"$lib/include" "$test_dir/$p.c" $link -o "$work/peghs-$p"
 done
+# rts.c reads RtsFlags, of the RTS: the headers of the ghc, and with the
+# dynamic library, the library of the RTS next to libpeghs.
+rts_h=$(find "$("$ghc" --print-libdir)/.." -name Rts.h -path '*/rts*/include/*' | head -n 1)
+if [ -z "$rts_h" ]; then
+  echo "$0: no Rts.h of $ghc" >&2
+  exit 1
+fi
+rts_link=$link
+if [ "$mode" = shared ]; then
+  rts_lib=$(find "$lib/lib/shared" -name 'libHSrts*_thr*' | head -n 1)
+  if [ -z "$rts_lib" ]; then
+    echo "$0: no threaded RTS in $lib/lib/shared" >&2
+    exit 1
+  fi
+  rts_link="$link $rts_lib"
+fi
+# With the dynamic library, rts.c is compiled with -fPIC, so that it reads
+# RtsFlags through the GOT. Otherwise the executable, as a PIE on Linux,
+# gets a copy of RtsFlags by a copy relocation, which the RTS, linked with
+# -Bsymbolic, never writes, and reads 0.
+rts_cflags=
+if [ "$mode" = shared ]; then
+  rts_cflags=-fPIC
+fi
+# shellcheck disable=SC2086
+"$cc" -O1 -Wall -Wextra -Werror $rts_cflags -I"$lib/include" -I"$(dirname "$rts_h")" "$test_dir/rts.c" $rts_link -o "$work/peghs-rts"
 
 failed=0
 fail() {
@@ -71,6 +105,7 @@ elif diff -r "$test_dir/expected/load" "$work/load"; then
 else
   fail "I7: the rejected requests differ from expected/load"
 fi
+env -u GHCRTS "$work/peghs-rts" || failed=1
 version=$("$work/peghs-check" version)
 expected_version=$("$peg_hs" --version | sed 's/^peg-hs /peghs /')
 if [ "$version" = "$expected_version" ]; then
@@ -94,12 +129,18 @@ compare() {
   for entry in "$@"; do
     for input in "$inputs"/*; do
       rel_input=${input#"$root"/}
-      if ! codes=$("$work/peghs-run" "$grammar" "$entry" "$input" "$work/out.json" "$work/out.cbor"); then
-        fail "T2: $name $entry: the grammar is not loaded"
+      if ! codes=$("$work/peghs-run" "$grammar" "$entry" "$input" "$work/out.json" "$work/out.cbor" "$work/out-cst.json" "$work/out-cst.cbor"); then
+        fail "T2: $name $entry: the grammar is not loaded, or peghs_parse gives a negative code"
         return
       fi
-      json_code=${codes% *}
-      cbor_code=${codes#* }
+      json_code=$(echo "$codes" | cut -d ' ' -f 1)
+      cbor_code=$(echo "$codes" | cut -d ' ' -f 2)
+      cst_result=$(echo "$codes" | cut -d ' ' -f 3)
+      if [ "$cst_result" = same ]; then
+        cst_same=$((cst_same + 1))
+      else
+        fail "ADR 0135 I1, I2, I3, I4: $name $entry $rel_input: $cst_result"
+      fi
       if [ "$json_code" != "$cbor_code" ]; then
         fail "I3: $name $entry $rel_input: the codes of JSON and CBOR are $json_code and $cbor_code"
       fi
@@ -115,6 +156,21 @@ compare() {
         cmp -s "$work/out.json" "$work/cli.json" || fail "I1: $name $entry $rel_input: the JSON differs"
         cmp -s "$work/out.cbor" "$work/cli.cbor" || fail "I2: $name $entry $rel_input: the CBOR differs"
         [ "$status" = "$json_code" ] || fail "I3: $name $entry $rel_input: the code is $json_code and the exit status $status"
+        status=0
+        # shellcheck disable=SC2086
+        "$peg_hs" parse --interpret --ignore-predicates --no-ast --format json $entry_args "$grammar" "$input" > "$work/cli-cst.json" 2> /dev/null || status=$?
+        # shellcheck disable=SC2086
+        "$peg_hs" parse --interpret --ignore-predicates --no-ast --format cbor $entry_args "$grammar" "$input" > "$work/cli-cst.cbor" 2> /dev/null || true
+        printf '\n' >> "$work/out-cst.json"
+        if ! cmp -s "$work/out-cst.json" "$work/cli-cst.json"; then
+          fail "ADR 0135 I6: $name $entry $rel_input: the JSON of --no-ast differs"
+        elif ! cmp -s "$work/out-cst.cbor" "$work/cli-cst.cbor"; then
+          fail "ADR 0135 I6: $name $entry $rel_input: the CBOR of --no-ast differs"
+        elif [ "$status" != "$json_code" ]; then
+          fail "ADR 0135 I6: $name $entry $rel_input: the code is $json_code and the exit status of --no-ast $status"
+        else
+          cli_same=$((cli_same + 1))
+        fi
       fi
       # The JSON without a newline at the end.
       json=$(cat "$work/out.json")
@@ -133,6 +189,8 @@ compare() {
   fi
 }
 
+cst_same=0
+cli_same=0
 for g in "$root"/packages/peg-codegen/test/fixtures/*.hpeg "$test_dir"/grammars/*.hpeg; do
   name=$(basename "$g" .hpeg)
   compare "$g" "$name" -
@@ -140,6 +198,8 @@ done
 differential="$root/packages/peg-codegen/test/random/Differential.txt"
 # shellcheck disable=SC2046
 compare "$differential" Differential - $(sed -n 's/^%entry //p' "$differential")
+echo "ok ADR 0135 I1, I2, I3, I4: the CST formats of $cst_same parses give the codes and the values of JSON and CBOR with the ast null"
+echo "ok ADR 0135 I6: the CST formats of $cli_same parses are the bytes of peg-hs parse --interpret --ignore-predicates --no-ast"
 
 if [ "$failed" != 0 ]; then
   echo "libpeghs ($mode): FAILED"

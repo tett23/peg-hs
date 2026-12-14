@@ -7,11 +7,13 @@
 -- 'load' reads a request in JSON and prepares the interpreter of its
 -- grammar, ignoring the predicates that it cannot evaluate; 'parse' parses
 -- an input with it into the JSON or the CBOR of
--- @peg-hs parse --interpret --ignore-predicates@. The exports write their
+-- @peg-hs parse --interpret --ignore-predicates@, or of the same with
+-- @--no-ast@ (ADR 0135). The exports write their
 -- results to memory from @malloc@, after evaluating them in full; an
 -- exception is the code -2, and nothing is written.
 module Peg.CLib
   ( Loaded
+  , Format (..)
   , load
   , parse
   , versionString
@@ -32,7 +34,7 @@ import Foreign.Ptr (Ptr, castPtr, nullPtr)
 import Foreign.StablePtr (StablePtr, deRefStablePtr, freeStablePtr, newStablePtr)
 import Foreign.Storable (poke)
 import Paths_peg_clib (version)
-import Peg.Grammar.Interpret (Interpreter, interpretValueRecover, interpreterKindName)
+import Peg.Grammar.Interpret (Interpreter, interpretRecover, interpretValueRecover, interpreterKindName)
 import Peg.Lsp.Interpret (Predicates (..), entryOf, grammarOf, importsOf, interpreted)
 import Peg.Lsp.Json (Value (..), object, parseJson, renderJson)
 import Peg.Runtime (Pos (..), Utf8Error (..), decodeInput)
@@ -62,19 +64,43 @@ load bytes = case TE.decodeUtf8' bytes of
     json = TE.encodeUtf8 . renderJson
     reason e = json (object [("error", String e)])
 
--- | Parse an input with a grammar loaded, into CBOR ('True') or JSON: the
--- code 0 without syntax errors, 1 with them, and 2 for an input that is
--- not UTF-8, with @{\"error\":\"invalid UTF-8\",\"offset\":O,\"line\":L,\"column\":C}@.
--- A byte order mark at the start is skipped, as 'decodeInput' does.
-parse :: Loaded -> Bool -> BS.ByteString -> (Int, BS.ByteString)
-parse (Loaded ip entry) cbor bytes = case decodeInput bytes of
+-- | The formats of 'parse', the values of @format@ of @peghs_parse@ from 0:
+-- the JSON and the CBOR with the AST, and the same with the AST always
+-- @null@, without its parse (ADR 0135).
+data Format = Json | Cbor | JsonCst | CborCst
+  deriving (Eq, Show)
+
+-- | Parse an input with a grammar loaded, into a format: the code 0
+-- without syntax errors, 1 with them, and 2 for an input that is not
+-- UTF-8, with @{\"error\":\"invalid UTF-8\",\"offset\":O,\"line\":L,\"column\":C}@.
+-- A byte order mark at the start is skipped, as 'decodeInput' does. The
+-- CST and the errors of 'JsonCst' and 'CborCst' are those of 'Json' and
+-- 'Cbor'.
+parse :: Loaded -> Format -> BS.ByteString -> (Int, BS.ByteString)
+parse (Loaded ip entry) format bytes = case decodeInput bytes of
   Left (Utf8Error p) ->
     (2, render (RJ.JObject [("error", RJ.JString "invalid UTF-8"), ("offset", RJ.JNumber (posOffset p)), ("line", RJ.JNumber (posLine p)), ("column", RJ.JNumber (posColumn p))]))
   Right text ->
-    let (tree, errs, ast) = interpretValueRecover ip entry text
+    let (tree, errs, ast) = case format of
+          JsonCst -> withoutAst (interpretRecover ip entry text)
+          CborCst -> withoutAst (interpretRecover ip entry text)
+          _ -> interpretValueRecover ip entry text
      in (if null errs then 0 else 1, render (RJ.parseResultJson (interpreterKindName ip) tree errs ast))
   where
-    render v = if cbor then renderCbor v else TE.encodeUtf8 (RJ.renderJson v)
+    withoutAst (tree, errs) = (tree, errs, Nothing)
+    render v = case format of
+      Cbor -> renderCbor v
+      CborCst -> renderCbor v
+      _ -> TE.encodeUtf8 (RJ.renderJson v)
+
+-- | The format of a value of @format@ of @peghs_parse@.
+formatOf :: CInt -> Maybe Format
+formatOf = \case
+  0 -> Just Json
+  1 -> Just Cbor
+  2 -> Just JsonCst
+  3 -> Just CborCst
+  _ -> Nothing
 
 -- The bytes given by C.
 bytesOf :: Ptr Word8 -> CSize -> IO BS.ByteString
@@ -110,13 +136,15 @@ peghsGrammarFree :: StablePtr Loaded -> IO ()
 peghsGrammarFree = freeStablePtr
 
 peghsParse :: StablePtr Loaded -> Ptr Word8 -> CSize -> CInt -> Ptr (Ptr Word8) -> Ptr CSize -> IO CInt
-peghsParse grammar input n format out len = do
-  l <- deRefStablePtr grammar
-  bytes <- bytesOf input n
-  r <- try (evaluate (forced (parse l (format == 1) bytes))) :: IO (Either SomeException (Int, BS.ByteString))
-  case r of
-    Left _ -> pure (-2)
-    Right (code, bs) -> written out len bs >> pure (fromIntegral code)
+peghsParse grammar input n format out len = case formatOf format of
+  Nothing -> pure (-1)
+  Just f -> do
+    l <- deRefStablePtr grammar
+    bytes <- bytesOf input n
+    r <- try (evaluate (forced (parse l f bytes))) :: IO (Either SomeException (Int, BS.ByteString))
+    case r of
+      Left _ -> pure (-2)
+      Right (code, bs) -> written out len bs >> pure (fromIntegral code)
   where
     forced r@(code, bs) = code `seq` BS.length bs `seq` r
 

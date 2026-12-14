@@ -7,7 +7,8 @@
 -- input without GHC and shows the CST (ADR 0090). With @--format json@,
 -- either way writes the CST, the AST and the syntax errors as one JSON
 -- value (ADR 0105), and with @--format cbor@ the same value as CBOR (ADR
--- 0107).
+-- 0107). With @--interpret --no-ast@, the AST of the JSON and the CBOR is
+-- null, and is not parsed (ADR 0135).
 module Command.Parse
   ( parseCommand
   , fnv1a
@@ -40,7 +41,7 @@ import Paths_peg_cli (version)
 import Peg.Codegen (Options (..), generate)
 import Peg.Grammar
 import Peg.Grammar.Check (Analysis (..), check)
-import Peg.Grammar.Interpret (interpret, interpretValueRecover, interpreter, interpreterIgnoringPredicates, interpreterKindName)
+import Peg.Grammar.Interpret (interpret, interpretRecover, interpretValueRecover, interpreter, interpreterIgnoringPredicates, interpreterKindName)
 import Peg.Grammar.Templates (expandTemplates, templateNotes)
 import Imports (Loaded (..), loadGrammar)
 import System.Directory
@@ -96,6 +97,10 @@ parseCommand =
         , "warning on the standard error, and the exit status is the same as without warnings. Such"
         , "a grammar may accept inputs that the compiled parser rejects, and reject inputs that it"
         , "accepts."
+        , ""
+        , "With --no-ast, which needs --interpret and --format json or cbor, the AST is not parsed,"
+        , "and is null in the JSON and the CBOR whether there are syntax errors or not. The CST, the"
+        , "syntax errors and the exit status are the same as without it."
         ]
     , cmdOptions =
         [ Opt "format" Nothing (Just "ast|cst|all|json|cbor") "what to show (default: ast, or cst with --interpret)"
@@ -103,6 +108,7 @@ parseCommand =
         , Opt "ghc-arg" Nothing (Just "ARG") "pass ARG to ghc, such as -isrc (repeatable)"
         , Opt "interpret" Nothing Nothing "parse by interpreting the grammar, without ghc, and show the CST, the JSON or the CBOR"
         , Opt "ignore-predicates" Nothing Nothing "with --interpret, ignore the predicates that the interpreter cannot evaluate"
+        , Opt "no-ast" Nothing Nothing "with --interpret and --format json or cbor, write null for the AST without parsing it"
         ]
     , cmdExamples =
         [ ("peg-hs parse Expr.hpeg input.txt", "show the value of the start rule for input.txt")
@@ -112,6 +118,7 @@ parseCommand =
         , ("peg-hs parse --format json Expr.hpeg input.txt", "write the CST, the AST and the syntax errors as JSON")
         , ("peg-hs parse --format cbor Expr.hpeg input.txt", "write the same value as --format json as CBOR")
         , ("peg-hs parse --interpret --ignore-predicates --format json Lua.hpeg in.lua", "interpret a grammar whose predicates are Haskell code, ignoring them")
+        , ("peg-hs parse --interpret --no-ast --format cbor Expr.hpeg input.txt", "write the CST and the syntax errors as CBOR, without the AST")
         ]
     , cmdRun = run
     }
@@ -126,8 +133,10 @@ run p = case (parsedArguments p, value "format" p) of
         _ | not (null [() | ("ghc-arg", _) <- parsedOptions p]) -> commandUsageError "parse" "--interpret does not compile, so it takes no --ghc-arg"
         Just f | f `elem` ["ast", "all"] -> commandUsageError "parse" "--interpret does not show the AST of --format ast or all: it is the value of the actions, which the interpreter does not run; leave out --interpret, or use --format json or cbor"
         Just f | f `notElem` ["cst", "json", "cbor"] -> commandUsageError "parse" formatError
-        _ -> interpretFile (flag "ignore-predicates" p) grammarFile input (fromMaybe Cst (fmt >>= formatOf)) (value "entry" p)
+        _ | flag "no-ast" p && fmt `notElem` [Just "json", Just "cbor"] -> commandUsageError "parse" "--no-ast takes --format json or cbor: the CST of --format cst has no AST"
+        _ -> interpretFile (flag "ignore-predicates" p) (flag "no-ast" p) grammarFile input (fromMaybe Cst (fmt >>= formatOf)) (value "entry" p)
     | flag "ignore-predicates" p -> commandUsageError "parse" "--ignore-predicates needs --interpret"
+    | flag "no-ast" p -> commandUsageError "parse" "--no-ast needs --interpret"
     | Just format <- maybe (Just Ast) formatOf fmt -> parseWith grammarFile input format (value "entry" p) [v | ("ghc-arg", v) <- parsedOptions p]
     | otherwise -> commandUsageError "parse" formatError
   ([_], _) -> commandUsageError "parse" "parse needs a grammar file and an input file"
@@ -203,8 +212,8 @@ hasAstModule g rule =
 -- Parse with the interpreter (ADR 0090). The output is that of the
 -- compiled parser with the format given: --format cst, --format json (ADR
 -- 0105) or --format cbor (ADR 0107).
-interpretFile :: Bool -> FilePath -> FilePath -> Format -> Maybe String -> IO ExitCode
-interpretFile ignore grammarFile input format entry =
+interpretFile :: Bool -> Bool -> FilePath -> FilePath -> Format -> Maybe String -> IO ExitCode
+interpretFile ignore noAst grammarFile input format entry =
   readUtf8 directoryHint grammarFile >>= \case
     Left e -> reportFileError e >> pure (ExitFailure 1)
     Right src ->
@@ -225,7 +234,11 @@ interpretFile ignore grammarFile input format entry =
                   failWith "the interpreter cannot parse with this grammar; leave out --interpret to compile the parser with ghc"
                 Right ip
                     | format `elem` [Json, Cbor] -> do
-                        let (tree, errs, ast) = interpretValueRecover ip (T.pack <$> entry) text
+                        -- Without the AST, its parse does not run (ADR 0135).
+                        let (tree, errs, ast) =
+                              if noAst
+                                then (\(t, es) -> (t, es, Nothing)) (interpretRecover ip (T.pack <$> entry) text)
+                                else interpretValueRecover ip (T.pack <$> entry) text
                             v = parseResultJson (interpreterKindName ip) tree errs ast
                         if format == Cbor then hPutCbor stdout v else TIO.putStrLn (renderJson v)
                         pure (if null errs then ExitSuccess else ExitFailure 1)
