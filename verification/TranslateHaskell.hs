@@ -40,6 +40,13 @@
 --   imports from the same source directory, as Lean inductive types, when a
 --   translated function's types reach them. A type that derives Eq gets
 --   Lean's derived BEq; equality at any other project type is rejected.
+-- - The pattern synonym Peg.Grammar.Diagnostic (root ADR 0138) only where it
+--   constructs a diagnostic: `Diagnostic l m` is the term of
+--   `DiagnosticWith l [Words m]`. Its record selector diagLoc is the
+--   projection `Diagnostic.diagLoc` of the first field of DiagnosticWith,
+--   declared with the type. A Diagnostic pattern and diagMessage, which
+--   render the message, are rejected; no other pattern synonym is
+--   translated.
 -- - Instances of Functor, Applicative and Monad declared in the module: each
 --   method is a definition; a use of the method at that type, and a do-block
 --   in that monad, call the definitions (with base's default methods).

@@ -638,11 +638,14 @@ PublicGeneration.lean の `checkStage` は、この oracle（`oracleOf`）でモ
 外した結果からさらにすべてのラベルを消すと、入力からラベルを消したものに一致し、テンプレートの呼び出しがなければラベルは一つも残らない。
 `stripLabels_rules`、`stripLabels_fields`、`recoveryEntries_spec` は、規則、選択肢、要素の位置と束縛と順序が保たれ、`%recover`、`%safe`、`%message` が空になることを示す。
 また、回復の規則が、開始規則でも `%entry` でもなければ一度だけ入口に加わることも示す。
-`sites_labels` と `mem_labelWarnings`（LabelCheckTheorems.lean:416）は、警告が、`%safe` にない名前のラベルのうち判定が `safe` でないものにちょうど対応することを示す。
+`sites_labels` と `mem_labelWarnings`（LabelCheckTheorems.lean:424）は、警告が、`%safe` にない名前のラベルのうち判定が `safe` でないものにちょうど対応することを示す。
 そのとき、警告の位置はラベルを付けた式を持つ要素の位置であり、文言は「may reject valid input」か「cannot be checked」である。
+文言と判定の理由は、Haskell と同じ部品の列 `List MessagePart` で持つ（[root ADR 0138](../docs/adr/0138-keep-message-parts-in-the-lean-models.md)）。
+理由の中の位置は `place` のまま残り、表示する側が描画するまで文字列にならない。
+`adr0138_i5_render_matches_legacy` は、理由に位置を書く五か所のそれぞれで、`renderMessage lineColumn` で描画した理由が、位置を `showLoc` で連結していた以前の文字列に等しいことを示す。
 `verdict_ignores_other_labels` は、各ラベルをほかのラベルを外した文法と枠の上で判定することを示す（[ADR 0029](../docs/adr/0029-label-safety-implementation-deviations.md)、[ADR 0087](../docs/adr/0087-other-labels-do-not-change-the-label-check.md)、[ADR 0088](../docs/adr/0088-correct-the-second-example-of-adr-0087.md)）。
 `verdict_in_lookahead`、`verdict_unchecked_growing`、`ruleSucceeded_entry`、`ruleFailed_recovery` は、[ADR 0028](../docs/adr/0028-label-safety-check.md) の個々の場合を示す。
-不変条件 2 については、`labels_reject_with_diagnostic`（LabelCheckTheorems.lean:605）が、ラベルによる生成の失敗は `--Werror` のときだけ起き、そのとき警告が一件以上あることを示す。
+不変条件 2 については、`labels_reject_with_diagnostic`（LabelCheckTheorems.lean:676）が、ラベルによる生成の失敗は `--Werror` のときだけ起き、そのとき警告が一件以上あることを示す。
 
 ### GHC の構文木からの翻訳
 
@@ -698,7 +701,9 @@ do ブロックでもこの規則を使う。
 `GrammarCorr` は、翻訳の文法とモデルの文法が、検査の読む欄（開始規則、`%entry`、`%recover`、`%safe`、規則）で対応することを表す。
 燃料で翻訳した関数については、ある燃料から先のすべての燃料で等式が成り立つこと（`Eventually`）を示す。
 `labelWarnings_translated`（LabelsBridgeCheck.lean:1009）は、対応する二つの文法について、翻訳した `labelWarnings` が、モデルの `labelWarningsBy tKeyOf` の警告を埋め込んだものに等しいことを示す。
-`matchesEmpty_translated`（LabelsBridgeCheck.lean:1061）は、翻訳した `matchesEmpty` がモデルの `nullableExpr` に等しいことを示す。
+埋め込み `eDiag` は、文言の部品を一つずつ写す（`words` を `Words` に、`place` を `Place` に）。
+`adr0138_i4_label_warnings_parts_match` は、この等式から、翻訳した警告の文言がモデルの文言と部品の列として等しいことを導く（[root ADR 0138](../docs/adr/0138-keep-message-parts-in-the-lean-models.md) の I4）。
+`matchesEmpty_translated`（LabelsBridgeCheck.lean:1075）は、翻訳した `matchesEmpty` がモデルの `nullableExpr` に等しいことを示す。
 証明は、燃料ごとの `run` の一致（`run_corr`、LabelsBridgeCheck.lean:837）に、`run_terminates` と `run_mono` を合わせて判定の一致（`verdictOf_ev`、LabelsBridgeCheck.lean:852）を得る。
 文脈の表は燃料によらない（`context_stable`、LabelsBridgeCheck.lean:960）。
 公開の `labelSafeAt` の一致は示していない。
@@ -708,7 +713,7 @@ do ブロックでもこの規則を使う。
 `tKeyOf`（LabelsBridgeCheck.lean:245）は、翻訳した関数が `show` で作る文字列（規則 H7）である。
 LabelCheckTheorems.lean の警告の定理は、どの `keyOf` についても成り立つ。
 二つ目に、左再帰の分類は、翻訳と同じ `HsGraph.stronglyConnComp`（規則 H8）で強連結成分を求める。
-`scc_map`（LabelsBridge.lean:1941）は、この関数が頂点の名前の写像と可換であることを示し、`leftRecursion_e`（LabelsBridge.lean:2216）が分類の一致を示す。
+`scc_map`（LabelsBridge.lean:1945）は、この関数が頂点の名前の写像と可換であることを示し、`leftRecursion_e`（LabelsBridge.lean:2220）が分類の一致を示す。
 三つ目に、式の `==` を構造の等しさ `exprEq` にした（規則 H5）。
 H5、H7、H8 は、翻訳器が Haskell のライブラリに置く評価規則として残る。
 これらは、[ADR 0097](../docs/adr/0097-verify-hpeg-and-generated-haskell-in-lean.md) の 44 行目が記録を求める「Haskell の評価規則に置いた仮定」に当たる。
@@ -728,6 +733,12 @@ PublicGeneration.lean の `warningFor` は、モデルの `labelWarningsBy tKeyO
 次の三つの変更は、翻訳と型検査を通るが、証明で拒否される。
 `stripLabels` から `*` の場合を消した変更は LabelsTranslatedProof.lean が、最大のコードポイント `maxCode` を変えた変更は LabelsBridge.lean が、一致した要素の上限 `maxPrefix` を 9 にした変更は LabelsBridgeCheck.lean が拒否する。
 `Data.Char.isSpace` の表は、GHC 9.10.3 で作り直して HsPrelude.lean と照合する。
+
+`Peg.Grammar` の `Diagnostic` は、構築子 `DiagnosticWith Loc [MessagePart]` と、同じ名前の pattern synonym `Diagnostic` を持つ。
+翻訳器は、この pattern synonym を、診断を構築する位置に限って `DiagnosticWith l [Words m]` に展開して翻訳する（[root ADR 0138](../docs/adr/0138-keep-message-parts-in-the-lean-models.md)）。
+レコードセレクタ `diagLoc` は、型と一緒に宣言する射影 `Diagnostic.diagLoc`（`DiagnosticWith` の第一の欄）に写す。
+照合の位置の `Diagnostic` と `diagMessage` は文言を描画するので翻訳せず、翻訳を止める。
+[check-translate-diagnostic.sh](check-translate-diagnostic.sh) は、小さなモジュールを翻訳させ、この三つ（構築の展開、`diagLoc` の射影、照合の拒否）を確かめる。
 
 [check-translate-assemble.sh](check-translate-assemble.sh) は、同じ手順で `Assemble.hs` を翻訳し、翻訳と、AssembleTextProof、AssembleExportProof、AssembleStringProof、AssembleDirectiveProof、AssembleTranslatedProof の証明を Lean で検査する。
 変異は、ラベルの検査の最初の三つと同じ種類である。
