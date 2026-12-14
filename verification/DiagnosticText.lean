@@ -180,7 +180,15 @@ def message (s : String) : String := ((read s).map Prod.snd).getD s
 
 theorem read_text (d : Diagnostic) :
     read (text d) = some (d.diagLoc, renderMessage lineColumn (diagParts d)) := by
-  sorry
+  obtain ⟨⟨f, l, c⟩, ps⟩ := d
+  have hs : (text (.DiagnosticWith (.Loc f l c) ps)).toList =
+      intChars f ++ ':' :: (intChars l ++ ':' :: (intChars c ++ ':' ::
+        (renderMessage lineColumn ps).toList)) := by
+    simp [text, locChars, List.append_assoc]
+  simp only [read, hs, field_append (colon_not_mem_intChars _), readInt_intChars]
+  rw [ite_eq_left_iff.mpr]
+  · simp [AssembleTranslated.Diagnostic.diagLoc, diagParts]
+  · simp [text, locChars, List.append_assoc]
 
 theorem loc_text (d : Diagnostic) : loc (text d) = d.diagLoc := by
   simp [loc, read_text]
@@ -194,7 +202,40 @@ the rendered message, and no more. -/
 theorem text_eq_iff {d e : Diagnostic} :
     text d = text e ↔ d.diagLoc = e.diagLoc ∧
       renderMessage lineColumn (diagParts d) = renderMessage lineColumn (diagParts e) := by
-  sorry
+  constructor
+  · intro h
+    have := read_text d
+    rw [h, read_text e] at this
+    simp only [Option.some.injEq, Prod.mk.injEq] at this
+    exact ⟨this.1.symm, this.2.symm⟩
+  · obtain ⟨l, ps⟩ := d
+    obtain ⟨l', ps'⟩ := e
+    rintro ⟨hl, hm⟩
+    simp only [AssembleTranslated.Diagnostic.diagLoc, diagParts] at hl hm
+    simp only [text, hl, hm]
+
+/-- `lineColumn` reads only the line and the column. -/
+theorem lineColumn_of_keeps (move : Loc → Loc)
+    (keeps : ∀ l, (move l).locLine = l.locLine ∧ (move l).locColumn = l.locColumn) (l : Loc) :
+    lineColumn (move l) = lineColumn l := by
+  obtain ⟨h1, h2⟩ := keeps l
+  revert h1 h2
+  cases move l
+  cases l
+  simp only [AssembleTranslated.Loc.locLine, AssembleTranslated.Loc.locColumn, lineColumn]
+  rintro rfl rfl
+  rfl
+
+/-- `lineColumn` keeps the line. -/
+theorem lineColumn_injective_line {f f' l l' c c' : Int}
+    (h : lineColumn (.Loc f l c) = lineColumn (.Loc f' l' c')) : l = l' := by
+  simp only [lineColumn] at h
+  have h2 := congrArg String.toList h
+  simp only [String.toList_ofList] at h2
+  have := congrArg field h2
+  rw [field_append (colon_not_mem_intChars _), field_append (colon_not_mem_intChars _)] at this
+  have := congrArg readInt (Prod.mk.inj this).1
+  simpa [readInt_intChars] using this
 
 /-- A move that keeps the line and the column of every location (it may change
 the file) leaves the rendered message as it is. -/
@@ -203,7 +244,12 @@ theorem renderMessage_relocate_file (move : Loc → Loc)
     (d : Diagnostic) :
     renderMessage lineColumn (diagParts (relocateDiagnostic move d)) =
       renderMessage lineColumn (diagParts d) := by
-  sorry
+  obtain ⟨l, ps⟩ := d
+  simp only [relocateDiagnostic, diagParts, renderMessage, List.map_map]
+  congr 1
+  apply List.map_congr_left
+  intro p _
+  cases p <;> simp [lineColumn_of_keeps move keeps]
 
 /-! ## Root ADR 0139: the invariants and the rows of the boundary table -/
 
@@ -231,24 +277,26 @@ and it is read back. -/
 theorem adr0139_i1_empty_message (l : Loc) :
     renderMessage lineColumn [] = "" ∧
       read (text (.DiagnosticWith l [])) = some (l, "") := by
-  sorry
+  refine ⟨rfl, ?_⟩
+  rw [read_text]
+  rfl
 
 /-- Row "`[Words "ab"]` and `[Words "a", Words "b"]` at one location" (I2). -/
 theorem adr0139_i2_split_words_same_text (l : Loc) :
-    text (.DiagnosticWith l [.Words "ab"]) = text (.DiagnosticWith l [.Words "a", .Words "b"]) := by
-  sorry
+    text (.DiagnosticWith l [.Words "ab"]) = text (.DiagnosticWith l [.Words "a", .Words "b"]) :=
+  text_eq_iff.mpr ⟨rfl, by simp [renderMessage, diagParts]⟩
 
 /-- Row "two diagnostics at one location, each with a `Place` that differs
 only in its file" (I2, I4). -/
 theorem adr0139_i2_place_file_same_text (l : Loc) (f g line col : Int) :
     text (.DiagnosticWith l [.Place (.Loc f line col)]) =
-      text (.DiagnosticWith l [.Place (.Loc g line col)]) := by
-  sorry
+      text (.DiagnosticWith l [.Place (.Loc g line col)]) :=
+  text_eq_iff.mpr ⟨rfl, by simp [renderMessage, diagParts, lineColumn]⟩
 
 /-- Row "the same message at two locations" (I2). -/
 theorem adr0139_i2_other_loc_other_text {l l' : Loc} (h : l ≠ l') (ps : List MessagePart) :
-    text (.DiagnosticWith l ps) ≠ text (.DiagnosticWith l' ps) := by
-  sorry
+    text (.DiagnosticWith l ps) ≠ text (.DiagnosticWith l' ps) :=
+  fun e => h (text_eq_iff.mp e).1
 
 /-- Row "a move that changes the line" (I4): outside the premise of I4, the
 rendered message can change. -/
@@ -256,7 +304,11 @@ theorem adr0139_i4_line_move_changes_text :
     renderMessage lineColumn (diagParts (relocateDiagnostic
         (fun | .Loc f l c => .Loc f (l + 1) c) (.DiagnosticWith (.Loc 0 1 1) [.Place (.Loc 0 1 1)]))) ≠
       renderMessage lineColumn (diagParts (.DiagnosticWith (.Loc 0 1 1) [.Place (.Loc 0 1 1)])) := by
-  sorry
+  intro h
+  simp only [relocateDiagnostic, diagParts, renderMessage, List.map_cons, List.map_nil] at h
+  simp only [String.join, List.foldl_cons, List.foldl_nil, String.empty_append] at h
+  have := lineColumn_injective_line h
+  omega
 
 end PegHs.DiagnosticText
 
