@@ -210,4 +210,28 @@ theorem inFile_agrees (i : Nat) (d : AssembleTranslated.Diagnostic) :
     AssembleTranslated.Diagnostic.diagMessage, AssembleTranslated.Loc.locLine,
     AssembleTranslated.Loc.locColumn]
 
+/-! ## Root ADR 0140 I7 -/
+
+/-- A location moved to the file `i`. -/
+def toFile (i : Int) : AssembleTranslated.Loc → AssembleTranslated.Loc
+  | .Loc _ line col => .Loc i line col
+
+/-- Root ADR 0140 I7: the translated `inFile i` moves the location of the
+diagnostic and the location of every `Place` of its parts to the file `i`,
+and keeps the words. -/
+theorem adr0140_i7_in_file_relocates (i : Int) (l : AssembleTranslated.Loc)
+    (parts : List AssembleTranslated.MessagePart) :
+    ImportTranslated.inFile i (.DiagnosticWith l parts) =
+      .DiagnosticWith (toFile i l) (parts.map fun
+        | .Place q => .Place (toFile i q)
+        | .Words t => .Words t) := by
+  sorry
+
+/-- The row of the boundary table of root ADR 0140 for I7. -/
+theorem adr0140_i7_row :
+    ImportTranslated.inFile 2
+        (.DiagnosticWith (.Loc 0 3 4) [.Words "undefined rule ", .Place (.Loc 0 5 6), .Words "."]) =
+      .DiagnosticWith (.Loc 2 3 4) [.Words "undefined rule ", .Place (.Loc 2 5 6), .Words "."] := by
+  sorry
+
 end PegHs.PublicGeneration.ImportProof

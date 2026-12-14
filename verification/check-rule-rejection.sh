@@ -21,7 +21,7 @@ cat > "$expected" <<'SOURCE'
 checkRules :: Bool -> Grammar -> Rule -> Either [Diagnostic] Analysis
 checkRules root g firstRule =
   case sortOn diagLoc (if root then errors else libraryErrors) of
-    [] -> Right (Analysis start lr nullable units classes)
+    [] -> Right analysis
     es -> Left es
   where
 SOURCE
@@ -52,6 +52,7 @@ cat > "$expected" <<'SOURCE'
         ++ concatMap hygieneErrors (grammarVerbatim g)
         ++ languageErrors
         ++ nomemoErrors
+        ++ nomemoRepeatErrors
         ++ syntaxErrors
         ++ recoverErrors
 SOURCE
@@ -75,6 +76,7 @@ cat > "$expected" <<'SOURCE'
                  ++ grammarTrivia g
                  ++ grammarInline g
                  ++ map fst (grammarExpects g)
+                 ++ [name | null (grammarImports g), (name, _) <- grammarHighlights g]
            , not (M.member n ruleMap)
            ]
 SOURCE

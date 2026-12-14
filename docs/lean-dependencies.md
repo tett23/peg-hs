@@ -2,7 +2,7 @@
 
 - 調べたコミット: `c4cff14`（Lean のコードを最後に変えたコミット）
 - Lean のバージョン: Lean (version 4.36.0, arm64-apple-darwin24.6.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
-- 範囲: root ADR 0138 の変更で触った verification/ のモジュールのうち、今のソースでビルドできたもの（LabelCheckModel、CheckGroupsModel、LabelCheckTheorems、LabelsBridge、LabelsBridgeSim、LabelsBridgeCheck、TemplateSubstitutionBridge、TemplateIdentifiersProof、CodeLexerProof、TemplateBindingsProof、TemplateGuardProof、TemplateSizeProof、TemplatesTranslatedProof）。ビルドできなかったモジュールは「未確認の範囲」に書く。
+- 範囲: root [ADR 0138](adr/0138-keep-message-parts-in-the-lean-models.md) の変更で触った verification/ のモジュールのうち、今のソースでビルドできたもの（LabelCheckModel、CheckGroupsModel、LabelCheckTheorems、LabelsBridge、LabelsBridgeSim、LabelsBridgeCheck、TemplateSubstitutionBridge、TemplateIdentifiersProof、CodeLexerProof、TemplateBindingsProof、TemplateGuardProof、TemplateSizeProof、TemplatesTranslatedProof）。ビルドできなかったモジュールは「未確認の範囲」に書く。
 - 更新した日付: 2026-12-14
 
 この文書は lean-dependencies スキルの手順で、ビルドした `.olean` から宣言、定理間の参照、公理への依存を取り出して作った。
@@ -57,7 +57,7 @@ flowchart TB
 - ファイル: `verification/LabelCheckModel.lean`
 - 定理: 11 個（結論 4 個、補題 7 個）
 
-目的: `Peg.Grammar.Labels` の `labelWarnings`、`stripLabels`、`stripLabelsAs` と、それらが呼ぶ関数を関数ごとに写したモデル（ファイルの頭の注釈）。診断の文言と判定の理由は、root ADR 0138 により `List MessagePart` で持つ。定理は、燃料つきの再帰が止まることを示す補助である。
+目的: `Peg.Grammar.Labels` の `labelWarnings`、`stripLabels`、`stripLabelsAs` と、それらが呼ぶ関数を関数ごとに写したモデル（ファイルの頭の注釈）。診断の文言と判定の理由は、root [ADR 0138](adr/0138-keep-message-parts-in-the-lean-models.md) により `List MessagePart` で持つ。定理は、燃料つきの再帰が止まることを示す補助である。
 
 #### 結論の定理
 
@@ -132,7 +132,7 @@ flowchart TB
 - ファイル: `verification/CheckGroupsModel.lean`
 - 定理: 7 個（結論 6 個、補題 1 個）
 
-目的: `Peg.Grammar.Check` の `check` と、それが呼ぶ関数を関数ごとに写したモデル（ファイルの頭の注釈）。診断は LabelCheckModel の `Diagnostic` を使い、`diag l m` は `[.words m]` を作る（root ADR 0138）。定理は、再帰が止まることを示す補助である。
+目的: `Peg.Grammar.Check` の `check` と、それが呼ぶ関数を関数ごとに写したモデル（ファイルの頭の注釈）。診断は LabelCheckModel の `Diagnostic` を使い、`diag l m` は `[.words m]` を作る（root [ADR 0138](adr/0138-keep-message-parts-in-the-lean-models.md)）。定理は、再帰が止まることを示す補助である。
 
 #### 結論の定理
 
@@ -195,7 +195,7 @@ flowchart TB
 - ファイル: `verification/LabelCheckTheorems.lean`
 - 定理: 52 個（結論 37 個、補題 15 個）
 
-目的: ラベルの除去と警告の性質を、LabelCheckModel の上で示す（ファイルの頭の注釈、verification/README.md の「ラベルの検査」）。root ADR 0138 の I5 と、描画した文言の補題を含む。
+目的: ラベルの除去と警告の性質を、LabelCheckModel の上で示す（ファイルの頭の注釈、verification/README.md の「ラベルの検査」）。root [ADR 0138](adr/0138-keep-message-parts-in-the-lean-models.md) の I5 と、描画した文言の補題を含む。
 
 #### 結論の定理
 
@@ -236,7 +236,7 @@ flowchart TB
 | `PegHs.LabelCheck.renderMessage_nil` | 未確認。命題: `∀ (display : PegHs.LabelCheck.Loc → String), PegHs.LabelCheck.renderMessage display [] = ""` | このモジュールが示す結論である。範囲の中のほかの定理からは使われない。 | 603 |
 | `PegHs.LabelCheck.renderMessage_words` | A message of words alone renders to its words.（出どころ: 定理の直前の docstring） | このモジュールが示す結論である。範囲の中のほかの定理からは使われない。 | 623 |
 | `PegHs.LabelCheck.renderMessage_verdictMessage` | The message of a warning renders to its preamble followed by the rendered reason.（出どころ: 定理の直前の docstring） | このモジュールが示す結論である。範囲の中のほかの定理からは使われない。 | 628 |
-| `PegHs.LabelCheck.adr0138_i5_render_matches_legacy` | **root ADR 0138 I5.** At each of the five places where the check writes a position in a reason (`compareWith` of `failed`, `again` of `succeeded`, the next item of `succeeded`, and the `&` and `!` lookaheads of `succeeded`), the reason rendered with `lineColumn` is the text that the check wrote with `showLoc` before the reasons kept their positions.（出どころ: 定理の直前の docstring） | root ADR 0138 の不変条件 I5 を示す。 | 642 |
+| `PegHs.LabelCheck.adr0138_i5_render_matches_legacy` | **root [ADR 0138](adr/0138-keep-message-parts-in-the-lean-models.md) I5.** At each of the five places where the check writes a position in a reason (`compareWith` of `failed`, `again` of `succeeded`, the next item of `succeeded`, and the `&` and `!` lookaheads of `succeeded`), the reason rendered with `lineColumn` is the text that the check wrote with `showLoc` before the reasons kept their positions.（出どころ: 定理の直前の docstring） | root [ADR 0138](adr/0138-keep-message-parts-in-the-lean-models.md) の不変条件 I5 を示す。 | 642 |
 | `PegHs.LabelCheck.labels_reject_with_diagnostic` | Labels make the generation fail only with `--Werror`, and then with at least one diagnostic; with `--strip-labels` there is no warning and no such failure.（出どころ: 定理の直前の docstring） | このモジュールが示す結論である。範囲の中のほかの定理からは使われない。 | 676 |
 
 #### 補題
@@ -1049,7 +1049,7 @@ flowchart TB
 - ファイル: `verification/LabelsBridgeCheck.lean`
 - 定理: 53 個（結論 7 個、補題 46 個）
 
-目的: 訪問済みの集合を通る再帰（`failed`、`succeeded` など）と、翻訳した `labelWarnings` がモデルの警告を埋め込んだものに等しいこと（`labelWarnings_translated`）を示す（ファイルの頭の注釈）。root ADR 0138 の I4 を含む。
+目的: 訪問済みの集合を通る再帰（`failed`、`succeeded` など）と、翻訳した `labelWarnings` がモデルの警告を埋め込んだものに等しいこと（`labelWarnings_translated`）を示す（ファイルの頭の注釈）。root [ADR 0138](adr/0138-keep-message-parts-in-the-lean-models.md) の I4 を含む。
 
 #### 結論の定理
 
@@ -1060,7 +1060,7 @@ flowchart TB
 | `PegHs.LabelsBridge.siteRule_e` | 未確認。命題: `∀ (s : PegHs.LabelCheck.Site), LabelsTranslated.siteRule (PegHs.LabelsBridge.eSite s) = s.rule` | このモジュールが示す結論である。範囲の中のほかの定理からは使われない。 | 295 |
 | `PegHs.LabelsBridge.siteFrames_e` | 未確認。命題: `∀ (s : PegHs.LabelCheck.Site), LabelsTranslated.siteFrames (PegHs.LabelsBridge.eSite s) = List.map PegHs.LabelsBridge.eFrame s.frames` | このモジュールが示す結論である。範囲の中のほかの定理からは使われない。 | 296 |
 | `PegHs.LabelsBridge.step_corr` | 未確認。命題: `∀ {tc : LabelsTranslated.Ctx} {mc : PegHs.LabelCheck.Ctx} {E : Nat}, mc.keyOf = PegHs.LabelsBridge.tKeyOf → PegHs.LabelsBridge.CtxCorr tc mc → (∀ (f : Nat), E ≤ f → ∀ (name : String) (args : List (PegHs.LabelCheck.Loc × String)), LabelsTranslated.expandCall f tc name (List.map PegHs.LabelsBridge.eLocated args) = Option.map PegHs.LabelsBridge.eAlts (PegHs.LabelCheck.expandCall mc name args)) → ∀ {R : PegHs.LabelCheck.Rec}, PegHs.LabelsBridge.RecCorr tc mc R → PegHs.LabelsBridge.RecCorr tc mc (PegHs.LabelCheck.step mc R)` | このモジュールが示す結論である。範囲の中のほかの定理からは使われない。 | 816 |
-| `PegHs.LabelsBridge.adr0138_i4_label_warnings_parts_match` | **root ADR 0138 I4.** The message of each warning of the model is, part by part, the message of the translated `labelWarnings`: a `words` is a `Words` with the same text and a `place` is a `Place` at the same position, at every fuel from some bound on.（出どころ: 定理の直前の docstring） | root ADR 0138 の不変条件 I4 を示す。 | 1066 |
+| `PegHs.LabelsBridge.adr0138_i4_label_warnings_parts_match` | **root [ADR 0138](adr/0138-keep-message-parts-in-the-lean-models.md) I4.** The message of each warning of the model is, part by part, the message of the translated `labelWarnings`: a `words` is a `Words` with the same text and a `place` is a `Place` at the same position, at every fuel from some bound on.（出どころ: 定理の直前の docstring） | root [ADR 0138](adr/0138-keep-message-parts-in-the-lean-models.md) の不変条件 I4 を示す。 | 1066 |
 | `PegHs.LabelsBridge.matchesEmpty_translated` | The translated `matchesEmpty` is `nullableExpr` of the model with the model's nullable rules.（出どころ: 定理の直前の docstring） | このモジュールが示す結論である。範囲の中のほかの定理からは使われない。 | 1075 |
 
 #### 補題
@@ -1425,7 +1425,7 @@ flowchart TB
 - ファイル: `verification/TemplateSizeProof.lean`
 - 定理: 7 個（結論 2 個、補題 5 個）
 
-目的: 実際の `exprSize` と引数列のサイズの合計が、射影したモデルのノード数と一致することを示す（verification/README.md）。展開の深さの診断は、root ADR 0138 により `DiagnosticWith l [Words m]` で書く。
+目的: 実際の `exprSize` と引数列のサイズの合計が、射影したモデルのノード数と一致することを示す（verification/README.md）。展開の深さの診断は、root [ADR 0138](adr/0138-keep-message-parts-in-the-lean-models.md) により `DiagnosticWith l [Words m]` で書く。
 
 #### 結論の定理
 
@@ -1628,12 +1628,222 @@ flowchart TB
 
 - `rg -n '\b(sorry|admit|sorryAx)\b'` で範囲のファイルと、この変更で触ったほかの Lean のファイル（CheckBridge.lean、CheckBridgeGroups.lean、CheckTranslatedProof.lean）を探し、該当は 0 件だった。
 - 範囲の宣言の公理の閉包を `Lean.collectAxioms` で取り出し、`propext`、`Quot.sound`、`Classical.choice` のほかの公理が無いことを確かめた。
-- root ADR 0138 の I4 と I5 の定理の公理の閉包は、どちらも `propext`、`Classical.choice`、`Quot.sound` である。
+- root [ADR 0138](adr/0138-keep-message-parts-in-the-lean-models.md) の I4 と I5 の定理の公理の閉包は、どちらも `propext`、`Classical.choice`、`Quot.sound` である。
 
 ## 未確認の範囲
 
-次のモジュールは、この変更で触ったもの（CheckBridge、CheckBridgeGroups、CheckTranslatedProof）とその間にあるもの（CheckBridgeValues、CheckBridgeFix）で、今のソースからは root ADR 0138 の範囲の外の理由でビルドできないので、この文書に載せていない。
+次のモジュールは、この変更で触ったもの（CheckBridge、CheckBridgeGroups、CheckTranslatedProof）とその間にあるもの（CheckBridgeValues、CheckBridgeFix）で、今のソースからは root [ADR 0138](adr/0138-keep-message-parts-in-the-lean-models.md) の範囲の外の理由でビルドできないので、この文書に載せていない。
 
 | モジュール | ビルドできない理由 |
 | --- | --- |
 | CheckBridge、CheckBridgeValues、CheckBridgeFix、CheckBridgeGroups、CheckTranslatedProof | 今の `Check.hs` の翻訳が `ruleRepetitions`（root [ADR 0122](adr/0122-memoise-repetitions.md)）の `Data.Set.Internal.unions` と `[1 :: Int ..]` で止まる。`eGrammar` は root [ADR 0124](adr/0124-generate-highlighting-definitions.md) と [ADR 0129](adr/0129-selectively-disable-repetition-memoisation.md) で増えた `Grammar` の欄（`grammarNoMemoRepeats`、`grammarHighlights`）を持たない。`Check.hs` を d5bf7b4 の版に、`eGrammar` の二つの欄を空にした作業用の構成では、五つとも `sorry` なしでコンパイルできた。 |
+
+## root [ADR 0140](adr/0140-follow-repetition-memoisation-and-highlights-in-the-models.md) の骨組み（予定の依存関係）
+
+この節は、root [ADR 0140](adr/0140-follow-repetition-memoisation-and-highlights-in-the-models.md) の骨組みをレビューに出すために書いた。
+新しい定理と、命題を変えた定理は、証明を `by sorry` で仮置きしている。
+裸の `by sorry` からは依存先を取り出せないので、図の辺は証明で使う予定の依存関係である。
+
+- 範囲: TemplateExpansionWhole、ImportResolution、CheckGroupsModel、CheckGroupsTheorems、CheckBridge、CheckTranslatedProof、RenderExpression、PublicImportProof のうち、root [ADR 0140](adr/0140-follow-repetition-memoisation-and-highlights-in-the-models.md) で足した定義と定理と、命題か証明を変えた定理
+- Lean のバージョン: Lean (version 4.36.0, arm64-apple-darwin24.6.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+- 更新した日付: 2026-12-15
+
+### 公理
+
+新しい公理は置かない。
+証明を書いた後の公理の閉包は、`propext`、`Quot.sound`、`Classical.choice` だけを予定する。
+
+### 図
+
+実線は、矢印の先の定理が元の定理か定義を使う予定であることを表す。
+点線は公理への依存を表す。
+`sorry` で仮置きした定理は色を変え、名前の後に「(sorry)」を付けた。
+
+```mermaid
+flowchart TB
+  subgraph axioms["公理"]
+    propext["propext"]
+    quot["Quot.sound"]
+    choice["Classical.choice"]
+  end
+  classDef sorry fill:#fde2e2,stroke:#c0392b
+
+  subgraph TEW["TemplateExpansionWhole"]
+    directiveErrors["def directiveErrors"]
+    i1["adr0140_i1_template_nomemo_repeat (sorry)"]:::sorry
+    i1row["adr0140_i1_template_row (sorry)"]:::sorry
+  end
+  directiveErrors --> i1
+  directiveErrors --> i1row
+
+  subgraph IR["ImportResolution"]
+    missingHighlights["def missingHighlights"]
+    merge["def merge"]
+    resolve["def resolve"]
+    resolveHighlight["def resolveHighlight"]
+    scan["invariant2_duplicate_scan"]
+    mergeOk["invariant2_merge_ok_iff (sorry)"]:::sorry
+    resolveOk["invariant2_resolve_ok_iff (sorry)"]:::sorry
+    errNonempty["invariant2_resolve_error_nonempty"]
+    i2["adr0140_i2_resolve_highlight_ok_iff (sorry)"]:::sorry
+    i2rows["adr0140_i2_highlight_from_library, _retained, _missing, adr0140_i2_errors_sorted (sorry)"]:::sorry
+  end
+  missingHighlights --> merge --> resolve --> resolveHighlight
+  scan --> mergeOk
+  mergeOk --> resolveOk
+  resolveOk --> i2
+  resolveHighlight --> i2
+  merge --> i2rows
+  merge --> errNonempty
+  propext -.-> scan
+
+  subgraph CGM["CheckGroupsModel / CheckGroupsTheorems"]
+    ruleRepetitions["def ruleRepetitions"]
+    nomemoRepeatErrors["def nomemoRepeatErrors"]
+    undefinedErrors["def undefinedErrors"]
+    groupsLength["groups_length (16)"]
+    nrNil["nomemoRepeatErrors_nil (sorry)"]:::sorry
+    i5["adr0140_i5_nomemo_repeat_error_iff (sorry)"]:::sorry
+    i5rep["adr0140_i5_reported (sorry)"]:::sorry
+    i6["adr0140_i6_highlight_undefined (sorry)"]:::sorry
+    i6imp["adr0140_i6_highlight_with_imports (sorry)"]:::sorry
+    i56rows["adr0140_i5_undefined_rule, _no_repetition, _already_not_memoised, _accepted, adr0140_i6_undefined_highlight, _highlight_imported (sorry)"]:::sorry
+  end
+  ruleRepetitions --> nomemoRepeatErrors
+  nomemoRepeatErrors --> nrNil
+  nomemoRepeatErrors --> i5
+  nomemoRepeatErrors --> i5rep
+  undefinedErrors --> i6
+  undefinedErrors --> i6imp
+  nomemoRepeatErrors --> i56rows
+  undefinedErrors --> i56rows
+  nomemoRepeatErrors --> groupsLength
+
+  subgraph CTP["CheckBridge / CheckTranslatedProof"]
+    eGrammar["def eGrammar (imports, noMemoRepeats, highlights)"]
+    undefE["undefinedErrors_e (sorry)"]:::sorry
+    repE["ruleRepetitions_e (sorry)"]:::sorry
+    nrE["nomemoRepeatErrors_e (sorry)"]:::sorry
+    errorsE["errors_e (sorry に感染)"]:::sorry
+    checkT["check_translated (sorry に感染)"]:::sorry
+    i4["adr0140_i4_check_with_directives (sorry に感染)"]:::sorry
+    i4row["adr0140_i4_row (sorry)"]:::sorry
+  end
+  eGrammar --> undefE
+  eGrammar --> repE
+  ruleRepetitions --> repE
+  repE --> nrE
+  nomemoRepeatErrors --> nrE
+  undefinedErrors --> undefE
+  undefE --> errorsE
+  nrE --> errorsE
+  errorsE --> checkT --> i4
+  checkT --> i4row
+
+  subgraph RE["RenderExpression"]
+    hsString["def hsString (showLitString)"]
+    renderRepetition["def renderRepetition, renderSlot"]
+    slot["invariant3_slot (sorry)"]:::sorry
+    memo["invariant3_repetition_memoised (sorry)"]:::sorry
+    counted["invariant3_repetition_counted (sorry)"]:::sorry
+    i3["adr0140_i3_repetition (sorry)"]:::sorry
+    i3rows["adr0140_i3_star_memoised, _star_counted, _plus_arguments, _escaped_name (sorry)"]:::sorry
+  end
+  hsString --> renderRepetition
+  renderRepetition --> slot --> memo
+  renderRepetition --> counted
+  memo --> i3
+  counted --> i3
+  i3 --> i3rows
+
+  subgraph PIP["PublicImportProof"]
+    relocate["AssembleTranslated.relocateDiagnostic（翻訳）"]
+    i7["adr0140_i7_in_file_relocates (sorry)"]:::sorry
+    i7row["adr0140_i7_row (sorry)"]:::sorry
+  end
+  relocate --> i7 --> i7row
+```
+
+### 定理と命題
+
+| 定理 | 場所 | 命題の要旨 | 役割 |
+| --- | --- | --- | --- |
+| `adr0140_i1_template_nomemo_repeat` (sorry) | `verification/TemplateExpansionWhole.lean` | `%nomemo-repeat` に書いたテンプレートの名は、`directiveErrors` が `the template X cannot be named in %nomemo-repeat` を返す | I1 |
+| `adr0140_i1_template_row` (sorry) | 同上 | `T<x>` と `%nomemo-repeat T 1` の行 | 境界の表 |
+| `invariant2_merge_ok_iff` (sorry) | `verification/ImportResolution.lean` | `merge` の成功は、重複が無く、`highlights` の名がすべて規則にあることと同値 | I2 の補題（述べ直し） |
+| `invariant2_resolve_ok_iff` (sorry) | 同上 | `resolve` の成功の条件に、`highlights` の名がすべて取り込んだ後の規則にあることを足す | I2（述べ直し） |
+| `adr0140_i2_resolve_highlight_ok_iff` (sorry) | 同上 | `resolveHighlight` も同じ条件で成功し、`highlights` の名から届く規則を残す | I2 |
+| `adr0140_i2_highlight_from_library` ほか 3 件 (sorry) | 同上 | 境界の表の 4 行 | 境界の表 |
+| `nomemoRepeatErrors_nil` (sorry) | `verification/CheckGroupsTheorems.lean` | 群が空であることと、どの指令も `noMemoRepeatError` が `none` であることの同値 | 群の `*_nil` |
+| `adr0140_i5_nomemo_repeat_error_iff` (sorry) | 同上 | 指令が誤りになるのは、規則が無い、番号の繰り返しが無い、その繰り返しがもともとメモ化されない、のときに限る | I5 |
+| `adr0140_i5_reported` (sorry) | 同上 | 指令の誤りは、その位置で `nomemoRepeatErrors` に入る | I5 |
+| `adr0140_i6_highlight_undefined` (sorry) | 同上 | import の無い文法で、定義されていない `%highlight` の名は `undefinedErrors` に入る | I6 |
+| `adr0140_i6_highlight_with_imports` (sorry) | 同上 | import のある文法の `undefinedErrors` は `highlights` を読まない | I6 |
+| `adr0140_i5_undefined_rule` ほか 5 件 (sorry) | 同上 | 境界の表の 6 行 | 境界の表 |
+| `undefinedErrors_e` (sorry) | `verification/CheckTranslatedProof.lean` | 命題は変えない。埋め込みが `%highlight` を持つので、前の `rfl` の証明が通らない | I4 の補題 |
+| `ruleRepetitions_e` (sorry) | 同上 | 翻訳の `ruleRepetitions` はモデルの `ruleRepetitions` を埋め込んだもの | I4 の補題 |
+| `nomemoRepeatErrors_e` (sorry) | 同上 | 翻訳の `nomemoRepeatErrors` の群はモデルの群を埋め込んだもの | I4 の補題（述べ直し） |
+| `adr0140_i4_check_with_directives` | 同上 | `check_translated` を二つの指令を持つ文法について述べたもの。証明は `check_translated` で、上の三つの `sorry` に感染する | I4 |
+| `adr0140_i4_row` (sorry) | 同上 | `%nomemo-repeat Foo 1` と `%highlight Foo keyword` の行 | 境界の表 |
+| `invariant3_slot` (sorry) | `verification/RenderExpression.lean` | `slotOf` の二つの形が `ExpressionSyntax` を満たす | I3 の補題 |
+| `invariant3_repetition_memoised` (sorry) | 同上 | メモ化する形が `ExpressionSyntax` を満たす。`invariant3_many` を置き換える | I3 |
+| `invariant3_repetition_counted` (sorry) | 同上 | メモ化しない形が `ExpressionSyntax` を満たす。`invariant3_many` を置き換える | I3 |
+| `adr0140_i3_repetition` (sorry) | 同上 | メモ化するかどうかにかかわらず `ExpressionSyntax` を満たす | I3 |
+| `adr0140_i3_star_memoised` ほか 3 件 (sorry) | 同上 | 境界の表の 4 行 | 境界の表 |
+| `adr0140_i7_in_file_relocates` (sorry) | `verification/PublicImportProof.lean` | 翻訳の `inFile i` は位置と `Place` のファイルを `i` にし、`Words` を変えない | I7 |
+| `adr0140_i7_row` (sorry) | 同上 | `Place` を含む診断に `inFile 2` の行 | 境界の表 |
+
+### 命題を読むのに要る定義
+
+```lean
+-- CheckGroupsModel
+structure Repetition where
+  name : String
+  memoised : Bool
+
+def ruleRepetitions (vars : Loc → String → List (Loc × String)) (g : Grammar) (_an : Analysis)
+    (r : Rule) : List Repetition
+
+def noMemoRepeatError (vars : Loc → String → List (Loc × String)) (g : Grammar) (an : Analysis)
+    (name : String) (n : Nat) : Option String
+
+def nomemoRepeatErrors (vars : Loc → String → List (Loc × String)) (g : Grammar) (an : Analysis) :
+    List Diagnostic
+
+-- ImportResolution
+def merge (name : R → String) (file : R → Nat) (refs : R → List String) (duplicate : R → D)
+    (missing : L → String → D) (locationLE : D → D → Bool) (highlights : List (L × String))
+    (rootRules : List R) (directiveNames : List String) (rules : List R) : Except (List D) (List R)
+
+-- RenderExpression
+def hsString (s : String) : String
+def renderSlot (rule : String) (k : Nat) (withArguments : Bool) : String
+def renderRepetition (f : Loop) (memoised : Bool) (slot name inner : String) : String
+```
+
+`ruleRepetitions` は、Haskell の `ruleRepetitions` の `codeVariables` をオラクルの `vars` として受ける。
+`ruleMemoisation g an r /= NotMemoised` は規則が `%nomemo` に無いことと同じなので、モデルは `an` を読まない。
+`hsString` は GHC の `showLitString` と `showLitChar` を写したもので、ASCII でない文字は `\196` のような十進のエスケープになる。
+
+### `renderWrap` の形を仮定する箇所
+
+root [ADR 0140](adr/0140-follow-repetition-memoisation-and-highlights-in-the-models.md) は、`EStar` と `EPlus` の出力を `renderWrap` の形と仮定する箇所を、実装の前に数えることを求める。
+数えた結果は次の 11 箇所で、どれもこの骨組みでは変えていない。
+
+| ファイル | 行 | 中身 |
+| --- | --- | --- |
+| `verification/RenderPrinting.lean` | 442 | `Wrapper` の構築子 `many`、`skipMany`、`many1`、`skipMany1` |
+| 同上 | 447-450 | `Wrapper.name` の四つの名 |
+| 同上 | 513 | `render` の `.wrap` の場合 |
+| 同上 | 553 | `tokens` の `.wrap` の場合 |
+| 同上 | 585 | `valid` の `.wrap` の場合 |
+| 同上 | 627 | `wrapper_closed` |
+| 同上 | 699 | `render_closed` の `.wrap` の場合 |
+| 同上 | 917 | `expr_derives` の `.wrap` の場合 |
+| 同上 | 1042 | `render_wrap` |
+| `verification/RenderPrintingProbe.hs` | 86-87 | `EStar` と `EPlus` を `wrapP` で印字の木にする |
+| 同上 | 197-198 | `runGen` の初めの状態 `0`（`GenState` の二つの数に変える） |
+
+`RenderExpressionLexer.lean` の `fixed_many_lexeme`、`fixed_many_qualified`、`fixed_skipMany_qualified`（40-45 行）は `PegRt.many` と `PegRt.skipMany` の字句だけを述べ、式の形を仮定しない。
+`RenderExpressionGHC.lean` の `bridge_wrap`（354 行）は、どの `renderWrap` にも使える一般の定理で、`EStar` の形を仮定しない。
+新しい形を述べるには、`RenderPrinting` の字句の模型 `lexModel` に修飾された演算子 `PegPrelude..` を足す必要がある。文字列リテラルは `lexModel` がすでに読む。

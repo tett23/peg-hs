@@ -10,8 +10,11 @@ A model of `resolveImports` in packages/peg-grammar/src/Peg/Grammar/Import.hs
 * `zipWith library [1 ..] (grammarImports root)` (`readAll`, `readLibrary`);
 * `partitionEithers` and `sortOn diagLoc (concat errs)` (`partition`,
   `List.mergeSort`, which is stable like `sortOn`);
-* `merge`, `duplicates`, `kept` and `reachable` (`merge`,
-  `duplicateDiagnostics`, `kept`, `reachable`).
+* `merge`, `duplicates`, `missingHighlights`, `kept` and `reachable`
+  (`merge`, `duplicateDiagnostics`, `missingHighlights`, `kept`,
+  `reachable`);
+* `resolveHighlightImports`, which appends the rule names of `%highlight` to
+  the roots of `kept` (`resolveHighlight`, root ADR 0140).
 
 verification/check-import-resolution.sh pins those source spans and runs
 ImportResolutionProbe.hs, which runs `resolveImports` on root and library
@@ -28,7 +31,9 @@ Inputs of the model, not modelled here (premises):
 * `inFile`, `relocate`, `noSuchFile`, `notALibrary`, `duplicate`,
   `missingModule`: the diagnostics and relocations built by the Haskell code.
 * `locationLE`: `(<=)` on `diagLoc`, the derived order of `Loc`.
-* `directiveNames`: `directiveRules root`.
+* `directiveNames`: `directiveRules root`; `highlights`: the locations and
+  rule names of `grammarHighlights root`; `missing`: the diagnostic of
+  `missingHighlights`.
 * For `invariant2_resolve_error_nonempty`: the diagnostics of a failed
   `parseTops` and a failed `assemble` are nonempty (hypotheses
   `parseNonempty` and `assembleNonempty`).

@@ -87,6 +87,11 @@ inline =
   , ("lr-groups", grammar ["S :: ()", "S <- (&S 'a')* 'b' { () } / !S 'c' { () } / $(S) 'd' { () }"])
   , ("empty-literal", grammar ["S :: ()", "S <- '' S { () } / 'a' { () }"])
   , ("templates", grammar ["S :: ()", "S <- List<'a'> List<B> { () }", "B :: ()", "B <- 'b' { () }", "List<p> :: ()", "List<p> <- p (',' p)* { () }"])
+  -- The rows of the boundary table of root ADR 0140 (I4, I5, I6).
+  , ("nomemoRepeatHighlight", grammar ["%nomemo-repeat Foo 1", "%highlight Foo keyword", "S <- Foo", "Foo <- 'a'* 'b'+"])
+  , ("nomemoRepeatUndefined", grammar ["%nomemo-repeat Bar 1", "S <- Foo", "Foo <- 'a'* 'b'+"])
+  , ("nomemoRepeatNoRepetition", grammar ["%nomemo-repeat Foo 3", "S <- Foo", "Foo <- 'a'* 'b'+"])
+  , ("nomemoRepeatNotMemoised", grammar ["%nomemo Foo", "%nomemo-repeat Foo 1", "S <- Foo", "Foo <- 'a'* 'b'+"])
   , ("many", grammar ["%start A", "%entry A", "%entry Z", "%nomemo A", "S :: ()", "S <- A(1) Z x:'q' { x }", "A :: ()", "A <- A ('x'?)* _y:B { () }", "B :: Int", "B <- 'b'"])
   ]
 
@@ -265,6 +270,9 @@ leanModule cs =
         ++ " }"
     gram g =
       "{ library := " ++ maybe "none" (\l -> "some " ++ lc l) (grammarLibrary g)
+        ++ ", imports := " ++ list [pair (lc l) (str (T.pack p)) | Located l p <- grammarImports g]
+        ++ ", noMemoRepeats := " ++ list [pair (lc l) (pair (str n) (show k)) | (Located l n, k) <- grammarNoMemoRepeats g]
+        ++ ", highlights := " ++ list [lloc x | (x, _) <- grammarHighlights g]
         ++ ", start := " ++ maybe "none" (\s -> "(some " ++ lloc s ++ ")") (grammarStart g)
         ++ ", entries := " ++ list (map lloc (grammarEntries g))
         ++ ", noMemo := " ++ list (map lloc (grammarNoMemo g))

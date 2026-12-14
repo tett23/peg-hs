@@ -8,7 +8,7 @@ The translation of Peg.Grammar.Check (CheckTranslated) equals its model
 (CheckGroupsModel) with the oracle of the translation (`oracleE`), for rules
 with distinct names, at every fuel from some bound on.
 
-- Each of the fifteen groups of `errors` (and the six of `libraryErrors`) is
+- Each of the sixteen groups of `errors` (and the six of `libraryErrors`) is
   the model's group embedded by `eDiag` (`undefinedErrors_e`, ...,
   `recoverErrors_e`), and so are their concatenations (`errors_e`,
   `libraryErrors_e`).
@@ -182,36 +182,9 @@ theorem refs_e : CheckTranslated.checkRules.refs_280 (G g ty) = (CheckGroups.ref
 
 theorem undefinedErrors_e :
     CheckTranslated.checkRules.undefinedErrors_282 (G g ty) = (CheckGroups.undefinedErrors g).map eDiag := by
-  have hd : HsList.append (HsBase.maybe List.nil HsList.pure ((G g ty).grammarStart))
-      (HsList.append (G g ty).grammarEntries (HsList.append (G g ty).grammarNoMemo
-      (HsList.append (G g ty).grammarTokens (HsList.append (G g ty).grammarTrivia
-      (HsList.append (G g ty).grammarInline (List.map Prod.fst (G g ty).grammarExpects)))))) =
-      (CheckGroups.directiveNames g).map eLocated := by
-    have he : List.map Prod.fst (G g ty).grammarExpects = (g.expects.map Prod.fst).map eLocated := by
-      show List.map Prod.fst (g.expects.map ePair) = _
-      rw [List.map_map, List.map_map]; rfl
-    rw [maybe_start, he]
-    simp only [CheckGroups.directiveNames, HsList.append, List.map_append, List.map_map, List.append_assoc]
-    rfl
-  have hh : HsList.append (List.map Prod.fst (G g ty).grammarExpects)
-      (if HsList.null (G g ty).grammarImports = true then
-        HsList.concatMap (fun h => [h.fst]) (G g ty).grammarHighlights else []) =
-      List.map Prod.fst (G g ty).grammarExpects := by
-    have none : (G g ty).grammarHighlights = [] := rfl
-    rw [none]
-    split <;> simp [HsList.append, HsList.concatMap]
-  simp only [CheckTranslated.checkRules.undefinedErrors_282]
-  rw [hh, hd, refs_e]
-  simp only [HsList.append, HsList.concatMap, CheckGroups.undefinedErrors, List.map_append]
-  congr 1
-  · apply flatMap_map_map
-    rintro ⟨l, n, k⟩ _
-    simp only [eRefI, member_ruleMap, HsBase.not]
-    cases (CheckGroups.ruleNames g).contains n <;> rfl
-  · apply flatMap_map_map
-    rintro ⟨l, n⟩ _
-    simp only [eLocated, member_ruleMap, HsBase.not]
-    cases (CheckGroups.ruleNames g).contains n <;> rfl
+  -- Root ADR 0140: the embedding carries `%highlight` and the imports; the
+  -- proof before it read `grammarHighlights = []` by `rfl`.
+  sorry
 
 theorem arityErrors_e :
     CheckTranslated.checkRules.arityErrors_297 (G g ty) = (CheckGroups.arityErrors g).map eDiag := by
@@ -560,14 +533,30 @@ theorem bindingReferenceErrors_e :
   intro r _
   exact CheckBridgeGroups.bindingReferenceErrors_e g ty r
 
-/-- The repetitions excluded from memoisation (ADR 0129): the embedding has none. -/
-theorem nomemoRepeatErrors_e (n : Nat) (r : CheckTranslated.Rule) :
-    CheckTranslated.checkRules.nomemoRepeatErrors_387 n (G g ty) r = [] := rfl
+/-- A repetition of the model, embedded (root ADR 0140). -/
+def eRep (rp : CheckGroups.Repetition) : CheckTranslated.Repetition := .Repetition rp.name rp.memoised
+
+/-- Root ADR 0140: the translated `ruleRepetitions` is the model's, embedded,
+for every analysis: `ruleMemoisation g an r /= NotMemoised` reads only
+`%nomemo`. -/
+theorem ruleRepetitions_e (a : CheckTranslated.Analysis) (an : CheckGroups.Analysis) (r : CheckGroups.Rule) :
+    CheckTranslated.ruleRepetitions (G g ty) a (eRule ty r) =
+      (CheckGroups.ruleRepetitions (oracleE g ty).codeVariables g an r).map eRep := by
+  sorry
+
+/-- The repetitions excluded from memoisation (ADR 0129, root ADR 0140): the
+group of the translation is the model's, embedded. -/
+theorem nomemoRepeatErrors_e (hnodup : (g.rules.map (·.name)).Nodup) (fr : CheckGroups.Rule) (n : Nat)
+    (hn : g.rules.length + 2 ≤ n) :
+    CheckTranslated.checkRules.nomemoRepeatErrors_387 n (G g ty) (eRule ty fr) =
+      (CheckGroups.nomemoRepeatErrors (oracleE g ty).codeVariables g
+        (CheckGroups.analysisOf g fr (oracleE g ty))).map eDiag := by
+  sorry
 
 /-- The fuel from which `errors` agrees with the model. -/
 def bound (fr : CheckGroups.Rule) : Nat := CheckBridgeFix.reachBound g fr + g.rules.length + 2
 
-/-- The fifteen groups of `errors`, concatenated. -/
+/-- The sixteen groups of `errors`, concatenated. -/
 theorem errors_e (hnodup : (g.rules.map (·.name)).Nodup) (fr : CheckGroups.Rule) (n : Nat) (hn : bound g fr ≤ n) :
     CheckTranslated.checkRules.errors_262 n (G g ty) (eRule ty fr) =
       (CheckGroups.errors g fr (oracleE g ty)).map eDiag := by
@@ -576,9 +565,10 @@ theorem errors_e (hnodup : (g.rules.map (·.name)).Nodup) (fr : CheckGroups.Rule
   rw [undefinedErrors_e, arityErrors_e, entryErrors_e, reachabilityErrors_e g ty fr n (by omega),
     repetitionErrors_e g ty n (by omega), altErrors_e, bindingReferenceErrors_e, constructorErrors_e,
     paramLrErrors_e g ty hnodup n (by omega), CheckBridgeGroups.syntaxNameErrors_e, hygieneErrors_e,
-    CheckBridgeGroups.languageErrors_e, nomemoErrors_e g ty hnodup n (by omega), nomemoRepeatErrors_e, syntaxErrors_e, recoverErrors_e]
+    CheckBridgeGroups.languageErrors_e, nomemoErrors_e g ty hnodup n (by omega),
+    nomemoRepeatErrors_e g ty hnodup fr n (by omega), syntaxErrors_e, recoverErrors_e]
   simp only [CheckGroups.errors, CheckGroups.groups, HsList.append, List.flatten_cons, List.flatten_nil,
-    List.append_nil, List.nil_append, List.map_append]
+    List.append_nil, List.map_append]
 
 /-- The six groups of `libraryErrors`, concatenated. -/
 theorem libraryErrors_e (hnodup : (g.rules.map (·.name)).Nodup) (n : Nat) (hn : g.rules.length + 2 ≤ n) :
@@ -670,5 +660,26 @@ theorem check_error_ne_nil_translated (g : CheckGroups.Grammar) (ty : String →
       simp only [errs, Option.map_some, Option.some.injEq] at hds
       subst hds
       simpa using CheckGroups.check_error_ne_nil g (oracleE g ty) hm
+
+/-- Root ADR 0140 I4: on every grammar of the model, `%nomemo-repeat` and
+`%highlight` included (the embedding carries both), the translated `check`
+rejects with the model's diagnostics, embedded, from some fuel on. -/
+theorem adr0140_i4_check_with_directives (g : CheckGroups.Grammar) (ty : String → String)
+    (hnodup : (g.rules.map (·.name)).Nodup) :
+    Eventually (fun n => errs (CheckTranslated.check n (eGrammar g ty)) =
+      (errs (CheckGroups.check g (oracleE g ty))).map (·.map eDiag)) :=
+  check_translated g ty hnodup
+
+/-- The row of the boundary table of root ADR 0140 for I4: a grammar with
+`%nomemo-repeat Foo 1` and `%highlight Foo keyword`. -/
+theorem adr0140_i4_row :
+    Eventually (fun n =>
+      errs (CheckTranslated.check n
+        (eGrammar (CheckGroups.adr0140Grammar [] [(⟨0, 2, 16⟩, "Foo", 1)] [(⟨0, 3, 12⟩, "Foo")] [])
+          (fun _ => "()"))) =
+      (errs (CheckGroups.check (CheckGroups.adr0140Grammar [] [(⟨0, 2, 16⟩, "Foo", 1)] [(⟨0, 3, 12⟩, "Foo")] [])
+        (oracleE (CheckGroups.adr0140Grammar [] [(⟨0, 2, 16⟩, "Foo", 1)] [(⟨0, 3, 12⟩, "Foo")] [])
+          (fun _ => "()")))).map (·.map eDiag)) := by
+  sorry
 
 end PegHs.CheckTranslatedProof

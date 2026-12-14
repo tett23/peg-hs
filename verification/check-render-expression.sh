@@ -33,12 +33,52 @@ cat > "$scratch/render-expression-expected" <<'SOURCE'
     | otherwise -> do
         bodies <- mapM (\is -> mapM (itemStmt env False) is >>= \stmts -> pure (doBlock (stmts ++ ["PegPrelude.pure ()"]))) alts
         pure ("PegRt.choice [" <> T.intercalate ", " bodies <> "]")
-  EStar x -> wrap (if valued x then "PegRt.many" else "PegRt.skipMany") used x
+  EStar x -> repetition (if valued x then "many" else "skipMany") x
+  EPlus x -> repetition (if valued x then "many1" else "skipMany1") x
 SOURCE
 awk '/^exprCodeU env used expr =/ { in_expr = 1 }
      in_expr && /^  EAny ->/ { copy = 1 }
      copy { print }
-     copy && /^  EStar x ->/ { exit }' packages/peg-codegen/src/Peg/Codegen.hs | diff -u "$scratch/render-expression-expected" -
+     copy && /^  EPlus x ->/ { exit }' packages/peg-codegen/src/Peg/Codegen.hs | diff -u "$scratch/render-expression-expected" -
+
+# The repetitions of root ADR 0140: RenderExpression.renderRepetition,
+# renderSlot, renderRepVar and hsString.
+cat > "$scratch/render-expression-expected" <<'SOURCE'
+    repetition f x = do
+      k <- nextRepetition
+      e <- exprCodeU env used x
+      let (rp, slot) = repetitionAt env k
+          name = hsString (repetitionName rp)
+      pure $
+        if repetitionMemoised rp
+          then "PegRt." <> f <> "Memo " <> slot <> " " <> name <> " (" <> e <> ")"
+          else "PegRt." <> f <> " (PegRt.iteration " <> name <> " (" <> e <> "))"
+SOURCE
+awk '/^exprCodeU env used expr =/ { in_expr = 1 }
+     in_expr && /^    repetition f x = do$/ { copy = 1 }
+     copy { print }
+     copy && index($0, "          else \"PegRt.\" <> f <> \" (PegRt.iteration ") == 1 { exit }' \
+  packages/peg-codegen/src/Peg/Codegen.hs | diff -u "$scratch/render-expression-expected" -
+
+cat > "$scratch/render-expression-expected" <<'SOURCE'
+    slotOf k
+      | null (ruleParams r) = "(PegRt.repSlot PegPrelude.. " <> repVar r k <> ")"
+      | otherwise = "(PegRt.repArgSlot peg'key PegPrelude.. " <> repVar r k <> ")"
+SOURCE
+sed -n '/^    slotOf k$/,/^      | otherwise = "(PegRt.repArgSlot/p' packages/peg-codegen/src/Peg/Codegen.hs |
+  diff -u "$scratch/render-expression-expected" -
+
+cat > "$scratch/render-expression-expected" <<'SOURCE'
+repVar :: Rule -> Int -> Text
+repVar r k = "peg'rep'" <> ruleName r <> "'" <> showT k
+SOURCE
+sed -n '/^repVar ::/,/^repVar r k =/p' packages/peg-codegen/src/Peg/Codegen.hs | diff -u "$scratch/render-expression-expected" -
+
+cat > "$scratch/render-expression-expected" <<'SOURCE'
+hsString :: Text -> Text
+hsString = T.pack . show . T.unpack
+SOURCE
+sed -n '/^hsString ::/,/^hsString =/p' packages/peg-codegen/src/Peg/Codegen.hs | diff -u "$scratch/render-expression-expected" -
 
 cat > "$scratch/render-expression-expected" <<'SOURCE'
     wrap f inner x = do
@@ -50,4 +90,4 @@ awk '/^exprCodeU env used expr =/ { in_expr = 1 }
      copy { print }
      copy && index($0, "      pure (f <>") == 1 { exit }' packages/peg-codegen/src/Peg/Codegen.hs | diff -u "$scratch/render-expression-expected" -
 
-printf 'Matched rule references, group choice, wrappers, and do-block printer source.\n'
+printf 'Matched rule references, group choice, wrappers, repetitions, and do-block printer source.\n'
