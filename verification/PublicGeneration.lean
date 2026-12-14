@@ -1145,17 +1145,57 @@ def ofLabelsPart : LabelsTranslated.MessagePart → AssembleTranslated.MessagePa
 def ofLabelsDiag : LabelsTranslated.Diagnostic → AssembleTranslated.Diagnostic
   | .DiagnosticWith l ps => .DiagnosticWith (ofLabelsLoc l) (ps.map ofLabelsPart)
 
+theorem render_words (m : String) :
+    DiagnosticText.renderMessage DiagnosticText.lineColumn [.Words m] = m := by
+  simp [DiagnosticText.renderMessage]
+
+/-- `lineColumn` of Peg.Grammar on a location of the model is
+`LabelCheck.lineColumn`. -/
+theorem lineColumn_hLoc (l : LabelCheck.Loc) :
+    DiagnosticText.lineColumn (hLoc l) = LabelCheck.lineColumn l := by
+  simp only [hLoc, DiagnosticText.lineColumn, LabelCheck.lineColumn,
+    ← DiagnosticText.ofList_intChars_ofNat]
+  simp [String.ofList_append, String.append_assoc]
+
+theorem render_check (ps : List LabelCheck.MessagePart) :
+    DiagnosticText.renderMessage DiagnosticText.lineColumn (ps.map (ofCheckPart ∘ CheckBridge.ePart)) =
+      LabelCheck.renderMessage LabelCheck.lineColumn ps := by
+  simp only [DiagnosticText.renderMessage, LabelCheck.renderMessage, List.map_map]
+  congr 1
+  apply List.map_congr_left
+  intro p _
+  cases p with
+  | words t => rfl
+  | place l => exact lineColumn_hLoc l
+
+theorem render_labels (ps : List LabelCheck.MessagePart) :
+    DiagnosticText.renderMessage DiagnosticText.lineColumn ((LabelsBridge.eParts ps).map ofLabelsPart) =
+      LabelCheck.renderMessage LabelCheck.lineColumn ps := by
+  simp only [DiagnosticText.renderMessage, LabelCheck.renderMessage, LabelsBridge.eParts, List.map_map]
+  congr 1
+  apply List.map_congr_left
+  intro p _
+  cases p with
+  | words t => rfl
+  | place l => exact lineColumn_hLoc l
+
 /-- `checkDiag` writes the model's diagnostic as the Haskell `Diagnostic`
 that the translated Check.hs returns for it (CheckBridge.eDiag). -/
 theorem checkDiag_check (d : LabelCheck.Diagnostic) :
     DiagnosticText.text (ofCheckDiag (CheckBridge.eDiag d)) = checkDiag d := by
-  sorry
+  unfold checkDiag diagnostic
+  refine DiagnosticText.text_eq_iff.mpr ⟨rfl, ?_⟩
+  simp only [CheckBridge.eDiag, ofCheckDiag, DiagnosticText.diagParts, List.map_map, render_words]
+  exact render_check d.msg
 
 /-- `checkDiag` writes the model's diagnostic as the Haskell `Diagnostic`
 that the translated Labels.hs returns for it (LabelsBridge.eDiag). -/
 theorem checkDiag_labels (d : LabelCheck.Diagnostic) :
     DiagnosticText.text (ofLabelsDiag (LabelsBridge.eDiag d)) = checkDiag d := by
-  sorry
+  unfold checkDiag diagnostic
+  refine DiagnosticText.text_eq_iff.mpr ⟨rfl, ?_⟩
+  simp only [LabelsBridge.eDiag, ofLabelsDiag, DiagnosticText.diagParts, render_words]
+  exact render_labels d.msg
 
 /-- `checkStage` rejects with the diagnostics of the translated `check`,
 written by `DiagnosticText.text`, at every fuel from some bound on, when the
@@ -1214,7 +1254,9 @@ theorem checkDiag_loc (d : LabelCheck.Diagnostic) : DiagnosticText.loc (checkDia
 
 theorem checkDiag_message (d : LabelCheck.Diagnostic) :
     DiagnosticText.message (checkDiag d) = LabelCheck.renderMessage LabelCheck.lineColumn d.msg := by
-  sorry
+  unfold checkDiag diagnostic
+  rw [DiagnosticText.message_text]
+  exact render_words _
 
 /-- Root ADR 0139 replaces `checkDiag_injective`: two diagnostics of the model
 have the same text exactly when their locations and rendered messages are
@@ -1223,7 +1265,13 @@ theorem checkDiag_eq_iff {d e : LabelCheck.Diagnostic} :
     checkDiag d = checkDiag e ↔ d.loc = e.loc ∧
       LabelCheck.renderMessage LabelCheck.lineColumn d.msg =
       LabelCheck.renderMessage LabelCheck.lineColumn e.msg := by
-  sorry
+  unfold checkDiag diagnostic
+  rw [DiagnosticText.text_eq_iff]
+  simp only [AssembleTranslated.Diagnostic.diagLoc, DiagnosticText.diagParts, render_words]
+  obtain ⟨⟨f, l, c⟩, m⟩ := d
+  obtain ⟨⟨f', l', c'⟩, m'⟩ := e
+  simp only [hLoc, AssembleTranslated.Loc.Loc.injEq, LabelCheck.Loc.mk.injEq]
+  constructor <;> rintro ⟨⟨h1, h2, h3⟩, h4⟩ <;> exact ⟨⟨by omega, by omega, by omega⟩, h4⟩
 
 /-- Root ADR 0139 I3. -/
 theorem adr0139_i3_check_diag_eq_iff {d e : LabelCheck.Diagnostic} :
@@ -1235,8 +1283,8 @@ theorem adr0139_i3_check_diag_eq_iff {d e : LabelCheck.Diagnostic} :
 /-- Root ADR 0139, the row "`[.words "ab"]` and `[.words "a", .words "b"]`
 at one location" (I3). -/
 theorem adr0139_i3_split_words_same_check_diag (l : LabelCheck.Loc) :
-    checkDiag ⟨l, [.words "ab"]⟩ = checkDiag ⟨l, [.words "a", .words "b"]⟩ := by
-  sorry
+    checkDiag ⟨l, [.words "ab"]⟩ = checkDiag ⟨l, [.words "a", .words "b"]⟩ :=
+  checkDiag_eq_iff.mpr ⟨rfl, by simp [LabelCheck.renderMessage]⟩
 
 end PegHs.PublicGeneration
 

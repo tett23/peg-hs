@@ -74,6 +74,27 @@ theorem mem_natChars {n : Nat} {c : Char} (h : c ∈ natChars n) : 48 ≤ c.toNa
       · exact ih (n / 10) (by omega) h
     · subst h; rw [digit_toNat]; omega
 
+theorem digit_eq_digitChar {n : Nat} (h : n < 10) : digit n = n.digitChar := by
+  have : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ n = 4 ∨ n = 5 ∨ n = 6 ∨ n = 7 ∨ n = 8 ∨ n = 9 := by
+    omega
+  rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+
+/-- `natChars` is `Nat.toDigits 10`, which `toString` of a `Nat` writes. -/
+theorem natChars_eq_toDigits (n : Nat) : natChars n = Nat.toDigits 10 n := by
+  induction n using Nat.strongRecOn with
+  | ind n ih =>
+    rw [natChars]
+    split
+    · rename_i h
+      rw [Nat.toDigits_of_lt_base h, digit_eq_digitChar h]
+      rfl
+    · rename_i h
+      have hd : digit n = digit (n % 10) := by simp [digit]
+      rw [ih (n / 10) (by omega), hd, digit_eq_digitChar (Nat.mod_lt _ (by decide)),
+        ← Nat.toDigits_of_lt_base (Nat.mod_lt _ (by decide)),
+        Nat.toDigits_append_toDigits (by decide) (by omega) (Nat.mod_lt _ (by decide)),
+        Nat.div_add_mod]
+
 def intChars (i : Int) : List Char :=
   if i < 0 then '-' :: natChars i.natAbs else natChars i.natAbs
 
@@ -114,6 +135,11 @@ theorem colon_not_mem_intChars (i : Int) : ':' ∉ intChars i := by
     · cases h
     · have := mem_natChars h; simp at this
   · have := mem_natChars h; simp at this
+
+/-- A natural number written by `intChars` is `toString` of it. -/
+theorem ofList_intChars_ofNat (n : Nat) : String.ofList (intChars (n : Int)) = toString n := by
+  simp [intChars, natChars_eq_toDigits]
+  rfl
 
 /-! ## The text of a diagnostic -/
 
