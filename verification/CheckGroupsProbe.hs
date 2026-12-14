@@ -249,9 +249,11 @@ leanModule cs =
       ++ concat (zipWith def [0 :: Int ..] cs)
       ++ ["def cases : List (String × Grammar × Data) :=", "  " ++ list [triple (str (T.pack n)) ("case" ++ show i) ("data" ++ show i) | (i, (n, _)) <- zip [0 :: Int ..] cs]]
   where
+    -- The literals of the large grammars of the repository nest deeper
+    -- than the default maxRecDepth, as in LabelCheckProbe.
     def i (_, g) =
-      [ "def case" ++ show i ++ " : Grammar :=", "  " ++ gram g, ""
-      , "def data" ++ show i ++ " : Data :=", "  " ++ dat g, ""
+      [ "set_option maxRecDepth 100000 in", "def case" ++ show i ++ " : Grammar :=", "  " ++ gram g, ""
+      , "set_option maxRecDepth 100000 in", "def data" ++ show i ++ " : Data :=", "  " ++ dat g, ""
       ]
     triple a b c = "(" ++ a ++ ", " ++ b ++ ", " ++ c ++ ")"
     dat g =
