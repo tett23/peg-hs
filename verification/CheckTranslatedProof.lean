@@ -139,7 +139,7 @@ theorem concatMap_map_map {α β γ δ : Type} (xs : List α) (h : α → β) (f
   flatMap_map_map xs h f k j e
 
 theorem member_ruleMap (n : String) :
-    HsMap.member n (CheckTranslated.checkRules.ruleMap_185 (G g ty)) = (CheckGroups.ruleNames g).contains n := by
+    HsMap.member n (CheckTranslated.checkRules.ruleMap_252 (G g ty)) = (CheckGroups.ruleNames g).contains n := by
   have h1 : ∀ (m : HsMap String CheckTranslated.Rule), HsMap.member n m = (HsMap.lookup n m).isSome := by
     intro m
     simp only [HsMap.member, HsMap.lookup, Option.isSome_map]
@@ -166,8 +166,8 @@ theorem maybe_start :
   show HsBase.maybe List.nil HsList.pure (g.start.map eLocated) = _
   cases g.start <;> rfl
 
-theorem refs_e : CheckTranslated.checkRules.refs_211 (G g ty) = (CheckGroups.refs g).map eRefI := by
-  simp only [CheckTranslated.checkRules.refs_211, CheckBridgeFix.rules_e, HsList.concatMap, CheckGroups.refs,
+theorem refs_e : CheckTranslated.checkRules.refs_280 (G g ty) = (CheckGroups.refs g).map eRefI := by
+  simp only [CheckTranslated.checkRules.refs_280, CheckBridgeFix.rules_e, HsList.concatMap, CheckGroups.refs,
     List.flatMap_map, List.map_flatMap]
   congr 1; funext r
   simp only [CheckBridgeValues.ruleAlts_eRule, List.flatMap_map]
@@ -181,7 +181,7 @@ theorem refs_e : CheckTranslated.checkRules.refs_211 (G g ty) = (CheckGroups.ref
 /-! ## The groups -/
 
 theorem undefinedErrors_e :
-    CheckTranslated.checkRules.undefinedErrors_213 (G g ty) = (CheckGroups.undefinedErrors g).map eDiag := by
+    CheckTranslated.checkRules.undefinedErrors_282 (G g ty) = (CheckGroups.undefinedErrors g).map eDiag := by
   have hd : HsList.append (HsBase.maybe List.nil HsList.pure ((G g ty).grammarStart))
       (HsList.append (G g ty).grammarEntries (HsList.append (G g ty).grammarNoMemo
       (HsList.append (G g ty).grammarTokens (HsList.append (G g ty).grammarTrivia
@@ -193,8 +193,15 @@ theorem undefinedErrors_e :
     rw [maybe_start, he]
     simp only [CheckGroups.directiveNames, HsList.append, List.map_append, List.map_map, List.append_assoc]
     rfl
-  simp only [CheckTranslated.checkRules.undefinedErrors_213]
-  rw [hd, refs_e]
+  have hh : HsList.append (List.map Prod.fst (G g ty).grammarExpects)
+      (if HsList.null (G g ty).grammarImports = true then
+        HsList.concatMap (fun h => [h.fst]) (G g ty).grammarHighlights else []) =
+      List.map Prod.fst (G g ty).grammarExpects := by
+    have none : (G g ty).grammarHighlights = [] := rfl
+    rw [none]
+    split <;> simp [HsList.append, HsList.concatMap]
+  simp only [CheckTranslated.checkRules.undefinedErrors_282]
+  rw [hh, hd, refs_e]
   simp only [HsList.append, HsList.concatMap, CheckGroups.undefinedErrors, List.map_append]
   congr 1
   · apply flatMap_map_map
@@ -207,8 +214,8 @@ theorem undefinedErrors_e :
     cases (CheckGroups.ruleNames g).contains n <;> rfl
 
 theorem arityErrors_e :
-    CheckTranslated.checkRules.arityErrors_227 (G g ty) = (CheckGroups.arityErrors g).map eDiag := by
-  simp only [CheckTranslated.checkRules.arityErrors_227]
+    CheckTranslated.checkRules.arityErrors_297 (G g ty) = (CheckGroups.arityErrors g).map eDiag := by
+  simp only [CheckTranslated.checkRules.arityErrors_297]
   rw [refs_e]
   simp only [HsList.concatMap, CheckGroups.arityErrors]
   apply flatMap_map_map
@@ -217,9 +224,9 @@ theorem arityErrors_e :
   cases CheckGroups.lookupRule g.rules n with
   | none => rfl
   | some r =>
-    have hx : CheckTranslated.checkRules.expected_231 (eRule ty r) = Int.ofNat r.params.length := by
-      simp [CheckTranslated.checkRules.expected_231, eRule, HsList.length, CheckTranslated.Rule.ruleParams]
-    simp only [Option.map_some, CheckTranslated.checkRules.msg_233, hx, HsBase.ne,
+    have hx : CheckTranslated.checkRules.expected_301 (eRule ty r) = Int.ofNat r.params.length := by
+      simp [CheckTranslated.checkRules.expected_301, eRule, HsList.length, CheckTranslated.Rule.ruleParams]
+    simp only [Option.map_some, CheckTranslated.checkRules.msg_303, hx, HsBase.ne,
       CheckBridgeValues.eq_ofNat_zero, CheckBridgeValues.showT_eq]
     have hb : (Int.ofNat k == Int.ofNat r.params.length) = (k == r.params.length) := by
       simpa [HsBase.eq] using CheckBridgeValues.eq_ofNat k r.params.length
@@ -228,16 +235,16 @@ theorem arityErrors_e :
       HsText.append, String.append_assoc, bne]
 
 theorem startLoc_e (fr : CheckGroups.Rule) :
-    CheckTranslated.checkRules.startLoc_249 (G g ty) (eRule ty fr) = eLoc (CheckGroups.startLoc g fr) := by
+    CheckTranslated.checkRules.startLoc_319 (G g ty) (eRule ty fr) = eLoc (CheckGroups.startLoc g fr) := by
   show HsBase.maybe (eLoc fr.loc) CheckTranslated.Located.locOf (g.start.map eLocated) = _
   unfold CheckGroups.startLoc
   cases g.start <;> rfl
 
 theorem entryErrors_e (fr : CheckGroups.Rule) :
-    CheckTranslated.checkRules.entryErrors_238 (G g ty) (eRule ty fr) =
+    CheckTranslated.checkRules.entryErrors_308 (G g ty) (eRule ty fr) =
       (CheckGroups.entryErrors g fr).map eDiag := by
-  have hl : CheckTranslated.Located.Located (CheckTranslated.checkRules.startLoc_249 (G g ty) (eRule ty fr))
-      (CheckTranslated.checkRules.start_186 (G g ty) (eRule ty fr)) :: (G g ty).grammarEntries =
+  have hl : CheckTranslated.Located.Located (CheckTranslated.checkRules.startLoc_319 (G g ty) (eRule ty fr))
+      (CheckTranslated.checkRules.start_253 (G g ty) (eRule ty fr)) :: (G g ty).grammarEntries =
       ((CheckGroups.startLoc g fr, CheckGroups.startName g fr) :: g.entries).map eLocated := by
     rw [startLoc_e, CheckBridgeFix.start_e]; rfl
   have hz : HsList.zipFrom (0 : Int) (G g ty).grammarEntries =
@@ -245,7 +252,7 @@ theorem entryErrors_e (fr : CheckGroups.Rule) :
     have := CheckBridgeGroups.zipFrom_eq 0 (g.entries.map eLocated)
     rw [CheckBridgeGroups.indexed_map, List.map_map] at this
     exact this
-  simp only [CheckTranslated.checkRules.entryErrors_238]
+  simp only [CheckTranslated.checkRules.entryErrors_308]
   rw [hl, hz]
   simp only [HsList.append, HsList.concatMap, CheckGroups.entryErrors, List.map_append]
   congr 1
@@ -268,10 +275,10 @@ theorem entryErrors_e (fr : CheckGroups.Rule) :
     cases ((g.entries.take k).map Prod.snd).contains n <;> rfl
 
 theorem reachabilityErrors_e (fr : CheckGroups.Rule) (n : Nat) (hn : CheckBridgeFix.reachBound g fr ≤ n) :
-    CheckTranslated.checkRules.reachabilityErrors_264 n (G g ty) (eRule ty fr) =
+    CheckTranslated.checkRules.reachabilityErrors_334 n (G g ty) (eRule ty fr) =
       (CheckGroups.reachabilityErrors g fr).map eDiag := by
   have hr := CheckBridgeFix.reachable_e g ty fr n hn
-  simp only [CheckTranslated.checkRules.reachabilityErrors_264, CheckBridgeFix.rules_e, HsList.concatMap,
+  simp only [CheckTranslated.checkRules.reachabilityErrors_334, CheckBridgeFix.rules_e, HsList.concatMap,
     CheckGroups.reachabilityErrors]
   apply flatMap_map_map
   intro r _
@@ -281,11 +288,11 @@ theorem reachabilityErrors_e (fr : CheckGroups.Rule) (n : Nat) (hn : CheckBridge
   cases r.loc.file == 0 <;> cases (CheckGroups.reachable g fr).contains r.name <;> rfl
 
 theorem repetitionErrors_e (n : Nat) (hn : g.rules.length + 2 ≤ n) :
-    HsList.concatMap (fun r => CheckTranslated.repetitionErrors (CheckTranslated.checkRules.nullable_187 n (G g ty)) r)
-      (CheckTranslated.checkRules.rules_184 (G g ty)) =
+    HsList.concatMap (fun r => CheckTranslated.repetitionErrors (CheckTranslated.checkRules.nullable_254 n (G g ty)) r)
+      (CheckTranslated.checkRules.rules_251 (G g ty)) =
       (g.rules.flatMap (CheckGroups.repetitionErrors (CheckGroups.nullableRules g.rules))).map eDiag := by
   have hk := CheckBridgeFix.nullableRules_e ty g.rules n hn
-  simp only [CheckTranslated.checkRules.nullable_187, CheckBridgeFix.rules_e]
+  simp only [CheckTranslated.checkRules.nullable_254, CheckBridgeFix.rules_e]
   apply concatMap_map_map
   intro r _
   exact CheckBridgeFix.repetitionErrors_e ty hk r
@@ -351,11 +358,11 @@ theorem discardingRules_e :
         simp [h, eRule, HsBase.eq, CheckTranslated.Rule.ruleAnnotation, CheckTranslated.Rule.ruleName]
 
 theorem altErrors_e (w : Bool) :
-    HsList.concatMap (fun r => CheckTranslated.altErrors w (CheckTranslated.checkRules.units_193 (G g ty))
+    HsList.concatMap (fun r => CheckTranslated.altErrors w (CheckTranslated.checkRules.units_260 (G g ty))
         (CheckTranslated.discardingRules (G g ty))
-        (CheckTranslated.valuedRules (G g ty) (CheckTranslated.checkRules.classes_192 (G g ty)))
-        (CheckTranslated.Classification.classUnknown (CheckTranslated.checkRules.classes_192 (G g ty))) r)
-      (CheckTranslated.checkRules.rules_184 (G g ty)) =
+        (CheckTranslated.valuedRules (G g ty) (CheckTranslated.checkRules.classes_259 (G g ty)))
+        (CheckTranslated.Classification.classUnknown (CheckTranslated.checkRules.classes_259 (G g ty))) r)
+      (CheckTranslated.checkRules.rules_251 (G g ty)) =
       (g.rules.flatMap (CheckGroups.altErrors w (oracleE g ty).classes.units (CheckGroups.discardingRules g)
         (CheckGroups.valuedRules g (oracleE g ty).classes) (oracleE g ty).classes.unknown)).map eDiag := by
   simp only [CheckBridgeFix.rules_e]
@@ -367,7 +374,7 @@ theorem altErrors_e (w : Bool) :
 /-! ### The other groups -/
 
 theorem constructorErrors_e :
-    CheckTranslated.constructorErrors (G g ty) (CheckTranslated.checkRules.classes_192 (G g ty)) =
+    CheckTranslated.constructorErrors (G g ty) (CheckTranslated.checkRules.classes_259 (G g ty)) =
       (CheckGroups.constructorErrors g (oracleE g ty).classes (oracleE g ty).isUpper).map eDiag :=
   CheckBridgeGroups.constructorErrors_classify g ty
 
@@ -377,9 +384,9 @@ theorem hygieneErrors_e :
   concatMap_map_map g.verbatim eLocated _ eDiag _ (fun v _ => CheckBridgeGroups.hygieneErrors_e v)
 
 theorem paramLrErrors_e (hnodup : (g.rules.map (·.name)).Nodup) (n : Nat) (hn : g.rules.length + 2 ≤ n) :
-    CheckTranslated.checkRules.paramLrErrors_338 n (G g ty) = (CheckGroups.paramLrErrors g).map eDiag := by
+    CheckTranslated.checkRules.paramLrErrors_424 n (G g ty) = (CheckGroups.paramLrErrors g).map eDiag := by
   have hl := CheckBridgeFix.lr_e g ty hnodup n hn
-  simp only [CheckTranslated.checkRules.paramLrErrors_338, CheckBridgeFix.rules_e, HsList.concatMap,
+  simp only [CheckTranslated.checkRules.paramLrErrors_424, CheckBridgeFix.rules_e, HsList.concatMap,
     CheckGroups.paramLrErrors]
   refine flatMap_map_map g.rules (eRule ty) _ eDiag _ ?_
   intro r _
@@ -391,16 +398,16 @@ theorem paramLrErrors_e (hnodup : (g.rules.map (·.name)).Nodup) (n : Nat) (hn :
     simp [eDiag, CheckGroups.diag, HsText.append, String.append_assoc, eRule, CheckTranslated.Rule.ruleLoc]
 
 theorem nomemoErrors_e (hnodup : (g.rules.map (·.name)).Nodup) (n : Nat) (hn : g.rules.length + 2 ≤ n) :
-    CheckTranslated.checkRules.nomemoErrors_309 n (G g ty) = (CheckGroups.nomemoErrors g).map eDiag := by
+    CheckTranslated.checkRules.nomemoErrors_379 n (G g ty) = (CheckGroups.nomemoErrors g).map eDiag := by
   have hl := CheckBridgeFix.lr_e g ty hnodup n hn
-  simp only [CheckTranslated.checkRules.nomemoErrors_309, HsList.concatMap, CheckGroups.nomemoErrors]
+  simp only [CheckTranslated.checkRules.nomemoErrors_379, HsList.concatMap, CheckGroups.nomemoErrors]
   apply flatMap_map_map
   rintro ⟨l, x⟩ _
   simp only [eLocated, hl x]
   cases (CheckGroups.lrOf g).contains x <;> rfl
 
 theorem tokenNames_e (x : String) :
-    HsSet.member x (CheckTranslated.checkRules.tokenNames_316 (G g ty)) = (g.tokens.map Prod.snd).contains x := by
+    HsSet.member x (CheckTranslated.checkRules.tokenNames_402 (G g ty)) = (g.tokens.map Prod.snd).contains x := by
   show HsSet.member x (HsSet.fromList ((g.tokens.map eLocated).map CheckTranslated.Located.unLoc)) = _
   rw [CheckBridgeFix.member_fromList, List.map_map]
   rfl
@@ -419,7 +426,7 @@ theorem directiveDiags_e (d : String) (xs : List (Loc × String)) :
     simp [eLocated, eDiag, CheckGroups.diag, HsText.append, String.append_assoc]
 
 theorem syntaxErrors_e (fr : CheckGroups.Rule) :
-    CheckTranslated.checkRules.syntaxErrors_317 (G g ty) (eRule ty fr) =
+    CheckTranslated.checkRules.syntaxErrors_403 (G g ty) (eRule ty fr) =
       (CheckGroups.syntaxErrors g fr).map eDiag := by
   have hs : (G g ty).grammarSyntax = g.syntaxLoc.map eLoc := rfl
   have ht : (G g ty).grammarTokens = g.tokens.map eLocated := rfl
@@ -428,7 +435,7 @@ theorem syntaxErrors_e (fr : CheckGroups.Rule) :
   have he : List.map CheckTranslated.Located.unLoc (G g ty).grammarEntries = g.entries.map Prod.snd := by
     show List.map _ (g.entries.map eLocated) = _
     rw [List.map_map]; rfl
-  simp only [CheckTranslated.checkRules.syntaxErrors_317, hs, CheckGroups.syntaxErrors]
+  simp only [CheckTranslated.checkRules.syntaxErrors_403, hs, CheckGroups.syntaxErrors]
   cases g.syntaxLoc with
   | none =>
     simp only [Option.map_none, HsList.concatMap, List.flatMap_cons, List.flatMap_nil, List.append_nil,
@@ -458,8 +465,8 @@ theorem flatMap_single {β : Type} : ∀ L : List β, L.flatMap (fun n => [n]) =
   | x :: L => by simp [flatMap_single L]
 
 theorem usedLabels_e (x : String) :
-    HsSet.member x (CheckTranslated.checkRules.usedLabels_279 (G g ty)) = (CheckGroups.usedLabels g).contains x := by
-  simp only [CheckTranslated.checkRules.usedLabels_279, CheckBridgeFix.rules_e, HsList.concatMap]
+    HsSet.member x (CheckTranslated.checkRules.usedLabels_349 (G g ty)) = (CheckGroups.usedLabels g).contains x := by
+  simp only [CheckTranslated.checkRules.usedLabels_349, CheckBridgeFix.rules_e, HsList.concatMap]
   rw [CheckBridgeFix.member_fromList]
   congr 1
   simp only [CheckGroups.usedLabels, List.flatMap_map, CheckBridgeValues.ruleAlts_eRule,
@@ -502,9 +509,9 @@ theorem recoverSecond_e :
   | a :: b :: rest => simp [CheckGroups.secondOf, eDiag, CheckGroups.diag, HsText.append, String.append_assoc]
 
 theorem recoverErrors_e :
-    CheckTranslated.checkRules.recoverErrors_280 (G g ty) = (CheckGroups.recoverErrors g).map eDiag := by
+    CheckTranslated.checkRules.recoverErrors_350 (G g ty) = (CheckGroups.recoverErrors g).map eDiag := by
   have hr : (G g ty).grammarRecovers = g.recovers.map ePair := rfl
-  unfold CheckTranslated.checkRules.recoverErrors_280
+  unfold CheckTranslated.checkRules.recoverErrors_350
   rw [hr]
   erw [recoverSecond_e]
   simp only [HsList.append, CheckGroups.recoverErrors, List.map_append, List.append_assoc]
@@ -547,32 +554,36 @@ theorem recoverErrors_e :
 /-! ## The concatenations -/
 
 theorem bindingReferenceErrors_e :
-    HsList.concatMap (fun r => CheckTranslated.bindingReferenceErrors r) (CheckTranslated.checkRules.rules_184 (G g ty)) =
+    HsList.concatMap (fun r => CheckTranslated.bindingReferenceErrors r) (CheckTranslated.checkRules.rules_251 (G g ty)) =
       (g.rules.flatMap (CheckGroups.bindingReferenceErrors (oracleE g ty).codeVariables)).map eDiag := by
   apply concatMap_map_map
   intro r _
   exact CheckBridgeGroups.bindingReferenceErrors_e g ty r
+
+/-- The repetitions excluded from memoisation (ADR 0129): the embedding has none. -/
+theorem nomemoRepeatErrors_e (n : Nat) (r : CheckTranslated.Rule) :
+    CheckTranslated.checkRules.nomemoRepeatErrors_387 n (G g ty) r = [] := rfl
 
 /-- The fuel from which `errors` agrees with the model. -/
 def bound (fr : CheckGroups.Rule) : Nat := CheckBridgeFix.reachBound g fr + g.rules.length + 2
 
 /-- The fifteen groups of `errors`, concatenated. -/
 theorem errors_e (hnodup : (g.rules.map (·.name)).Nodup) (fr : CheckGroups.Rule) (n : Nat) (hn : bound g fr ≤ n) :
-    CheckTranslated.checkRules.errors_194 n (G g ty) (eRule ty fr) =
+    CheckTranslated.checkRules.errors_262 n (G g ty) (eRule ty fr) =
       (CheckGroups.errors g fr (oracleE g ty)).map eDiag := by
   unfold bound at hn
-  unfold CheckTranslated.checkRules.errors_194
+  unfold CheckTranslated.checkRules.errors_262
   rw [undefinedErrors_e, arityErrors_e, entryErrors_e, reachabilityErrors_e g ty fr n (by omega),
     repetitionErrors_e g ty n (by omega), altErrors_e, bindingReferenceErrors_e, constructorErrors_e,
     paramLrErrors_e g ty hnodup n (by omega), CheckBridgeGroups.syntaxNameErrors_e, hygieneErrors_e,
-    CheckBridgeGroups.languageErrors_e, nomemoErrors_e g ty hnodup n (by omega), syntaxErrors_e, recoverErrors_e]
+    CheckBridgeGroups.languageErrors_e, nomemoErrors_e g ty hnodup n (by omega), nomemoRepeatErrors_e, syntaxErrors_e, recoverErrors_e]
   simp only [CheckGroups.errors, CheckGroups.groups, HsList.append, List.flatten_cons, List.flatten_nil,
-    List.append_nil, List.map_append]
+    List.append_nil, List.nil_append, List.map_append]
 
 /-- The six groups of `libraryErrors`, concatenated. -/
 theorem libraryErrors_e (hnodup : (g.rules.map (·.name)).Nodup) (n : Nat) (hn : g.rules.length + 2 ≤ n) :
-    CheckTranslated.checkRules.libraryErrors_177 n (G g ty) = (CheckGroups.libraryErrors g (oracleE g ty)).map eDiag := by
-  unfold CheckTranslated.checkRules.libraryErrors_177
+    CheckTranslated.checkRules.libraryErrors_244 n (G g ty) = (CheckGroups.libraryErrors g (oracleE g ty)).map eDiag := by
+  unfold CheckTranslated.checkRules.libraryErrors_244
   rw [undefinedErrors_e, arityErrors_e, repetitionErrors_e g ty n hn, altErrors_e, bindingReferenceErrors_e,
     paramLrErrors_e g ty hnodup n hn]
   simp only [CheckGroups.libraryErrors, CheckGroups.libraryGroups, HsList.append, List.flatten_cons,

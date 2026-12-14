@@ -122,8 +122,8 @@ def ePair (p : (Loc × String) × (Loc × String)) :
 
 def eGrammar (g : CheckGroups.Grammar) (ty : String → String) : CheckTranslated.Grammar :=
   .Grammar (.Located noLoc "") [] (g.library.map eLoc) (g.start.map eLocated) (g.entries.map eLocated)
-    [] none none (g.noMemo.map eLocated) (g.languages.map eLocated) (g.syntaxLoc.map eLoc)
-    (g.tokens.map eLocated) (g.trivia.map eLocated) (g.inline.map eLocated) (g.recovers.map ePair)
+    [] none none (g.noMemo.map eLocated) [] (g.languages.map eLocated) (g.syntaxLoc.map eLoc)
+    (g.tokens.map eLocated) [] (g.trivia.map eLocated) (g.inline.map eLocated) (g.recovers.map ePair)
     (g.safe.map eLocated) (g.expects.map ePair) (g.messages.map ePair) none
     (g.verbatim.map eLocated) (g.rules.map (eRule ty))
 

@@ -36,8 +36,8 @@ theorem flatMap_map_map {α β γ δ : Type} (xs : List α) (h : α → β) (f :
   | cons x xs ih => simp_all
 
 theorem languageErrors_e (g : CheckGroups.Grammar) (ty : String → String) :
-    CheckTranslated.checkRules.languageErrors_272 (eGrammar g ty) = (CheckGroups.languageErrors g).map eDiag := by
-  simp only [CheckTranslated.checkRules.languageErrors_272, eGrammar, CheckGroups.languageErrors,
+    CheckTranslated.checkRules.languageErrors_342 (eGrammar g ty) = (CheckGroups.languageErrors g).map eDiag := by
+  simp only [CheckTranslated.checkRules.languageErrors_342, eGrammar, CheckGroups.languageErrors,
     CheckTranslated.Grammar.grammarLanguages, HsList.concatMap]
   apply flatMap_map_map
   intro ⟨l, x⟩ _
@@ -106,8 +106,8 @@ theorem takeWhile_eq (n : String) (a b : Char) :
   rfl
 
 theorem afterAs_eq (ws : List String) :
-    CheckTranslated.hygieneErrors.afterAs_707 ws = CheckGroups.afterAs ws := by
-  simp only [CheckTranslated.hygieneErrors.afterAs_707, CheckGroups.afterAs, ofNat_40, ofNat_32, takeWhile_eq]
+    CheckTranslated.hygieneErrors.afterAs_793 ws = CheckGroups.afterAs ws := by
+  simp only [CheckTranslated.hygieneErrors.afterAs_793, CheckGroups.afterAs, ofNat_40, ofNat_32, takeWhile_eq]
   simp only [HsBase.ne, bne]
   generalize List.dropWhile _ ws = l
   rcases l with _ | ⟨x, _ | ⟨a, t⟩⟩ <;> rfl
@@ -129,8 +129,8 @@ theorem fromMaybe_eq {α : Type} (d : α) (o : Option α) : HsMaybe.fromMaybe d 
   cases o <;> rfl
 
 theorem reservedName_eq (n : String) :
-    CheckTranslated.hygieneErrors.reservedName_687 n = CheckGroups.reservedName n := by
-  simp only [CheckTranslated.hygieneErrors.reservedName_687, CheckGroups.reservedName, isPrefixOf_eq, HsBase.or]
+    CheckTranslated.hygieneErrors.reservedName_773 n = CheckGroups.reservedName n := by
+  simp only [CheckTranslated.hygieneErrors.reservedName_773, CheckGroups.reservedName, isPrefixOf_eq, HsBase.or]
 
 -- `definedName` and `aliases` of the model, as functions of the words of a line.
 def definedOf (a : Bool) : List String → Option String
@@ -180,8 +180,8 @@ theorem alias_list (f ln : Nat) (xs : List String) :
   cases ["PegRt", "PegPrelude"].contains a <;> simp [CheckGroups.diag, eDiag, eLoc, HsText.append, String.append_assoc]
 
 theorem lineErrors_e (f ln : Nat) (line : String) :
-    CheckTranslated.hygieneErrors.lineErrors_688 f ln line = (CheckGroups.lineErrors f ln line).map eDiag := by
-  simp only [CheckTranslated.hygieneErrors.lineErrors_688, CheckGroups.lineErrors, atColumnOne_eq, words_eq,
+    CheckTranslated.hygieneErrors.lineErrors_774 f ln line = (CheckGroups.lineErrors f ln line).map eDiag := by
+  simp only [CheckTranslated.hygieneErrors.lineErrors_774, CheckGroups.lineErrors, atColumnOne_eq, words_eq,
     definedName_eq, aliases_eq, reservedName_eq, afterAs_eq, ofNat_40, ofNat_58, takeWhile_eq]
   generalize CheckGroups.atColumnOne line = a
   generalize CheckGroups.wordsOf line = ws
@@ -204,7 +204,7 @@ theorem lineErrors_e (f ln : Nat) (line : String) :
       · simp [aliasesOf, HsBase.eq, hi]
 
 theorem zipLines (f : Nat) : ∀ (n : Nat) (xs : List String),
-    HsList.concat (HsList.zipWithFrom (fun a b => CheckTranslated.hygieneErrors.lineErrors_688 (↑f) a b) (↑n) xs) =
+    HsList.concat (HsList.zipWithFrom (fun a b => CheckTranslated.hygieneErrors.lineErrors_774 (↑f) a b) (↑n) xs) =
       ((PegHs.LabelCheck.indexed n xs).flatMap fun p => CheckGroups.lineErrors f p.1 p.2).map eDiag
   | _, [] => rfl
   | n, x :: xs => by
@@ -277,11 +277,11 @@ theorem notElem_eq (x : String) (xs : List String) : HsList.notElem x xs = !xs.c
 
 theorem syntaxGo_e (g : CheckGroups.Grammar) (ty : String → String) :
     ∀ (seen : List (String × String)) (rs : List CheckGroups.Rule),
-      CheckTranslated.syntaxNameErrors.go_720 ⟨seen⟩ (rs.map (eRule ty)) =
+      CheckTranslated.syntaxNameErrors.go_806 ⟨seen⟩ (rs.map (eRule ty)) =
         (CheckGroups.syntaxNameGo (oracleE g ty) seen rs).map eDiag
   | _, [] => rfl
   | seen, r :: rs => by
-    simp only [List.map_cons, CheckTranslated.syntaxNameErrors.go_720, CheckGroups.syntaxNameGo, eRule,
+    simp only [List.map_cons, CheckTranslated.syntaxNameErrors.go_806, CheckGroups.syntaxNameGo, eRule,
       CheckTranslated.Rule.ruleName, CheckTranslated.Rule.ruleLoc, syntaxTypeName_e g ty, lookup_eq]
     cases h : PegHs.LabelCheck.lookupFirst seen (CheckGroups.syntaxTypeName (oracleE g ty) r.name) with
     | some earlier =>
@@ -482,8 +482,8 @@ theorem generatedOf_sub (ps : List (String × CheckTranslated.RuleType)) (n : St
 model's membership in the generated rules. -/
 theorem isGenerated_eq (c : CheckTranslated.Classification) (hd : (c.classRules.pairs.map Prod.fst).Nodup)
     (n : String) :
-    CheckTranslated.constructorErrors.isGenerated_635 c n = (generatedOf c.classRules).contains n := by
-  simp only [CheckTranslated.constructorErrors.isGenerated_635, HsMap.lookup]
+    CheckTranslated.constructorErrors.isGenerated_721 c n = (generatedOf c.classRules).contains n := by
+  simp only [CheckTranslated.constructorErrors.isGenerated_721, HsMap.lookup]
   generalize c.classRules = m at hd ⊢
   obtain ⟨ps⟩ := m
   induction ps with
@@ -533,13 +533,13 @@ theorem ruleAlts_e (ty : String → String) (r : CheckGroups.Rule) : (eRule ty r
 theorem altConstructor_e (a : CheckGroups.Alt) : (eAlt a).altConstructor = a.constructor.map eLocated := rfl
 
 theorem startsUpper_e (g : CheckGroups.Grammar) (ty : String → String) (n : String) :
-    CheckTranslated.constructorErrors.startsUpper_646 n = CheckGroups.startsUpper (oracleE g ty).isUpper n := by
-  simp only [CheckTranslated.constructorErrors.startsUpper_646, CheckGroups.startsUpper, HsText.uncons, oracleE]
+    CheckTranslated.constructorErrors.startsUpper_732 n = CheckGroups.startsUpper (oracleE g ty).isUpper n := by
+  simp only [CheckTranslated.constructorErrors.startsUpper_732, CheckGroups.startsUpper, HsText.uncons, oracleE]
   cases n.toList <;> rfl
 
 theorem misplaced_e (g : CheckGroups.Grammar) (ty : String → String) (c : CheckTranslated.Classification)
     (hd : (c.classRules.pairs.map Prod.fst).Nodup) (r : CheckGroups.Rule) (n : String) :
-    CheckTranslated.constructorErrors.misplaced_638 (eGrammar g ty) c.classUnknown c (eRule ty r) n =
+    CheckTranslated.constructorErrors.misplaced_724 (eGrammar g ty) c.classUnknown c (eRule ty r) n =
       CheckGroups.misplaced g (classesOf c) r n := by
   have hany : HsList.any (fun a => HsMaybe.isJust (CheckTranslated.Alt.altAction a)) (r.alts.map eAlt) =
       r.alts.any (fun a => a.action.isSome) := by
@@ -547,10 +547,10 @@ theorem misplaced_e (g : CheckGroups.Grammar) (ty : String → String) (c : Chec
     congr 1
     funext a
     cases h : a.action <;> simp [eAlt, CheckTranslated.Alt.altAction, HsMaybe.isJust, h]
-  simp only [CheckTranslated.constructorErrors.misplaced_638, CheckGroups.misplaced, eGrammar, eRule,
+  simp only [CheckTranslated.constructorErrors.misplaced_724, CheckGroups.misplaced, eGrammar, eRule,
     CheckTranslated.Grammar.grammarSyntax, CheckTranslated.Rule.ruleAnnotation, CheckTranslated.Rule.ruleAlts,
     CheckTranslated.Rule.ruleName, hany, member_eq, isGenerated_eq c hd, classesOf,
-    CheckTranslated.constructorErrors.prefix__645, CheckGroups.constructorPrefix, HsText.append, HsBase.not]
+    CheckTranslated.constructorErrors.prefix__731, CheckGroups.constructorPrefix, HsText.append, HsBase.not]
   cases g.syntaxLoc <;> cases r.annotation <;> simp [String.append_assoc, prefix_rule]
 
 theorem filter_concatMap {α : Type} (p : α → Bool) (xs : List α) :
@@ -611,7 +611,7 @@ theorem findLast_map {β : Type} (f : CheckGroups.Rule → β) (rules : List Che
   exact gen none
 
 theorem ruleLocOf_e (g : CheckGroups.Grammar) (ty : String → String) (n : String) :
-    CheckTranslated.constructorErrors.ruleLocOf_656
+    CheckTranslated.constructorErrors.ruleLocOf_742
         (HsMap.fromList (HsList.concatMap (fun r => [(CheckTranslated.Rule.ruleName r, r)]) (g.rules.map (eRule ty)))) n =
       eLoc (((CheckGroups.lookupRule g.rules n).map (·.loc)).getD ⟨0, 1, 1⟩) := by
   have hl : HsList.concatMap (fun r => [(CheckTranslated.Rule.ruleName r, r)]) (g.rules.map (eRule ty)) =
@@ -620,7 +620,7 @@ theorem ruleLocOf_e (g : CheckGroups.Grammar) (ty : String → String) (n : Stri
     induction g.rules with
     | nil => rfl
     | cons r rs ih => simp only [List.map_cons, List.flatMap_cons, ih, ruleName_e]; rfl
-  simp only [CheckTranslated.constructorErrors.ruleLocOf_656]
+  simp only [CheckTranslated.constructorErrors.ruleLocOf_742]
   rw [hl, lookup_fromList, findLast_map]
   simp only [CheckGroups.lookupRule]
   cases PegHs.LabelCheck.findLast (g.rules.map fun r => (r.name, r)) n <;> rfl
@@ -645,14 +645,14 @@ theorem clashes_e (M : HsMap String String) (O : List (String × String))
     (hM : ∀ n, HsMap.lookup n M = PegHs.LabelCheck.lookupFirst O n) :
     ∀ (S : List (String × String)) (L : List (CheckTranslated.DataType × CheckTranslated.Constructor)),
       (∀ p ∈ L, ConNonNeg p.2) →
-      CheckTranslated.constructorErrors.clashes_665 M ⟨S⟩ L = (CheckGroups.clashes O S (L.map pPair)).map eDiag
+      CheckTranslated.constructorErrors.clashes_751 M ⟨S⟩ L = (CheckGroups.clashes O S (L.map pPair)).map eDiag
   | _, [], _ => rfl
   | S, (d, k) :: L, hL => by
     have hk : ConNonNeg k := hL (d, k) (List.mem_cons_self ..)
     have ih := clashes_e M O hM (CheckGroups.insertFirst S k.conName d.dataRule) L
       (fun p mem => hL p (List.mem_cons_of_mem _ mem))
     have hname : (pConstructor k).name = k.conName := by cases k; rfl
-    simp only [CheckTranslated.constructorErrors.clashes_665, List.map_cons, pPair, CheckGroups.clashes,
+    simp only [CheckTranslated.constructorErrors.clashes_751, List.map_cons, pPair, CheckGroups.clashes,
       HsList.append, List.map_append, insertWith_first, ih, at_e k hk, lookup_eq, hM, CheckGroups.clashAgain,
       CheckGroups.ownerClash, hname, pDataType_rule]
     congr 1
@@ -932,22 +932,22 @@ theorem constructorErrors_classify (g : CheckGroups.Grammar) (ty : String → St
 
 mutual
 theorem exprBound_eq : ∀ e : Expr,
-    CheckTranslated.bindingReferenceErrors.exprBound_595 (eExpr e) = CheckGroups.exprBound e
+    CheckTranslated.bindingReferenceErrors.exprBound_681 (eExpr e) = CheckGroups.exprBound e
   | .lit .. | .cls .. | .any | .pred .. | .ref .. => by
-    simp [eExpr, CheckTranslated.bindingReferenceErrors.exprBound_595, CheckGroups.exprBound]
+    simp [eExpr, CheckTranslated.bindingReferenceErrors.exprBound_681, CheckGroups.exprBound]
   | .star x | .plus x | .opt x | .and x | .not x | .capture x | .discard x | .label _ x _ => by
-    simp only [eExpr, CheckTranslated.bindingReferenceErrors.exprBound_595, CheckGroups.exprBound]
+    simp only [eExpr, CheckTranslated.bindingReferenceErrors.exprBound_681, CheckGroups.exprBound]
     exact exprBound_eq x
   | .group alts => by
-    simp only [eExpr, CheckTranslated.bindingReferenceErrors.exprBound_595, CheckGroups.exprBound, HsList.concatMap]
+    simp only [eExpr, CheckTranslated.bindingReferenceErrors.exprBound_681, CheckGroups.exprBound, HsList.concatMap]
     exact altsBound_eq alts
   | .template _ _ as _ => by
-    simp only [eExpr, CheckTranslated.bindingReferenceErrors.exprBound_595, CheckGroups.exprBound, HsList.concatMap]
+    simp only [eExpr, CheckTranslated.bindingReferenceErrors.exprBound_681, CheckGroups.exprBound, HsList.concatMap]
     exact listBound_eq as
 termination_by e => sizeOf e
 decreasing_by all_goals simp_wf <;> omega
 theorem altsBound_eq : ∀ alts : List (List Item),
-    (eAlts alts).flatMap CheckTranslated.bindingReferenceErrors.boundIn_594 = CheckGroups.exprBound.alts alts
+    (eAlts alts).flatMap CheckTranslated.bindingReferenceErrors.boundIn_680 = CheckGroups.exprBound.alts alts
   | [] => by simp [eAlts, CheckGroups.exprBound.alts]
   | a :: as => by
     simp only [eAlts, List.flatMap_cons, CheckGroups.exprBound.alts]
@@ -955,13 +955,13 @@ theorem altsBound_eq : ∀ alts : List (List Item),
 termination_by as => sizeOf as
 decreasing_by all_goals simp_wf <;> omega
 theorem boundIn_eq : ∀ is : List Item,
-    CheckTranslated.bindingReferenceErrors.boundIn_594 (eItems is) = CheckGroups.exprBound.boundIn is
+    CheckTranslated.bindingReferenceErrors.boundIn_680 (eItems is) = CheckGroups.exprBound.boundIn is
   | [] => by
-    simp [eItems, CheckTranslated.bindingReferenceErrors.boundIn_594, HsList.concat, HsList.concatMap,
+    simp [eItems, CheckTranslated.bindingReferenceErrors.boundIn_680, HsList.concat, HsList.concatMap,
       CheckGroups.exprBound.boundIn]
   | (l, b, e) :: is => by
     have h := boundIn_eq is
-    simp only [CheckTranslated.bindingReferenceErrors.boundIn_594, HsList.concat, HsList.concatMap,
+    simp only [CheckTranslated.bindingReferenceErrors.boundIn_680, HsList.concat, HsList.concatMap,
       HsList.append] at h ⊢
     simp only [eItems, List.flatMap_cons, List.flatten_append, CheckGroups.exprBound.boundIn, itemExpr_mk,
       itemBind_mk, List.flatten_cons, List.flatten_nil, List.append_nil]
@@ -970,7 +970,7 @@ theorem boundIn_eq : ∀ is : List Item,
 termination_by is => sizeOf is
 decreasing_by all_goals simp_wf <;> omega
 theorem listBound_eq : ∀ es : List Expr,
-    (eList es).flatMap CheckTranslated.bindingReferenceErrors.exprBound_595 = CheckGroups.exprBound.list es
+    (eList es).flatMap CheckTranslated.bindingReferenceErrors.exprBound_681 = CheckGroups.exprBound.list es
   | [] => by simp [eList, CheckGroups.exprBound.list]
   | e :: es => by
     simp only [eList, List.flatMap_cons, CheckGroups.exprBound.list]
@@ -992,30 +992,30 @@ theorem argCodes (L : List String) (vs : List (Loc × String)) :
 
 mutual
 theorem exprCodes_eq (L : List String) : ∀ e : Expr,
-    CheckTranslated.bindingReferenceErrors.exprCodes_579 (HsSet.fromList L) (eExpr e) =
+    CheckTranslated.bindingReferenceErrors.exprCodes_665 (HsSet.fromList L) (eExpr e) =
       (CheckGroups.exprCodes L e).map eCode
   | .lit .. | .cls .. | .any => by
-    simp [eExpr, CheckTranslated.bindingReferenceErrors.exprCodes_579, CheckGroups.exprCodes]
+    simp [eExpr, CheckTranslated.bindingReferenceErrors.exprCodes_665, CheckGroups.exprCodes]
   | .pred _ c => by
-    simp [eExpr, CheckTranslated.bindingReferenceErrors.exprCodes_579, CheckGroups.exprCodes, eCode]
+    simp [eExpr, CheckTranslated.bindingReferenceErrors.exprCodes_665, CheckGroups.exprCodes, eCode]
   | .ref _ _ as => by
-    simp only [eExpr, CheckTranslated.bindingReferenceErrors.exprCodes_579, CheckGroups.exprCodes, HsList.concatMap]
+    simp only [eExpr, CheckTranslated.bindingReferenceErrors.exprCodes_665, CheckGroups.exprCodes, HsList.concatMap]
     exact argCodes L as
   | .star x | .plus x | .opt x | .and x | .not x | .capture x | .discard x | .label _ x _ => by
-    simp only [eExpr, CheckTranslated.bindingReferenceErrors.exprCodes_579, CheckGroups.exprCodes]
+    simp only [eExpr, CheckTranslated.bindingReferenceErrors.exprCodes_665, CheckGroups.exprCodes]
     exact exprCodes_eq L x
   | .group alts => by
-    simp only [eExpr, CheckTranslated.bindingReferenceErrors.exprCodes_579, CheckGroups.exprCodes, HsList.concatMap]
+    simp only [eExpr, CheckTranslated.bindingReferenceErrors.exprCodes_665, CheckGroups.exprCodes, HsList.concatMap]
     exact altsCodes_eq L alts
   | .template _ _ as vs => by
-    simp only [eExpr, CheckTranslated.bindingReferenceErrors.exprCodes_579, CheckGroups.exprCodes, HsList.concatMap,
+    simp only [eExpr, CheckTranslated.bindingReferenceErrors.exprCodes_665, CheckGroups.exprCodes, HsList.concatMap,
       HsList.append, List.map_append]
     rw [listCodes_eq L as, argCodes L vs]
 termination_by e => sizeOf e
 decreasing_by all_goals simp_wf <;> omega
 theorem altsCodes_eq (L : List String) : ∀ alts : List (List Item),
     (eAlts alts).flatMap (fun a => a.flatMap fun i =>
-      CheckTranslated.bindingReferenceErrors.exprCodes_579 (HsSet.fromList L) i.itemExpr) =
+      CheckTranslated.bindingReferenceErrors.exprCodes_665 (HsSet.fromList L) i.itemExpr) =
       (CheckGroups.exprCodes.alts L alts).map eCode
   | [] => by simp [eAlts, CheckGroups.exprCodes.alts]
   | a :: as => by
@@ -1024,7 +1024,7 @@ theorem altsCodes_eq (L : List String) : ∀ alts : List (List Item),
 termination_by as => sizeOf as
 decreasing_by all_goals simp_wf <;> omega
 theorem itemsCodes_eq (L : List String) : ∀ is : List Item,
-    (eItems is).flatMap (fun i => CheckTranslated.bindingReferenceErrors.exprCodes_579 (HsSet.fromList L) i.itemExpr) =
+    (eItems is).flatMap (fun i => CheckTranslated.bindingReferenceErrors.exprCodes_665 (HsSet.fromList L) i.itemExpr) =
       (CheckGroups.exprCodes.items L is).map eCode
   | [] => by simp [eItems, CheckGroups.exprCodes.items]
   | (l, b, e) :: is => by
@@ -1033,7 +1033,7 @@ theorem itemsCodes_eq (L : List String) : ∀ is : List Item,
 termination_by is => sizeOf is
 decreasing_by all_goals simp_wf <;> omega
 theorem listCodes_eq (L : List String) : ∀ es : List Expr,
-    (eList es).flatMap (CheckTranslated.bindingReferenceErrors.exprCodes_579 (HsSet.fromList L)) =
+    (eList es).flatMap (CheckTranslated.bindingReferenceErrors.exprCodes_665 (HsSet.fromList L)) =
       (CheckGroups.exprCodes.list L es).map eCode
   | [] => by simp [eList, CheckGroups.exprCodes.list]
   | e :: es => by
@@ -1058,8 +1058,8 @@ theorem flatten_single {α β : Type} (f : α → List β) (l : List α) :
   | cons x xs ih => simp_all
 
 theorem codes_e (items : List Item) :
-    CheckTranslated.bindingReferenceErrors.codes_574 (eItems items) = (CheckGroups.codes items).map eCode := by
-  simp only [CheckTranslated.bindingReferenceErrors.codes_574, CheckGroups.codes, HsList.concat, HsList.concatMap]
+    CheckTranslated.bindingReferenceErrors.codes_660 (eItems items) = (CheckGroups.codes items).map eCode := by
+  simp only [CheckTranslated.bindingReferenceErrors.codes_660, CheckGroups.codes, HsList.concat, HsList.concatMap]
   rw [show (0 : Int) = ((0 : Nat) : Int) from rfl, zipFrom_eq, eItems_map, indexed_map, flatten_single,
     List.flatMap_map, List.flatMap_map]
   apply flatMap_map'
@@ -1076,9 +1076,9 @@ theorem member_fromList (x : String) (xs : List String) : HsSet.member x (HsSet.
   exact CheckTranslated.HsSet.mem_fromList
 
 theorem message_e (kind n : String) (top inAlt : List String) :
-    CheckTranslated.bindingReferenceErrors.message_568 kind n (HsSet.fromList top) (HsSet.fromList inAlt) =
+    CheckTranslated.bindingReferenceErrors.message_654 kind n (HsSet.fromList top) (HsSet.fromList inAlt) =
       CheckGroups.refMessage kind n top inAlt := by
-  simp only [CheckTranslated.bindingReferenceErrors.message_568, CheckGroups.refMessage, member_fromList,
+  simp only [CheckTranslated.bindingReferenceErrors.message_654, CheckGroups.refMessage, member_fromList,
     HsText.append, String.append_assoc]
 
 theorem eLocated_pLocated (x : CheckTranslated.Located String) (h : NonNeg x.locOf) : eLocated (pLocated x) = x := by
@@ -1094,7 +1094,7 @@ theorem codeRefs_e (P A : List String) (top inAlt : List String) (x : CheckGroup
       | .Located l n => if HsSet.notMember n (HsSet.fromList P) = true then
           (if HsSet.member n (HsSet.fromList A) = true then
             (if HsSet.notMember n (HsSet.fromList x.2.1) = true then
-              [CheckTranslated.Diagnostic.DiagnosticWith l [CheckTranslated.MessagePart.Words (CheckTranslated.bindingReferenceErrors.message_568 x.1 n
+              [CheckTranslated.Diagnostic.DiagnosticWith l [CheckTranslated.MessagePart.Words (CheckTranslated.bindingReferenceErrors.message_654 x.1 n
                 (HsSet.fromList top) (HsSet.fromList inAlt))]] else []) else []) else [])
       (CheckTranslated.Peg_Grammar_codeVariables (eLoc x.2.2.1) x.2.2.2) =
     (((oracleE g ty).codeVariables x.2.2.1 x.2.2.2).flatMap fun (l, n) =>
@@ -1283,14 +1283,14 @@ theorem cvNonNeg_of_go (h : GoLocs) : CvNonNeg := by
 
 theorem alt_e (hcv : CvNonNeg) (g : CheckGroups.Grammar) (ty : String → String) (P A : List String)
     (a : CheckGroups.Alt) :
-    CheckTranslated.bindingReferenceErrors.alt_556 (HsSet.fromList P) (HsSet.fromList A) (eAlt a) =
+    CheckTranslated.bindingReferenceErrors.alt_642 (HsSet.fromList P) (HsSet.fromList A) (eAlt a) =
       (((CheckGroups.altCodes a).flatMap fun (kind, left, l0, code) =>
         ((oracleE g ty).codeVariables l0 code).flatMap fun (l, n) =>
           if !P.contains n && A.contains n && !left.contains n then
             [CheckGroups.diag l (CheckGroups.refMessage kind n (CheckGroups.topBound a.items) (CheckGroups.boundIn a.items))]
           else [])).map eDiag := by
   obtain ⟨loc, items, action, ctor⟩ := a
-  simp only [CheckTranslated.bindingReferenceErrors.alt_556, eAlt, CheckTranslated.Alt.altItems,
+  simp only [CheckTranslated.bindingReferenceErrors.alt_642, eAlt, CheckTranslated.Alt.altItems,
     CheckTranslated.Alt.altAction, HsList.concatMap, HsList.append]
   rw [eItems_map, flatMap_bind_eq _ (by intro l b e; cases b <;> rfl), ← eItems_map, boundIn_eq, codes_e]
   have step : ∀ (L : List CheckGroups.Code),
@@ -1298,7 +1298,7 @@ theorem alt_e (hcv : CvNonNeg) (g : CheckGroups.Grammar) (ty : String → String
         | .Located l n => if HsSet.notMember n (HsSet.fromList P) = true then
             (if HsSet.member n (HsSet.fromList A) = true then
               (if HsSet.notMember n x.2.1 = true then
-                [CheckTranslated.Diagnostic.DiagnosticWith l [CheckTranslated.MessagePart.Words (CheckTranslated.bindingReferenceErrors.message_568 x.1 n
+                [CheckTranslated.Diagnostic.DiagnosticWith l [CheckTranslated.MessagePart.Words (CheckTranslated.bindingReferenceErrors.message_654 x.1 n
                   (HsSet.fromList (CheckGroups.topBound items)) (HsSet.fromList (CheckGroups.exprBound.boundIn items)))]]
                 else []) else []) else [])
         (CheckTranslated.Peg_Grammar_codeVariables x.2.2.locOf x.2.2.unLoc)) (L.map eCode) =
@@ -1319,7 +1319,7 @@ theorem bindingReferenceErrors_of (hcv : CvNonNeg) (g : CheckGroups.Grammar) (ty
     (r : CheckGroups.Rule) :
     CheckTranslated.bindingReferenceErrors (eRule ty r) =
       (CheckGroups.bindingReferenceErrors (oracleE g ty).codeVariables r).map eDiag := by
-  have hA : HsList.concatMap (fun a => CheckTranslated.bindingReferenceErrors.boundIn_594 (CheckTranslated.Alt.altItems a))
+  have hA : HsList.concatMap (fun a => CheckTranslated.bindingReferenceErrors.boundIn_680 (CheckTranslated.Alt.altItems a))
       ((eRule ty r).ruleAlts) = r.alts.flatMap (fun a => CheckGroups.boundIn a.items) := by
     simp only [ruleAlts_e, HsList.concatMap, List.flatMap_map]
     congr 1
