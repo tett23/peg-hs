@@ -16,20 +16,20 @@ open PegHs.LabelCheck
 
 /-! ## Known prefixes -/
 
-theorem literalsOnly_e (e : Expr) : LabelsTranslated.knownStrings.literalsOnly_831 (eExpr e) = literalsOnly e := by
-  cases e <;> simp [LabelsTranslated.knownStrings.literalsOnly_831, literalsOnly, eExpr]
+theorem literalsOnly_e (e : Expr) : LabelsTranslated.knownStrings.literalsOnly_828 (eExpr e) = literalsOnly e := by
+  cases e <;> simp [LabelsTranslated.knownStrings.literalsOnly_828, literalsOnly, eExpr]
 
 theorem sequence_eq : ∀ (xs : List (List String)), HsList.sequence xs = sequenceL xs
   | [] => rfl
   | x :: xs => by simp [HsList.sequence, sequenceL, sequence_eq xs]
 
 theorem sequenceLiterals_e (is : List Item) :
-    LabelsTranslated.knownStrings.sequenceLiterals_830 (eItems is) = sequenceLiterals is := by
-  simp only [LabelsTranslated.knownStrings.sequenceLiterals_830, sequenceLiterals, HsMaybe.fmap]
-  have : HsMaybe.mapM (fun i => LabelsTranslated.knownStrings.literalsOnly_831 (LabelsTranslated.Item.itemExpr i))
+    LabelsTranslated.knownStrings.sequenceLiterals_827 (eItems is) = sequenceLiterals is := by
+  simp only [LabelsTranslated.knownStrings.sequenceLiterals_827, sequenceLiterals, HsMaybe.fmap]
+  have : HsMaybe.mapM (fun i => LabelsTranslated.knownStrings.literalsOnly_828 (LabelsTranslated.Item.itemExpr i))
       (eItems is) = is.mapM (fun i => literalsOnly (itemExpr i)) := by
     rw [eItems_map]
-    have := mapM_e (fun i => LabelsTranslated.knownStrings.literalsOnly_831 (LabelsTranslated.Item.itemExpr i))
+    have := mapM_e (fun i => LabelsTranslated.knownStrings.literalsOnly_828 (LabelsTranslated.Item.itemExpr i))
       (fun i => literalsOnly (itemExpr i)) eItem id is
       (fun i _ => by simp [eItem, LabelsTranslated.Item.itemExpr, literalsOnly_e, itemExpr])
     simpa using this
@@ -37,17 +37,17 @@ theorem sequenceLiterals_e (is : List Item) :
   cases is.mapM (fun i => literalsOnly (itemExpr i)) <;> simp [sequence_eq, HsText.concat]
 
 theorem literals_e {tc : LabelsTranslated.Ctx} {mc : Ctx} (h : CtxCorr tc mc) :
-    (e : Expr) → LabelsTranslated.knownStrings.literals_823 tc (eExpr e) = literals mc e
-  | .lit t w => by simp [eExpr, LabelsTranslated.knownStrings.literals_823, literals]
-  | .capture x => by simp only [eExpr]; rw [LabelsTranslated.knownStrings.literals_823, literals, literals_e h x]
-  | .label l x n => by simp only [eExpr]; rw [LabelsTranslated.knownStrings.literals_823, literals, literals_e h x]
-  | .discard x => by simp only [eExpr]; rw [LabelsTranslated.knownStrings.literals_823, literals, literals_e h x]
+    (e : Expr) → LabelsTranslated.knownStrings.literals_820 tc (eExpr e) = literals mc e
+  | .lit t w => by simp [eExpr, LabelsTranslated.knownStrings.literals_820, literals]
+  | .capture x => by simp only [eExpr]; rw [LabelsTranslated.knownStrings.literals_820, literals, literals_e h x]
+  | .label l x n => by simp only [eExpr]; rw [LabelsTranslated.knownStrings.literals_820, literals, literals_e h x]
+  | .discard x => by simp only [eExpr]; rw [LabelsTranslated.knownStrings.literals_820, literals, literals_e h x]
   | .ref l n args => by
     cases args with
-    | cons a as => simp [eExpr, LabelsTranslated.knownStrings.literals_823, literals]
+    | cons a as => simp [eExpr, LabelsTranslated.knownStrings.literals_820, literals]
     | nil =>
       simp only [eExpr, List.map_nil]
-      rw [LabelsTranslated.knownStrings.literals_823, literals]
+      rw [LabelsTranslated.knownStrings.literals_820, literals]
       have hr := h.rules n
       revert hr
       cases HsMap.lookup n tc.ctxRules with
@@ -66,11 +66,11 @@ theorem literals_e {tc : LabelsTranslated.Ctx} {mc : Ctx} (h : CtxCorr tc mc) :
           have := congrArg List.length hr.items
           simp [eAlts_map] at this
           cases h1 : tr.ruleAlts <;> cases h2 : mr.alts <;> simp_all
-        have hmap : HsMaybe.mapM (fun a => LabelsTranslated.knownStrings.sequenceLiterals_830
+        have hmap : HsMaybe.mapM (fun a => LabelsTranslated.knownStrings.sequenceLiterals_827
             (LabelsTranslated.Alt.altItems a)) tr.ruleAlts = mr.alts.mapM (fun a => sequenceLiterals a.items) := by
-          rw [mapM_map (fun is => LabelsTranslated.knownStrings.sequenceLiterals_830 is), hr.items, eAlts_map,
+          rw [mapM_map (fun is => LabelsTranslated.knownStrings.sequenceLiterals_827 is), hr.items, eAlts_map,
             List.map_map]
-          have := mapM_e (fun is => LabelsTranslated.knownStrings.sequenceLiterals_830 is)
+          have := mapM_e (fun is => LabelsTranslated.knownStrings.sequenceLiterals_827 is)
             (fun a => sequenceLiterals a.items) (fun a => eItems a.items) id mr.alts
             (fun a _ => by simp [sequenceLiterals_e])
           simpa [Function.comp_def] using this
@@ -80,14 +80,14 @@ theorem literals_e {tc : LabelsTranslated.Ctx} {mc : Ctx} (h : CtxCorr tc mc) :
           simp only [hlen, he', Bool.not_false, ↓reduceIte, Bool.false_eq_true, HsMaybe.fmap, hmap]
           cases mr.alts.mapM (fun a => sequenceLiterals a.items) <;> simp [HsList.concat]
   | .group .. | .cls .. | .any | .star _ | .plus _ | .opt _ | .and _ | .not _ | .pred .. | .template .. => by
-    simp [eExpr, LabelsTranslated.knownStrings.literals_823, literals]
+    simp [eExpr, LabelsTranslated.knownStrings.literals_820, literals]
 
 theorem knownGo_e {tc : LabelsTranslated.Ctx} {mc : Ctx} (h : CtxCorr tc mc) : ∀ (items : List Item),
-    LabelsTranslated.knownStrings.go_819 tc (eItems items) = (knownGo mc items).map String.ofList
-  | [] => by simp [eItems, LabelsTranslated.knownStrings.go_819, knownGo]
+    LabelsTranslated.knownStrings.go_816 tc (eItems items) = (knownGo mc items).map String.ofList
+  | [] => by simp [eItems, LabelsTranslated.knownStrings.go_816, knownGo]
   | (l, b, e) :: rest => by
     simp only [eItems]
-    rw [LabelsTranslated.knownStrings.go_819, knownGo]
+    rw [LabelsTranslated.knownStrings.go_816, knownGo]
     simp only [LabelsTranslated.Item.itemExpr, literals_e h, itemExpr]
     cases literals mc e with
     | none => simp
@@ -166,7 +166,7 @@ theorem flatMap_congr_mem {α β : Type} {f g : α → List β} : ∀ {l : List 
   | x :: xs, h => by
     simp only [List.flatMap_cons, h x (by simp), flatMap_congr_mem (fun y hy => h y (List.mem_cons_of_mem _ hy))]
 
-theorem isOk_e (r : Sim) : LabelsTranslated.simExpr.isOk_895 (eSim r) = isOk r := by
+theorem isOk_e (r : Sim) : LabelsTranslated.simExpr.isOk_892 (eSim r) = isOk r := by
   cases r <;> rfl
 
 theorem sim_eq_fail (r : Sim) : HsBase.eq (eSim r) LabelsTranslated.Sim.SFail = (r == .fail) := by
@@ -181,11 +181,11 @@ theorem sim_ne_fail (r : Sim) : HsBase.ne (eSim r) LabelsTranslated.Sim.SFail = 
   cases r <;> rfl
 
 theorem one_e (p : HsChar → Bool) (q : Char → Bool) (hpq : ∀ c, p (HsChar.ofChar c) = q c) (t : List Char) :
-    LabelsTranslated.simExpr.one_892 (String.ofList t) p = (one q t).map eSim := by
+    LabelsTranslated.simExpr.one_889 (String.ofList t) p = (one q t).map eSim := by
   cases t with
-  | nil => simp [LabelsTranslated.simExpr.one_892, one, uncons_toList, String.toList_ofList, eSim]
+  | nil => simp [LabelsTranslated.simExpr.one_889, one, uncons_toList, String.toList_ofList, eSim]
   | cons c cs =>
-    simp only [LabelsTranslated.simExpr.one_892, one, uncons_toList, String.toList_ofList, hpq]
+    simp only [LabelsTranslated.simExpr.one_889, one, uncons_toList, String.toList_ofList, hpq]
     split <;> simp [eSim]
 
 
@@ -194,7 +194,7 @@ theorem allFail_e (rs : List Sim) :
   simp [HsList.all, List.all_map, Function.comp_def, sim_eq_fail]
 
 theorem allOk_e (rs : List Sim) :
-    HsList.all (fun r => LabelsTranslated.simExpr.isOk_895 r) (rs.map eSim) = rs.all isOk := by
+    HsList.all (fun r => LabelsTranslated.simExpr.isOk_892 r) (rs.map eSim) = rs.all isOk := by
   simp [HsList.all, List.all_map, Function.comp_def, isOk_e]
 
 theorem notElemFail_e (rs : List Sim) :
@@ -296,7 +296,7 @@ theorem simExpr_ev (h : CtxCorr tc mc)
   | .ref l n args => by
     by_cases hd : d > 0
     · have hall : Eventually (fun f => ∀ alts, expandCall mc n args = some alts →
-          LabelsTranslated.simExpr.choice_898 f tc (String.ofList t) ((d - 1 : Nat) : Int) (eAlts alts) =
+          LabelsTranslated.simExpr.choice_895 f tc (String.ofList t) ((d - 1 : Nat) : Int) (eAlts alts) =
             (choice mc (d - 1) t alts).map eSim) := by
         cases hx : expandCall mc n args with
         | none => exact Eventually.of (fun _ alts h => by cases h)
@@ -336,7 +336,7 @@ theorem simExpr_ev (h : CtxCorr tc mc)
   | .plus x => by
     obtain ⟨N1, h1⟩ := simExpr_ev h hE d t x
     have hres : Eventually (fun f => ∀ r ∈ simExpr mc d t x, ∀ t', r = .ok t' →
-        LabelsTranslated.simExpr.star_905 f tc d (eExpr x) (String.ofList t') = (star mc d x t').map eSim) :=
+        LabelsTranslated.simExpr.star_902 f tc d (eExpr x) (String.ofList t') = (star mc d x t').map eSim) :=
       Eventually.forall_mem _ (fun r _ => match r with
         | .ok t' => (star_ev h hE d x t').mono (fun f hf t'' he => by cases he; exact hf)
         | .fail => Eventually.of (fun _ _ he => by cases he)
@@ -437,7 +437,7 @@ theorem simSeq_ev (h : CtxCorr tc mc)
     apply flatMap_congr_mem
     intro r hr
     obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
-    rw [LabelsTranslated.simSeq.next__855.eq_def]
+    rw [LabelsTranslated.simSeq.next__852.eq_def]
     cases r with
     | ok t' => simp only [eSim]; exact h2 k (by omega) _ hr t' rfl
     | fail => rfl
@@ -448,18 +448,18 @@ theorem choice_ev (h : CtxCorr tc mc)
     (hE : ∀ f, E ≤ f → ∀ (name : String) (args : List (Loc × String)),
       LabelsTranslated.expandCall f tc name (args.map eLocated) = (expandCall mc name args).map eAlts)
     (d : Nat) (t : List Char) : (alts : List (List Item)) → Eventually (fun f =>
-      LabelsTranslated.simExpr.choice_898 f tc (String.ofList t) d (eAlts alts) = (choice mc d t alts).map eSim)
+      LabelsTranslated.simExpr.choice_895 f tc (String.ofList t) d (eAlts alts) = (choice mc d t alts).map eSim)
   | [] => by
     refine ⟨1, fun f hf => ?_⟩
     obtain ⟨m, rfl⟩ : ∃ m, f = m + 1 := ⟨f - 1, by omega⟩
-    rw [LabelsTranslated.simExpr.choice_898.eq_def, choice]
+    rw [LabelsTranslated.simExpr.choice_895.eq_def, choice]
     rfl
   | alt :: rest => by
     obtain ⟨N1, h1⟩ := simSeq_ev h hE d t alt
     obtain ⟨N2, h2⟩ := choice_ev h hE d t rest
     refine ⟨max N1 N2 + 1, fun f hf => ?_⟩
     obtain ⟨m, rfl⟩ : ∃ m, f = m + 1 := ⟨f - 1, by omega⟩
-    rw [LabelsTranslated.simExpr.choice_898.eq_def, choice]
+    rw [LabelsTranslated.simExpr.choice_895.eq_def, choice]
     simp only [eAlts, h1 m (by omega), h2 m (by omega), allFail_e, notElemFail_e]
     split
     · rfl
@@ -472,10 +472,10 @@ theorem star_ev (h : CtxCorr tc mc)
     (hE : ∀ f, E ≤ f → ∀ (name : String) (args : List (Loc × String)),
       LabelsTranslated.expandCall f tc name (args.map eLocated) = (expandCall mc name args).map eAlts)
     (d : Nat) (x : Expr) (t : List Char) : Eventually (fun f =>
-      LabelsTranslated.simExpr.star_905 f tc d (eExpr x) (String.ofList t) = (star mc d x t).map eSim) := by
+      LabelsTranslated.simExpr.star_902 f tc d (eExpr x) (String.ofList t) = (star mc d x t).map eSim) := by
     obtain ⟨N1, h1⟩ := simExpr_ev h hE d t x
     have hres : Eventually (fun f => ∀ r ∈ simExpr mc d t x, ∀ t'', r = .ok t'' → t''.length < t.length →
-        LabelsTranslated.simExpr.star_905 f tc d (eExpr x) (String.ofList t'') = (star mc d x t'').map eSim) :=
+        LabelsTranslated.simExpr.star_902 f tc d (eExpr x) (String.ofList t'') = (star mc d x t'').map eSim) :=
       Eventually.forall_mem _ (fun r _ => match r with
         | .ok t'' => if hl : t''.length < t.length then
             (star_ev h hE d x t'').mono (fun f hf t3 he _ => by cases he; exact hf)
@@ -485,7 +485,7 @@ theorem star_ev (h : CtxCorr tc mc)
     obtain ⟨N2, h2⟩ := hres
     refine ⟨max N1 N2 + 1, fun f hf => ?_⟩
     obtain ⟨m, rfl⟩ : ∃ m, f = m + 1 := ⟨f - 1, by omega⟩
-    rw [LabelsTranslated.simExpr.star_905.eq_def, star]
+    rw [LabelsTranslated.simExpr.star_902.eq_def, star]
     simp only [h1 m (by omega), HsList.concatMap, List.flatMap_map]
     rw [← capSim_e, List.map_flatMap]
     congr 1
@@ -574,11 +574,11 @@ theorem compareWith_ev (h : CtxCorr tc mc)
     (hE : ∀ f, E ≤ f → ∀ (name : String) (args : List (Loc × String)),
       LabelsTranslated.expandCall f tc name (args.map eLocated) = (expandCall mc name args).map eAlts)
     (matched : List Item) (k : CharSet) (a' : List Item) :
-    Eventually (fun f => ∀ al, LabelsTranslated.failed.compareWith_544 f tc (eItems matched) (eCS k) (eLoc al) (eItems a') =
+    Eventually (fun f => ∀ al, LabelsTranslated.failed.compareWith_541 f tc (eItems matched) (eCS k) (eLoc al) (eItems a') =
       eVerdict (mCompareWith mc matched k al a')) := by
   refine (knownFails_ev h hE (matched.drop (commonPrefix matched a')) (a'.drop (commonPrefix matched a'))).mono
     (fun f hf al => ?_)
-  simp only [LabelsTranslated.failed.compareWith_544, mCompareWith, commonPrefix_e, eItems_drop, kAt_e h,
+  simp only [LabelsTranslated.failed.compareWith_541, mCompareWith, commonPrefix_e, eItems_drop, kAt_e h,
     seqAbs_e h.pass, possible_e, meets_e, HsBase.and, HsBase.not, hf]
   split <;> simp [eVerdict, HsText.append, showLoc_e, String.append_assoc]
 
@@ -586,15 +586,15 @@ theorem laterCheck_ev (h : CtxCorr tc mc)
     (hE : ∀ f, E ≤ f → ∀ (name : String) (args : List (Loc × String)),
       LabelsTranslated.expandCall f tc name (args.map eLocated) = (expandCall mc name args).map eAlts)
     (items : List Item) (j : Nat) (matched : List Item) (k : CharSet) (p : Nat × Loc × List Item) :
-    Eventually (fun f => LabelsTranslated.failed.laterCheck_541 f tc (eItems items) j (eItems matched) (eCS k)
+    Eventually (fun f => LabelsTranslated.failed.laterCheck_538 f tc (eItems items) j (eItems matched) (eCS k)
       (eLoc p.2.1, eItems p.2.2) = eVerdict (mLaterCheck mc items j matched k p)) := by
   have hall : Eventually (fun f => ∀ a' ∈ expansions mc expandDepth matched p.2.2, ∀ al,
-      LabelsTranslated.failed.compareWith_544 f tc (eItems matched) (eCS k) (eLoc al) (eItems a') =
+      LabelsTranslated.failed.compareWith_541 f tc (eItems matched) (eCS k) (eLoc al) (eItems a') =
         eVerdict (mCompareWith mc matched k al a')) :=
     Eventually.forall_mem _ (fun a' _ => compareWith_ev h hE matched k a')
   obtain ⟨N, hN⟩ := hall
   refine ⟨max N E, fun f hf => ?_⟩
-  simp only [LabelsTranslated.failed.laterCheck_541, mLaterCheck, commonPrefix_e, HsInt.gt]
+  simp only [LabelsTranslated.failed.laterCheck_538, mLaterCheck, commonPrefix_e, HsInt.gt]
   by_cases hc : commonPrefix items p.2.2 > j
   · have hc' : decide ((commonPrefix items p.2.2 : Int) > (j : Int)) = true := by simp; omega
     simp [hc, hc', eVerdict]

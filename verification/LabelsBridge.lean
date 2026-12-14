@@ -209,8 +209,8 @@ theorem identChar_e (c : Char) : LabelsTranslated.identChar (HsChar.ofChar c) = 
   simp only [HsChar.ofChar, inRanges_nat, PegHs.AssembleChars.isAlphaNum, Bool.or_assoc]
 
 theorem identStart_e (c : Char) :
-    LabelsTranslated.identifiers.identStart_718 (HsChar.ofChar c) = identStart c := by
-  simp only [LabelsTranslated.identifiers.identStart_718, identStart, HsBase.or, HsBase.eq, HsChar.isAlpha]
+    LabelsTranslated.identifiers.identStart_715 (HsChar.ofChar c) = identStart c := by
+  simp only [LabelsTranslated.identifiers.identStart_715, identStart, HsBase.or, HsBase.eq, HsChar.isAlpha]
   rw [hsChar_eq_ofNat c 95 (by decide) (by decide)]
   simp only [HsChar.ofChar, inRanges_nat, PegHs.AssembleChars.isAlpha]
 
@@ -1011,29 +1011,29 @@ end
 
 mutual
 theorem leftCallsCalls_e {s : HsSet String} {k : List String} (h : SetCorr s k) :
-    (e : Expr) → LabelsTranslated.leftCalls.calls_970 s (eExpr e) = leftCallsCalls k e
-  | .ref l n as => by rw [eExpr, LabelsTranslated.leftCalls.calls_970, leftCallsCalls]
+    (e : Expr) → LabelsTranslated.leftCalls.calls_967 s (eExpr e) = leftCallsCalls k e
+  | .ref l n as => by rw [eExpr, LabelsTranslated.leftCalls.calls_967, leftCallsCalls]
   | .group alts => by
-    rw [eExpr, LabelsTranslated.leftCalls.calls_970, leftCallsCalls]
+    rw [eExpr, LabelsTranslated.leftCalls.calls_967, leftCallsCalls]
     exact leftCallsAlts_e h alts
   | .star x | .plus x | .opt x | .and x | .not x | .capture x | .discard x | .label _ x _ => by
-    rw [eExpr, LabelsTranslated.leftCalls.calls_970, leftCallsCalls] <;> exact leftCallsCalls_e h x
+    rw [eExpr, LabelsTranslated.leftCalls.calls_967, leftCallsCalls] <;> exact leftCallsCalls_e h x
   | .lit .. | .cls .. | .any | .pred .. | .template .. => by
-    rw [eExpr, LabelsTranslated.leftCalls.calls_970, leftCallsCalls] <;> simp
+    rw [eExpr, LabelsTranslated.leftCalls.calls_967, leftCallsCalls] <;> simp
 termination_by e => sizeOf e
 
 theorem leftCallsGo_e {s : HsSet String} {k : List String} (h : SetCorr s k) :
-    (is : List Item) → LabelsTranslated.leftCalls.go_968 s (eItems is) = leftCallsCalls.leftCallsGo k is
-  | [] => by rw [eItems, LabelsTranslated.leftCalls.go_968, leftCallsCalls.leftCallsGo]
+    (is : List Item) → LabelsTranslated.leftCalls.go_965 s (eItems is) = leftCallsCalls.leftCallsGo k is
+  | [] => by rw [eItems, LabelsTranslated.leftCalls.go_965, leftCallsCalls.leftCallsGo]
   | (l, b, e) :: is => by
-    rw [eItems, LabelsTranslated.leftCalls.go_968, leftCallsCalls.leftCallsGo]
+    rw [eItems, LabelsTranslated.leftCalls.go_965, leftCallsCalls.leftCallsGo]
     simp only [LabelsTranslated.Item.itemExpr, HsList.append, leftCallsCalls_e h e, nullableExpr_e h e,
       leftCallsGo_e h is]
 termination_by is => sizeOf is
 
 theorem leftCallsAlts_e {s : HsSet String} {k : List String} (h : SetCorr s k) :
     (as : List (List Item)) →
-      HsList.concatMap (fun a => LabelsTranslated.leftCalls.go_968 s a) (eAlts as) =
+      HsList.concatMap (fun a => LabelsTranslated.leftCalls.go_965 s a) (eAlts as) =
         leftCallsCalls.leftCallsAlts k as
   | [] => by simp [eAlts, leftCallsCalls.leftCallsAlts, HsList.concatMap]
   | a :: as => by
@@ -1866,13 +1866,13 @@ theorem nullableGo_e {rulesT : List LabelsTranslated.Rule} {rulesM : List Rule} 
     ∀ (b : Nat) (k : List String) (hk : Sub k (nullStep rulesM k)) (s : HsSet String),
       ((rulesM.map (·.name)).filter (fun x => !k.contains x)).length ≤ b → SetCorr s k →
       ∀ fuel, b + 1 ≤ fuel →
-        SetCorr (LabelsTranslated.nullableRules.go_948 fuel rulesT s) (nullableGo rulesM k hk) := by
+        SetCorr (LabelsTranslated.nullableRules.go_945 fuel rulesT s) (nullableGo rulesM k hk) := by
   intro b
   induction b with
   | zero =>
     intro k hk s hb hs fuel hf
     obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
-    rw [LabelsTranslated.nullableRules.go_948, nullableGo]
+    rw [LabelsTranslated.nullableRules.go_945, nullableGo]
     simp only [nullStep_e hr hs]
     rw [setCorr_beq (setCorr_fromList _) hs]
     by_cases he : setEq (nullStep rulesM k) k = true
@@ -1883,7 +1883,7 @@ theorem nullableGo_e {rulesT : List LabelsTranslated.Rule} {rulesM : List Rule} 
   | succ b ih =>
     intro k hk s hb hs fuel hf
     obtain ⟨f, rfl⟩ : ∃ f, fuel = f + 1 := ⟨fuel - 1, by omega⟩
-    rw [LabelsTranslated.nullableRules.go_948, nullableGo]
+    rw [LabelsTranslated.nullableRules.go_945, nullableGo]
     simp only [nullStep_e hr hs]
     rw [setCorr_beq (setCorr_fromList _) hs]
     by_cases he : setEq (nullStep rulesM k) k = true
@@ -1973,24 +1973,24 @@ theorem scc_map {α β : Type} [Inhabited α] [Inhabited β] (f : α → β) (hf
 
 theorem altCalls_e {s : HsSet String} {k : List String} (h : SetCorr s k) {tr : LabelsTranslated.Rule} {mr : Rule}
     (hc : RuleCorr tr mr) :
-    tr.ruleAlts.map (LabelsTranslated.leftRecursion.altCalls_922 s) = mr.alts.map (fun a => leftCalls k a.items) := by
-  have : tr.ruleAlts.map (LabelsTranslated.leftRecursion.altCalls_922 s) =
+    tr.ruleAlts.map (LabelsTranslated.leftRecursion.altCalls_919 s) = mr.alts.map (fun a => leftCalls k a.items) := by
+  have : tr.ruleAlts.map (LabelsTranslated.leftRecursion.altCalls_919 s) =
       (tr.ruleAlts.map LabelsTranslated.Alt.altItems).map (LabelsTranslated.leftCalls s) := by
-    simp [List.map_map, Function.comp_def, LabelsTranslated.leftRecursion.altCalls_922]
+    simp [List.map_map, Function.comp_def, LabelsTranslated.leftRecursion.altCalls_919]
   rw [this, hc.items, eAlts_map, List.map_map, List.map_map]
   apply List.map_congr_left
   intro a _
   simp [leftCalls_e h]
 
 theorem edges_e {s : HsSet String} {k : List String} (h : SetCorr s k) {tr : LabelsTranslated.Rule} {mr : Rule}
-    (hc : RuleCorr tr mr) : LabelsTranslated.leftRecursion.edges_923 s tr = lrEdges k mr := by
-  simp only [LabelsTranslated.leftRecursion.edges_923, lrEdges, HsList.concatMap]
+    (hc : RuleCorr tr mr) : LabelsTranslated.leftRecursion.edges_920 s tr = lrEdges k mr := by
+  simp only [LabelsTranslated.leftRecursion.edges_920, lrEdges, HsList.concatMap]
   congr 2
   rw [List.flatMap_def, List.flatMap_def]
   exact congrArg List.flatten (altCalls_e h hc)
 
 theorem defaultRule_edges (s : HsSet String) :
-    ((default : LabelsTranslated.Rule).ruleName, LabelsTranslated.leftRecursion.edges_923 s default) =
+    ((default : LabelsTranslated.Rule).ruleName, LabelsTranslated.leftRecursion.edges_920 s default) =
       (default : String × List String) := rfl
 
 theorem singleton_fromList (x : String) : HsSet.singleton x = HsSet.fromList [x] := rfl
@@ -2020,8 +2020,8 @@ structure LrCorr (t : HsSet String × HsSet String × (String → Int → Bool))
 theorem sccs_e {rulesT : List LabelsTranslated.Rule} {rulesM : List Rule} (hr : RulesCorr rulesT rulesM)
     {s : HsSet String} {k : List String} (h : SetCorr s k) :
     (HsGraph.stronglyConnComp (HsList.concatMap (fun r => [(r, r.ruleName,
-        LabelsTranslated.leftRecursion.edges_923 s r)]) rulesT)).map
-      (sccMap fun r => (r.ruleName, LabelsTranslated.leftRecursion.edges_923 s r)) = lrSccs k rulesM := by
+        LabelsTranslated.leftRecursion.edges_920 s r)]) rulesT)).map
+      (sccMap fun r => (r.ruleName, LabelsTranslated.leftRecursion.edges_920 s r)) = lrSccs k rulesM := by
   rw [← scc_map _ (defaultRule_edges s)]
   simp only [lrSccs, HsList.concatMap, flatMap_single, List.map_map]
   congr 1
@@ -2034,7 +2034,7 @@ def tComps (s : HsSet String) (sccs : List (HsSCC LabelsTranslated.Rule)) : List
       | r => [((LabelsTranslated.Rule.ruleName r), (HsSet.fromList (List.map LabelsTranslated.Rule.ruleName rs)))])) rs)]
     | _ => [])) sccs)) (HsList.concatMap (fun ν222 => (match ν222 with
     | (HsSCC.AcyclicSCC r) => (if (HsList.elem (LabelsTranslated.Rule.ruleName r)
-        ((LabelsTranslated.leftRecursion.edges_923 s) r)) then
+        ((LabelsTranslated.leftRecursion.edges_920 s) r)) then
         [((LabelsTranslated.Rule.ruleName r), (HsSet.singleton (LabelsTranslated.Rule.ruleName r)))] else [])
     | _ => [])) sccs)
 
@@ -2046,22 +2046,22 @@ def tLeftRecursion (fuel : Nat) (rules : List LabelsTranslated.Rule) :
   let nullable : HsSet String := LabelsTranslated.nullableRules fuel rules
   let sccs : List (HsSCC LabelsTranslated.Rule) := HsGraph.stronglyConnComp (HsList.concatMap (fun ν219 =>
     (match ν219 with
-    | r => [(r, (LabelsTranslated.Rule.ruleName r), ((LabelsTranslated.leftRecursion.edges_923 nullable) r))])) rules)
+    | r => [(r, (LabelsTranslated.Rule.ruleName r), ((LabelsTranslated.leftRecursion.edges_920 nullable) r))])) rules)
   let component : HsMap String (HsSet String) := HsMap.fromList (tComps nullable sccs)
   let inLr : HsSet String := HsMap.keysSet component
   let direct : HsSet String := HsSet.fromList (HsList.concatMap (fun ν223 => (match ν223 with
     | r => (if (HsSet.member (LabelsTranslated.Rule.ruleName r) inLr) then
-        (if ((LabelsTranslated.leftRecursion.isDirect_930 component ruleMap nullable) r) then
+        (if ((LabelsTranslated.leftRecursion.isDirect_927 component ruleMap nullable) r) then
           [(LabelsTranslated.Rule.ruleName r)] else []) else []))) rules)
   let other : HsSet String := HsSet.difference inLr direct
-  (direct, other, (fun ν224 ν225 => ((LabelsTranslated.leftRecursion.growing_927 component ruleMap nullable) ν224 ν225)))
+  (direct, other, (fun ν224 ν225 => ((LabelsTranslated.leftRecursion.growing_924 component ruleMap nullable) ν224 ν225)))
 
 theorem tLeftRecursion_eq (fuel : Nat) (rules : List LabelsTranslated.Rule) :
     LabelsTranslated.leftRecursion fuel rules = tLeftRecursion fuel rules := rfl
 
 theorem comps_e (sccs : List (HsSCC LabelsTranslated.Rule)) (s : HsSet String) :
     tComps s sccs =
-      (lrComps (sccs.map (sccMap fun r => (r.ruleName, LabelsTranslated.leftRecursion.edges_923 s r)))).map
+      (lrComps (sccs.map (sccMap fun r => (r.ruleName, LabelsTranslated.leftRecursion.edges_920 s r)))).map
         fun p => (p.1, HsSet.fromList p.2) := by
   simp only [tComps, lrComps, HsList.append, HsList.concat, HsList.concatMap, List.map_append]
   congr 1
@@ -2087,10 +2087,10 @@ theorem comps_e (sccs : List (HsSCC LabelsTranslated.Rule)) (s : HsSet String) :
 theorem growing_e {compT : HsMap String (HsSet String)} {rmT : HsMap String LabelsTranslated.Rule}
     {nT : HsSet String} {comps : List (String × List String)} {calls : List (String × List (List String))}
     (hcomp : ∀ n, HsMap.lookup n compT = (findLast comps n).map HsSet.fromList)
-    (hrm : ∀ n, (HsMap.lookup n rmT).map (fun r => r.ruleAlts.map (LabelsTranslated.leftRecursion.altCalls_922 nT)) =
+    (hrm : ∀ n, (HsMap.lookup n rmT).map (fun r => r.ruleAlts.map (LabelsTranslated.leftRecursion.altCalls_919 nT)) =
       findLast calls n) (n : String) (i : Nat) :
-    LabelsTranslated.leftRecursion.growing_927 compT rmT nT n i = growingIn ⟨calls, comps⟩ n i := by
-  simp only [LabelsTranslated.leftRecursion.growing_927, growingIn, componentIn, hcomp, ← hrm, HsList.drop]
+    LabelsTranslated.leftRecursion.growing_924 compT rmT nT n i = growingIn ⟨calls, comps⟩ n i := by
+  simp only [LabelsTranslated.leftRecursion.growing_924, growingIn, componentIn, hcomp, ← hrm, HsList.drop]
   cases findLast comps n with
   | none => simp
   | some c =>
@@ -2129,10 +2129,10 @@ def mDirectAlt (growing : String → Nat → Bool) (name : String) (p : Nat × A
 
 theorem isDirect_unfold (compT : HsMap String (HsSet String)) (rmT : HsMap String LabelsTranslated.Rule)
     (nT : HsSet String) (r : LabelsTranslated.Rule) :
-    LabelsTranslated.leftRecursion.isDirect_930 compT rmT nT r =
+    LabelsTranslated.leftRecursion.isDirect_927 compT rmT nT r =
       (match HsMap.lookup r.ruleName compT with
         | some comp => HsBase.and (HsBase.eq comp (HsSet.singleton r.ruleName))
-            (HsList.and (HsList.concatMap (tDirectAlt (LabelsTranslated.leftRecursion.growing_927 compT rmT nT)
+            (HsList.and (HsList.concatMap (tDirectAlt (LabelsTranslated.leftRecursion.growing_924 compT rmT nT)
               r.ruleName) (HsList.zipFrom 0 r.ruleAlts)))
         | none => false) := rfl
 
@@ -2177,9 +2177,9 @@ theorem setEq_single (comp : List String) (name : String) :
 theorem isDirect_e {compT : HsMap String (HsSet String)} {rmT : HsMap String LabelsTranslated.Rule}
     {nT : HsSet String} {comps : List (String × List String)} {calls : List (String × List (List String))}
     (hcomp : ∀ n, HsMap.lookup n compT = (findLast comps n).map HsSet.fromList)
-    (hrm : ∀ n, (HsMap.lookup n rmT).map (fun r => r.ruleAlts.map (LabelsTranslated.leftRecursion.altCalls_922 nT)) =
+    (hrm : ∀ n, (HsMap.lookup n rmT).map (fun r => r.ruleAlts.map (LabelsTranslated.leftRecursion.altCalls_919 nT)) =
       findLast calls n) {tr : LabelsTranslated.Rule} {mr : Rule} (hc : RuleCorr tr mr) :
-    LabelsTranslated.leftRecursion.isDirect_930 compT rmT nT tr = isDirectIn ⟨calls, comps⟩ mr := by
+    LabelsTranslated.leftRecursion.isDirect_927 compT rmT nT tr = isDirectIn ⟨calls, comps⟩ mr := by
   rw [isDirect_unfold, isDirectIn_unfold, hc.name, hcomp]
   simp only [componentIn]
   cases findLast comps mr.name with
@@ -2189,17 +2189,17 @@ theorem isDirect_e {compT : HsMap String (HsSet String)} {rmT : HsMap String Lab
     rw [singleton_fromList, setCorr_beq (setCorr_fromList c) (setCorr_fromList [mr.name]), setEq_single]
     congr 1
     rw [← hc.name]
-    exact directAlts_e (LabelsTranslated.leftRecursion.growing_927 compT rmT nT) (growingIn ⟨calls, comps⟩)
+    exact directAlts_e (LabelsTranslated.leftRecursion.growing_924 compT rmT nT) (growingIn ⟨calls, comps⟩)
       (growing_e hcomp hrm) tr.ruleName tr.ruleAlts mr.alts 0 hc.items
 
 theorem direct_e {compT : HsMap String (HsSet String)} {rmT : HsMap String LabelsTranslated.Rule}
     {nT : HsSet String} {comps : List (String × List String)} {calls : List (String × List (List String))}
     (hcomp : ∀ n, HsMap.lookup n compT = (findLast comps n).map HsSet.fromList)
-    (hrm : ∀ n, (HsMap.lookup n rmT).map (fun r => r.ruleAlts.map (LabelsTranslated.leftRecursion.altCalls_922 nT)) =
+    (hrm : ∀ n, (HsMap.lookup n rmT).map (fun r => r.ruleAlts.map (LabelsTranslated.leftRecursion.altCalls_919 nT)) =
       findLast calls n) :
     ∀ {rulesT : List LabelsTranslated.Rule} {rulesM : List Rule}, RulesCorr rulesT rulesM →
       HsList.concatMap (fun r => if HsSet.member r.ruleName (HsMap.keysSet compT) = true then
-          (if LabelsTranslated.leftRecursion.isDirect_930 compT rmT nT r = true then [r.ruleName] else []) else [])
+          (if LabelsTranslated.leftRecursion.isDirect_927 compT rmT nT r = true then [r.ruleName] else []) else [])
         rulesT =
       (rulesM.filter (fun r => (comps.map (·.1)).contains r.name && isDirectIn ⟨calls, comps⟩ r)).map (·.name)
   | [], [], .nil => rfl
@@ -2226,7 +2226,7 @@ theorem leftRecursion_e {rulesT : List LabelsTranslated.Rule} {rulesM : List Rul
       (findLast comps n).map HsSet.fromList := fun n => by rw [lookup_fromList, findLast_map]
   generalize HsMap.fromList (comps.map fun p => (p.1, HsSet.fromList p.2)) = compT at hcomp
   have hrm : ∀ n, (HsMap.lookup n (HsMap.fromList (HsList.concatMap (fun r => [(r.ruleName, r)]) rulesT))).map
-      (fun r => r.ruleAlts.map (LabelsTranslated.leftRecursion.altCalls_922 nT)) =
+      (fun r => r.ruleAlts.map (LabelsTranslated.leftRecursion.altCalls_919 nT)) =
       findLast (rulesM.map fun r => (r.name, r.alts.map fun a => leftCalls (nullableRules rulesM) a.items)) n := by
     intro n
     rw [lookup_fromList]
@@ -2560,9 +2560,9 @@ theorem eItems_length (xs : List Item) : HsList.length (eItems xs) = (xs.length 
   simp [HsList.length, eItems_map]
 
 theorem kAt_e {tc : LabelsTranslated.Ctx} {mc : Ctx} (h : CtxCorr tc mc) (k : CharSet) (matched : List Item)
-    (m : Nat) : LabelsTranslated.failed.kAt_534 tc (eCS k) (eItems matched) m =
+    (m : Nat) : LabelsTranslated.failed.kAt_531 tc (eCS k) (eItems matched) m =
       eCS (beforeItems mc (matched.drop m) k) := by
-  simp only [LabelsTranslated.failed.kAt_534, eItems_drop, beforeItems_e h]
+  simp only [LabelsTranslated.failed.kAt_531, eItems_drop, beforeItems_e h]
 
 def mIsSeed (ctx : Ctx) (rule : String) (s : Site) : Bool :=
   match s.frames with
@@ -2573,9 +2573,9 @@ theorem callersOf_unfold (ctx : Ctx) (rule : String) :
     callersOf ctx rule = (callers ctx rule).filter (fun s => !mIsSeed ctx rule s) := rfl
 
 theorem isSeed_e {tc : LabelsTranslated.Ctx} {mc : Ctx} (h : CtxCorr tc mc) (rule : String) (s : Site) :
-    LabelsTranslated.callersOf.isSeed_654 tc rule (eSite s) = mIsSeed mc rule s := by
+    LabelsTranslated.callersOf.isSeed_651 tc rule (eSite s) = mIsSeed mc rule s := by
   obtain ⟨r, fs, l, e⟩ := s
-  unfold LabelsTranslated.callersOf.isSeed_654 mIsSeed
+  unfold LabelsTranslated.callersOf.isSeed_651 mIsSeed
   simp only [eSite, LabelsTranslated.siteFrames, LabelsTranslated.siteRule]
   match fs with
   | [] => simp
@@ -2606,22 +2606,22 @@ theorem callersOf_e {tc : LabelsTranslated.Ctx} {mc : Ctx} (h : CtxCorr tc mc) (
     cases mIsSeed mc rule s <;> simp
 
 theorem readsAny_e (names : List String) (code : String) :
-    LabelsTranslated.commonPrefix.readsAny_669 names code = readsAny names code := by
-  simp [LabelsTranslated.commonPrefix.readsAny_669, readsAny, HsList.any, identifiers_e, elem_contains]
+    LabelsTranslated.commonPrefix.readsAny_666 names code = readsAny names code := by
+  simp [LabelsTranslated.commonPrefix.readsAny_666, readsAny, HsList.any, identifiers_e, elem_contains]
 
 theorem commonPrefixGo_e : ∀ (n : Nat) (bx by' : List (Option String)) (xs ys : List Item),
-    LabelsTranslated.commonPrefix.go_664 n bx by' (eItems xs) (eItems ys) = (commonPrefixGo n bx by' xs ys : Int)
-  | n, bx, by', [], ys => by rw [LabelsTranslated.commonPrefix.go_664.eq_def]; cases ys <;> simp [eItems, commonPrefixGo]
-  | n, bx, by', _ :: _, [] => by rw [LabelsTranslated.commonPrefix.go_664.eq_def]; simp [eItems, commonPrefixGo]
+    LabelsTranslated.commonPrefix.go_661 n bx by' (eItems xs) (eItems ys) = (commonPrefixGo n bx by' xs ys : Int)
+  | n, bx, by', [], ys => by rw [LabelsTranslated.commonPrefix.go_661.eq_def]; cases ys <;> simp [eItems, commonPrefixGo]
+  | n, bx, by', _ :: _, [] => by rw [LabelsTranslated.commonPrefix.go_661.eq_def]; simp [eItems, commonPrefixGo]
   | n, bx, by', (l, b, e) :: xs, (l', b', e') :: ys => by
-    rw [LabelsTranslated.commonPrefix.go_664.eq_def, commonPrefixGo]
+    rw [LabelsTranslated.commonPrefix.go_661.eq_def, commonPrefixGo]
     simp only [eItems, LabelsTranslated.Item.itemExpr, LabelsTranslated.Item.itemBind, itemExpr, itemBind]
     have hc : HsBase.eq (LabelsTranslated.plainExpr (eExpr e)) (LabelsTranslated.plainExpr (eExpr e')) =
         exprEq (plainExpr e) (plainExpr e') := by
       rw [plainExpr_e, plainExpr_e]
       exact structEq_e _ _
     have hr : (HsBase.or (HsBase.eq bx by') (HsBase.not (HsList.any (fun c =>
-        LabelsTranslated.commonPrefix.readsAny_669 (HsList.catMaybes (HsList.append bx by')) c)
+        LabelsTranslated.commonPrefix.readsAny_666 (HsList.catMaybes (HsList.append bx by')) c)
         (LabelsTranslated.exprCodes (eExpr e))))) =
         (bx == by' || !((exprCodes e).any (readsAny ((bx ++ by').filterMap id)))) := by
       simp only [HsBase.or, HsBase.eq, HsBase.not, HsList.any, HsList.catMaybes, HsList.append, exprCodes_e]
@@ -2648,8 +2648,8 @@ theorem hsAll_e (s : String) :
     HsText.all (fun c => LabelsTranslated.identChar c) s = s.toList.all identChar := by
   simp [HsText.all, identChar_e]
 
-theorem paren_e (a : String) : LabelsTranslated.paramMap.paren_733 a = paren a := by
-  unfold LabelsTranslated.paramMap.paren_733 paren
+theorem paren_e (a : String) : LabelsTranslated.paramMap.paren_730 a = paren a := by
+  unfold LabelsTranslated.paramMap.paren_730 paren
   rw [strip_eq]
   generalize strip a = s
   have hc : HsBase.and (HsText.all (fun c => LabelsTranslated.identChar c) s) (HsBase.not (HsText.null s)) =
@@ -2691,10 +2691,10 @@ theorem takeWhile_ne {p : Char → Bool} {c : Char} {cs : List Char} (h : p c = 
     (c :: cs).dropWhile p = cs.dropWhile p := by simp [List.dropWhile, h]
 
 theorem rewrite_e : ∀ (fuel : Nat) (pm : List (String × String)) (t : String), t.toList.length < fuel →
-    LabelsTranslated.substItems.rewrite_766 fuel (HsMap.fromList pm) t = String.ofList (rewrite pm t.toList)
+    LabelsTranslated.substItems.rewrite_763 fuel (HsMap.fromList pm) t = String.ofList (rewrite pm t.toList)
   | 0, _, _, h => by omega
   | fuel + 1, pm, t, h => by
-    rw [LabelsTranslated.substItems.rewrite_766]
+    rw [LabelsTranslated.substItems.rewrite_763]
     simp only [uncons_toList]
     cases ht : t.toList with
     | nil =>
@@ -2722,9 +2722,9 @@ theorem rewrite_e : ∀ (fuel : Nat) (pm : List (String × String)) (t : String)
         simp [String.toList_ofList, String.ofList_append]
 
 theorem code_e (fuel : Nat) (pm : List (String × String)) (c : Loc × String) (h : c.2.toList.length < fuel) :
-    LabelsTranslated.substItems.code_760 fuel (HsMap.fromList pm) (eLocated c) = (substCode pm c).map eLocated := by
+    LabelsTranslated.substItems.code_757 fuel (HsMap.fromList pm) (eLocated c) = (substCode pm c).map eLocated := by
   obtain ⟨l, t⟩ := c
-  simp only [LabelsTranslated.substItems.code_760, eLocated, substCode, identifiers_e, HsBase.not, HsBase.or,
+  simp only [LabelsTranslated.substItems.code_757, eLocated, substCode, identifiers_e, HsBase.not, HsBase.or,
     HsList.any, member_fromList_pm, elem_contains, isInfixOf_eq]
   split
   · simp [eLocated]
@@ -2743,7 +2743,7 @@ theorem mapM_e {α β α' β' : Type} (f : α' → Option β') (g : α → Optio
     cases g x <;> cases xs.mapM g <;> simp
 
 theorem codes_ev (cs : List (Loc × String)) :
-    Eventually (fun n => ∀ pm, HsMaybe.mapM (fun a => LabelsTranslated.substItems.code_760 n (HsMap.fromList pm) a)
+    Eventually (fun n => ∀ pm, HsMaybe.mapM (fun a => LabelsTranslated.substItems.code_757 n (HsMap.fromList pm) a)
       (cs.map eLocated) = (cs.mapM (substCode pm)).map (·.map eLocated)) := by
   have : Eventually (fun n => ∀ c ∈ cs, c.2.toList.length < n) :=
     Eventually.forall_mem cs (fun c _ => ⟨c.2.toList.length + 1, fun n hn => by omega⟩)
@@ -2751,19 +2751,19 @@ theorem codes_ev (cs : List (Loc × String)) :
   exact mapM_e _ _ _ _ cs (fun c hc => code_e n pm c (hn c hc))
 
 theorem code1_ev (c : Loc × String) :
-    Eventually (fun n => ∀ pm, LabelsTranslated.substItems.code_760 n (HsMap.fromList pm) (eLocated c) =
+    Eventually (fun n => ∀ pm, LabelsTranslated.substItems.code_757 n (HsMap.fromList pm) (eLocated c) =
       (substCode pm c).map eLocated) :=
   ⟨c.2.toList.length + 1, fun n hn pm => code_e n pm c (by omega)⟩
 
 mutual
 theorem substExpr_ev : (e : Expr) → Eventually (fun n => ∀ pm,
-    LabelsTranslated.substItems.expr_746 n (HsMap.fromList pm) (eExpr e) = (substExpr pm e).map eExpr)
+    LabelsTranslated.substItems.expr_743 n (HsMap.fromList pm) (eExpr e) = (substExpr pm e).map eExpr)
   | .ref l n0 as => by
     obtain ⟨N, hN⟩ := codes_ev as
     refine ⟨N + 1, fun n hn pm => ?_⟩
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
     simp only [eExpr]
-    rw [LabelsTranslated.substItems.expr_746, substExpr]
+    rw [LabelsTranslated.substItems.expr_743, substExpr]
     simp only [eExpr, HsMaybe.fmap, hN m (by omega) pm]
     cases as.mapM (substCode pm) <;> simp [eExpr]
   | .pred b c => by
@@ -2771,7 +2771,7 @@ theorem substExpr_ev : (e : Expr) → Eventually (fun n => ∀ pm,
     refine ⟨N + 1, fun n hn pm => ?_⟩
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
     simp only [eExpr]
-    rw [LabelsTranslated.substItems.expr_746, substExpr]
+    rw [LabelsTranslated.substItems.expr_743, substExpr]
     simp only [eExpr, HsMaybe.fmap, hN m (by omega) pm]
     cases substCode pm c <;> simp [eExpr]
   | .group alts => by
@@ -2779,7 +2779,7 @@ theorem substExpr_ev : (e : Expr) → Eventually (fun n => ∀ pm,
     refine ⟨N + 1, fun n hn pm => ?_⟩
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
     simp only [eExpr]
-    rw [LabelsTranslated.substItems.expr_746, substExpr]
+    rw [LabelsTranslated.substItems.expr_743, substExpr]
     simp only [eExpr, HsMaybe.fmap, hN m (by omega) pm]
     cases substAlts pm alts <;> simp [eExpr]
   | .template l n0 as vs => by
@@ -2788,7 +2788,7 @@ theorem substExpr_ev : (e : Expr) → Eventually (fun n => ∀ pm,
     refine ⟨max N1 N2 + 1, fun n hn pm => ?_⟩
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
     simp only [eExpr]
-    rw [LabelsTranslated.substItems.expr_746, substExpr]
+    rw [LabelsTranslated.substItems.expr_743, substExpr]
     simp only [eExpr, HsMaybe.fmap, HsMaybe.ap, h1 m (by omega) pm, h2 m (by omega) pm]
     cases substList pm as <;> cases vs.mapM (substCode pm) <;> simp [eExpr]
   | .star x | .plus x | .opt x | .and x | .not x | .capture x | .discard x => by
@@ -2796,7 +2796,7 @@ theorem substExpr_ev : (e : Expr) → Eventually (fun n => ∀ pm,
     refine ⟨N + 1, fun n hn pm => ?_⟩
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
     simp only [eExpr] <;>
-    rw [LabelsTranslated.substItems.expr_746, substExpr] <;>
+    rw [LabelsTranslated.substItems.expr_743, substExpr] <;>
     simp only [eExpr, HsMaybe.fmap, hN m (by omega) pm] <;>
     cases substExpr pm x <;> simp [eExpr]
   | .label l x name => by
@@ -2804,27 +2804,27 @@ theorem substExpr_ev : (e : Expr) → Eventually (fun n => ∀ pm,
     refine ⟨N + 1, fun n hn pm => ?_⟩
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
     simp only [eExpr]
-    rw [LabelsTranslated.substItems.expr_746, substExpr]
+    rw [LabelsTranslated.substItems.expr_743, substExpr]
     simp only [eExpr, HsMaybe.fmap, hN m (by omega) pm]
     cases substExpr pm x <;> simp [eExpr]
   | .lit .. | .cls .. | .any => by
     refine ⟨1, fun n hn pm => ?_⟩
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-    simp only [eExpr] <;> rw [LabelsTranslated.substItems.expr_746, substExpr] <;> simp [eExpr]
+    simp only [eExpr] <;> rw [LabelsTranslated.substItems.expr_743, substExpr] <;> simp [eExpr]
 termination_by e => sizeOf e
 
 theorem substItemsL_ev : (is : List Item) → Eventually (fun n => ∀ pm,
-    HsMaybe.mapM (fun i => LabelsTranslated.substItems.item_743 n (HsMap.fromList pm) i) (eItems is) =
+    HsMaybe.mapM (fun i => LabelsTranslated.substItems.item_740 n (HsMap.fromList pm) i) (eItems is) =
       (substItemsL pm is).map eItems)
   | [] => Eventually.of (fun n pm => by simp [eItems, HsMaybe.mapM, substItemsL])
   | (l, b, e) :: is => by
     obtain ⟨N1, h1⟩ := substExpr_ev e
     obtain ⟨N2, h2⟩ := substItemsL_ev is
     refine ⟨max N1 N2 + 1, fun n hn pm => ?_⟩
-    have hi : LabelsTranslated.substItems.item_743 n (HsMap.fromList pm) (.Item (eLoc l) b (eExpr e)) =
+    have hi : LabelsTranslated.substItems.item_740 n (HsMap.fromList pm) (.Item (eLoc l) b (eExpr e)) =
         (substItem pm (l, b, e)).map eItem := by
       obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-      rw [LabelsTranslated.substItems.item_743, substItem.eq_def]
+      rw [LabelsTranslated.substItems.item_740, substItem.eq_def]
       simp only [HsBase.maybe, HsMaybe.fmap, h1 m (by omega) pm]
       cases b with
       | none => cases substExpr pm e <;> simp [eItem]
@@ -2840,7 +2840,7 @@ theorem substItemsL_ev : (is : List Item) → Eventually (fun n => ∀ pm,
 termination_by is => sizeOf is
 
 theorem substAlts_ev : (as : List (List Item)) → Eventually (fun n => ∀ pm,
-    HsMaybe.mapM (fun is => HsMaybe.mapM (fun i => LabelsTranslated.substItems.item_743 n (HsMap.fromList pm) i) is)
+    HsMaybe.mapM (fun is => HsMaybe.mapM (fun i => LabelsTranslated.substItems.item_740 n (HsMap.fromList pm) i) is)
       (eAlts as) = (substAlts pm as).map eAlts)
   | [] => Eventually.of (fun n pm => by simp [eAlts, HsMaybe.mapM, substAlts])
   | a :: as => by
@@ -2853,7 +2853,7 @@ theorem substAlts_ev : (as : List (List Item)) → Eventually (fun n => ∀ pm,
 termination_by as => sizeOf as
 
 theorem substList_ev : (es : List Expr) → Eventually (fun n => ∀ pm,
-    HsMaybe.mapM (fun e => LabelsTranslated.substItems.expr_746 n (HsMap.fromList pm) e) (eList es) =
+    HsMaybe.mapM (fun e => LabelsTranslated.substItems.expr_743 n (HsMap.fromList pm) e) (eList es) =
       (substList pm es).map eList)
   | [] => Eventually.of (fun n pm => by simp [eList, HsMaybe.mapM, substList])
   | e :: es => by
@@ -2901,7 +2901,7 @@ theorem codesShort_e (cs : List String) :
 
 theorem lift_ev {tc : LabelsTranslated.Ctx} {mc : Ctx} (h : CtxCorr tc mc) (pre : List Item) :
     Eventually (fun n => ∀ (rule : String) (lifts : Nat) (k : CharSet) (s : Site),
-      LabelsTranslated.ruleFailed.lift_632 n tc rule (eItems pre) lifts (eCS k) (eSite s) =
+      LabelsTranslated.ruleFailed.lift_629 n tc rule (eItems pre) lifts (eCS k) (eSite s) =
         ((eItems (lift mc rule pre lifts k s).1.1, ((lift mc rule pre lifts k s).1.2 : Int)),
           eCS (lift mc rule pre lifts k s).2)) := by
   refine (substItems_ev pre).mono (fun n hn rule lifts k s => ?_)
@@ -2911,7 +2911,7 @@ theorem lift_ev {tc : LabelsTranslated.Ctx} {mc : Ctx} (h : CtxCorr tc mc) (pre 
     simp [beforeItems_e h, eItems]
   cases e with
   | ref l' n0 args =>
-    simp only [eSite, eExpr, LabelsTranslated.ruleFailed.lift_632, lift]
+    simp only [eSite, eExpr, LabelsTranslated.ruleFailed.lift_629, lift]
     by_cases hl : lifts < maxLifts
     · have hl' : HsInt.lt (lifts : Int) LabelsTranslated.maxLifts = true := by
         have : lifts < 3 := hl
@@ -2942,7 +2942,7 @@ theorem lift_ev {tc : LabelsTranslated.Ctx} {mc : Ctx} (h : CtxCorr tc mc) (pre 
         simp; omega
       simp only [hl', Bool.false_eq_true, ↓reduceIte, hl]
       exact hfb
-  | _ => simp only [eSite, eExpr, LabelsTranslated.ruleFailed.lift_632, lift]; exact hfb
+  | _ => simp only [eSite, eExpr, LabelsTranslated.ruleFailed.lift_629, lift]; exact hfb
 
 theorem mapM_map {α β γ : Type} (f : β → Option γ) (g : α → β) :
     ∀ (l : List α), HsMaybe.mapM (fun a => f (g a)) l = HsMaybe.mapM f (l.map g)
@@ -2987,8 +2987,8 @@ theorem unfold_e {tc : LabelsTranslated.Ctx} {mc : Ctx} {f : Nat}
     (hE : ∀ (name : String) (args : List (Loc × String)),
       LabelsTranslated.expandCall f tc name (args.map eLocated) = (expandCall mc name args).map eAlts)
     (l : Loc) (e : Expr) :
-    LabelsTranslated.expansions.unfold_798 f tc (eLoc l) (eExpr e) = (unfold mc l e).map eAlts := by
-  cases e <;> simp [LabelsTranslated.expansions.unfold_798, unfold, eExpr, hE, eAlts, eItems]
+    LabelsTranslated.expansions.unfold_795 f tc (eLoc l) (eExpr e) = (unfold mc l e).map eAlts := by
+  cases e <;> simp [LabelsTranslated.expansions.unfold_795, unfold, eExpr, hE, eAlts, eItems]
 
 theorem expansions_e {tc : LabelsTranslated.Ctx} {mc : Ctx} {f : Nat}
     (hE : ∀ (name : String) (args : List (Loc × String)),
