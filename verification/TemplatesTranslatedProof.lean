@@ -103,16 +103,16 @@ theorem root_adr0097_i2_instance_count_delta (fuel : Nat) (usedNames : HsSet Str
     (l : Loc) (depth : Int) (t : Rule) (args : List Expr)
     (tys : List (Option String)) (captured : List (String × Located String)) (st : St) :
     let after := (Expand.runExpandFn
-      (expandOnce.instanceOf_221 fuel usedNames l depth t args tys captured) st).2
+      (expandOnce.instanceOf_222 fuel usedNames l depth t args tys captured) st).2
     St.stCount after = St.stCount st ∨ St.stCount after = St.stCount st + 1 := by
-  simp only [expandOnce.instanceOf_221, gets', modify',
+  simp only [expandOnce.instanceOf_222, gets', modify',
     instMonad_gtgteq_Expand, instApplicative_pure_Expand, Expand.runExpandFn]
   split <;> simp [St.stCount, HsInt.add]
 
 theorem instanceOf_safe (fuel : Nat) (usedNames : HsSet String)
     (l : Loc) (depth : Int) (t : Rule) (args : List Expr)
     (tys : List (Option String)) (captured : List (String × Located String)) :
-    CountSafe (expandOnce.instanceOf_221 fuel usedNames l depth t args tys captured) := by
+    CountSafe (expandOnce.instanceOf_222 fuel usedNames l depth t args tys captured) := by
   intro st initial
   have delta := root_adr0097_i2_instance_count_delta fuel usedNames l depth t args tys captured st
   dsimp only at delta
@@ -125,17 +125,17 @@ attribute [local simp] pure_safe gets_safe modify_safe default_safe bind_safe fm
 
 theorem argType_safe (ruleTypes : HsMap String String) (l : Loc)
     (argument : TemplateParam × Expr) :
-    CountSafe (expandOnce.argType_210 ruleTypes l argument) := by
+    CountSafe (expandOnce.argType_211 ruleTypes l argument) := by
   rcases argument with ⟨p, e⟩
   cases h : TemplateParam.templateParamType p <;> cases e <;>
-    simp [expandOnce.argType_210, h]
+    simp [expandOnce.argType_211, h]
 
 attribute [local simp] argType_safe
 
 theorem captures_safe (bodyNames : HsMap String (HsSet String))
     (l : Loc) (caller : Caller) (scope : HsSet String) (t : Rule) (args : List Expr) :
-    CountSafe (expandOnce.captures_188 bodyNames l caller scope t args) := by
-  unfold expandOnce.captures_188
+    CountSafe (expandOnce.captures_189 bodyNames l caller scope t args) := by
+  unfold expandOnce.captures_189
   dsimp only
   apply bind_safe
   · apply traverse_unit_safe
@@ -153,12 +153,12 @@ attribute [local simp] captures_safe
 
 def ExprCountSafe (fuel : Nat) : Prop :=
   ∀ templates bodyNames ruleTypes usedNames caller depth scope e,
-    CountSafe (expandOnce.expandExpr_144 fuel templates bodyNames ruleTypes usedNames
+    CountSafe (expandOnce.expandExpr_145 fuel templates bodyNames ruleTypes usedNames
       caller depth scope e)
 
 def ItemsCountSafe (fuel : Nat) : Prop :=
   ∀ templates bodyNames ruleTypes usedNames caller depth scope items,
-    CountSafe (expandOnce.expandItems_137 fuel templates bodyNames ruleTypes usedNames
+    CountSafe (expandOnce.expandItems_138 fuel templates bodyNames ruleTypes usedNames
       caller depth scope items)
 
 theorem root_adr0097_i2_expansion_count_nonnegative (fuel : Nat) :
@@ -167,17 +167,17 @@ theorem root_adr0097_i2_expansion_count_nonnegative (fuel : Nat) :
   | zero =>
     constructor
     · intro templates bodyNames ruleTypes usedNames caller depth scope e
-      unfold expandOnce.expandExpr_144
+      unfold expandOnce.expandExpr_145
       exact default_safe
     · intro templates bodyNames ruleTypes usedNames caller depth scope items
-      unfold expandOnce.expandItems_137
+      unfold expandOnce.expandItems_138
       exact default_safe
   | succ fuel ih =>
     obtain ⟨exprSafe, itemsSafe⟩ := ih
     dsimp only [ExprCountSafe, ItemsCountSafe] at exprSafe itemsSafe ⊢
     constructor
     · intro templates bodyNames ruleTypes usedNames caller depth scope e
-      unfold expandOnce.expandExpr_144
+      unfold expandOnce.expandExpr_145
       cases e <;> simp [exprSafe, itemsSafe]
       rename_i l n args vals
       cases found : HsMap.lookup n templates with
@@ -210,7 +210,7 @@ theorem root_adr0097_i2_expansion_count_nonnegative (fuel : Nat) :
                   · intro _
                     exact pure_safe _
     · intro templates bodyNames ruleTypes usedNames caller depth scope items
-      unfold expandOnce.expandItems_137
+      unfold expandOnce.expandItems_138
       cases items <;> simp [exprSafe, itemsSafe]
 
 theorem expr_safe (fuel : Nat) : ExprCountSafe fuel :=
@@ -222,8 +222,8 @@ theorem items_safe (fuel : Nat) : ItemsCountSafe fuel :=
 theorem alt_safe (fuel : Nat) (templates : HsMap String Rule)
     (bodyNames : HsMap String (HsSet String)) (ruleTypes : HsMap String String)
     (usedNames : HsSet String) (caller : Caller) (depth : Int) (scope : HsSet String) (a : Alt) :
-    CountSafe (expandOnce.expandAlt_133 fuel templates bodyNames ruleTypes usedNames caller depth scope a) := by
-  unfold expandOnce.expandAlt_133
+    CountSafe (expandOnce.expandAlt_134 fuel templates bodyNames ruleTypes usedNames caller depth scope a) := by
+  unfold expandOnce.expandAlt_134
   apply bind_safe
   · exact items_safe fuel templates bodyNames ruleTypes usedNames caller depth scope _
   · intro _
@@ -232,8 +232,8 @@ theorem alt_safe (fuel : Nat) (templates : HsMap String Rule)
 theorem rule_safe (fuel : Nat) (templates : HsMap String Rule)
     (bodyNames : HsMap String (HsSet String)) (ruleTypes : HsMap String String)
     (usedNames : HsSet String) (r : Rule) :
-    CountSafe (expandOnce.expandRule_126 fuel templates bodyNames ruleTypes usedNames r) := by
-  unfold expandOnce.expandRule_126
+    CountSafe (expandOnce.expandRule_127 fuel templates bodyNames ruleTypes usedNames r) := by
+  unfold expandOnce.expandRule_127
   dsimp only
   apply bind_safe
   · apply traverse_safe
@@ -245,13 +245,13 @@ theorem rule_safe (fuel : Nat) (templates : HsMap String Rule)
 theorem root_adr0097_i2_drain_count_nonnegative (fuel : Nat) (maxDepth maxSize : Int)
     (templates : HsMap String Rule) (bodyNames : HsMap String (HsSet String))
     (ruleTypes : HsMap String String) (usedNames : HsSet String) :
-    CountSafe (expandOnce.drain_245 fuel maxDepth maxSize templates bodyNames ruleTypes usedNames) := by
+    CountSafe (expandOnce.drain_246 fuel maxDepth maxSize templates bodyNames ruleTypes usedNames) := by
   induction fuel with
   | zero =>
-    unfold expandOnce.drain_245
+    unfold expandOnce.drain_246
     exact default_safe
   | succ fuel ih =>
-    unfold expandOnce.drain_245
+    unfold expandOnce.drain_246
     apply bind_safe
     · exact gets_safe _
     · intro pending

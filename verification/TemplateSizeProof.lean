@@ -90,17 +90,17 @@ theorem root_adr0097_i2_rejected_step (fuel : Nat) (st : St) (pending : List Sou
     (name : String) (t : Rule) (args : List Expr) (captured : List (String × Located String))
     (depth : Int) (l : Loc) (nonnegative : 0 ≤ depth)
     (blocked : TemplateQueue.allowed depth.toNat (sizeOfArguments args) = false) :
-    Expand.runExpandFn (expandOnce.drain_245 (fuel + 1) 64 10000 templates bodyNames ruleTypes usedNames)
+    Expand.runExpandFn (expandOnce.drain_246 (fuel + 1) 64 10000 templates bodyNames ruleTypes usedNames)
       (withPending st ((name, t, args, captured, depth, l) :: pending)) =
-      Expand.runExpandFn (expandOnce.drain_245 fuel 64 10000 templates bodyNames ruleTypes usedNames)
+      Expand.runExpandFn (expandOnce.drain_246 fuel 64 10000 templates bodyNames ruleTypes usedNames)
         (withPending (rejectedState st t l) pending) := by
   have over : rejected depth args = true := by
     rw [root_adr0097_i2_limits_refine depth nonnegative args, blocked]
     rfl
   unfold rejected at over
   have showDepth : HsText.pack (HsInt.«show» 64) = toString (64 : Nat) := by decide
-  rw [expandOnce.drain_245]
-  cases expandOnce.drain_245 fuel 64 10000 templates bodyNames ruleTypes usedNames with
+  rw [expandOnce.drain_246]
+  cases expandOnce.drain_246 fuel 64 10000 templates bodyNames ruleTypes usedNames with
   | Expand k =>
     simp only [withPending, rejectedState, gets', modify', addError,
       instMonad_gtgteq_Expand, instApplicative_pure_Expand, Expand.runExpandFn,
@@ -114,7 +114,7 @@ theorem root_adr0097_i2_rejected_singleton (fuel : Nat) (st : St)
     (name : String) (t : Rule) (args : List Expr) (captured : List (String × Located String))
     (depth : Int) (l : Loc) (nonnegative : 0 ≤ depth)
     (blocked : TemplateQueue.allowed depth.toNat (sizeOfArguments args) = false) :
-    Expand.runExpandFn (expandOnce.drain_245 (fuel + 2) 64 10000 templates bodyNames ruleTypes usedNames)
+    Expand.runExpandFn (expandOnce.drain_246 (fuel + 2) 64 10000 templates bodyNames ruleTypes usedNames)
       (withPending st [(name, t, args, captured, depth, l)]) =
       ([], rejectedState st t l) := by
   have over : rejected depth args = true := by
@@ -122,7 +122,7 @@ theorem root_adr0097_i2_rejected_singleton (fuel : Nat) (st : St)
     rfl
   unfold rejected at over
   have showDepth : HsText.pack (HsInt.«show» 64) = toString (64 : Nat) := by decide
-  simp only [withPending, rejectedState, expandOnce.drain_245, gets', modify', addError,
+  simp only [withPending, rejectedState, expandOnce.drain_246, gets', modify', addError,
     instMonad_gtgteq_Expand, instApplicative_pure_Expand, Expand.runExpandFn,
     St.stPending, St.stInstances, St.stErrors, St.stCount, St.stInstanceTypes, St.stInstanceNames,
     HsList.drop, List.drop, Int.toNat, HsBase.maybe, over, ite_true,
@@ -135,7 +135,7 @@ theorem root_adr0097_i2_rejected_singleton_diagnostic (fuel : Nat) (st : St)
     (depth : Int) (l : Loc) (nonnegative : 0 ≤ depth)
     (blocked : TemplateQueue.allowed depth.toNat (sizeOfArguments args) = false) :
     let result := Expand.runExpandFn
-      (expandOnce.drain_245 (fuel + 2) 64 10000 templates bodyNames ruleTypes usedNames)
+      (expandOnce.drain_246 (fuel + 2) 64 10000 templates bodyNames ruleTypes usedNames)
       (withPending st [(name, t, args, captured, depth, l)])
     result.1 = [] ∧ result.2.stErrors ≠ [] ∧ result.2.stPending = [] := by
   dsimp only
