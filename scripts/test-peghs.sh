@@ -75,8 +75,16 @@ if [ "$mode" = shared ]; then
   fi
   rts_link="$link $rts_lib"
 fi
+# With the dynamic library, rts.c is compiled with -fPIC, so that it reads
+# RtsFlags through the GOT. Otherwise the executable, as a PIE on Linux,
+# gets a copy of RtsFlags by a copy relocation, which the RTS, linked with
+# -Bsymbolic, never writes, and reads 0.
+rts_cflags=
+if [ "$mode" = shared ]; then
+  rts_cflags=-fPIC
+fi
 # shellcheck disable=SC2086
-"$cc" -O1 -Wall -Wextra -Werror -I"$lib/include" -I"$(dirname "$rts_h")" "$test_dir/rts.c" $rts_link -o "$work/peghs-rts"
+"$cc" -O1 -Wall -Wextra -Werror $rts_cflags -I"$lib/include" -I"$(dirname "$rts_h")" "$test_dir/rts.c" $rts_link -o "$work/peghs-rts"
 
 failed=0
 fail() {
