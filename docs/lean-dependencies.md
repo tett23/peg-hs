@@ -2,11 +2,136 @@
 
 - 調べたコミット: `c4cff14`（Lean のコードを最後に変えたコミット）
 - Lean のバージョン: Lean (version 4.36.0, arm64-apple-darwin24.6.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
-- 範囲: root ADR 0138 の変更で触った verification/ のモジュールのうち、今のソースでビルドできたもの（LabelCheckModel、CheckGroupsModel、LabelCheckTheorems、LabelsBridge、LabelsBridgeSim、LabelsBridgeCheck、TemplateSubstitutionBridge、TemplateIdentifiersProof、CodeLexerProof、TemplateBindingsProof、TemplateGuardProof、TemplateSizeProof、TemplatesTranslatedProof）。ビルドできなかったモジュールは「未確認の範囲」に書く。
-- 更新した日付: 2026-12-14
+- 範囲: root [ADR 0138](adr/0138-keep-message-parts-in-the-lean-models.md) の変更で触った verification/ のモジュールのうち、今のソースでビルドできたもの（LabelCheckModel、CheckGroupsModel、LabelCheckTheorems、LabelsBridge、LabelsBridgeSim、LabelsBridgeCheck、TemplateSubstitutionBridge、TemplateIdentifiersProof、CodeLexerProof、TemplateBindingsProof、TemplateGuardProof、TemplateSizeProof、TemplatesTranslatedProof）。ビルドできなかったモジュールは「未確認の範囲」に書く。
+- 更新した日付: 2026-12-15（「root [ADR 0139](adr/0139-follow-message-parts-and-new-directives-in-the-stage-proofs.md) の骨組み」の節を足した。ほかの節は 2026-12-14 のまま）
 
 この文書は lean-dependencies スキルの手順で、ビルドした `.olean` から宣言、定理間の参照、公理への依存を取り出して作った。
 範囲の外のモジュールの定理への参照は、図と表に載せない。
+
+## root [ADR 0139](adr/0139-follow-message-parts-and-new-directives-in-the-stage-proofs.md) の骨組み（予定の依存関係）
+
+この節は、root [ADR 0139](adr/0139-follow-message-parts-and-new-directives-in-the-stage-proofs.md) の骨組みをレビューに出すためのものである。
+骨組みは、新しい定義と、命題を書いて証明を `by sorry` で仮置きした定理からなる。
+裸の `by sorry` からは証明で使う依存先を取り出せないので、下の図の実線は、設計に基づく予定の依存関係である。
+ほかの節は root [ADR 0138](adr/0138-keep-message-parts-in-the-lean-models.md) の範囲のままで、この節の定理を含まない。
+
+### 公理
+
+この骨組みは、リポジトリの公理を足さない。
+定理が依存する公理は、Lean の標準の公理（`propext`、`Quot.sound`、`Classical.choice`）と、仮置きの `sorryAx` だけである。
+`sorryAx` は、承認の後に証明を書いて取り除く。
+
+### 新しい定義
+
+`DiagnosticText.lean` は、`Peg.Grammar` の `renderMessage`、`lineColumn`、`diagParts` を、Haskell と同じ式で置く。
+Assemble.hs の翻訳 (AssembleTranslated) は、この三つを持たないからである。
+`relocateDiagnostic` は、root [ADR 0140](adr/0140-follow-repetition-memoisation-and-highlights-in-the-models.md) が `AssembleTranslated.relocateDiagnostic` として翻訳するまでの仮の定義で、翻訳が入ったら消して、定理は翻訳したものを指す。
+
+```lean
+def lineColumn : Loc → String
+  | .Loc _ l c => String.ofList (intChars l ++ ':' :: intChars c)
+
+def renderMessage (display : Loc → String) (parts : List MessagePart) : String :=
+  String.join (parts.map fun
+    | .Words t => t
+    | .Place p => display p)
+
+def diagParts : Diagnostic → List MessagePart
+  | .DiagnosticWith _ ps => ps
+
+def text : Diagnostic → String
+  | .DiagnosticWith l ps => String.ofList (locChars l ++ ':' :: (renderMessage lineColumn ps).toList)
+```
+
+`PublicGeneration.lean` の `checkDiag` は、モデルの診断の文言を `LabelCheck.renderMessage LabelCheck.lineColumn d.msg` に描画してから、`Words` 一つの診断として `text` で書く。
+`ofCheckDiag` と `ofLabelsDiag` は、位置と部品の列を一つずつ AssembleTranslated の型に写す。
+`ofAssemble` は `grammarNoMemoRepeats` と `grammarHighlights` を読まず、`toTranslated` はこの二つの欄を空の列にする（[ADR 0139](adr/0139-follow-message-parts-and-new-directives-in-the-stage-proofs.md) の「実装しないこと」により、モデルはこの二つの欄の値を述べない）。
+
+`AssembleValidation.lean` は、`known` に `"nomemo-repeat"` と `"highlight"` を Haskell と同じ順に足し、`Kind` に `invalidHighlight`、`duplicateHighlight`、`invalidNoMemoRepeat`、`duplicateNoMemoRepeat` を足す。
+`otherViolations` は、空でない引数について、`highlightName`（`highlightArg` が受理する規則名）と `noMemoRepeatPair`（`noMemoRepeatArg` が受理する規則名と数値）が無いものを形の誤りに、受理した規則名と組の重複を重複にする。
+
+### 定理
+
+| 定理 | 命題の要旨 | 役割 | 状態 |
+| --- | --- | --- | --- |
+| `DiagnosticText.read_text` (DiagnosticText.lean:181) | `read (text d) = some (diagLoc d, renderMessage lineColumn (diagParts d))` | I1。`loc_text`、`message_text` の元 | (sorry) |
+| `DiagnosticText.loc_text` (:185) | `loc (text d) = diagLoc d` | 既存。`locationLE` が使う | `read_text` から (sorry に感染) |
+| `DiagnosticText.message_text` (:188) | `message (text d) = renderMessage lineColumn (diagParts d)` | 既存の命題を述べ直したもの | `read_text` から (sorry に感染) |
+| `DiagnosticText.text_eq_iff` (:194) | `text d = text e` と、位置と描画した文言が等しいことの同値 | I2。`text_injective` を置き換える | (sorry) |
+| `DiagnosticText.renderMessage_relocate_file` (:201) | 行と桁を保つ `move` では、`relocateDiagnostic move` が描画した文言を変えない | I4。`inFile_agrees` の補題 | (sorry) |
+| `DiagnosticText.adr0139_i1_read_text`、`adr0139_i2_text_eq_iff`、`adr0139_i4_relocate_file_keeps_text` (:211-228) | 上の三つと同じ命題 | テスト設計の名前 | 上の三つから (sorry に感染) |
+| `DiagnosticText.adr0139_i1_empty_message`、`adr0139_i2_split_words_same_text`、`adr0139_i2_place_file_same_text`、`adr0139_i2_other_loc_other_text`、`adr0139_i4_line_move_changes_text` (:231-260) | 境界の表の I1、I2、I4 の行 | 境界の例 | (sorry) |
+| `PublicGeneration.checkDiag_check`、`checkDiag_labels` (PublicGeneration.lean:1150、1156) | 翻訳の診断を `text` で書いたものが `checkDiag` に等しい（命題は変えない） | `checkStage_translated`、`checkLibrary_text`、`warnings_text` の補題 | (sorry) |
+| `PublicGeneration.checkDiag_message` (:1215) | `message (checkDiag d) = LabelCheck.renderMessage LabelCheck.lineColumn d.msg` | 既存の命題を述べ直したもの | (sorry) |
+| `PublicGeneration.checkDiag_eq_iff` (:1222) | `checkDiag d = checkDiag e` と、位置と描画した文言が等しいことの同値 | I3。`checkDiag_injective` を置き換える | (sorry) |
+| `PublicGeneration.adr0139_i3_check_diag_eq_iff` (:1229) | `checkDiag_eq_iff` と同じ | テスト設計の名前 | `checkDiag_eq_iff` から (sorry に感染) |
+| `PublicGeneration.adr0139_i3_split_words_same_check_diag` (:1237) | 境界の表の I3 の行 | 境界の例 | (sorry) |
+| `ImportProof.inFile_agrees` (PublicImportProof.lean:209) | 命題は変えない | `inFile` が翻訳した `inFile` に合う | (sorry)。[ADR 0140](adr/0140-follow-repetition-memoisation-and-highlights-in-the-models.md) の翻訳を待つ |
+| `AssembleTranslatedProof.errors_nil_iff` (AssembleTranslatedProof.lean:1062) | 命題は変えない | `assemble_ok_iff` の元 | (sorry)。新しい違反と部品の列に合わせて証明を書き直す |
+| `AssembleTranslatedProof.adr0139_i5_known_eq` (:1110) | `assemble.known_297 = AssembleValidation.known` | I5 | `rfl` で証明済み |
+| `AssembleTranslatedProof.adr0139_i6_assemble_accepts_iff` (:1114) | 翻訳した `assemble` が受理することと、モデルが受理することの同値 | I6 | `assemble_ok_iff` から (sorry に感染) |
+| `AssembleValidation.adr0139_i6_*` の九つ (AssembleValidation.lean:507-546) | 境界の表の I6 の行の違反の種類 | 境界の例 | 四つ（keyword、重複、引数なし、ライブラリ）は `decide +kernel` で証明済み。五つ（embed、形の誤り、nomemo-repeat の受理、形の誤り、重複）はカーネルの簡約が文字列の関数で止まるので (sorry) |
+
+### 予定の依存図
+
+実線は、矢印の先の定理が元の定理を使う予定であることを表す。
+点線は公理への依存である。
+`(sorry)` を付けたノードは、骨組みで `sorry` を含むか、それに感染する定理である。
+
+```mermaid
+flowchart TB
+  subgraph axioms["公理"]
+    sorryAx["sorryAx（仮置き）"]
+  end
+  read_text["DiagnosticText.read_text (sorry)"]
+  loc_text["DiagnosticText.loc_text (sorry)"]
+  message_text["DiagnosticText.message_text (sorry)"]
+  text_eq_iff["DiagnosticText.text_eq_iff (sorry)"]
+  relocate["DiagnosticText.renderMessage_relocate_file (sorry)"]
+  i1["adr0139_i1_read_text (sorry)"]
+  i2["adr0139_i2_text_eq_iff (sorry)"]
+  i4["adr0139_i4_relocate_file_keeps_text (sorry)"]
+  check["checkDiag_check / checkDiag_labels (sorry)"]
+  cmsg["PublicGeneration.checkDiag_message (sorry)"]
+  ceq["PublicGeneration.checkDiag_eq_iff (sorry)"]
+  i3["adr0139_i3_check_diag_eq_iff (sorry)"]
+  stage["checkStage_translated / checkLibrary_text / warnings_text (sorry)"]
+  infile["ImportProof.inFile_agrees (sorry)"]
+  enil["AssembleTranslatedProof.errors_nil_iff (sorry)"]
+  okiff["AssembleTranslatedProof.assemble_ok_iff (sorry)"]
+  i5["adr0139_i5_known_eq"]
+  i6["adr0139_i6_assemble_accepts_iff (sorry)"]
+  sorryAx -.-> read_text
+  sorryAx -.-> text_eq_iff
+  sorryAx -.-> relocate
+  sorryAx -.-> check
+  sorryAx -.-> enil
+  read_text --> loc_text
+  read_text --> message_text
+  read_text --> i1
+  read_text --> text_eq_iff
+  text_eq_iff --> i2
+  relocate --> i4
+  loc_text --> infile
+  message_text --> infile
+  relocate --> infile
+  check --> stage
+  message_text --> cmsg
+  text_eq_iff --> ceq
+  ceq --> i3
+  i5 --> enil
+  enil --> okiff
+  okiff --> i6
+  class read_text,loc_text,message_text,text_eq_iff,relocate,i1,i2,i4,check,cmsg,ceq,i3,stage,infile,enil,okiff,i6 sorry
+  classDef sorry fill:#fdd,stroke:#c33
+```
+
+### ビルドの範囲
+
+骨組みの確かめでは、DiagnosticText、AssembleValidation、AssembleTextProof、AssembleExportProof、AssembleStringProof、AssembleDirectiveProof、AssembleTranslatedProof、PublicGeneration、Boundary が、`sorry` の警告のほかに警告もエラーも無くコンパイルできた。
+PublicGeneration の依存のうち MetagrammarPredicates、PredicateBindings と、その後のいくつかのモジュールは、今のソースでは `decide +kernel` が通らない（[ADR 0139](adr/0139-follow-message-parts-and-new-directives-in-the-stage-proofs.md) の範囲の外）ので、作業用の写しでその証明を `sorry` にしてコンパイルした。
+PublicImportProof は、`relocateDiagnostic` を仮の定義に置き換えた作業用の ImportTranslated でコンパイルし、`inFile_agrees` に `sorry` の警告だけが出ることを確かめた。
+同じファイルのほかの定理は、翻訳の関数名の番号が変わったこと（`exprRefs_124` が `exprRefs_140` になった）で失敗し、これは [ADR 0140](adr/0140-follow-repetition-memoisation-and-highlights-in-the-models.md) の範囲である。
 
 ## 公理の一覧
 
@@ -57,7 +182,7 @@ flowchart TB
 - ファイル: `verification/LabelCheckModel.lean`
 - 定理: 11 個（結論 4 個、補題 7 個）
 
-目的: `Peg.Grammar.Labels` の `labelWarnings`、`stripLabels`、`stripLabelsAs` と、それらが呼ぶ関数を関数ごとに写したモデル（ファイルの頭の注釈）。診断の文言と判定の理由は、root ADR 0138 により `List MessagePart` で持つ。定理は、燃料つきの再帰が止まることを示す補助である。
+目的: `Peg.Grammar.Labels` の `labelWarnings`、`stripLabels`、`stripLabelsAs` と、それらが呼ぶ関数を関数ごとに写したモデル（ファイルの頭の注釈）。診断の文言と判定の理由は、root [ADR 0138](adr/0138-keep-message-parts-in-the-lean-models.md) により `List MessagePart` で持つ。定理は、燃料つきの再帰が止まることを示す補助である。
 
 #### 結論の定理
 
@@ -132,7 +257,7 @@ flowchart TB
 - ファイル: `verification/CheckGroupsModel.lean`
 - 定理: 7 個（結論 6 個、補題 1 個）
 
-目的: `Peg.Grammar.Check` の `check` と、それが呼ぶ関数を関数ごとに写したモデル（ファイルの頭の注釈）。診断は LabelCheckModel の `Diagnostic` を使い、`diag l m` は `[.words m]` を作る（root ADR 0138）。定理は、再帰が止まることを示す補助である。
+目的: `Peg.Grammar.Check` の `check` と、それが呼ぶ関数を関数ごとに写したモデル（ファイルの頭の注釈）。診断は LabelCheckModel の `Diagnostic` を使い、`diag l m` は `[.words m]` を作る（root [ADR 0138](adr/0138-keep-message-parts-in-the-lean-models.md)）。定理は、再帰が止まることを示す補助である。
 
 #### 結論の定理
 
@@ -195,7 +320,7 @@ flowchart TB
 - ファイル: `verification/LabelCheckTheorems.lean`
 - 定理: 52 個（結論 37 個、補題 15 個）
 
-目的: ラベルの除去と警告の性質を、LabelCheckModel の上で示す（ファイルの頭の注釈、verification/README.md の「ラベルの検査」）。root ADR 0138 の I5 と、描画した文言の補題を含む。
+目的: ラベルの除去と警告の性質を、LabelCheckModel の上で示す（ファイルの頭の注釈、verification/README.md の「ラベルの検査」）。root [ADR 0138](adr/0138-keep-message-parts-in-the-lean-models.md) の I5 と、描画した文言の補題を含む。
 
 #### 結論の定理
 
@@ -236,7 +361,7 @@ flowchart TB
 | `PegHs.LabelCheck.renderMessage_nil` | 未確認。命題: `∀ (display : PegHs.LabelCheck.Loc → String), PegHs.LabelCheck.renderMessage display [] = ""` | このモジュールが示す結論である。範囲の中のほかの定理からは使われない。 | 603 |
 | `PegHs.LabelCheck.renderMessage_words` | A message of words alone renders to its words.（出どころ: 定理の直前の docstring） | このモジュールが示す結論である。範囲の中のほかの定理からは使われない。 | 623 |
 | `PegHs.LabelCheck.renderMessage_verdictMessage` | The message of a warning renders to its preamble followed by the rendered reason.（出どころ: 定理の直前の docstring） | このモジュールが示す結論である。範囲の中のほかの定理からは使われない。 | 628 |
-| `PegHs.LabelCheck.adr0138_i5_render_matches_legacy` | **root ADR 0138 I5.** At each of the five places where the check writes a position in a reason (`compareWith` of `failed`, `again` of `succeeded`, the next item of `succeeded`, and the `&` and `!` lookaheads of `succeeded`), the reason rendered with `lineColumn` is the text that the check wrote with `showLoc` before the reasons kept their positions.（出どころ: 定理の直前の docstring） | root ADR 0138 の不変条件 I5 を示す。 | 642 |
+| `PegHs.LabelCheck.adr0138_i5_render_matches_legacy` | **root [ADR 0138](adr/0138-keep-message-parts-in-the-lean-models.md) I5.** At each of the five places where the check writes a position in a reason (`compareWith` of `failed`, `again` of `succeeded`, the next item of `succeeded`, and the `&` and `!` lookaheads of `succeeded`), the reason rendered with `lineColumn` is the text that the check wrote with `showLoc` before the reasons kept their positions.（出どころ: 定理の直前の docstring） | root [ADR 0138](adr/0138-keep-message-parts-in-the-lean-models.md) の不変条件 I5 を示す。 | 642 |
 | `PegHs.LabelCheck.labels_reject_with_diagnostic` | Labels make the generation fail only with `--Werror`, and then with at least one diagnostic; with `--strip-labels` there is no warning and no such failure.（出どころ: 定理の直前の docstring） | このモジュールが示す結論である。範囲の中のほかの定理からは使われない。 | 676 |
 
 #### 補題
@@ -1049,7 +1174,7 @@ flowchart TB
 - ファイル: `verification/LabelsBridgeCheck.lean`
 - 定理: 53 個（結論 7 個、補題 46 個）
 
-目的: 訪問済みの集合を通る再帰（`failed`、`succeeded` など）と、翻訳した `labelWarnings` がモデルの警告を埋め込んだものに等しいこと（`labelWarnings_translated`）を示す（ファイルの頭の注釈）。root ADR 0138 の I4 を含む。
+目的: 訪問済みの集合を通る再帰（`failed`、`succeeded` など）と、翻訳した `labelWarnings` がモデルの警告を埋め込んだものに等しいこと（`labelWarnings_translated`）を示す（ファイルの頭の注釈）。root [ADR 0138](adr/0138-keep-message-parts-in-the-lean-models.md) の I4 を含む。
 
 #### 結論の定理
 
@@ -1060,7 +1185,7 @@ flowchart TB
 | `PegHs.LabelsBridge.siteRule_e` | 未確認。命題: `∀ (s : PegHs.LabelCheck.Site), LabelsTranslated.siteRule (PegHs.LabelsBridge.eSite s) = s.rule` | このモジュールが示す結論である。範囲の中のほかの定理からは使われない。 | 295 |
 | `PegHs.LabelsBridge.siteFrames_e` | 未確認。命題: `∀ (s : PegHs.LabelCheck.Site), LabelsTranslated.siteFrames (PegHs.LabelsBridge.eSite s) = List.map PegHs.LabelsBridge.eFrame s.frames` | このモジュールが示す結論である。範囲の中のほかの定理からは使われない。 | 296 |
 | `PegHs.LabelsBridge.step_corr` | 未確認。命題: `∀ {tc : LabelsTranslated.Ctx} {mc : PegHs.LabelCheck.Ctx} {E : Nat}, mc.keyOf = PegHs.LabelsBridge.tKeyOf → PegHs.LabelsBridge.CtxCorr tc mc → (∀ (f : Nat), E ≤ f → ∀ (name : String) (args : List (PegHs.LabelCheck.Loc × String)), LabelsTranslated.expandCall f tc name (List.map PegHs.LabelsBridge.eLocated args) = Option.map PegHs.LabelsBridge.eAlts (PegHs.LabelCheck.expandCall mc name args)) → ∀ {R : PegHs.LabelCheck.Rec}, PegHs.LabelsBridge.RecCorr tc mc R → PegHs.LabelsBridge.RecCorr tc mc (PegHs.LabelCheck.step mc R)` | このモジュールが示す結論である。範囲の中のほかの定理からは使われない。 | 816 |
-| `PegHs.LabelsBridge.adr0138_i4_label_warnings_parts_match` | **root ADR 0138 I4.** The message of each warning of the model is, part by part, the message of the translated `labelWarnings`: a `words` is a `Words` with the same text and a `place` is a `Place` at the same position, at every fuel from some bound on.（出どころ: 定理の直前の docstring） | root ADR 0138 の不変条件 I4 を示す。 | 1066 |
+| `PegHs.LabelsBridge.adr0138_i4_label_warnings_parts_match` | **root [ADR 0138](adr/0138-keep-message-parts-in-the-lean-models.md) I4.** The message of each warning of the model is, part by part, the message of the translated `labelWarnings`: a `words` is a `Words` with the same text and a `place` is a `Place` at the same position, at every fuel from some bound on.（出どころ: 定理の直前の docstring） | root [ADR 0138](adr/0138-keep-message-parts-in-the-lean-models.md) の不変条件 I4 を示す。 | 1066 |
 | `PegHs.LabelsBridge.matchesEmpty_translated` | The translated `matchesEmpty` is `nullableExpr` of the model with the model's nullable rules.（出どころ: 定理の直前の docstring） | このモジュールが示す結論である。範囲の中のほかの定理からは使われない。 | 1075 |
 
 #### 補題
@@ -1425,7 +1550,7 @@ flowchart TB
 - ファイル: `verification/TemplateSizeProof.lean`
 - 定理: 7 個（結論 2 個、補題 5 個）
 
-目的: 実際の `exprSize` と引数列のサイズの合計が、射影したモデルのノード数と一致することを示す（verification/README.md）。展開の深さの診断は、root ADR 0138 により `DiagnosticWith l [Words m]` で書く。
+目的: 実際の `exprSize` と引数列のサイズの合計が、射影したモデルのノード数と一致することを示す（verification/README.md）。展開の深さの診断は、root [ADR 0138](adr/0138-keep-message-parts-in-the-lean-models.md) により `DiagnosticWith l [Words m]` で書く。
 
 #### 結論の定理
 
@@ -1628,11 +1753,11 @@ flowchart TB
 
 - `rg -n '\b(sorry|admit|sorryAx)\b'` で範囲のファイルと、この変更で触ったほかの Lean のファイル（CheckBridge.lean、CheckBridgeGroups.lean、CheckTranslatedProof.lean）を探し、該当は 0 件だった。
 - 範囲の宣言の公理の閉包を `Lean.collectAxioms` で取り出し、`propext`、`Quot.sound`、`Classical.choice` のほかの公理が無いことを確かめた。
-- root ADR 0138 の I4 と I5 の定理の公理の閉包は、どちらも `propext`、`Classical.choice`、`Quot.sound` である。
+- root [ADR 0138](adr/0138-keep-message-parts-in-the-lean-models.md) の I4 と I5 の定理の公理の閉包は、どちらも `propext`、`Classical.choice`、`Quot.sound` である。
 
 ## 未確認の範囲
 
-次のモジュールは、この変更で触ったもの（CheckBridge、CheckBridgeGroups、CheckTranslatedProof）とその間にあるもの（CheckBridgeValues、CheckBridgeFix）で、今のソースからは root ADR 0138 の範囲の外の理由でビルドできないので、この文書に載せていない。
+次のモジュールは、この変更で触ったもの（CheckBridge、CheckBridgeGroups、CheckTranslatedProof）とその間にあるもの（CheckBridgeValues、CheckBridgeFix）で、今のソースからは root [ADR 0138](adr/0138-keep-message-parts-in-the-lean-models.md) の範囲の外の理由でビルドできないので、この文書に載せていない。
 
 | モジュール | ビルドできない理由 |
 | --- | --- |

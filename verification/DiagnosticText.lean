@@ -2,23 +2,33 @@ import AssembleTranslated
 
 /-!
 A Haskell `Diagnostic` (Peg.Grammar, translated in AssembleTranslated) as a
-string of the stage models (ADR 0097).
+string of the stage models (ADR 0097, root ADR 0139).
 
 Pipeline.lean models `[Diagnostic]` as a list of strings. `text` writes a
-diagnostic as its location and its message, `file:line:column:message` with
-each `Int` in decimal and a leading `-` when it is negative. `loc` reads the
-location back. A string that `text` does not write has the location
-`Loc 0 0 0`.
+diagnostic as its location and its rendered message,
+`file:line:column:message` with each `Int` in decimal and a leading `-` when
+it is negative. The message is `renderMessage lineColumn` of the message
+parts (root ADR 0138): a `Place` is written as `line:column`, without its
+file. `loc` reads the location back. A string that `text` does not write has
+the location `Loc 0 0 0`.
+
+`renderMessage`, `lineColumn` and `diagParts` are those of Peg.Grammar,
+which the translation of Assemble.hs does not carry (root ADR 0139).
 
 Theorems:
+- `read_text` (`adr0139_i1_read_text`): `read` reads back the location and
+  the rendered message.
 - `loc_text`: `loc` reads back the location that `text` wrote.
-- `message_text`: `message` reads back the message.
-- `text_injective`: two diagnostics with the same text are equal, so the
-  string loses nothing of the Haskell value.
+- `message_text`: `message` reads back the rendered message.
+- `text_eq_iff` (`adr0139_i2_text_eq_iff`): two diagnostics have the same
+  text exactly when their locations and rendered messages are equal.
+- `renderMessage_relocate_file` (`adr0139_i4_relocate_file_keeps_text`): a
+  move that keeps the line and the column of every location leaves the
+  rendered message as it is.
 -/
 
 namespace PegHs.DiagnosticText
-open AssembleTranslated (Loc Diagnostic)
+open AssembleTranslated (Loc Diagnostic MessagePart)
 
 /-! ## Decimal numerals -/
 
@@ -124,8 +134,35 @@ theorem field_append {xs ys : List Char} (h : ':' ∉ xs) : field (xs ++ ':' :: 
 def locChars : Loc → List Char
   | .Loc f l c => intChars f ++ ':' :: intChars l ++ ':' :: intChars c
 
+/-! ## The rendered message (Peg.Grammar) -/
+
+/-- `lineColumn (Loc _ line col) = T.pack (show line) <> ":" <> T.pack (show col)`. -/
+def lineColumn : Loc → String
+  | .Loc _ l c => String.ofList (intChars l ++ ':' :: intChars c)
+
+/-- `renderMessage display = T.concat . map part`. -/
+def renderMessage (display : Loc → String) (parts : List MessagePart) : String :=
+  String.join (parts.map fun
+    | .Words t => t
+    | .Place p => display p)
+
+/-- `diagParts (DiagnosticWith _ parts) = parts`. -/
+def diagParts : Diagnostic → List MessagePart
+  | .DiagnosticWith _ ps => ps
+
+/-- PLACEHOLDER (root ADR 0140): until `Peg.Grammar.relocateDiagnostic` is
+translated into `AssembleTranslated.relocateDiagnostic`. Then this
+definition is removed and the theorems below name the translated one. The
+equations are those of Grammar.hs:303-307. -/
+def relocateDiagnostic (move : Loc → Loc) : Diagnostic → Diagnostic
+  | .DiagnosticWith l ps => .DiagnosticWith (move l) (ps.map fun
+    | .Place p => .Place (move p)
+    | .Words t => .Words t)
+
+/-! ## The text of a diagnostic -/
+
 def text : Diagnostic → String
-  | .Diagnostic l m => String.ofList (locChars l ++ ':' :: m.toList)
+  | .DiagnosticWith l ps => String.ofList (locChars l ++ ':' :: (renderMessage lineColumn ps).toList)
 
 /-- The location and the message of a string that `text` writes. -/
 def read (s : String) : Option (Loc × String) :=
@@ -141,34 +178,91 @@ def loc (s : String) : Loc := ((read s).map Prod.fst).getD (.Loc 0 0 0)
 
 def message (s : String) : String := ((read s).map Prod.snd).getD s
 
-theorem read_text (d : Diagnostic) : read (text d) = some (d.diagLoc, d.diagMessage) := by
-  obtain ⟨⟨f, l, c⟩, m⟩ := d
-  have hs : (text (.Diagnostic (.Loc f l c) m)).toList =
-      intChars f ++ ':' :: (intChars l ++ ':' :: (intChars c ++ ':' :: m.toList)) := by
-    simp [text, locChars, List.append_assoc]
-  simp only [read, hs, field_append (colon_not_mem_intChars _), readInt_intChars]
-  rw [ite_eq_left_iff.mpr]
-  · simp [AssembleTranslated.Diagnostic.diagLoc, AssembleTranslated.Diagnostic.diagMessage]
-  · simp [text, locChars, List.append_assoc]
+theorem read_text (d : Diagnostic) :
+    read (text d) = some (d.diagLoc, renderMessage lineColumn (diagParts d)) := by
+  sorry
 
 theorem loc_text (d : Diagnostic) : loc (text d) = d.diagLoc := by
   simp [loc, read_text]
 
-theorem message_text (d : Diagnostic) : message (text d) = d.diagMessage := by
+theorem message_text (d : Diagnostic) :
+    message (text d) = renderMessage lineColumn (diagParts d) := by
   simp [message, read_text]
 
-theorem text_injective {d e : Diagnostic} (h : text d = text e) : d = e := by
-  have := read_text d
-  rw [h, read_text e] at this
-  obtain ⟨l1, m1⟩ := d
-  obtain ⟨l2, m2⟩ := e
-  simp only [Option.some.injEq, Prod.mk.injEq, AssembleTranslated.Diagnostic.diagLoc,
-    AssembleTranslated.Diagnostic.diagMessage] at this
-  obtain ⟨rfl, rfl⟩ := this
-  rfl
+/-- Root ADR 0139 replaces `text_injective`: the text keeps the location and
+the rendered message, and no more. -/
+theorem text_eq_iff {d e : Diagnostic} :
+    text d = text e ↔ d.diagLoc = e.diagLoc ∧
+      renderMessage lineColumn (diagParts d) = renderMessage lineColumn (diagParts e) := by
+  sorry
+
+/-- A move that keeps the line and the column of every location (it may change
+the file) leaves the rendered message as it is. -/
+theorem renderMessage_relocate_file (move : Loc → Loc)
+    (keeps : ∀ l, (move l).locLine = l.locLine ∧ (move l).locColumn = l.locColumn)
+    (d : Diagnostic) :
+    renderMessage lineColumn (diagParts (relocateDiagnostic move d)) =
+      renderMessage lineColumn (diagParts d) := by
+  sorry
+
+/-! ## Root ADR 0139: the invariants and the rows of the boundary table -/
+
+/-- I1. -/
+theorem adr0139_i1_read_text (d : Diagnostic) :
+    read (text d) = some (d.diagLoc, renderMessage lineColumn (diagParts d)) :=
+  read_text d
+
+/-- I2. -/
+theorem adr0139_i2_text_eq_iff {d e : Diagnostic} :
+    text d = text e ↔ d.diagLoc = e.diagLoc ∧
+      renderMessage lineColumn (diagParts d) = renderMessage lineColumn (diagParts e) :=
+  text_eq_iff
+
+/-- I4. -/
+theorem adr0139_i4_relocate_file_keeps_text (move : Loc → Loc)
+    (keeps : ∀ l, (move l).locLine = l.locLine ∧ (move l).locColumn = l.locColumn)
+    (d : Diagnostic) :
+    renderMessage lineColumn (diagParts (relocateDiagnostic move d)) =
+      renderMessage lineColumn (diagParts d) :=
+  renderMessage_relocate_file move keeps d
+
+/-- Row "an empty list of message parts" (I1): the rendered message is empty,
+and it is read back. -/
+theorem adr0139_i1_empty_message (l : Loc) :
+    renderMessage lineColumn [] = "" ∧
+      read (text (.DiagnosticWith l [])) = some (l, "") := by
+  sorry
+
+/-- Row "`[Words "ab"]` and `[Words "a", Words "b"]` at one location" (I2). -/
+theorem adr0139_i2_split_words_same_text (l : Loc) :
+    text (.DiagnosticWith l [.Words "ab"]) = text (.DiagnosticWith l [.Words "a", .Words "b"]) := by
+  sorry
+
+/-- Row "two diagnostics at one location, each with a `Place` that differs
+only in its file" (I2, I4). -/
+theorem adr0139_i2_place_file_same_text (l : Loc) (f g line col : Int) :
+    text (.DiagnosticWith l [.Place (.Loc f line col)]) =
+      text (.DiagnosticWith l [.Place (.Loc g line col)]) := by
+  sorry
+
+/-- Row "the same message at two locations" (I2). -/
+theorem adr0139_i2_other_loc_other_text {l l' : Loc} (h : l ≠ l') (ps : List MessagePart) :
+    text (.DiagnosticWith l ps) ≠ text (.DiagnosticWith l' ps) := by
+  sorry
+
+/-- Row "a move that changes the line" (I4): outside the premise of I4, the
+rendered message can change. -/
+theorem adr0139_i4_line_move_changes_text :
+    renderMessage lineColumn (diagParts (relocateDiagnostic
+        (fun | .Loc f l c => .Loc f (l + 1) c) (.DiagnosticWith (.Loc 0 1 1) [.Place (.Loc 0 1 1)]))) ≠
+      renderMessage lineColumn (diagParts (.DiagnosticWith (.Loc 0 1 1) [.Place (.Loc 0 1 1)])) := by
+  sorry
 
 end PegHs.DiagnosticText
 
 #print axioms PegHs.DiagnosticText.loc_text
 #print axioms PegHs.DiagnosticText.message_text
-#print axioms PegHs.DiagnosticText.text_injective
+#print axioms PegHs.DiagnosticText.text_eq_iff
+#print axioms PegHs.DiagnosticText.adr0139_i1_read_text
+#print axioms PegHs.DiagnosticText.adr0139_i2_text_eq_iff
+#print axioms PegHs.DiagnosticText.adr0139_i4_relocate_file_keeps_text

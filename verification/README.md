@@ -725,7 +725,7 @@ PublicGeneration.lean の `warningFor` は、モデルの `labelWarningsBy tKeyO
 規則の検査とラベルの警告の診断は、`checkDiag`（PublicGeneration.lean:520）が、モデルの診断の位置と文面を Haskell の `Diagnostic` にし、`DiagnosticText.text` で書く。
 `checkStage_translated`（PublicGeneration.lean:1144）は、規則名が重ならない文法では、十分な燃料で、`checkStage` の拒否の診断が、翻訳した `check` の診断を `DiagnosticText.text` で書いたものに等しいことを示す。
 `checkLibrary_text`（PublicGeneration.lean:1159）は `libraryErrors` が使う `checkLibrary` について、`warnings_text`（PublicGeneration.lean:1173）は `warningFor` の警告について、同じことを示す。
-`checkDiag_injective`（PublicGeneration.lean:1199）は、文字列がモデルの診断を一つに決めることを示す。
+`checkDiag_eq_iff`（PublicGeneration.lean）は、二つのモデルの診断の文字列が等しいことと、位置と描画した文言 (`LabelCheck.renderMessage LabelCheck.lineColumn`) が等しいことが同値であることを示す (root [ADR 0139](../docs/adr/0139-follow-message-parts-and-new-directives-in-the-stage-proofs.md))。
 
 [check-translate-labels.sh](check-translate-labels.sh) は、翻訳器を作り、`Labels.hs` を翻訳し、翻訳と証明を Lean で検査する。
 さらに、五つの変異で検査の強さを確かめる。
@@ -790,8 +790,8 @@ PublicGeneration.lean は、この二つのモジュールが抽象の引数に�
 翻訳した `assemble` の値は、引数を介さずに定義で段の型へ移す。
 `ofAssemble`（PublicGeneration.lean）は、`assemble` が返す Haskell の `Grammar` を、欄ごとに `Grammar` へ写す。
 写し方は LabelsTranslatedProof.lean の `pGrammar` と同じで、`Int` の位置は自然数に、`Char` は LabelCheckModel の `HChar` に移す。
-診断は、[DiagnosticText.lean](DiagnosticText.lean) の `text` が、位置の三つの `Int` を十進で書いて `:` で区切り、その後に本文を続けた文字列にする。
-`loc` はその文字列から位置を読み戻し、`loc_text` は読み戻した位置が元の位置に等しいことを、`text_injective` は文字列が元の診断を一つに決めることを示す。
+診断は、[DiagnosticText.lean](DiagnosticText.lean) の `text` が、位置の三つの `Int` を十進で書いて `:` で区切り、その後に、部品の列を `renderMessage lineColumn` で描画した文言を続けた文字列にする (root [ADR 0139](../docs/adr/0139-follow-message-parts-and-new-directives-in-the-stage-proofs.md))。
+`loc` はその文字列から位置を読み戻し、`loc_text` は読み戻した位置が元の位置に等しいことを、`text_eq_iff` は文字列が等しいことと位置と描画した文言が等しいことが同値であることを示す。
 `resolveImports` の `sortOn diagLoc` に当たる `locationLE` は、`loc` で読んだ位置を、翻訳した `Loc` の導出した順序（規則 H11）で比べる。
 `text` が書いていない文字列（`failure` が返す `parseTops` の診断など）の位置は `Loc 0 0 0` とする。
 

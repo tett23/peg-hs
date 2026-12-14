@@ -202,12 +202,12 @@ theorem directiveNames_agrees (g : AssembleTranslated.Grammar) :
 
 /-! ## inFile -/
 
+/-- Root ADR 0139: `ImportTranslated.inFile` moves the file with
+`relocateDiagnostic` (root ADR 0140), which leaves the rendered message as
+it is (`DiagnosticText.renderMessage_relocate_file`). The proof waits for the
+translation of `relocateDiagnostic` (root ADR 0140). -/
 theorem inFile_agrees (i : Nat) (d : AssembleTranslated.Diagnostic) :
     inFile i (DiagnosticText.text d) = DiagnosticText.text (ImportTranslated.inFile (i : Int) d) := by
-  obtain ⟨⟨f, l, c⟩, m⟩ := d
-  simp [inFile, diagnostic, DiagnosticText.loc_text, DiagnosticText.message_text,
-    ImportTranslated.inFile, AssembleTranslated.Diagnostic.diagLoc,
-    AssembleTranslated.Diagnostic.diagMessage, AssembleTranslated.Loc.locLine,
-    AssembleTranslated.Loc.locColumn]
+  sorry
 
 end PegHs.PublicGeneration.ImportProof
