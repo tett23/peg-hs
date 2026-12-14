@@ -27,7 +27,8 @@
 #
 # ADR 0135: run.c also parses each input into PEGHS_JSON_CST and
 # PEGHS_CBOR_CST, which must give the codes of JSON and CBOR and their values
-# with the ast null (I1 to I4); check.c passes the formats 4 and -1 (I5); and
+# with the ast null (I1 to I4), and the bytes that peg-hs parse --interpret
+# --ignore-predicates --no-ast writes, with the same exit status (I6); check.c passes the formats 4 and -1 (I5); and
 # rts.c, run without GHCRTS, checks that the allocation area is 64 MiB (A2).
 set -eu
 
@@ -120,7 +121,7 @@ compare() {
   for entry in "$@"; do
     for input in "$inputs"/*; do
       rel_input=${input#"$root"/}
-      if ! codes=$("$work/peghs-run" "$grammar" "$entry" "$input" "$work/out.json" "$work/out.cbor"); then
+      if ! codes=$("$work/peghs-run" "$grammar" "$entry" "$input" "$work/out.json" "$work/out.cbor" "$work/out-cst.json" "$work/out-cst.cbor"); then
         fail "T2: $name $entry: the grammar is not loaded, or peghs_parse gives a negative code"
         return
       fi
@@ -147,6 +148,21 @@ compare() {
         cmp -s "$work/out.json" "$work/cli.json" || fail "I1: $name $entry $rel_input: the JSON differs"
         cmp -s "$work/out.cbor" "$work/cli.cbor" || fail "I2: $name $entry $rel_input: the CBOR differs"
         [ "$status" = "$json_code" ] || fail "I3: $name $entry $rel_input: the code is $json_code and the exit status $status"
+        status=0
+        # shellcheck disable=SC2086
+        "$peg_hs" parse --interpret --ignore-predicates --no-ast --format json $entry_args "$grammar" "$input" > "$work/cli-cst.json" 2> /dev/null || status=$?
+        # shellcheck disable=SC2086
+        "$peg_hs" parse --interpret --ignore-predicates --no-ast --format cbor $entry_args "$grammar" "$input" > "$work/cli-cst.cbor" 2> /dev/null || true
+        printf '\n' >> "$work/out-cst.json"
+        if ! cmp -s "$work/out-cst.json" "$work/cli-cst.json"; then
+          fail "ADR 0135 I6: $name $entry $rel_input: the JSON of --no-ast differs"
+        elif ! cmp -s "$work/out-cst.cbor" "$work/cli-cst.cbor"; then
+          fail "ADR 0135 I6: $name $entry $rel_input: the CBOR of --no-ast differs"
+        elif [ "$status" != "$json_code" ]; then
+          fail "ADR 0135 I6: $name $entry $rel_input: the code is $json_code and the exit status of --no-ast $status"
+        else
+          cli_same=$((cli_same + 1))
+        fi
       fi
       # The JSON without a newline at the end.
       json=$(cat "$work/out.json")
@@ -166,6 +182,7 @@ compare() {
 }
 
 cst_same=0
+cli_same=0
 for g in "$root"/packages/peg-codegen/test/fixtures/*.hpeg "$test_dir"/grammars/*.hpeg; do
   name=$(basename "$g" .hpeg)
   compare "$g" "$name" -
@@ -174,6 +191,7 @@ differential="$root/packages/peg-codegen/test/random/Differential.txt"
 # shellcheck disable=SC2046
 compare "$differential" Differential - $(sed -n 's/^%entry //p' "$differential")
 echo "ok ADR 0135 I1, I2, I3, I4: the CST formats of $cst_same parses give the codes and the values of JSON and CBOR with the ast null"
+echo "ok ADR 0135 I6: the CST formats of $cli_same parses are the bytes of peg-hs parse --interpret --ignore-predicates --no-ast"
 
 if [ "$failed" != 0 ]; then
   echo "libpeghs ($mode): FAILED"

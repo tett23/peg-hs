@@ -1,12 +1,13 @@
 /* The program of the differential test of libpeghs (ADR 0113, T2).
  *
- *   peghs-run GRAMMAR ENTRY INPUT JSON CBOR
+ *   peghs-run GRAMMAR ENTRY INPUT JSON CBOR JSON_CST CBOR_CST
  *
  * loads the grammar of the file GRAMMAR with the entry ENTRY (- for the start
  * rule), parses the file INPUT into JSON and into CBOR, writes them to the
  * files JSON and CBOR, and prints the two codes of peghs_parse on one line.
  * It also parses the input into PEGHS_JSON_CST and PEGHS_CBOR_CST (ADR 0135),
- * and adds a third word to the line: same when their codes are those of
+ * writes them to the files JSON_CST and CBOR_CST, and adds a third word to
+ * the line: same when their codes are those of
  * JSON and CBOR and their values are those of JSON and CBOR with the ast
  * null (I1 to I4), or the first difference otherwise.
  * When the grammar is not loaded, it prints the code of peghs_grammar_load
@@ -119,8 +120,8 @@ static const char *cst_differs(int cbor, int code, const uint8_t *full, size_t f
 
 int main(int argc, char **argv)
 {
-    if (argc != 6) {
-        fprintf(stderr, "usage: %s GRAMMAR ENTRY INPUT JSON CBOR\n", argv[0]);
+    if (argc != 8) {
+        fprintf(stderr, "usage: %s GRAMMAR ENTRY INPUT JSON CBOR JSON_CST CBOR_CST\n", argv[0]);
         return 2;
     }
     size_t glen, elen = strlen(argv[2]), ilen;
@@ -150,7 +151,7 @@ int main(int argc, char **argv)
     int codes[4];
     uint8_t *outs[4];
     size_t olens[4];
-    const char *paths[2] = {argv[4], argv[5]};
+    const char *paths[4] = {argv[4], argv[5], argv[6], argv[7]};
     for (int format = PEGHS_JSON; format <= PEGHS_CBOR_CST; format++) {
         outs[format] = NULL;
         olens[format] = 0;
@@ -160,7 +161,7 @@ int main(int argc, char **argv)
             return 1;
         }
     }
-    for (int format = PEGHS_JSON; format <= PEGHS_CBOR; format++)
+    for (int format = PEGHS_JSON; format <= PEGHS_CBOR_CST; format++)
         spill(paths[format], outs[format], olens[format]);
     const char *differs = NULL;
     for (int format = PEGHS_JSON; format <= PEGHS_CBOR && differs == NULL; format++) {
