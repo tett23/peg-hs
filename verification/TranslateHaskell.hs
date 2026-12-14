@@ -472,6 +472,8 @@ library g m o mty = case o of
   -- Rule H17.
   "insertWith" | m `elem` ["Data.Map.Internal", "Data.Map.Strict.Internal"] -> Just "HsMap.insertWith"
   "notMember" | m == "Data.Set.Internal" -> Just "HsSet.notMember"
+  -- Rule H17: the sets of code names of Peg.Grammar.Check's ruleRepetitions.
+  f | m == "Data.Set.Internal", f `elem` ["unions", "disjoint"] -> Just ("HsSet." ++ f)
   f | text, f `elem` ["lines", "isPrefixOf"] -> Just ("HsText." ++ f)
   "stronglyConnComp" | m == "Data.Graph" -> Just "HsGraph.stronglyConnComp"
   "toUpper" | m == "GHC.Unicode" -> Just "HsChar.toUpper"
@@ -781,7 +783,7 @@ isBase n = modOf n `elem` ["GHC.Base"]
 -- spine, so that a translated function is not eta-expanded first.
 exprApplied :: G -> Scope -> LHsExpr GhcRn -> [String] -> X String
 exprApplied g sc e extra = case spine e of
-  (L _ (HsVar _ (L nl n)), as) | not (occ n `elem` [".", "$"] && isBase n) -> do
+  (L _ (HsVar _ (L nl n)), as) | not (occ n `elem` [".", "$"] && isBase n), not (enumeratedZip n as) -> do
     as' <- mapM (expr g sc) as
     saturate g sc (locA nl) n (as' ++ extra)
   (L _ (HsPar _ inner), []) -> exprApplied g sc inner extra
@@ -792,6 +794,14 @@ exprApplied g sc e extra = case spine e of
   _ -> do
     e' <- expr g sc e
     pure (app e' extra)
+
+-- `zip [n ..] xs` and `zipWith f [n ..] xs`, which expr translates as a
+-- whole (rule H17).
+enumeratedZip :: Name -> [LHsExpr GhcRn] -> Bool
+enumeratedZip z as = "GHC." `isPrefixOf` modOf z && case (occ z, as) of
+  ("zip", [L _ (ArithSeq _ Nothing (From _)), _]) -> True
+  ("zipWith", [_, L _ (ArithSeq _ Nothing (From _)), _]) -> True
+  _ -> False
 
 spine :: LHsExpr GhcRn -> (LHsExpr GhcRn, [LHsExpr GhcRn])
 spine = go []
