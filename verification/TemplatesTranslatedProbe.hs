@@ -32,6 +32,7 @@ deriving instance Generic Item
 deriving instance Generic Expr
 deriving instance Generic Diagnostic
 deriving instance Generic MessagePart
+deriving instance Generic HighlightClass
 
 class ToLean a where
   toLean :: a -> String
@@ -68,7 +69,9 @@ instance ToLean Item
 instance ToLean Expr
 instance ToLean Diagnostic
 instance ToLean MessagePart
+instance ToLean HighlightClass
 instance ToLean Int where toLean n = "(" ++ show n ++ " : Int)"
+instance ToLean Integer where toLean n = "(" ++ show n ++ " : Int)"
 instance ToLean Char where toLean c = "(HsChar.ofNat " ++ show (ord c) ++ ")"
 instance ToLean Bool where toLean value = if value then "true" else "false"
 instance ToLean Text where
