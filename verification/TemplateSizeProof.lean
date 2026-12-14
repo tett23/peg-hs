@@ -81,7 +81,7 @@ def withPending (st : St) (pending : List SourceJob) : St :=
 
 def rejectedState (st : St) (t : Rule) (l : Loc) : St :=
   .St st.stInstances []
-    (.Diagnostic l (TemplateExpansionWhole.depthMessage (TemplateBindingsProof.pRule t)) :: st.stErrors)
+    (.DiagnosticWith l [.Words (TemplateExpansionWhole.depthMessage (TemplateBindingsProof.pRule t))] :: st.stErrors)
     st.stCount st.stInstanceTypes st.stInstanceNames
 
 theorem root_adr0097_i2_rejected_step (fuel : Nat) (st : St) (pending : List SourceJob)
