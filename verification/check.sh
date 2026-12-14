@@ -31,6 +31,8 @@ done
 # and proved equal to LabelCheckModel (LabelsTranslatedProof, LabelsBridge,
 # LabelsBridgeSim, LabelsBridgeCheck).
 ./check-translate-labels.sh "$work"
+# The pattern synonym Peg.Grammar.Diagnostic and diagLoc (root ADR 0138).
+./check-translate-diagnostic.sh "$work"
 ./check-uppercase.sh "$work"
 ./check-translate-infinite-head.sh "$work"
 ./check-translate-template-state.sh "$work"

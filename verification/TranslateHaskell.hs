@@ -610,7 +610,9 @@ app f as = "(" ++ unwords (f : as) ++ ")"
 expr :: G -> Scope -> LHsExpr GhcRn -> X String
 expr g sc (L l e) = case e of
   HsVar _ (L nl n) -> saturate g sc (locA nl) n []
-  HsRecSel _ fo -> field g (locA l) (occ (foExt fo))
+  HsRecSel _ fo
+    | qual (foExt fo) == "Peg.Grammar.diagLoc" -> diagLocProjection g (locA l)
+    | otherwise -> field g (locA l) (occ (foExt fo))
   HsApp {} -> do
     let (f, as) = spine (L l e)
     case (f, as) of
@@ -837,10 +839,42 @@ field g sp f = case M.lookup f (gFields g) of
 conInfo :: G -> SrcSpan -> Name -> X ConInfo
 conInfo g sp n = maybe (bad sp ("the constructor " ++ qual n)) pure (M.lookup (qual n) (gCons g))
 
+-- The pattern synonym Peg.Grammar.Diagnostic (root ADR 0138): where it
+-- constructs a diagnostic, Diagnostic l m is DiagnosticWith l [Words m].
+-- Its matching side renders the message and is not translated: a pattern
+-- stops in conInfo, and diagMessage is not a known name.
+grammarDiagnostic :: G -> SrcSpan -> [String] -> X String
+grammarDiagnostic g sp as = do
+  let con c = maybe (bad sp ("the name Peg.Grammar.Diagnostic without the constructor " ++ c)) (pure . ciLean) (M.lookup c (gCons g))
+  with <- con "Peg.Grammar.DiagnosticWith"
+  wordsC <- con "Peg.Grammar.Words"
+  extra <- mapM (const (fresh g)) [1 .. 2 - min 2 (length as)]
+  let build (l : m : rest) = app with [l, "[" ++ app wordsC [m] ++ "]"] `app'` rest
+      build _ = error "grammarDiagnostic: two arguments"
+  pure $ case extra of
+    [] -> build as
+    _ -> "(fun " ++ unwords extra ++ " => " ++ build (as ++ extra) ++ ")"
+
+-- The record selector diagLoc of the pattern synonym Peg.Grammar.Diagnostic
+-- (root ADR 0138): the projection of the first field of DiagnosticWith,
+-- which emitTypes declares.
+diagLocProjection :: G -> SrcSpan -> X String
+diagLocProjection g sp = case M.lookup "Peg.Grammar.DiagnosticWith" (gCons g) of
+  Just ci -> pure (ciType ci ++ ".diagLoc")
+  Nothing -> bad sp "the name Peg.Grammar.diagLoc without the constructor Peg.Grammar.DiagnosticWith"
+
 -- A translated function applied to fewer arguments than its equations take
 -- is eta-expanded, so that Lean's termination checker sees each call.
 saturate :: G -> Scope -> SrcSpan -> Name -> [String] -> X String
-saturate g sc sp n as = do
+saturate g sc sp n as
+  | qual n == "Peg.Grammar.Diagnostic" = grammarDiagnostic g sp as
+  | qual n == "Peg.Grammar.diagLoc" = do
+      f <- diagLocProjection g sp
+      pure (app' f as)
+  | otherwise = saturate'' g sc sp n as
+
+saturate'' :: G -> Scope -> SrcSpan -> Name -> [String] -> X String
+saturate'' g sc sp n as = do
   f <- var g sc sp n
   case (f, as) of
     -- Composition and application are applied in place, so that the
@@ -1481,8 +1515,23 @@ emitTypes g = do
             ++ "theorem " ++ tname ++ "." ++ sanitize f ++ "_sizeOf " ++ implicit ++ (if null params then "" else concat ["[SizeOf " ++ p' ++ "] " | p' <- params]) ++ "(r : " ++ self ++ ") : sizeOf (" ++ tname ++ "." ++ sanitize f ++ " r) < sizeOf r := by\n  cases r; simp only [" ++ tname ++ "." ++ sanitize f ++ "]; first | omega | (simp; done) | (simp; omega)\n"
         | (i, (f, t)) <- zip [0 ..] (zip fs tys)
         ]
+    -- The record selector diagLoc of the pattern synonym
+    -- Peg.Grammar.Diagnostic: the first field of DiagnosticWith (root ADR
+    -- 0138).
+    diagLocs <- fmap concat $ forM [tc | tc <- group, qual (tyConName tc) == "Peg.Grammar.Diagnostic"] $ \tc ->
+      fmap concat $ forM [dc | dc <- tyConDataCons tc, occ (dataConName dc) == "DiagnosticWith"] $ \dc -> do
+        tys <- mapM (leanType g . scaledThing) (dataConOrigArgTys dc)
+        let tname = sanitize (occ (tyConName tc))
+            self = gNamespace g ++ "." ++ tname
+        case tys of
+          t : rest ->
+            pure
+              [ "def " ++ tname ++ ".diagLoc : " ++ self ++ " → " ++ t ++ "\n  | " ++ self ++ ".DiagnosticWith x" ++ concatMap (const " _") rest ++ " => x\n"
+                  ++ "theorem " ++ tname ++ ".diagLoc_sizeOf (r : " ++ self ++ ") : sizeOf (" ++ tname ++ ".diagLoc r) < sizeOf r := by\n  cases r; simp only [" ++ tname ++ ".diagLoc]; first | omega | (simp; done) | (simp; omega)\n"
+              ]
+          [] -> badN "DiagnosticWith without fields"
     let body = if length group > 1 then ["mutual\n" ++ concat decls ++ "end\n"] else decls
-    pure (body ++ [inh ++ "\n"] ++ map (++ "\n") beq ++ accessors)
+    pure (body ++ [inh ++ "\n"] ++ map (++ "\n") beq ++ accessors ++ diagLocs)
   where
     forM_' xs f = mapM_ f xs
 
