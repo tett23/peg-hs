@@ -91,7 +91,7 @@ import Data.Graph (SCC (..), stronglyConnComp)
 import Data.IORef
 import Data.List (intercalate, isPrefixOf, nub, sortOn)
 import qualified Data.Map.Strict as M
-import Data.Maybe (fromMaybe, isJust)
+import Data.Maybe (fromMaybe, isJust, isNothing, mapMaybe)
 import qualified Data.Set as S
 import GHC
 import GHC.Core.DataCon (dataConName, dataConOrigArgTys)
@@ -1768,8 +1768,23 @@ run libdir srcdir file namespace hintsFile roots = do
         , cls : tyc : _ <- [ws]
         , L l b@FunBind {fun_id = L _ n} <- bagToList bs
         ]
+  -- A root MODULE.NAME names a top-level function of a module that the
+  -- file imports (root ADR 0140); it is translated under its own name. Any
+  -- other root with a dot is OUTER.LOCAL, a local function of a top-level
+  -- function of the file.
+  let qualifiedRoot r = case break (== '.') (reverse r) of
+        (f, '.' : m) | not (null f), S.member (reverse m) projectMods, reverse m /= modName -> Just (reverse m, reverse f)
+        _ -> Nothing
+      isLocalRoot r = '.' `elem` r && isNothing (qualifiedRoot r)
+      qualifiedRoots = mapMaybe qualifiedRoot roots
   -- Reachable top-level functions from the roots, and instance methods.
-  rootBinds <- forM roots $ \r -> maybe (die ("no top-level function " ++ r)) pure (M.lookup (takeWhile (/= '.') r) topByOcc)
+  rootBinds <- forM roots $ \r -> case qualifiedRoot r of
+    Just (m, f) -> case [x | x@(n, _, _) <- otherBinds, modOf n == m, occ n == f] of
+      [x] -> pure x
+      _ -> die ("no top-level function " ++ r)
+    Nothing -> maybe (die ("no top-level function " ++ r)) pure (M.lookup (takeWhile (/= '.') r) topByOcc)
+  forM_ qualifiedRoots $ \(m, f) ->
+    when (M.member f topByOcc) (die ("the root " ++ m ++ "." ++ f ++ " has the name of a function of " ++ modName))
   let topKeys = M.fromList [(nkey n, x) | x@(n, _, _) <- topBinds ++ otherBinds]
       reach seen [] = seen
       reach seen ((n, b, sp) : rest)
@@ -1806,6 +1821,7 @@ run libdir srcdir file namespace hintsFile roots = do
       leanNameOf n outer = case outer of
         Nothing
           | modOf n == modName -> sanitize (occ n)
+          | (modOf n, occ n) `elem` qualifiedRoots -> sanitize (occ n)
           | otherwise -> sanitize (map (\c -> if c == '.' then '_' else c) (modOf n) ++ "_" ++ occ n)
         Just o -> leanNameOf o Nothing ++ "." ++ sanitize (occ n) ++ "_" ++ show (srcLine n)
       srcLine n = case nameSrcSpan n of
@@ -1838,10 +1854,13 @@ run libdir srcdir file namespace hintsFile roots = do
             )
           | (n, b, sp, outer) <- allBinds
           ]
-      selected r d = if '.' `elem` r
-        then any (\(n, _, _, outer) -> nkey n == nkey (dName d) &&
+      selected r d = case qualifiedRoot r of
+        Just (m, f) -> modOf (dName d) == m && occ (dName d) == f
+          && any (\(n, _, _, outer) -> nkey n == nkey (dName d) && isNothing outer) allBinds
+        Nothing -> if isLocalRoot r
+         then any (\(n, _, _, outer) -> nkey n == nkey (dName d) &&
           maybe False (\owner -> occ owner ++ "." ++ occ n == r) outer) allBinds
-        else occ (dName d) == r
+         else occ (dName d) == r
       selectedKeys = [nkey (dName d) | d <- M.elems allDefs, any (`selected` d) roots]
       rootClosure seen [] = seen
       rootClosure seen (k : ks)
@@ -1853,7 +1872,7 @@ run libdir srcdir file namespace hintsFile roots = do
                 ++ [nkey n | usesInstanceSyntax (dBind d), (_, _, n, _, _) <- instBinds]
                 ++ ks)
       wanted = rootClosure S.empty selectedKeys
-      defs = if any (elem '.') roots
+      defs = if any isLocalRoot roots
         then M.filterWithKey (\k _ -> S.member k wanted) allDefs
         else allDefs
       -- Instance methods by (tycon head, method).
@@ -1889,7 +1908,7 @@ run libdir srcdir file namespace hintsFile roots = do
   -- the copy being translated.
   unless (all (\r -> any (selected r) (M.elems allDefs)) roots)
     (die "no matching function root")
-  forM_ [r | r <- roots, '.' `elem` r] $ \r ->
+  forM_ [r | r <- roots, isLocalRoot r] $ \r ->
     unless (length (filter (selected r) (M.elems allDefs)) == 1)
       (die ("ambiguous local function root " ++ r))
   types <- pure (foldr (\(_, _, n, _, _) m -> case instMethodType n of

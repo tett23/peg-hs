@@ -7,13 +7,22 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 
 # The source spans translated by ImportResolution.lean, step by step:
-# resolveImports (readLibrary, readAll, partition, merge, kept), the
+# resolveImports and resolveHighlightImports (resolveImportsWith: readLibrary,
+# readAll, partition, merge, missingHighlights, kept), the
 # reachability walk (reachableGo), the duplicate scan (duplicateDiagnostics)
 # and the relocation of diagnostics (inFile). Any change fails closed and
 # needs a review of the Lean model.
 cat > "$work/expected" <<'SOURCE'
 resolveImports :: Grammar -> [(FilePath, Text)] -> Either [Diagnostic] Grammar
-resolveImports root texts
+resolveImports = resolveImportsWith (const [])
+
+-- | Resolve imports for highlighting. Retain the rules that a highlighting
+-- annotation alone names, without expanding the ordinary parser's rule set.
+resolveHighlightImports :: Grammar -> [(FilePath, Text)] -> Either [Diagnostic] Grammar
+resolveHighlightImports = resolveImportsWith (map (unLoc . fst) . grammarHighlights)
+
+resolveImportsWith :: (Grammar -> [Text]) -> Grammar -> [(FilePath, Text)] -> Either [Diagnostic] Grammar
+resolveImportsWith retained root texts
   | isJust (grammarLibrary root) = Left [Diagnostic (Loc 0 1 1) "missing %module directive"]
   | otherwise = case partitionEithers (zipWith library [1 ..] (grammarImports root)) of
       ([], libs) -> merge (grammarRules root ++ concat libs)
@@ -31,11 +40,18 @@ resolveImports root texts
               Right g -> case libraryErrors g of
                 [] -> Right (map (relocateRule i) (grammarRules g))
                 ds -> Left (map (inFile i) ds)
-    merge rules = case duplicates rules of
+    merge rules = case duplicates rules ++ missingHighlights rules of
       [] -> Right root {grammarRules = filter (kept rules) rules}
-      ds -> Left ds
+      ds -> Left (sortOn diagLoc ds)
+    missingHighlights rules =
+      [ Diagnostic loc ("undefined rule " <> name <> " in %highlight")
+      | (Located loc name, _) <- grammarHighlights root
+      , S.notMember name names
+      ]
+      where
+        names = S.fromList (map ruleName rules)
     kept rules =
-      let reached = reachable rules (map ruleName (grammarRules root) ++ directiveRules root)
+      let reached = reachable rules (map ruleName (grammarRules root) ++ directiveRules root ++ retained root)
        in \r -> locFile (ruleLoc r) == 0 || S.member (ruleName r) reached
 
 SOURCE
@@ -65,7 +81,7 @@ duplicates rules =
 
 -- A diagnostic in the file of the given number.
 inFile :: Int -> Diagnostic -> Diagnostic
-inFile i (Diagnostic l m) = Diagnostic (l {locFile = i}) m
+inFile i = relocateDiagnostic (\l -> l {locFile = i})
 SOURCE
 sed -n '/^duplicates ::/,/^inFile i /p' "$source_file" | diff -u "$work/expected" -
 
@@ -87,7 +103,7 @@ import Data.Text (Text)
 import qualified Data.Text as T
 import Peg.Grammar
 import Peg.Grammar.Assemble (Top (..), assemble)
-import Peg.Grammar.Import (libraryErrors, resolveImports)
+import Peg.Grammar.Import (libraryErrors, resolveHighlightImports, resolveImports)
 import Peg.Grammar.Parser (parseGrammar, parseTops)
 import System.Environment (getArgs)
 import System.Exit (die)
