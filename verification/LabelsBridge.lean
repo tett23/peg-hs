@@ -133,10 +133,16 @@ def eFrame : Frame → LabelsTranslated.Frame
 
 def eSite (s : Site) : LabelsTranslated.Site := .Site s.rule (s.frames.map eFrame) (eLoc s.loc) (eExpr s.expr)
 
+def ePart : MessagePart → LabelsTranslated.MessagePart
+  | .words t => .Words t
+  | .place l => .Place (eLoc l)
+
+def eParts (ps : List MessagePart) : List LabelsTranslated.MessagePart := ps.map ePart
+
 def eVerdict : Verdict → LabelsTranslated.Verdict
   | .safe => .Safe
-  | .mayReject why => .Unsafe why
-  | .unchecked why => .Unchecked why
+  | .mayReject why => .Unsafe (eParts why)
+  | .unchecked why => .Unchecked (eParts why)
 
 def eMode : Mode → LabelsTranslated.Mode
   | .failed => .Failed
@@ -147,7 +153,7 @@ def eSim : Sim → LabelsTranslated.Sim
   | .ok t => .SOk (String.ofList t)
   | .unknown => .SUnknown
 
-def eDiag (d : Diagnostic) : LabelsTranslated.Diagnostic := .Diagnostic (eLoc d.loc) d.msg
+def eDiag (d : Diagnostic) : LabelsTranslated.Diagnostic := .DiagnosticWith (eLoc d.loc) (eParts d.msg)
 
 /-! ## Characters and texts -/
 
@@ -165,12 +171,10 @@ theorem show_nat (n : Nat) : HsText.pack (HsInt.«show» (n : Int)) = toString n
   simp only [HsInt.«show», pack_map_ofChar, String.ofList_toList]
   rfl
 
-theorem showLoc_e (l : Loc) : LabelsTranslated.showLoc (eLoc l) = showLoc l := by
-  simp [LabelsTranslated.showLoc, eLoc, showLoc, show_nat, HsText.append, String.append_assoc]
-
 theorem verdictMessage_e (name : String) (v : Verdict) :
-    LabelsTranslated.verdictMessage name (eVerdict v) = verdictMessage name v := by
-  cases v <;> simp [LabelsTranslated.verdictMessage, eVerdict, verdictMessage, HsText.append, String.append_assoc]
+    LabelsTranslated.verdictMessage name (eVerdict v) = (verdictMessage name v).map eParts := by
+  cases v <;> simp [LabelsTranslated.verdictMessage, eVerdict, verdictMessage, eParts, ePart, HsText.append,
+    String.append_assoc]
 
 theorem inRanges_nat (rs : List (Nat × Nat)) (c : Char) :
     inRangesNat rs c.toNat = PegHs.AssembleChars.inRanges rs c := by

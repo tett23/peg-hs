@@ -169,8 +169,8 @@ theorem flatMap_map' {α γ δ : Type} (xs : List α) (f : α → List γ) (g : 
 
 theorem alias_list (f ln : Nat) (xs : List String) :
     List.flatMap (fun a => if ["PegRt", "PegPrelude"].contains a = true then
-        [CheckTranslated.Diagnostic.Diagnostic (CheckTranslated.Loc.Loc (↑f) (↑ln) 1)
-          (HsText.append "the module alias " (HsText.append a " is reserved for generated code"))]
+        [CheckTranslated.Diagnostic.DiagnosticWith (CheckTranslated.Loc.Loc (↑f) (↑ln) 1)
+          [CheckTranslated.MessagePart.Words (HsText.append "the module alias " (HsText.append a " is reserved for generated code"))]]
       else []) xs =
     List.map eDiag (List.flatMap (fun a => if ["PegRt", "PegPrelude"].contains a = true then
         [CheckGroups.diag { file := f, line := ln, col := 1 } ("the module alias " ++ a ++ " is reserved for generated code")]
@@ -1094,8 +1094,8 @@ theorem codeRefs_e (P A : List String) (top inAlt : List String) (x : CheckGroup
       | .Located l n => if HsSet.notMember n (HsSet.fromList P) = true then
           (if HsSet.member n (HsSet.fromList A) = true then
             (if HsSet.notMember n (HsSet.fromList x.2.1) = true then
-              [CheckTranslated.Diagnostic.Diagnostic l (CheckTranslated.bindingReferenceErrors.message_568 x.1 n
-                (HsSet.fromList top) (HsSet.fromList inAlt))] else []) else []) else [])
+              [CheckTranslated.Diagnostic.DiagnosticWith l [CheckTranslated.MessagePart.Words (CheckTranslated.bindingReferenceErrors.message_568 x.1 n
+                (HsSet.fromList top) (HsSet.fromList inAlt))]] else []) else []) else [])
       (CheckTranslated.Peg_Grammar_codeVariables (eLoc x.2.2.1) x.2.2.2) =
     (((oracleE g ty).codeVariables x.2.2.1 x.2.2.2).flatMap fun (l, n) =>
         if !P.contains n && A.contains n && !x.2.1.contains n then
@@ -1298,8 +1298,8 @@ theorem alt_e (hcv : CvNonNeg) (g : CheckGroups.Grammar) (ty : String → String
         | .Located l n => if HsSet.notMember n (HsSet.fromList P) = true then
             (if HsSet.member n (HsSet.fromList A) = true then
               (if HsSet.notMember n x.2.1 = true then
-                [CheckTranslated.Diagnostic.Diagnostic l (CheckTranslated.bindingReferenceErrors.message_568 x.1 n
-                  (HsSet.fromList (CheckGroups.topBound items)) (HsSet.fromList (CheckGroups.exprBound.boundIn items)))]
+                [CheckTranslated.Diagnostic.DiagnosticWith l [CheckTranslated.MessagePart.Words (CheckTranslated.bindingReferenceErrors.message_568 x.1 n
+                  (HsSet.fromList (CheckGroups.topBound items)) (HsSet.fromList (CheckGroups.exprBound.boundIn items)))]]
                 else []) else []) else [])
         (CheckTranslated.Peg_Grammar_codeVariables x.2.2.locOf x.2.2.unLoc)) (L.map eCode) =
       (L.flatMap fun x => ((oracleE g ty).codeVariables x.2.2.1 x.2.2.2).flatMap fun (l, n) =>

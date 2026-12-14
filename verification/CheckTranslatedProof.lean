@@ -408,7 +408,7 @@ theorem tokenNames_e (x : String) :
 theorem directiveDiags_e (d : String) (xs : List (Loc × String)) :
     HsList.concatMap (fun ν => match ν with
       | CheckTranslated.Located.Located l _ =>
-        [CheckTranslated.Diagnostic.Diagnostic l (HsText.append "%" (HsText.append d " requires %syntax"))])
+        [CheckTranslated.Diagnostic.DiagnosticWith l [CheckTranslated.MessagePart.Words (HsText.append "%" (HsText.append d " requires %syntax"))]])
       (xs.map eLocated) =
       (xs.map fun (l, _) => CheckGroups.diag l ("%" ++ d ++ " requires %syntax")).map eDiag := by
   induction xs with
@@ -478,8 +478,8 @@ theorem recoverInput_e : ∀ rs : List ((Loc × String) × (Loc × String)),
 
 theorem recoverSecond_e :
     HsList.concatMap (fun ν : String × List TLoc => match ν with
-      | (n, _ :: l :: _) => [CheckTranslated.Diagnostic.Diagnostic l
-          (HsText.append "the label " (HsText.append n " has more than one recovery rule"))]
+      | (n, _ :: l :: _) => [CheckTranslated.Diagnostic.DiagnosticWith l
+          [CheckTranslated.MessagePart.Words (HsText.append "the label " (HsText.append n " has more than one recovery rule"))]]
       | _ => [])
       (HsMap.toList (HsMap.fromListWith (HsBase.flip HsList.append)
         (HsList.concatMap (fun ν : CheckTranslated.Located String × CheckTranslated.Located String => match ν with

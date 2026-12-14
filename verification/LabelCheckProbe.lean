@@ -66,7 +66,7 @@ def report (name : String) (g : Grammar) : List String :=
   let lr := leftRecursion g.rules
   ["case " ++ name] ++
   (match labelWarningsFuel fuel g with
-    | some ws => ws.map (fun d => "warning " ++ showL d.loc ++ " " ++ esc d.msg)
+    | some ws => ws.map (fun d => "warning " ++ showL d.loc ++ " " ++ esc (renderMessage lineColumn d.msg))
     | none => ["the fuel does not suffice"]) ++
   ["module " ++ located s.module,
    "entries " ++ "; ".intercalate (s.entries.map located),

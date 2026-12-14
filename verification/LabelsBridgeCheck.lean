@@ -27,7 +27,7 @@ def tFailedBody (fuel : Nat) (ctx : LabelsTranslated.Ctx) (rule : String) (fs : 
 let later : (List (LabelsTranslated.Loc × (List LabelsTranslated.Item))) := (HsList.concatMap (fun ν200 => (match ν200 with
   | (i', (al, a)) => (if (HsBase.or (HsBase.not growingAlt) (Ctx.ctxGrowing ctx rule i')) then [(al, a)] else []))) (HsList.drop (HsInt.add i (1 : Int)) (HsList.zipFrom (0 : Int) alts)));
 let matched : (List LabelsTranslated.Item) := (HsList.append (HsList.take j items) pre);
-(if (HsBase.and body (HsBase.and (HsSet.member rule (Ctx.ctxOtherLr ctx)) (Ctx.ctxGrowing ctx rule i))) then (instApplicative_pure_State (Verdict.Unchecked (HsText.append "it is in a growing alternative of " (HsText.append rule ", which takes part in indirect or hidden left recursion")))) else (let ν204 := (HsList.foldr (fun ν201 ν202 => (andAlso ν201 ν202)) Verdict.Safe (List.map (fun ν203 => ((failed.laterCheck_538 fuel ctx items j matched k) ν203)) later)); (match ν204 with
+(if (HsBase.and body (HsBase.and (HsSet.member rule (Ctx.ctxOtherLr ctx)) (Ctx.ctxGrowing ctx rule i))) then (instApplicative_pure_State (Verdict.Unchecked [(MessagePart.Words (HsText.append "it is in a growing alternative of " (HsText.append rule ", which takes part in indirect or hidden left recursion")))])) else (let ν204 := (HsList.foldr (fun ν201 ν202 => (andAlso ν201 ν202)) Verdict.Safe (List.map (fun ν203 => ((failed.laterCheck_538 fuel ctx items j matched k) ν203)) later)); (match ν204 with
   | Verdict.Safe => (if growingAlt then ((succeeded fuel) ctx rule List.nil ((failed.kAt_531 ctx k matched) (1 : Int))) else ((failed fuel) ctx rule rest (matched, lifts) k))
   | v => (instApplicative_pure_State v)))))
   | (List.cons (Frame.FStar _ _) rest) => ((succeeded fuel) ctx rule rest kStart)
@@ -47,16 +47,16 @@ def tSucceededBody (fuel : Nat) (ctx : LabelsTranslated.Ctx) (rule : String) (fs
   | (List.cons (Frame.FSeq items j) (List.cons alts@(Frame.FAlts _ i body) rest)) => (let growingAlt : Bool := (HsBase.and body (HsBase.and (HsSet.member rule (Ctx.ctxDirectLr ctx)) (Ctx.ctxGrowing ctx rule i)));
 let after : (List LabelsTranslated.Item) := (HsList.drop (HsInt.add j (1 : Int)) items);
 let a : LabelsTranslated.Abs := (seqAbs (Ctx.ctxPass ctx) after);
-(if (HsBase.and body (HsBase.and (HsSet.member rule (Ctx.ctxOtherLr ctx)) (Ctx.ctxGrowing ctx rule i))) then (instApplicative_pure_State (Verdict.Unchecked (HsText.append "it reaches a growing alternative of " (HsText.append rule ", which takes part in indirect or hidden left recursion")))) else (let ν206 := after; (match ν206 with
-  | (List.cons next_ _) => (if (meets (Abs.absConsume a) k) then (instApplicative_pure_State (Verdict.Unsafe (HsText.append "the parse can continue at " (showLoc (Item.itemLoc next_))))) else (allOf (HsList.append (if (HsBase.not (HsList.null after)) then [((failed fuel) ctx rule (List.cons (Frame.FSeq items (HsInt.add j (1 : Int))) (List.cons alts rest)) (List.nil, (0 : Int)) k)] else []) (HsList.append (HsList.concatMap (fun ν207 => (match ν207 with
+(if (HsBase.and body (HsBase.and (HsSet.member rule (Ctx.ctxOtherLr ctx)) (Ctx.ctxGrowing ctx rule i))) then (instApplicative_pure_State (Verdict.Unchecked [(MessagePart.Words (HsText.append "it reaches a growing alternative of " (HsText.append rule ", which takes part in indirect or hidden left recursion")))])) else (let ν206 := after; (match ν206 with
+  | (List.cons next_ _) => (if (meets (Abs.absConsume a) k) then (instApplicative_pure_State (Verdict.Unsafe [(MessagePart.Words "the parse can continue at "), (MessagePart.Place (Item.itemLoc next_))])) else (allOf (HsList.append (if (HsBase.not (HsList.null after)) then [((failed fuel) ctx rule (List.cons (Frame.FSeq items (HsInt.add j (1 : Int))) (List.cons alts rest)) (List.nil, (0 : Int)) k)] else []) (HsList.append (HsList.concatMap (fun ν207 => (match ν207 with
   | m => [((failed fuel) ctx rule (List.cons (Frame.FSeq items m) (List.cons alts rest)) (List.nil, (0 : Int)) everything)])) (HsList.enumFromTo (HsInt.add j (2 : Int)) (HsInt.sub (HsList.length items) (1 : Int)))) (if (meets (Abs.absEmpty a) k) then [((succeeded.ended_593 fuel ctx rule alts rest growingAlt) (intersect (Abs.absEmpty a) k))] else [])))))
   | _ => (allOf (HsList.append (if (HsBase.not (HsList.null after)) then [((failed fuel) ctx rule (List.cons (Frame.FSeq items (HsInt.add j (1 : Int))) (List.cons alts rest)) (List.nil, (0 : Int)) k)] else []) (HsList.append (HsList.concatMap (fun ν208 => (match ν208 with
   | m => [((failed fuel) ctx rule (List.cons (Frame.FSeq items m) (List.cons alts rest)) (List.nil, (0 : Int)) everything)])) (HsList.enumFromTo (HsInt.add j (2 : Int)) (HsInt.sub (HsList.length items) (1 : Int)))) (if (meets (Abs.absEmpty a) k) then [((succeeded.ended_593 fuel ctx rule alts rest growingAlt) (intersect (Abs.absEmpty a) k))] else []))))))))
   | (List.cons (Frame.FStar x l) rest) => ((succeeded.again_618 fuel ctx rule k) x l rest)
   | (List.cons (Frame.FPlus x l) rest) => ((succeeded.again_618 fuel ctx rule k) x l rest)
   | (List.cons Frame.FOpt rest) => ((succeeded fuel) ctx rule rest k)
-  | (List.cons (Frame.FAnd l) _) => (instApplicative_pure_State (Verdict.Unsafe (HsText.append "the lookahead at " (HsText.append (showLoc l) " can match"))))
-  | (List.cons (Frame.FNot l) _) => (instApplicative_pure_State (Verdict.Unsafe (HsText.append "the lookahead at " (HsText.append (showLoc l) " can match"))))
+  | (List.cons (Frame.FAnd l) _) => (instApplicative_pure_State (Verdict.Unsafe [(MessagePart.Words "the lookahead at "), (MessagePart.Place l), (MessagePart.Words " can match")]))
+  | (List.cons (Frame.FNot l) _) => (instApplicative_pure_State (Verdict.Unsafe [(MessagePart.Words "the lookahead at "), (MessagePart.Place l), (MessagePart.Words " can match")]))
   | (List.cons Frame.FLabel rest) => ((succeeded fuel) ctx rule rest k)
   | (List.cons Frame.FCapture rest) => ((succeeded fuel) ctx rule rest k)
   | List.nil => ((ruleSucceeded fuel) ctx rule k)
@@ -346,7 +346,7 @@ theorem ruleSucceeded_corr (h : CtxCorr tc mc) {R : Rec} (hR : RecCorr tc mc R) 
   · have hr' : HsSet.member rule tc.ctxRecovery = false := by rw [h.recovery rule]; simpa using hr
     by_cases he : (mc.entries.contains rule && k.meets endOfInput) = true
     · have hm : ruleSucceeded mc R rule k =
-          ret (.mayReject ("the input can end after the rule " ++ rule ++ ", which is an entry")) := by
+          ret (.mayReject [.words ("the input can end after the rule " ++ rule ++ ", which is an entry")]) := by
         have hr0 : mc.recovery.contains rule = false := by simpa using hr
         simp only [ruleSucceeded, hr0, Bool.false_eq_true, ↓reduceIte, he]
       rw [hm]
@@ -358,7 +358,7 @@ theorem ruleSucceeded_corr (h : CtxCorr tc mc) {R : Rec} (hR : RecCorr tc mc R) 
           LabelsTranslated.endOfInput) = true := by
         rw [h.entries rule, endOfInput_e, meets_e]; exact he
       simp only [hr', Bool.false_eq_true, ↓reduceIte, he']
-      simp [eVerdict, HsText.append, String.append_assoc]
+      simp [eVerdict, HsText.append, String.append_assoc, eParts, ePart]
     · have hm : ruleSucceeded mc R rule k = allOf ((callersOf mc rule).map fun s => R.succeeded s.rule s.frames k) := by
         have hr0 : mc.recovery.contains rule = false := by simpa using hr
         have he0 : (mc.entries.contains rule && k.meets endOfInput) = false := by simpa using he
@@ -381,7 +381,7 @@ theorem ruleSucceeded_corr (h : CtxCorr tc mc) {R : Rec} (hR : RecCorr tc mc R) 
 theorem again_corr (h : CtxCorr tc mc) {R : Rec} (hR : RecCorr tc mc R) (rule : String) (k : CharSet) (x : Expr)
     (l : Loc) (rest : List Frame) :
     MCorr (if (possible (exprAbs mc.pass x)).meets k then
-        ret (.mayReject ("the repetition at " ++ showLoc l ++ " can continue"))
+        ret (.mayReject [.words "the repetition at ", .place l, .words " can continue"])
       else R.succeeded rule rest k)
       (fun n => LabelsTranslated.succeeded.again_618 n tc rule (eCS k) (eExpr x) (eLoc l) (rest.map eFrame)) := by
   have hc : LabelsTranslated.meets (LabelsTranslated.possible (LabelsTranslated.exprAbs tc.ctxPass (eExpr x))) (eCS k) =
@@ -393,7 +393,7 @@ theorem again_corr (h : CtxCorr tc mc) {R : Rec} (hR : RecCorr tc mc R) (rule : 
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
     rw [LabelsTranslated.succeeded.again_618]
     simp only [hc, hm, ↓reduceIte]
-    simp [eVerdict, HsText.append, showLoc_e, String.append_assoc]
+    simp [eVerdict, HsText.append, String.append_assoc, eParts, ePart]
   · simp only [hm, Bool.false_eq_true, ↓reduceIte]
     apply mcorr_congr (mcorr_pred (hR.succeeded rule rest k)) 1
     intro n hn
@@ -494,8 +494,8 @@ theorem failedBody_seqAlts (ctx : Ctx) (R : Rec) (rule : String) (items : List I
     (k : CharSet) :
     failedBody ctx R rule (.seq items j :: .alts alts i body :: rest) pre lifts k =
       (if body && ctx.otherLr.contains rule && ctx.growing rule i then
-        ret (.unchecked ("it is in a growing alternative of " ++ rule ++
-          ", which takes part in indirect or hidden left recursion"))
+        ret (.unchecked [.words ("it is in a growing alternative of " ++ rule ++
+          ", which takes part in indirect or hidden left recursion")])
       else match ((((indexed 0 alts).drop (i + 1)).filter
           (fun p => !(body && ctx.directLr.contains rule && ctx.growing rule i) || ctx.growing rule p.1)).map
             (mLaterCheck ctx items j (items.take j ++ pre) k)).foldr andAlso .safe with
@@ -567,7 +567,7 @@ theorem failedBody_corr (h : CtxCorr tc mc) {E : Nat}
           (eItems pre) lifts (eCS k) =
           (if (body && mc.otherLr.contains rule && mc.growing rule i) then
             LabelsTranslated.instApplicative_pure_State (LabelsTranslated.Verdict.Unchecked
-              ("it is in a growing alternative of " ++ rule ++ ", which takes part in indirect or hidden left recursion"))
+              [.Words ("it is in a growing alternative of " ++ rule ++ ", which takes part in indirect or hidden left recursion")])
           else match ((((indexed 0 alts).drop (i + 1)).filter
               (fun p => !(body && mc.directLr.contains rule && mc.growing rule i) || mc.growing rule p.1)).map
                 (mLaterCheck mc items j (items.take j ++ pre) k)).foldr andAlso .safe with
@@ -638,12 +638,12 @@ theorem succeededBody_seqAlts (ctx : Ctx) (R : Rec) (rule : String) (items : Lis
     (as' : List (Loc × List Item)) (i : Nat) (body : Bool) (rest : List Frame) (k : CharSet) :
     succeededBody ctx R rule (.seq items j :: .alts as' i body :: rest) k =
       (if body && ctx.otherLr.contains rule && ctx.growing rule i then
-        ret (.unchecked ("it reaches a growing alternative of " ++ rule ++
-          ", which takes part in indirect or hidden left recursion"))
+        ret (.unchecked [.words ("it reaches a growing alternative of " ++ rule ++
+          ", which takes part in indirect or hidden left recursion")])
       else match items.drop (j + 1) with
         | next :: _ =>
           if (seqAbs ctx.pass (items.drop (j + 1))).consume.meets k then
-            ret (.mayReject ("the parse can continue at " ++ showLoc (itemLoc next)))
+            ret (.mayReject [.words "the parse can continue at ", .place (itemLoc next)])
           else allOf ([R.failed rule (.seq items (j + 1) :: .alts as' i body :: rest) ([], 0) k] ++
             ((List.range' (j + 2) (items.length - (j + 2))).map
               (fun m => R.failed rule (.seq items m :: .alts as' i body :: rest) ([], 0) everything)) ++
@@ -682,11 +682,11 @@ theorem succeededBody_corr (h : CtxCorr tc mc) {R : Rec} (hR : RecCorr tc mc R) 
   | .and l :: rest =>
     simp only [succeededBody]
     exact mcorr_of_eq (mcorr_ret _) (fun n => by
-      simp [LabelsTranslated.tSucceededBody, eFrame, eVerdict, HsText.append, showLoc_e, String.append_assoc])
+      simp [LabelsTranslated.tSucceededBody, eFrame, eVerdict, HsText.append, String.append_assoc, eParts, ePart])
   | .not l :: rest =>
     simp only [succeededBody]
     exact mcorr_of_eq (mcorr_ret _) (fun n => by
-      simp [LabelsTranslated.tSucceededBody, eFrame, eVerdict, HsText.append, showLoc_e, String.append_assoc])
+      simp [LabelsTranslated.tSucceededBody, eFrame, eVerdict, HsText.append, String.append_assoc, eParts, ePart])
   | .label :: rest =>
     simp only [succeededBody]
     exact mcorr_of_eq (hR.succeeded rule rest k) (fun n => by simp [LabelsTranslated.tSucceededBody, eFrame])
@@ -718,7 +718,7 @@ theorem succeededBody_corr (h : CtxCorr tc mc) {R : Rec} (hR : RecCorr tc mc R) 
       · simp only [hc, ↓reduceIte]
         exact mcorr_of_eq (mcorr_ret _) (fun n => by
           simp only [LabelsTranslated.tSucceededBody, List.map_cons, eFrame, hun, hc, ↓reduceIte]
-          simp [eVerdict, HsText.append, String.append_assoc])
+          simp [eVerdict, HsText.append, String.append_assoc, eParts, ePart])
       · simp only [hc, Bool.false_eq_true, ↓reduceIte]
         have hc' : (body && mc.otherLr.contains rule && mc.growing rule i) = false := by simpa using hc
         have hlen : HsInt.add (j : Int) 2 = ((j + 2 : Nat) : Int) := by simp [HsInt.add]
@@ -767,7 +767,7 @@ theorem succeededBody_corr (h : CtxCorr tc mc) {R : Rec} (hR : RecCorr tc mc R) 
             simp only [hafter, hd]
             simp only [hA1]
             simp only [eAbs, LabelsTranslated.Abs.absConsume, meets_e, hcm]
-            simp [eItems, LabelsTranslated.Item.itemLoc, showLoc_e, eVerdict, HsText.append, String.append_assoc,
+            simp [eItems, LabelsTranslated.Item.itemLoc, eVerdict, HsText.append, String.append_assoc, eParts, ePart,
               itemLoc]
           · simp only [hcm, Bool.false_eq_true, ↓reduceIte]
             have hl := MCorrList.cons (hR.failed rule (.seq items (j + 1) :: .alts as' i body :: rest) [] 0 k)
@@ -1056,6 +1056,20 @@ theorem labelWarnings_translated {tg : LabelsTranslated.Grammar} {mg : Grammar} 
       cases verdictMessage name (verdictOf mc r (unlabelFrames fs) (unlabelExpr x)) <;> simp [eDiag]
   | _ => simp [eSite, eExpr]
 
+/-- The message parts of a translated diagnostic. -/
+def tParts : LabelsTranslated.Diagnostic → List LabelsTranslated.MessagePart
+  | .DiagnosticWith _ parts => parts
+
+/-- **root ADR 0138 I4.** The message of each warning of the model is, part by part, the message
+of the translated `labelWarnings`: a `words` is a `Words` with the same text and a `place` is a
+`Place` at the same position, at every fuel from some bound on. -/
+theorem adr0138_i4_label_warnings_parts_match {tg : LabelsTranslated.Grammar} {mg : Grammar}
+    (h : GrammarCorr tg mg) :
+    Eventually (fun n => (LabelsTranslated.labelWarnings n tg).map tParts =
+      (labelWarningsBy tKeyOf mg).map (fun d => eParts d.msg)) :=
+  (labelWarnings_translated h).mono fun n hn => by
+    rw [hn, List.map_map]
+    rfl
 
 /-- The translated `matchesEmpty` is `nullableExpr` of the model with the model's nullable rules. -/
 theorem matchesEmpty_translated {tg : LabelsTranslated.Grammar} {mg : Grammar} (h : GrammarCorr tg mg) (e : Expr) :

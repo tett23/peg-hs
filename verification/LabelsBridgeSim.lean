@@ -549,7 +549,7 @@ def mCompareWith (ctx : Ctx) (matched : List Item) (k : CharSet) (al : Loc) (a' 
   let rest' := a'.drop m
   if (possible (seqAbs ctx.pass rest')).meets (beforeItems ctx (matched.drop m) k) &&
       !knownFails ctx (matched.drop m) rest' then
-    Verdict.mayReject ("the alternative at " ++ showLoc al ++ " can match")
+    Verdict.mayReject [.words "the alternative at ", .place al, .words " can match"]
   else .safe
 
 /-- `laterCheck` of `failed`, in the model. -/
@@ -580,7 +580,7 @@ theorem compareWith_ev (h : CtxCorr tc mc)
     (fun f hf al => ?_)
   simp only [LabelsTranslated.failed.compareWith_541, mCompareWith, commonPrefix_e, eItems_drop, kAt_e h,
     seqAbs_e h.pass, possible_e, meets_e, HsBase.and, HsBase.not, hf]
-  split <;> simp [eVerdict, HsText.append, showLoc_e, String.append_assoc]
+  split <;> simp [eVerdict, eParts, ePart]
 
 theorem laterCheck_ev (h : CtxCorr tc mc)
     (hE : ∀ f, E ≤ f → ∀ (name : String) (args : List (Loc × String)),

@@ -127,7 +127,8 @@ def locLe (a b : Loc) : Bool :=
 def sortOnLoc (ds : List Diagnostic) : List Diagnostic :=
   ds.mergeSort (fun a b => locLe a.loc b.loc)
 
-def diag (l : Loc) (m : String) : Diagnostic := ⟨l, m⟩
+-- `Diagnostic l m` of Peg.Grammar, which constructs `DiagnosticWith l [Words m]`.
+def diag (l : Loc) (m : String) : Diagnostic := ⟨l, [.words m]⟩
 
 def showT (n : Nat) : String := toString n
 

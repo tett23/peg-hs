@@ -127,7 +127,19 @@ def eGrammar (g : CheckGroups.Grammar) (ty : String → String) : CheckTranslate
     (g.safe.map eLocated) (g.expects.map ePair) (g.messages.map ePair) none
     (g.verbatim.map eLocated) (g.rules.map (eRule ty))
 
-def eDiag (d : Diagnostic) : CheckTranslated.Diagnostic := .Diagnostic (eLoc d.loc) d.msg
+def ePart : PegHs.LabelCheck.MessagePart → CheckTranslated.MessagePart
+  | .words t => .Words t
+  | .place l => .Place (eLoc l)
+
+@[simp] theorem ePart_words (t : String) : ePart (.words t) = .Words t := rfl
+
+@[simp] theorem ePart_place (l : Loc) : ePart (.place l) = .Place (eLoc l) := rfl
+
+def eDiag (d : Diagnostic) : CheckTranslated.Diagnostic := .DiagnosticWith (eLoc d.loc) (d.msg.map ePart)
+
+/-- `Diagnostic l m` of Peg.Grammar constructs `DiagnosticWith l [Words m]` (root ADR 0138). -/
+@[simp] theorem eDiag_diag (l : Loc) (m : String) :
+    eDiag (CheckGroups.diag l m) = .DiagnosticWith (eLoc l) [.Words m] := rfl
 
 /-! ## The oracle of the translation -/
 
