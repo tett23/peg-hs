@@ -58,6 +58,11 @@ import WorkDir (withWorkDir)
 #endif
 import Command.Parse (Ghc (..))
 import CborDecode (decodeCbor)
+import Peg.Lsp.Interpret (Predicates (IgnorePredicates), interpreted)
+import qualified Peg.Grammar.Interpret as GI
+import Peg.Runtime.Cbor (renderCbor)
+import qualified Peg.Runtime as Runtime
+import qualified Peg.Runtime.Json as RJ
 import Peg.Runtime.Json (Json (..), renderJson)
 import Command.Test (compiledWay, expectationText, interpretedWay, outcomeOf)
 import Control.Concurrent (threadDelay)
@@ -781,6 +786,7 @@ main = do
           ]
       , jsonTests
       , cborTests
+      , noAstTests
       , ffiTests
       , testGroup
           "parse (ADR 0036)"
@@ -1860,6 +1866,57 @@ jsonTests =
 -- newline.
 cborAsJson :: BS.ByteString -> Either String BS.ByteString
 cborAsJson out = (\v -> TE.encodeUtf8 (renderJson v) <> BC.pack "\n") <$> decodeCbor out
+
+-- | The value of PEGHS_JSON_CST (False) or PEGHS_CBOR_CST (True) of
+-- libpeghs for a grammar, an entry and an input in UTF-8: the code and the
+-- bytes that Peg.CLib.parse of peg-clib makes, with the same functions
+-- (ADR 0135). peg-cli is published and peg-clib is not, so the test does
+-- not depend on it; scripts/test-peghs.sh compares the bytes of the C
+-- library with those of the executable.
+libpeghsCst :: String -> Maybe String -> BS.ByteString -> Bool -> (Int, BS.ByteString)
+libpeghsCst grammar entry input cbor =
+  case interpreted IgnorePredicates [] (T.pack grammar) (T.pack <$> entry) of
+    Left ds -> error ("the grammar is not loaded: " <> show ds)
+    Right (_, ip) ->
+      let (tree, errs) = GI.interpretRecover ip (T.pack <$> entry) (either (error "the input is not UTF-8") id (Runtime.decodeInput input))
+          v = RJ.parseResultJson (GI.interpreterKindName ip) tree errs Nothing
+       in (if null errs then 0 else 1, if cbor then renderCbor v else TE.encodeUtf8 (RJ.renderJson v))
+
+-- The rule of --entry in the flags of a case.
+entryFlag :: [String] -> Maybe String
+entryFlag = \case
+  "--entry" : e : _ -> Just e
+  _ : rest -> entryFlag rest
+  [] -> Nothing
+
+noAstTests :: TestTree
+noAstTests =
+  testGroup
+    "parse --interpret --no-ast (ADR 0135)"
+    [ testGroup
+        "the inputs of the table of ADR 0105"
+        [ testCase ("ADR 0135 I6: " <> name) $ do
+            (code, cbor, _) <- parseJsonRun ("no-ast-" <> show k) grammar input (["--interpret", "--no-ast", "--format", "cbor"] ++ flags)
+            (jsonCode, json, _) <- parseJsonRun ("no-ast-" <> show k) grammar input (["--interpret", "--no-ast", "--format", "json"] ++ flags)
+            let (cborCst, cborValue) = libpeghsCst grammar (entryFlag flags) input True
+                (jsonCst, jsonValue) = libpeghsCst grammar (entryFlag flags) input False
+            (code, cbor) @?= (exitOf cborCst, cborValue)
+            (jsonCode, json) @?= (exitOf jsonCst, jsonValue <> BC.pack "\n")
+        | (k, (name, _, grammar, input, flags, _)) <- zip [1 :: Int ..] jsonCases
+        ]
+    , testCase "ADR 0135: --no-ast without --interpret is a usage error" $ do
+        codes <- mapM (\flags -> (\(c, _, _) -> c) <$> parseRun "no-ast-usage" exprGrammar "1" ("--no-ast" : flags)) [[], ["--format", "json"], ["--format", "cbor"]]
+        codes @?= replicate 3 (ExitFailure 2)
+        (_, _, err) <- parseRun "no-ast-usage" exprGrammar "1" ["--no-ast", "--format", "cbor"]
+        assertBool err ("--no-ast needs --interpret" `isInfixOf` err)
+    , testCase "ADR 0135: --no-ast with --format cst is a usage error" $ do
+        codes <- mapM (\flags -> (\(c, _, _) -> c) <$> parseRun "no-ast-cst" exprGrammar "1" (["--interpret", "--no-ast"] ++ flags)) [[], ["--format", "cst"]]
+        codes @?= replicate 2 (ExitFailure 2)
+        (_, _, err) <- parseRun "no-ast-cst" exprGrammar "1" ["--interpret", "--no-ast", "--format", "cst"]
+        assertBool err ("--no-ast takes --format json or cbor" `isInfixOf` err)
+    ]
+  where
+    exitOf c = if c == 0 then ExitSuccess else ExitFailure c
 
 cborTests :: TestTree
 cborTests =
