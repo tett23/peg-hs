@@ -1119,15 +1119,15 @@ def CvNonNeg : Prop :=
   ∀ (l : Loc) (code : String), ∀ y ∈ CheckTranslated.Peg_Grammar_codeVariables (eLoc l) code, NonNeg y.locOf
 
 theorem advance_nonneg (l : TLoc) (c : HsChar) (h : NonNeg l) :
-    NonNeg (CheckTranslated.Peg_Grammar_codeVariables.advance_324 l c) := by
+    NonNeg (CheckTranslated.Peg_Grammar_codeVariables.advance_389 l c) := by
   obtain ⟨f, ln, col⟩ := l
   simp only [NonNeg, CheckTranslated.Loc.locFile, CheckTranslated.Loc.locLine, CheckTranslated.Loc.locColumn] at h
-  simp only [CheckTranslated.Peg_Grammar_codeVariables.advance_324, HsInt.add]
+  simp only [CheckTranslated.Peg_Grammar_codeVariables.advance_389, HsInt.add]
   split <;> simp only [NonNeg, CheckTranslated.Loc.locFile, CheckTranslated.Loc.locLine,
     CheckTranslated.Loc.locColumn] <;> omega
 
 theorem scanl_nonneg : ∀ (cs : List HsChar) (l : TLoc), NonNeg l →
-    ∀ m ∈ List.scanl (fun a b => CheckTranslated.Peg_Grammar_codeVariables.advance_324 a b) l cs, NonNeg m
+    ∀ m ∈ List.scanl (fun a b => CheckTranslated.Peg_Grammar_codeVariables.advance_389 a b) l cs, NonNeg m
   | [], l, h => by simp [h]
   | c :: cs, l, h => by
     intro m hm
@@ -1163,9 +1163,9 @@ theorem good_append {s : GoInput} {a b} (ha : GoGood s a) (hb : GoGood s b) : Go
   simp only [HsList.append, List.mem_append] at hx
   exact hx.elim (ha x) (hb x)
 theorem good_var {s : GoInput} {l c} (name : String) (h : (l, c) ∈ s) :
-    GoGood s (Peg_Grammar_codeVariables.variable__345 l c name) := by
+    GoGood s (Peg_Grammar_codeVariables.variable__410 l c name) := by
   intro x hx
-  simp only [Peg_Grammar_codeVariables.variable__345] at hx
+  simp only [Peg_Grammar_codeVariables.variable__410] at hx
   split at hx
   · simp at hx
   · simp only [List.mem_singleton] at hx; subst hx; exact ⟨_, h, rfl⟩
@@ -1181,28 +1181,28 @@ theorem good_mono {s t : GoInput} {L} (h : GoGood t L) (sub : t ⊆ s) : GoGood 
 theorem dropWhile_sub {α : Type} (p : α → Bool) (xs : List α) : xs.dropWhile p ⊆ xs :=
   (List.dropWhile_suffix p).subset
 theorem string_sub {τa : Type} [Inhabited τa] (s : List (τa × HsChar)) :
-    Peg_Grammar_codeVariables.string_355 s ⊆ s := by
-  fun_induction Peg_Grammar_codeVariables.string_355 s <;> (repeat' split) <;> grind [hsUndefined]
+    Peg_Grammar_codeVariables.string_420 s ⊆ s := by
+  fun_induction Peg_Grammar_codeVariables.string_420 s <;> (repeat' split) <;> grind [hsUndefined]
 theorem blockComment_sub (depth : Int) (s : List (TLoc × HsChar)) :
-    Peg_Grammar_codeVariables.blockComment_368 depth s ⊆ s := by
-  fun_induction Peg_Grammar_codeVariables.blockComment_368 depth s <;> (repeat' split) <;> grind [hsUndefined]
+    Peg_Grammar_codeVariables.blockComment_433 depth s ⊆ s := by
+  fun_induction Peg_Grammar_codeVariables.blockComment_433 depth s <;> (repeat' split) <;> grind [hsUndefined]
 theorem charLiteral_sub {τa : Type} [Inhabited τa] {s r : List (τa × HsChar)}
-    (h : Peg_Grammar_codeVariables.charLiteral_363 s = some r) : r ⊆ s := by
-  unfold Peg_Grammar_codeVariables.charLiteral_363 at h
+    (h : Peg_Grammar_codeVariables.charLiteral_428 s = some r) : r ⊆ s := by
+  unfold Peg_Grammar_codeVariables.charLiteral_428 at h
   repeat' split at h
   all_goals simp only [HsList.drop, Option.some.injEq, reduceCtorEq] at h
   all_goals subst h; grind [dropWhile_sub, List.mem_of_mem_drop]
 theorem identifier_sub {τa : Type} [Inhabited τa] (s : List (τa × HsChar)) :
-    (Peg_Grammar_codeVariables.identifier_344 s).2 ⊆ s := by
-  simp only [Peg_Grammar_codeVariables.identifier_344, HsList.span]
+    (Peg_Grammar_codeVariables.identifier_409 s).2 ⊆ s := by
+  simp only [Peg_Grammar_codeVariables.identifier_409, HsList.span]
   exact dropWhile_sub _ _
 theorem qualified_sub {τa : Type} [Inhabited τa] (s : List (τa × HsChar)) :
-    Peg_Grammar_codeVariables.qualified_375 s ⊆ s := by
-  fun_induction Peg_Grammar_codeVariables.qualified_375 s <;> (repeat' split) <;>
+    Peg_Grammar_codeVariables.qualified_440 s ⊆ s := by
+  fun_induction Peg_Grammar_codeVariables.qualified_440 s <;> (repeat' split) <;>
     grind [identifier_sub, dropWhile_sub]
 theorem fields_sub {τa : Type} [Inhabited τa] (s : List (τa × HsChar)) :
-    Peg_Grammar_codeVariables.fields_384 s ⊆ s := by
-  fun_induction Peg_Grammar_codeVariables.fields_384 s <;> (repeat' split) <;>
+    Peg_Grammar_codeVariables.fields_449 s ⊆ s := by
+  fun_induction Peg_Grammar_codeVariables.fields_449 s <;> (repeat' split) <;>
     grind [identifier_sub]
 
 theorem good_maybe {s : GoInput} {m : Option GoInput} {d : List (CheckTranslated.Located String)} {f}
@@ -1213,8 +1213,8 @@ theorem good_maybe {s : GoInput} {m : Option GoInput} {d : List (CheckTranslated
 
 theorem good_maybe_char {s r : GoInput} {d : List (CheckTranslated.Located String)} {f}
     (hd : GoGood s d) (hf : ∀ y : GoInput, y.length ≤ r.length → y ⊆ r → GoGood s (f y)) :
-    GoGood s (HsBase.maybe d f (Peg_Grammar_codeVariables.charLiteral_363 r)) := by
-  cases h : Peg_Grammar_codeVariables.charLiteral_363 r with
+    GoGood s (HsBase.maybe d f (Peg_Grammar_codeVariables.charLiteral_428 r)) := by
+  cases h : Peg_Grammar_codeVariables.charLiteral_428 r with
   | none => exact hd
   | some y => exact hf y (codeVariables.charLiteral_le h) (charLiteral_sub h)
 
@@ -1231,15 +1231,15 @@ theorem dropWhile_cons_pos_le {α : Type} (p : α → Bool) (x : α) (xs : List 
 
 set_option maxHeartbeats 4000000 in
 /-- Every location that `go` reports is the location of an element of its input. -/
-theorem go_good (n : Nat) : ∀ s : GoInput, s.length < n → GoGood s (Peg_Grammar_codeVariables.go_328 s) := by
+theorem go_good (n : Nat) : ∀ s : GoInput, s.length < n → GoGood s (Peg_Grammar_codeVariables.go_393 s) := by
   induction n with
   | zero => intro s h; omega
   | succ n ih =>
     intro s hn
-    have leaf : ∀ t : GoInput, t.length < s.length → t ⊆ s → GoGood s (Peg_Grammar_codeVariables.go_328 t) :=
+    have leaf : ∀ t : GoInput, t.length < s.length → t ⊆ s → GoGood s (Peg_Grammar_codeVariables.go_393 t) :=
       fun t hl hs => good_mono (ih t (by omega)) hs
     clear ih
-    rw [Peg_Grammar_codeVariables.go_328.eq_def]
+    rw [Peg_Grammar_codeVariables.go_393.eq_def]
     split
     · exact good_nil _
     · rename_i l c rest
@@ -1264,7 +1264,7 @@ end GoScan
 when its input has only nonnegative locations. -/
 def GoLocs : Prop :=
   ∀ s : List (TLoc × HsChar), (∀ p ∈ s, NonNeg p.1) →
-    ∀ x ∈ CheckTranslated.Peg_Grammar_codeVariables.go_328 s, NonNeg x.locOf
+    ∀ x ∈ CheckTranslated.Peg_Grammar_codeVariables.go_393 s, NonNeg x.locOf
 
 theorem goLocs : GoLocs := by
   intro s hs x hx
