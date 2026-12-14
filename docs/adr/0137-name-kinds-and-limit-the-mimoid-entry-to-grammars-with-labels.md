@@ -1,6 +1,6 @@
 # ADR 0137: mimoid の経路の入口に種類の名前の関数を渡し、ラベルを持つ文法に限る
 
-Status: accepted-pending
+Status: accepted
 
 ## 文脈
 
