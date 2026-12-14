@@ -554,6 +554,10 @@ jobs:
         run: scripts/test-peghs.sh "$RUNNER_TEMP/libpeghs" shared
       - name: Build and run the example, and the copy of the dynamic library
         run: examples/peghs-c/test.sh "$RUNNER_TEMP/libpeghs"
+      # parseCborCst of peg-runtime, compiled with GHC, gives the bytes of
+      # PEGHS_CBOR_CST (ADR 0136 I2).
+      - name: The entry of the generated parsers
+        run: scripts/test-entry-parity.sh
       # The data of the conformance tests is fetched, not committed (ADR
       # 0123).
       - uses: actions/cache@v6
@@ -592,6 +596,118 @@ jobs:
           fi
           node --test scripts/conformance-languages.test.mjs
           scripts/conformance-languages.sh lua "$LIBPEGHS" "$PEG_HS" --cases | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # The parsers compiled with mimoid (ADR 0136): the job builds the
+  # mimoid-hs of the version that scripts/build-mimoid-parser.sh pins, with
+  # libpeghs, builds the MCOR of the grammars of the tests with labels and of
+  # Emet, checks that two builds give the same bytes (I3), and compares the
+  # parsers compiled with mimoid with libpeghs (I1). Until mimoid can compile
+  # peg-runtime and the generated modules, the job fails; it only reports,
+  # and ci does not need it.
+  mimoid-parser:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    env:
+      # The commit of Emet whose grammar and inputs the job compiles.
+      EMET_REV: e4d6c7193a8f6be8ef6d54ef4a51199f3929bd59
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: The version of mimoid
+        id: mimoid-rev
+        run: echo "rev=$(scripts/build-mimoid-parser.sh --mimoid-rev)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: tett23/mimoid
+          ref: ${{ steps.mimoid-rev.outputs.rev }}
+          path: ${{ runner.temp }}/mimoid
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: tett23/emet
+          ref: ${{ env.EMET_REV }}
+          path: ${{ runner.temp }}/emet
+          persist-credentials: false
+          sparse-checkout: |
+            grammar
+            tests/fixtures/adr0063/sources
+      - uses: actions/cache/restore@v6
+        with:
+          path: /home/runner/toolchain/.ghcup
+          key: ghcup-${{ runner.os }}-${{ env.GHC_VERSION }}-${{ env.CABAL_VERSION }}
+      - name: Install GHC and cabal
+        id: toolchain
+        run: |
+          mkdir -p "$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin"
+          ghcup install ghc "$GHC_VERSION" --set
+          ghcup install cabal "$CABAL_VERSION" --set
+          echo "$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin" >> "$GITHUB_PATH"
+          # Without a config file, cabal also prints a note before the path.
+          echo "store=$("$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin/cabal" path --store-dir | tail -n 1)" >> "$GITHUB_OUTPUT"
+      - name: Install the libraries of libpeghs
+        run: sudo apt-get install -y patchelf libgmp-dev libffi-dev
+      - uses: actions/cache/restore@v6
+        with:
+          path: dist-newstyle
+          key: dist-peghs-${{ runner.os }}-${{ env.GHC_VERSION }}-${{ hashFiles('cabal.project', '**/*.cabal', '**/*.hs', '**/*.hpeg') }}
+          restore-keys: dist-peghs-${{ runner.os }}-${{ env.GHC_VERSION }}-
+      - name: Resolve dependencies
+        run: |
+          cabal update
+          cabal build all --dry-run
+      - uses: actions/cache/restore@v6
+        with:
+          path: ${{ steps.toolchain.outputs.store }}
+          key: cabal-${{ runner.os }}-${{ hashFiles('dist-newstyle/cache/plan.json') }}
+          restore-keys: cabal-${{ runner.os }}-
+      - name: Build peg-hs and libpeghs
+        run: |
+          cabal build exe:peg-hs peg-clib
+          echo "PEG_HS=$(cabal list-bin exe:peg-hs)" >> "$GITHUB_ENV"
+          scripts/build-peghs.sh "$RUNNER_TEMP/libpeghs"
+      # The runner has Rust; the step installs it on a runner without.
+      - name: Build mimoid-hs
+        env:
+          LIBPEGHS_DIR: ${{ runner.temp }}/libpeghs
+        run: |
+          if ! command -v cargo > /dev/null; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+            export PATH="$HOME/.cargo/bin:$PATH"
+          fi
+          (cd "$RUNNER_TEMP/mimoid/languages/haskell" && cargo build --release --locked)
+          echo "MIMOID_HS=$RUNNER_TEMP/mimoid/languages/haskell/target/release/mimoid-hs" >> "$GITHUB_ENV"
+      # The steps below run after a failure of the one before, so that the
+      # job reports each.
+      - name: Build the MCOR of the grammars
+        if: ${{ !cancelled() && env.MIMOID_HS != '' }}
+        run: |
+          failed=0
+          for g in packages/peg-codegen/test/fixtures/*.hpeg "$RUNNER_TEMP/emet/grammar/Emet.hpeg"; do
+            # The grammars with %syntax and labels, which have parseSyntaxRecover.
+            "$PEG_HS" gen --export parseSyntaxRecover "$g" -o "$RUNNER_TEMP/probe.hs" > /dev/null 2>&1 || continue
+            if scripts/build-mimoid-parser.sh "$g" "$RUNNER_TEMP/$(basename "$g" .hpeg).mcor"; then
+              echo "built $(basename "$g")" | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              echo "not built $(basename "$g")" | tee -a "$GITHUB_STEP_SUMMARY"
+              failed=1
+            fi
+          done
+          exit "$failed"
+      - name: ADR 0136 I3
+        if: ${{ !cancelled() && env.MIMOID_HS != '' }}
+        run: scripts/test-mimoid-reproducible.sh "$RUNNER_TEMP/emet/grammar/Emet.hpeg" packages/peg-codegen/test/fixtures/Recover.hpeg | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - name: ADR 0136 I1
+        if: ${{ !cancelled() && env.MIMOID_HS != '' }}
+        run: |
+          failed=0
+          scripts/test-entry-parity.sh --mimoid | tee -a "$GITHUB_STEP_SUMMARY" || failed=1
+          scripts/test-entry-parity.sh --mimoid "$RUNNER_TEMP/emet/grammar/Emet.hpeg" "$RUNNER_TEMP/emet/tests/fixtures/adr0063/sources" | tail -n 20 | tee -a "$GITHUB_STEP_SUMMARY" || failed=1
+          exit "$failed"
+        shell: bash
 
   # The grammars of six languages, run by libpeghs on the test files of
   # their compilers (ADR 0114). The job builds libpeghs and peg-hs, fetches
