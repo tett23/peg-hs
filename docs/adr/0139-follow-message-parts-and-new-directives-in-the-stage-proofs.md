@@ -1,6 +1,6 @@
 # ADR 0139: 段の証明で、描画した診断の文言と新しい指令の検査を扱う
 
-Status: proposed
+Status: accepted-pending
 
 ## 文脈
 
