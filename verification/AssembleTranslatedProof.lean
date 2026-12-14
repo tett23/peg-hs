@@ -1056,6 +1056,247 @@ theorem libraryErrors_nil_iff (items : List Top) :
     · refine forall_congr' fun t => ?_
       cases t <;> simp
 
+/-! ## %highlight and %nomemo-repeat (root ADR 0139) -/
+
+def hlName : Except Diagnostic (Located String × HighlightClass) → Option String
+  | .ok (.Located _ n, _) => some n
+  | .error _ => none
+
+theorem lookup_isSome {β : Type} (k : String) (xs : List (String × β)) :
+    (HsList.lookup k xs).isSome = (xs.map Prod.fst).contains k := by
+  induction xs with
+  | nil => rfl
+  | cons p xs ih =>
+    obtain ⟨a, b⟩ := p
+    by_cases h : a = k
+    · subst h; simp [HsList.lookup]
+    · have : (a == k) = false := by simpa using h
+      simp only [HsList.lookup, this, Bool.false_eq_true, ite_false, ih, List.map_cons, List.contains_cons]
+      have : (k == a) = false := beq_false_of_ne (Ne.symm h)
+      simp [this]
+
+theorem hsChar_ofNat_lt {n : Nat} (h : n < 0x110000) : HsChar.ofNat n = ⟨n, h⟩ := by
+  simp [HsChar.ofNat, h]
+
+theorem isLanguageChar_eq (c : Char) :
+    highlightArg.isLanguageChar_207 (HsChar.ofChar c) = AssembleValidation.isLanguageChar c := by
+  have ha : ('a' ≤ c) ↔ 97 ≤ c.toNat := Iff.rfl
+  have hz : (c ≤ 'z') ↔ c.toNat ≤ 122 := Iff.rfl
+  have h0 : ('0' ≤ c) ↔ 48 ≤ c.toNat := Iff.rfl
+  have h9 : (c ≤ '9') ↔ c.toNat ≤ 57 := Iff.rfl
+  have hu : (c = '_') ↔ c.toNat = 95 := by
+    constructor
+    · rintro rfl; rfl
+    · intro h; exact Char.toNat_inj.mp h
+  simp only [highlightArg.isLanguageChar_207, AssembleValidation.isLanguageChar, HsChar.ge, HsChar.le,
+    HsChar.ofChar, hsChar_ofNat_lt (show 97 < 0x110000 by decide), hsChar_ofNat_lt (show 122 < 0x110000 by decide),
+    hsChar_ofNat_lt (show 48 < 0x110000 by decide), hsChar_ofNat_lt (show 57 < 0x110000 by decide),
+    hsChar_ofNat_lt (show 95 < 0x110000 by decide), HsBase.or, HsBase.and, HsBase.eq]
+  rw [Bool.eq_iff_iff]
+  simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, ha, hz, h0, h9, beq_iff_eq, hu]
+  simp only [HsChar.mk.injEq, ge_iff_le]
+  omega
+
+theorem highlightArg_name (l : Loc) (a : String) :
+    hlName (highlightArg l a) = AssembleValidation.highlightName a := by
+  unfold highlightArg AssembleValidation.highlightName
+  rw [words_eq]
+  generalize AssembleValidation.words a = ws
+  rcases ws with _ | ⟨w1, _ | ⟨w2, _ | ⟨w3, _ | ⟨w4, ws⟩⟩⟩⟩ <;> simp only [hlName]
+  · by_cases hv : AssembleValidation.validIdent w1 = true
+    · simp only [isValidIdent_eq, hv, ite_true, Bool.true_and]
+      have := lookup_isSome w2 [("keyword", HighlightClass.HighlightKeyword), ("string", HighlightClass.HighlightString),
+              ("comment", HighlightClass.HighlightComment), ("number", HighlightClass.HighlightNumber),
+              ("constant", HighlightClass.HighlightConstant), ("operator", HighlightClass.HighlightOperator),
+              ("punctuation", HighlightClass.HighlightPunctuation), ("type", HighlightClass.HighlightType),
+              ("function", HighlightClass.HighlightFunction), ("variable", HighlightClass.HighlightVariable)]
+      revert this
+      cases HsList.lookup w2 _ <;> intro this <;> simp [AssembleValidation.highlightKinds] at this ⊢
+      · exact this
+      · rcases this with h | h | h | h | h | h | h | h | h | h <;> simp [h]
+    · simp [isValidIdent_eq, hv]
+  · have hall : HsText.all (fun c => highlightArg.isLanguageChar_207 c) w3 =
+        w3.toList.all AssembleValidation.isLanguageChar := by
+      simp [HsText.all, isLanguageChar_eq]
+    rw [hall]
+    simp only [HsBase.eq, isValidIdent_eq]
+    cases h1 : (w2 == "embed") <;> cases h2 : AssembleValidation.validIdent w1 <;>
+      cases h3 : w3.toList.all AssembleValidation.isLanguageChar <;> simp
+
+def nmPair : Except Diagnostic (Located String × Int) → Option (String × Int)
+  | .ok (.Located _ n, k) => some (n, k)
+  | .error _ => none
+
+theorem char_isDigit (c : Char) : c.isDigit = decide (48 ≤ c.toNat ∧ c.toNat ≤ 57) := by
+  simp only [Char.isDigit, ge_iff_le, UInt32.le_iff_toNat_le, Char.toNat, Bool.decide_and]
+  rfl
+
+theorem isDigit_ofChar (c : Char) : HsChar.isDigit (HsChar.ofChar c) = c.isDigit := by
+  rw [char_isDigit]; rfl
+
+theorem repetitionDigit_ofChar (acc : Nat) (c : Char) :
+    assemble.repetitionDigit_323 (acc : Int) (HsChar.ofChar c) =
+      if c.isDigit then some ((acc * 10 + (c.toNat - 48) : Nat) : Int) else none := by
+  unfold assemble.repetitionDigit_323
+  rw [isDigit_ofChar]
+  by_cases hd : c.isDigit = true
+  · have h := hd
+    rw [char_isDigit] at h
+    simp only [decide_eq_true_eq] at h
+    have hd' : HsChar.isDigit (HsChar.ofChar c) = true := by rw [isDigit_ofChar]; exact hd
+    simp only [hd, ite_true, HsInt.add, HsInt.mul, HsInt.toInteger, HsChar.digitToInt, hd',
+      Option.some.injEq]
+    have e : ((c.toNat - 48 : Nat) : Int) = (c.toNat : Int) - 48 := Int.ofNat_sub h.1
+    simp only [Int.natCast_add, Int.natCast_mul, e, HsChar.ofChar, Int.ofNat_eq_natCast]
+    omega
+  · simp [hd]
+
+theorem foldM_digits (cs : List Char) (acc : Nat) :
+    HsMaybe.foldM (fun a c => assemble.repetitionDigit_323 a c) (acc : Int) (cs.map HsChar.ofChar) =
+      if cs.all Char.isDigit then some ((cs.foldl (fun a c => a * 10 + (c.toNat - 48)) acc : Nat) : Int)
+      else none := by
+  induction cs generalizing acc with
+  | nil => rfl
+  | cons c cs ih =>
+    simp only [List.map_cons, HsMaybe.foldM, List.all_cons, List.foldl_cons, repetitionDigit_ofChar]
+    by_cases hd : c.isDigit = true
+    · simp only [hd, ite_true, Bool.true_and]
+      exact ih _
+    · simp [hd]
+
+theorem noMemoRepeatArg_pair (l : Loc) (a : String) :
+    nmPair (assemble.noMemoRepeatArg_317 l a) =
+      (AssembleValidation.noMemoRepeatPair a).map (fun p => (p.1, (p.2 : Int))) := by
+  unfold assemble.noMemoRepeatArg_317 AssembleValidation.noMemoRepeatPair
+  rw [words_eq]
+  generalize AssembleValidation.words a = ws
+  rcases ws with _ | ⟨w1, _ | ⟨w2, _ | ⟨w3, ws⟩⟩⟩ <;> simp only [nmPair, Option.map]
+  simp only [HsText.unpack, isValidIdent_eq, AssembleValidation.decimalValue]
+  rw [show (0 : Int) = ((0 : Nat) : Int) from rfl, foldM_digits]
+  by_cases hv : AssembleValidation.validIdent w1 = true <;>
+    cases hd : w2.toList.all Char.isDigit <;> simp [hv, HsInt.gt]
+  by_cases hp : 0 < List.foldl (fun a c => a * 10 + (c.toNat - 48)) 0 w2.toList <;> simp [hp]
+
+theorem highlightArgs_map (items : List Top) :
+    (assemble.highlightArgs_314 items).map hlName =
+      (AssembleValidation.nonEmptyArgs (AssembleValidation.directives (view items)) "highlight").map
+        AssembleValidation.highlightName := by
+  rw [← argLocs_view]
+  unfold assemble.highlightArgs_314 AssembleValidation.nonEmptyArgs AssembleValidation.args
+  generalize assemble.argLocs_276 items = L
+  induction L with
+  | nil => rfl
+  | cons x L ih =>
+    obtain ⟨n, al, a⟩ := x
+    by_cases hn : n = "highlight"
+    · subst hn
+      by_cases ha : a.isEmpty = true
+      · simp_all [HsList.concatMap, HsBase.eq, HsBase.not, null_eq]
+      · simp_all [HsList.concatMap, HsBase.eq, HsBase.not, null_eq, highlightArg_name]
+    · simp_all [HsList.concatMap, HsBase.eq, HsBase.not, null_eq]
+
+theorem noMemoRepeatArgs_map (items : List Top) :
+    (assemble.noMemoRepeatArgs_316 items).map nmPair =
+      (AssembleValidation.nonEmptyArgs (AssembleValidation.directives (view items)) "nomemo-repeat").map
+        (fun a => (AssembleValidation.noMemoRepeatPair a).map (fun p => (p.1, (p.2 : Int)))) := by
+  rw [← directives_view]
+  unfold assemble.noMemoRepeatArgs_316 AssembleValidation.nonEmptyArgs AssembleValidation.args
+  generalize assemble.directives_275 items = L
+  induction L with
+  | nil => rfl
+  | cons x L ih =>
+    obtain ⟨l, n, a⟩ := x
+    by_cases hn : n = "nomemo-repeat"
+    · subst hn
+      by_cases ha : a.isEmpty = true
+      · simp_all [HsList.concatMap, HsBase.eq, HsBase.not, null_eq]
+      · simp_all [HsList.concatMap, HsBase.eq, HsBase.not, null_eq, noMemoRepeatArg_pair]
+    · simp_all [HsList.concatMap, HsBase.eq, HsBase.not, null_eq]
+
+theorem flatMap_eq_filterMap {α β : Type} (f : α → List β) (g : α → Option β)
+    (h : ∀ a, f a = (g a).toList) (ys : List α) : ys.flatMap f = ys.filterMap g := by
+  induction ys with
+  | nil => rfl
+  | cons y ys ih =>
+    rw [List.flatMap_cons, h, ih]
+    cases hg : g y <;> simp [hg]
+
+theorem filterMap_of_map {α β γ : Type} (f : α → Option γ) (g : β → Option γ) (xs : List α) (ys : List β)
+    (h : xs.map f = ys.map g) : xs.filterMap f = ys.filterMap g := by
+  have := congrArg (List.filterMap id) h
+  simpa [List.filterMap_map] using this
+
+theorem highlight_ok_iff (items : List Top) :
+    (∀ x ∈ assemble.highlightArgs_314 items, (hlName x).isSome) ↔
+      (AssembleValidation.nonEmptyArgs (AssembleValidation.directives (view items)) "highlight").filter
+        (fun a => (AssembleValidation.highlightName a).isNone) = [] := by
+  have hm := highlightArgs_map items
+  rw [List.filter_eq_nil_iff]
+  constructor
+  · intro h a ha
+    have : AssembleValidation.highlightName a ∈ (assemble.highlightArgs_314 items).map hlName := by
+      rw [hm]; exact List.mem_map_of_mem ha
+    obtain ⟨x, hx, e⟩ := List.mem_map.mp this
+    have := h x hx
+    rw [e] at this
+    simpa [Option.isSome_iff_ne_none] using this
+  · intro h x hx
+    have : hlName x ∈ (AssembleValidation.nonEmptyArgs (AssembleValidation.directives (view items)) "highlight").map
+        AssembleValidation.highlightName := by
+      rw [← hm]; exact List.mem_map_of_mem hx
+    obtain ⟨a, ha, e⟩ := List.mem_map.mp this
+    have := h a ha
+    rw [e] at this
+    simpa [Option.isSome_iff_ne_none] using this
+
+theorem noMemoRepeat_ok_iff (items : List Top) :
+    (∀ x ∈ assemble.noMemoRepeatArgs_316 items, (nmPair x).isSome) ↔
+      (AssembleValidation.nonEmptyArgs (AssembleValidation.directives (view items)) "nomemo-repeat").filter
+        (fun a => (AssembleValidation.noMemoRepeatPair a).isNone) = [] := by
+  have hm := noMemoRepeatArgs_map items
+  rw [List.filter_eq_nil_iff]
+  constructor
+  · intro h a ha
+    have : (AssembleValidation.noMemoRepeatPair a).map (fun p => (p.1, (p.2 : Int))) ∈
+        (assemble.noMemoRepeatArgs_316 items).map nmPair := by
+      rw [hm]; exact List.mem_map_of_mem (f := fun a => (AssembleValidation.noMemoRepeatPair a).map _) ha
+    obtain ⟨x, hx, e⟩ := List.mem_map.mp this
+    have := h x hx
+    rw [e] at this
+    simpa [Option.isSome_iff_ne_none] using this
+  · intro h x hx
+    have : nmPair x ∈ (AssembleValidation.nonEmptyArgs (AssembleValidation.directives (view items))
+        "nomemo-repeat").map (fun a => (AssembleValidation.noMemoRepeatPair a).map (fun p => (p.1, (p.2 : Int)))) := by
+      rw [← hm]; exact List.mem_map_of_mem hx
+    obtain ⟨a, ha, e⟩ := List.mem_map.mp this
+    have := h a ha
+    rw [← e]
+    simpa [Option.isSome_iff_ne_none] using this
+
+theorem highlight_dup_iff (items : List Top) :
+    (∀ i (h : i < (assemble.highlightArgs_314 items).length), ∀ b,
+        hlName (assemble.highlightArgs_314 items)[i] = some b →
+          b ∉ ((assemble.highlightArgs_314 items).take i).filterMap hlName) ↔
+      AssembleValidation.repeated ((AssembleValidation.nonEmptyArgs (AssembleValidation.directives (view items))
+        "highlight").filterMap AssembleValidation.highlightName) = [] := by
+  rw [repeated_nil_iff, ← filterMap_of_map _ _ _ _ (highlightArgs_map items), nodup_filterMap_iff]
+
+theorem noMemoRepeat_dup_iff (items : List Top) :
+    (∀ i (h : i < (assemble.noMemoRepeatArgs_316 items).length), ∀ b,
+        nmPair (assemble.noMemoRepeatArgs_316 items)[i] = some b →
+          b ∉ ((assemble.noMemoRepeatArgs_316 items).take i).filterMap nmPair) ↔
+      AssembleValidation.repeated ((AssembleValidation.nonEmptyArgs (AssembleValidation.directives (view items))
+        "nomemo-repeat").filterMap AssembleValidation.noMemoRepeatPair) = [] := by
+  rw [repeated_nil_iff, ← nodup_filterMap_iff]
+  have e := filterMap_of_map _ _ _ _ (noMemoRepeatArgs_map items)
+  rw [e, ← List.map_filterMap]
+  have inj : Function.Injective (fun p : String × Nat => (p.1, (p.2 : Int))) := by
+    intro p q hpq
+    simp only [Prod.mk.injEq] at hpq
+    exact Prod.ext hpq.1 (by omega)
+  unfold List.Nodup
+  rw [List.pairwise_map]
+  exact ⟨fun h => h.imp (fun hne e => hne (by rw [e])), fun h => h.imp (fun hne e => hne (inj e))⟩
 theorem errors_nil_iff (items : List Top) :
     assemble.errors_350 items = [] ↔ AssembleValidation.violations (view items) = [] := by
   simp only [assemble.errors_350, HsList.append, List.append_eq_nil_iff, HsList.concatMap,
@@ -1308,10 +1549,54 @@ theorem errors_nil_iff (items : List Top) :
         simp only [hA, reduceCtorEq, ite_false] at T
         simp only [List.head?_cons, Option.map_some]
         simp_all [HsBase.ne]
-    · sorry -- ADR0139 invalidHighlight
-    · sorry -- ADR0139 duplicateHighlight
-    · sorry -- ADR0139 invalidNoMemoRepeat
-    · sorry -- ADR0139 duplicateNoMemoRepeat
+    · have hX := h.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      clear h
+      refine (highlight_ok_iff items).mp (fun x hx => ?_)
+      have := hX x hx
+      rcases x with d | ⟨⟨l, n⟩, c⟩
+      · simp at this
+      · rfl
+    · have hX := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      clear h
+      refine (highlight_dup_iff items).mp (fun i hi b hb => ?_)
+      have hm := hX (i, (assemble.highlightArgs_314 items)[i]) ((mem_zipFrom _ _ _ _).mpr ⟨i, hi, by simp, rfl⟩)
+      generalize (assemble.highlightArgs_314 items)[i] = x at hb hm
+      rcases x with d | ⟨⟨l, n⟩, c⟩
+      · simp [hlName] at hb
+      · simp only [hlName, Option.some.injEq] at hb
+        subst hb
+        intro hmem
+        simp [List.mem_flatMap, HsList.take] at hm
+        obtain ⟨v, hv, hvn⟩ := List.mem_filterMap.mp hmem
+        rcases v with _ | ⟨⟨l', n'⟩, c'⟩
+        · simp [hlName] at hvn
+        · simp only [hlName, Option.some.injEq] at hvn
+          subst hvn
+          exact hm _ hv (by simp)
+    · have hX := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      clear h
+      refine (noMemoRepeat_ok_iff items).mp (fun x hx => ?_)
+      have := hX x hx
+      rcases x with d | ⟨⟨l, n⟩, c⟩
+      · simp at this
+      · rfl
+    · have hX := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      clear h
+      refine (noMemoRepeat_dup_iff items).mp (fun i hi b hb => ?_)
+      have hm := hX (i, (assemble.noMemoRepeatArgs_316 items)[i]) ((mem_zipFrom _ _ _ _).mpr ⟨i, hi, by simp, rfl⟩)
+      generalize (assemble.noMemoRepeatArgs_316 items)[i] = x at hb hm
+      rcases x with d | ⟨⟨l, n⟩, c⟩
+      · simp [nmPair] at hb
+      · simp only [nmPair, Option.some.injEq] at hb
+        subst hb
+        intro hmem
+        simp [List.mem_flatMap, HsList.take] at hm
+        obtain ⟨v, hv, hvn⟩ := List.mem_filterMap.mp hmem
+        rcases v with _ | ⟨⟨l', n'⟩, c'⟩
+        · simp [nmPair] at hvn
+        · simp only [nmPair, Option.some.injEq, Prod.mk.injEq] at hvn
+          obtain ⟨rfl, rfl⟩ := hvn
+          exact hm _ hv (by simp)
     · have h19 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       clear h
       rw [List.filter_eq_nil_iff]
@@ -1490,10 +1775,62 @@ theorem errors_nil_iff (items : List Top) :
         · exact ok "message" (by simp) _ hx
       obtain ⟨l, r⟩ := x
       cases r <;> simp_all [Except.toBool]
-    · sorry -- ADR0139 highlight errors
-    · sorry -- ADR0139 nomemo-repeat errors
-    · sorry -- ADR0139 duplicate nomemo-repeat
-    · sorry -- ADR0139 duplicate highlight
+    · have hX := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      clear h
+      intro x hx
+      have := (highlight_ok_iff items).mpr hX x hx
+      rcases x with d | ⟨⟨l, n⟩, c⟩
+      · simp [hlName] at this
+      · rfl
+    · have hX := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      clear h
+      intro x hx
+      have := (noMemoRepeat_ok_iff items).mpr hX x hx
+      rcases x with d | ⟨⟨l, n⟩, c⟩
+      · simp [nmPair] at this
+      · rfl
+    · have hX := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      clear h
+      have hd := (noMemoRepeat_dup_iff items).mpr hX
+      intro x hx
+      obtain ⟨k, y⟩ := x
+      obtain ⟨i, hi, rfl, rfl⟩ := (mem_zipFrom _ _ _ _).mp hx
+      clear hx
+      generalize hy : (assemble.noMemoRepeatArgs_316 items)[i] = y
+      rcases y with d | ⟨⟨l, n⟩, c⟩
+      · rfl
+      · have hn := hd i hi (n, c) (by rw [hy]; rfl)
+        dsimp only
+        refine ite_eq_right_of_eq_false _ _ (eq_false (fun he => ?_))
+        apply hn
+        simp [List.mem_flatMap, HsList.take] at he
+        obtain ⟨v, hv, hnv⟩ := he
+        rcases v with _ | ⟨⟨l', n'⟩, c'⟩
+        · simp at hnv
+        · simp at hnv
+          obtain ⟨rfl, rfl⟩ := hnv
+          exact List.mem_filterMap.mpr ⟨_, hv, rfl⟩
+    · have hX := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      clear h
+      have hd := (highlight_dup_iff items).mpr hX
+      intro x hx
+      obtain ⟨k, y⟩ := x
+      obtain ⟨i, hi, rfl, rfl⟩ := (mem_zipFrom _ _ _ _).mp hx
+      clear hx
+      generalize hy : (assemble.highlightArgs_314 items)[i] = y
+      rcases y with d | ⟨⟨l, n⟩, c⟩
+      · rfl
+      · have hn := hd i hi n (by rw [hy]; rfl)
+        dsimp only
+        refine ite_eq_right_of_eq_false _ _ (eq_false (fun he => ?_))
+        apply hn
+        simp [List.mem_flatMap, HsList.take] at he
+        obtain ⟨v, hv, hnv⟩ := he
+        rcases v with _ | ⟨⟨l', n'⟩, c'⟩
+        · simp at hnv
+        · simp at hnv
+          subst hnv
+          exact List.mem_filterMap.mpr ⟨_, hv, rfl⟩
     · have m16 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       have m17 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       clear h

@@ -121,8 +121,9 @@ def isLanguageChar (c : Char) : Bool :=
 def highlightName (a : String) : Option String :=
   match words a with
   | [name, kind] => if validIdent name && highlightKinds.contains kind then some name else none
-  | [name, "embed", language] =>
-    if validIdent name && language.toList.all isLanguageChar then some name else none
+  | [name, embed, language] =>
+    if embed == "embed" && validIdent name && language.toList.all isLanguageChar then some name
+    else none
   | _ => none
 
 -- `foldM repetitionDigit 0`: the value of a string of decimal digits.
