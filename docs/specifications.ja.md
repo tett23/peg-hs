@@ -553,6 +553,35 @@ CI は、Linux と macOS で二つのライブラリを作り、それぞれで 
 [examples/peghs-c](../examples/peghs-c) は、C のプログラムを静的ライブラリとも動的ライブラリともリンクし、`lib/shared/` の写しから動かす。
 Linux では、TOML と CommonMark の適合性テストの正しい入力の全てで `peghs_parse` が 0 か 1 を返し、Lua の 34 の入力の全てで 0 を返すことを確かめる。Lua の文法は、警告なしで読める（`scripts/conformance-peghs.sh`、[ADR 0114](adr/0114-conformance-of-six-languages-with-the-interpreter.md)）。
 
+### mimoid でコンパイルしたパーサー
+
+生成したパーサーは、musl や `wasm32` などに出力するコンパイラのバックエンド [mimoid](https://github.com/tett23/mimoid) でコンパイルできる。プログラムは、GHC の実行時システムなしで文法のパーサーを使える（[ADR 0136](adr/0136-compile-generated-parsers-with-mimoid.md)）。
+この経路は、`%syntax` とラベルを持つ文法、つまり `peg-hs gen` が `parseSyntaxRecover` を定義する文法に限る（[ADR 0137](adr/0137-name-kinds-and-limit-the-mimoid-entry-to-grammars-with-labels.md)）。
+今の mimoid は peg-runtime も生成したモジュールもコンパイルできないので、この経路ではまだパーサーができない。
+
+このパーサーの入口は `Peg.Runtime.Entry` の `parseCborCst` で、文法によらない。
+
+```haskell
+parseCborCst
+  :: (Text -> (SyntaxNode, [SyntaxError]))  -- parseSyntaxRecover of the generated module
+  -> (SyntaxKind -> Text)                   -- nameOfSyntaxKind of the generated module
+  -> ByteString                             -- the input, in UTF-8
+  -> (Int, ByteString)
+```
+
+`parseCborCst` は、同じ入力に対する [libpeghs](#文法のインタプリタの-c-のライブラリ) の `PEGHS_CBOR_CST` の符号とバイト列を返す。構文エラーが無ければ 0、あれば 1、UTF-8 でない入力には 2 とエラーの値を返す。
+先頭のバイト順マークは読み飛ばす。
+`scripts/gen-entry-binding.sh GENERATED.hs` は、生成したモジュールの束縛のモジュール `PegHsEntry` を書く。その `peghs_parse_cbor_cst :: ByteString -> (Int, ByteString)` は、生成したモジュールの二つの関数を `parseCborCst` に渡す。
+
+`scripts/build-mimoid-parser.sh GRAMMAR.hpeg OUT.mcor` は、文法のモジュール（`parseSyntaxRecover` と `nameOfSyntaxKind` だけを持つ）と束縛のモジュールを作り、peg-runtime のモジュールとともに `mimoid-hs --emit mcor` で一つの MCOR にする。MCOR は、ターゲットによらない mimoid の中間表現である。
+使う `mimoid-hs` は `MIMOID_HS` で指定し、スクリプトが受け付ける一つの版の mimoid のものでなければならない。その版のコミットは `scripts/build-mimoid-parser.sh --mimoid-rev` が出す。
+同じ文法と同じ版からは、同じバイト列ができる。
+mimoid がパーサーをコンパイルできるようになるまで、スクリプトは `mimoid-hs` の出力を示して失敗する。
+
+CI は、`packages/peg-codegen/test/fixtures/` と `packages/peg-clib/test/grammars/` の文法のうち `%syntax` とラベルを持つものそれぞれで `parseCborCst` を GHC でコンパイルする。`packages/peg-clib/test/inputs/` の入力で、符号とバイト列が `peg-hs parse --interpret --ignore-predicates --no-ast --format cbor` と同じであり、UTF-8 でない入力では libpeghs と同じであることを確かめる（`scripts/test-entry-parity.sh`）。
+`mimoid-parser` のジョブは、受け付ける版の `mimoid-hs` を作り、これらの文法と Emet の文法の MCOR を作る。2 回作ったものが同じバイト列であることを確かめ（`scripts/test-mimoid-reproducible.sh`）、mimoid でコンパイルしたパーサーを同じ方法で libpeghs と比べる（`scripts/test-entry-parity.sh --mimoid`）。
+このジョブは結果を報告するだけで、プルリクエストを止めない。
+
 ### 文法ファイルの道具
 
 文法ファイルを書くための道具を、`peg-hs` のコマンドとエディタの支援として持つ。

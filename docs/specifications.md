@@ -551,6 +551,35 @@ The results are kept in `packages/peg-clib/test/expected/`, and the tests of the
 [examples/peghs-c](../examples/peghs-c) links a C program with the static and the dynamic library, and runs it from a copy of `lib/shared/`.
 On Linux, `peghs_parse` returns 0 or 1 for every valid input of the conformance tests of TOML and CommonMark, and 0 for every one of the 34 inputs of Lua, whose grammar loads without warnings (`scripts/conformance-peghs.sh`, [ADR 0114](adr/0114-conformance-of-six-languages-with-the-interpreter.md)).
 
+### Parsers compiled with mimoid
+
+A generated parser can be compiled with [mimoid](https://github.com/tett23/mimoid), a compiler backend that targets musl and `wasm32` among others, so that a program gets the parser of a grammar without the GHC runtime ([ADR 0136](adr/0136-compile-generated-parsers-with-mimoid.md)).
+The path is limited to grammars with `%syntax` and labels, the grammars for which `peg-hs gen` defines `parseSyntaxRecover` ([ADR 0137](adr/0137-name-kinds-and-limit-the-mimoid-entry-to-grammars-with-labels.md)).
+mimoid does not compile peg-runtime and the generated modules yet, so the path does not produce a parser today.
+
+The entry of such a parser is `parseCborCst` of `Peg.Runtime.Entry`, which does not depend on the grammar.
+
+```haskell
+parseCborCst
+  :: (Text -> (SyntaxNode, [SyntaxError]))  -- parseSyntaxRecover of the generated module
+  -> (SyntaxKind -> Text)                   -- nameOfSyntaxKind of the generated module
+  -> ByteString                             -- the input, in UTF-8
+  -> (Int, ByteString)
+```
+
+It returns the code and the bytes of `PEGHS_CBOR_CST` of [libpeghs](#c-library-of-the-grammar-interpreter) for the same input: 0 without syntax errors, 1 with them, and 2 with the error value for an input that is not UTF-8.
+A byte order mark at the start is skipped.
+`scripts/gen-entry-binding.sh GENERATED.hs` writes the binding module `PegHsEntry` of a generated module, whose `peghs_parse_cbor_cst :: ByteString -> (Int, ByteString)` passes the two functions of the module to `parseCborCst`.
+
+`scripts/build-mimoid-parser.sh GRAMMAR.hpeg OUT.mcor` generates the module of the grammar (with only `parseSyntaxRecover` and `nameOfSyntaxKind`) and the binding module, and compiles them with the modules of peg-runtime by `mimoid-hs --emit mcor` into one MCOR, mimoid's intermediate representation that does not depend on the target.
+`MIMOID_HS` names the `mimoid-hs` to use, which must be that of the one version of mimoid that the script supports; `scripts/build-mimoid-parser.sh --mimoid-rev` prints the commit of that version.
+The same grammar and the same versions give the same bytes.
+Until mimoid can compile the parser, the script fails with the output of `mimoid-hs`.
+
+CI compiles `parseCborCst` with GHC, with each grammar with `%syntax` and labels of `packages/peg-codegen/test/fixtures/` and `packages/peg-clib/test/grammars/`, and checks that the code and the bytes are those of `peg-hs parse --interpret --ignore-predicates --no-ast --format cbor` on the inputs of `packages/peg-clib/test/inputs/`, and those of libpeghs for the inputs that are not UTF-8 (`scripts/test-entry-parity.sh`).
+The job `mimoid-parser` builds `mimoid-hs` at the supported version, builds the MCOR of those grammars and of the grammar of Emet, checks that two builds give the same bytes (`scripts/test-mimoid-reproducible.sh`), and compares the parsers compiled with mimoid with libpeghs in the same way (`scripts/test-entry-parity.sh --mimoid`).
+The job only reports its result and does not block a pull request.
+
 ### Tools for grammar files
 
 peg-hs has tools for writing grammar files, as `peg-hs` commands and as editor support.
