@@ -485,6 +485,10 @@ def noSuchFile (l : Loc) (p : String) : String :=
 def notALibrary (l : Loc) (p : String) : String :=
   diagnostic (hLoc l) (p ++ " is not a library: it has no %library directive")
 
+-- `Diagnostic l ("undefined rule " <> name <> " in %highlight")`
+def missingHighlight (l : Loc) (name : String) : String :=
+  diagnostic (hLoc l) ("undefined rule " ++ name ++ " in %highlight")
+
 -- `Diagnostic (ruleLoc r) ("duplicate definition of " <> ruleName r)` of duplicates
 def duplicate (r : Rule) : String :=
   diagnostic (hLoc r.loc) ("duplicate definition of " ++ r.name)
@@ -629,9 +633,9 @@ noncomputable def lookupLibrary (s : Inputs T) (p : String) : ImportResolution.L
       else .notLibrary
 
 noncomputable def resolve (s : Inputs T) (g : Grammar) : Except Diagnostics Grammar :=
-  match ImportResolution.resolve g.library.isSome libraryRoot g.rules (directiveNames g)
-      g.imports (lookupLibrary s) inFile Rule.relocate noSuchFile notALibrary locationLE
-      Rule.name (fun r => r.loc.file) Rule.refs duplicate with
+  match ImportResolution.resolve g.library.isSome libraryRoot g.rules (directiveNames g) []
+      g.imports (lookupLibrary s) inFile Rule.relocate noSuchFile notALibrary missingHighlight
+      locationLE Rule.name (fun r => r.loc.file) Rule.refs duplicate with
   | .error ds => .error ds
   | .ok rs => .ok { g with rules := rs }
 
@@ -765,7 +769,7 @@ theorem resolve_error_nonempty (s : Inputs T) (g : Grammar) (ds : Diagnostics)
   split at h
   · rename_i es he
     cases h
-    exact ImportResolution.invariant2_resolve_error_nonempty _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+    exact ImportResolution.invariant2_resolve_error_nonempty _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
       (lookupLibrary_parse_nonempty s) (lookupLibrary_assemble_nonempty s) _ he
   · cases h
 
