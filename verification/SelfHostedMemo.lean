@@ -63,8 +63,8 @@ structure Tables where
   plain : Nat → IntMap (Entry Value)
   arg : Nat → IntMap (Map Nat (Entry Value))
   /-- The repetition tables (root ADR 0142), by the repeated body; an entry
-  is keyed by the offset and the depth argument of the environment. -/
-  rep : Body → IntMap (Map Nat (Entry RepValue))
+  is keyed by the offset and the environment the repetition starts from. -/
+  rep : Body → IntMap (Map Env (Entry RepValue))
 
 def Tables.empty : Tables := ⟨fun _ => IM.empty, fun _ => IM.empty, fun _ => IM.empty⟩
 
@@ -80,7 +80,7 @@ def argRef (rule : Nat) : ArgTable Tables Nat Value :=
 /-- `upd` for a function of bodies. -/
 def updBody {β : Type} (f : Body → β) (k : Body) (v : β) : Body → β := fun q => if q = k then v else f q
 
-def repRef (a : Body) : RepArgTable Tables Nat RepValue :=
+def repRef (a : Body) : RepArgTable Tables Env RepValue :=
   storeRef (fun st => st.rep a) (fun m st => { st with rep := updBody st.rep a m })
 
 abbrev PM := P Unit Tables Value
@@ -121,7 +121,7 @@ noncomputable def execM (I : Inputs) : Nat → Body → Nat → Env → PM
     | .notAhead a => fmapP (fun _ => (rem, env)) (notP (execM I fuel a rem env))
     | .star a =>
       fmapP (fun v => (v.1.getD rem, { env with resultDepth := v.2 }))
-        (repP (fun _ => repArgSlot env.depth (repRef a))
+        (repP (fun _ => repArgSlot { env with resultDepth := 0 } (repRef a))
           (fun c i => execM I fuel a (remAt I.input i) { env with resultDepth := 0 } c i))
     | .starLoop a => fun c i => do
         let saved ← saveErrors c
@@ -167,11 +167,16 @@ def entryRes : Entry Value → Res Value
 /-- A suffix that a repetition table holds agrees with a reply of the model
 to the repetition from the remaining input `rem`, in everything the
 repetition keeps (the position where it ends, the label, the result depth). -/
-def SameRep (rem : Nat) : Entry RepValue → Reply → Prop
-  | .Entry (Ok j v) _ _ _, .ok rest e' => j = off input rest ∧ v.1.getD rem = rest ∧ v.2 = e'.resultDepth
-  | .Entry Fail _ _ _, .fail => True
-  | .Entry (Throw t l m) _ _ _, .throwLabel p l' m' => t = off input p ∧ l = l' ∧ m = m'
+def RepRes (rem : Nat) : Res RepValue → Reply → Prop
+  | Ok j v, .ok rest e' => j = off input rest ∧ v.1.getD rem = rest ∧ v.2 = e'.resultDepth
+  | Fail, .fail => True
+  | Throw t l m, .throwLabel p l' m' => t = off input p ∧ l = l' ∧ m = m'
   | _, _ => False
+
+def repEntryRes : Entry RepValue → Res RepValue
+  | .Entry r _ _ _ => r
+
+def SameRep (rem : Nat) (e : Entry RepValue) (reply : Reply) : Prop := RepRes input rem (repEntryRes e) reply
 
 /-- The cache invariant of the whole store. -/
 def Coherent (st : Tables) : Prop :=
@@ -182,12 +187,12 @@ def Coherent (st : Tables) : Prop :=
     i = off input rem ∧
     ∀ fuel reply, runFuel (context false input) fuel ((context false input).rules rule) rem
       { depth := d } = some reply → SameRes input (entryRes e) reply) ∧
-  -- Root ADR 0142: an entry of a repetition table at an offset and a depth
-  -- agrees with the repetition run from that offset in every environment
-  -- with that depth.
-  (∀ a i m d e, st.rep a i = some m → m d = some e → ∃ rem, rem ≤ input.length ∧
+  -- Root ADR 0142: an entry of a repetition table at an offset and an
+  -- environment agrees with the repetition run from that offset and that
+  -- environment.
+  (∀ a i m env e, st.rep a i = some m → m env = some e → ∃ rem, rem ≤ input.length ∧
     i = off input rem ∧
-    ∀ fuel env reply, env.depth = d → runFuel (context false input) fuel (.star a) rem env = some reply →
+    ∀ fuel reply, runFuel (context false input) fuel (.star a) rem env = some reply →
       SameRep input rem e reply)
 
 def Inv (w : World Tables) : Prop := Coherent input w.store ∧ w.logs = []
@@ -478,6 +483,21 @@ end Tables
 
 /-! ## The run with the tables -/
 
+/-- Every name that a rule of the strict metagrammar binds. -/
+def metaNames : List String := MetaTerminal1.environmentBodyTable.toList.flatMap binders
+
+/-- Two environments that differ only in their result depth agree on this. -/
+def kStar : Know := ⟨true, false, metaNames, metaNames⟩
+
+/-- A repetition body of the generated code runs the same parser at every
+offset (root ADR 0142): `ScopedEnv.check` from `kStar` shows that its reply,
+and the result depth it ends with, do not depend on the result depth it
+starts from. -/
+def starChecked (calls : Nat → Option EnvironmentDepth.CallSite) (a : Body) : Bool :=
+  match check (context false []).sites (context false []).actions calls metaPlain a kStar with
+  | some k => k.result
+  | none => false
+
 /-- Every call without arguments in a body targets a rule that no call site
 passes an argument to, and no repetition body binds a name
 (LoopBindings.lean: then `execM`, which drops the bindings of an iteration as
@@ -487,7 +507,8 @@ def plainCalls (calls : Nat → Option EnvironmentDepth.CallSite) : Body → Boo
     | some (_, _, []) => metaPlain rule
     | _ => true
   | .seq a b | .alt a b => plainCalls calls a && plainCalls calls b
-  | .star a | .starLoop a => (binders a).isEmpty && plainCalls calls a
+  | .star a => starChecked calls a && (binders a).isEmpty && plainCalls calls a
+  | .starLoop a => (binders a).isEmpty && plainCalls calls a
   | .ahead a | .notAhead a | .label _ _ a | .capture a | .bind _ _ a
   | .action _ a => plainCalls calls a
   | _ => true
@@ -500,13 +521,13 @@ theorem plainCalls_alt (a b : Body) :
     plainCalls calls (.alt a b) = (plainCalls calls a && plainCalls calls b) := rfl
 theorem plainCalls_one (a : Body) :
     (plainCalls calls (.ahead a) = plainCalls calls a) ∧ (plainCalls calls (.notAhead a) = plainCalls calls a) ∧
-    (plainCalls calls (.star a) = plainCalls calls (.starLoop a)) ∧
+    (plainCalls calls (.star a) = (starChecked calls a && plainCalls calls (.starLoop a))) ∧
     (plainCalls calls (.starLoop a) = ((binders a).isEmpty && plainCalls calls a)) ∧
     (∀ n m, plainCalls calls (.label n m a) = plainCalls calls a) ∧
     (plainCalls calls (.capture a) = plainCalls calls a) ∧
     (∀ s n, plainCalls calls (.bind s n a) = plainCalls calls a) ∧
     (∀ s, plainCalls calls (.action s a) = plainCalls calls a) :=
-  ⟨rfl, rfl, rfl, rfl, fun _ _ => rfl, rfl, fun _ _ => rfl, fun _ => rfl⟩
+  ⟨rfl, rfl, by simp [plainCalls, Bool.and_assoc], rfl, fun _ _ => rfl, rfl, fun _ _ => rfl, fun _ => rfl⟩
 theorem plainCalls_loops : ∀ body : Body, plainCalls calls body = true →
     LoopBindings.loopsBindNothing body = true
   | .eps, _ | .terminal _, _ | .predicate _, _ | .call _ _, _ => rfl
@@ -514,7 +535,11 @@ theorem plainCalls_loops : ∀ body : Body, plainCalls calls body = true →
     simp only [plainCalls, Bool.and_eq_true] at h
     simp only [LoopBindings.loopsBindNothing, Bool.and_eq_true]
     exact ⟨plainCalls_loops a h.1, plainCalls_loops b h.2⟩
-  | .star a, h | .starLoop a, h => by
+  | .star a, h => by
+    simp only [plainCalls, Bool.and_eq_true] at h
+    simp only [LoopBindings.loopsBindNothing, Bool.and_eq_true]
+    exact ⟨h.1.2, plainCalls_loops a h.2⟩
+  | .starLoop a, h => by
     simp only [plainCalls, Bool.and_eq_true] at h
     simp only [LoopBindings.loopsBindNothing, Bool.and_eq_true]
     exact ⟨h.1, plainCalls_loops a h.2⟩
