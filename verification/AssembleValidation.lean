@@ -40,9 +40,9 @@ def definitions (tops : List Top) : List (String × List String) := tops.filterM
   | _ => none
 
 def known : List String :=
-  ["module", "start", "entry", "export", "env", "tabstop", "nomemo",
+  ["module", "start", "entry", "export", "env", "tabstop", "nomemo", "nomemo-repeat",
    "language", "syntax", "token", "trivia", "inline", "recover", "safe",
-   "deriving", "expect", "message", "import", "library"]
+   "deriving", "expect", "message", "import", "library", "highlight"]
 
 def args (ds : List (String × String)) (name : String) : List String :=
   (ds.filter (fun d => d.1 == name)).map (·.2)
@@ -75,6 +75,9 @@ inductive Kind where
   | orphanAnnotation | duplicateAnnotation | duplicateDefinition | noRules
   | templateMismatch
   | reservedParameter | reservedBinding
+  -- root ADR 0139: %highlight (ADR 0124) and %nomemo-repeat (ADR 0129).
+  | invalidHighlight | duplicateHighlight
+  | invalidNoMemoRepeat | duplicateNoMemoRepeat
   deriving BEq, DecidableEq, Repr
 
 structure Violation where
@@ -97,6 +100,47 @@ def parseFailures (rs : List (Except String String)) : List String := rs.filterM
 def parsedNames (rs : List (Except String String)) : List String := rs.filterMap fun
   | .error _ => none
   | .ok n => some n
+
+/-! ### %highlight and %nomemo-repeat (root ADR 0139)
+
+`highlightArg` and `noMemoRepeatArg` of Assemble.hs (:195-219, :316-322):
+the rule name of an accepted `%highlight`, and the rule name and the number
+of an accepted `%nomemo-repeat`. The three errors of `%highlight` (its form,
+its category, its language name) are one kind here, since the model states
+acceptance only. -/
+
+-- highlightClasses of highlightArg.
+def highlightKinds : List String :=
+  ["keyword", "string", "comment", "number", "constant", "operator", "punctuation",
+   "type", "function", "variable"]
+
+-- isLanguageChar of highlightArg.
+def isLanguageChar (c : Char) : Bool :=
+  ('a' ≤ c && c ≤ 'z') || ('0' ≤ c && c ≤ '9') || c == '_'
+
+def highlightName (a : String) : Option String :=
+  match words a with
+  | [name, kind] => if validIdent name && highlightKinds.contains kind then some name else none
+  | [name, embed, language] =>
+    if embed == "embed" && validIdent name && language.toList.all isLanguageChar then some name
+    else none
+  | _ => none
+
+-- `foldM repetitionDigit 0`: the value of a string of decimal digits.
+def decimalValue (s : String) : Option Nat :=
+  if s.toList.all Char.isDigit then some (s.toList.foldl (fun acc c => acc * 10 + (c.toNat - 48)) 0) else none
+
+def noMemoRepeatPair (a : String) : Option (String × Nat) :=
+  match words a with
+  | [name, number] =>
+    match decimalValue number with
+    | some n => if validIdent name && n > 0 then some (name, n) else none
+    | none => none
+  | _ => none
+
+-- The arguments that the two checks read: empty ones are skipped.
+def nonEmptyArgs (ds : List (String × String)) (n : String) : List String :=
+  (args ds n).filter (fun a => !a.isEmpty)
 
 def otherViolations (tops : List Top) : List Violation := Id.run do
   let ds := directives tops
@@ -147,7 +191,13 @@ def otherViolations (tops : List Top) : List Violation := Id.run do
     emit .templateMismatch ((definitions tops).filterMap fun d =>
       match (annotations tops).find? (fun a => a.1 == d.1) with
       | some a => if d.2 != a.2 then some d.1 else none
-      | none => none))
+      | none => none) ++
+    emit .invalidHighlight ((nonEmptyArgs ds "highlight").filter fun a => (highlightName a).isNone) ++
+    emit .duplicateHighlight (repeated ((nonEmptyArgs ds "highlight").filterMap highlightName)) ++
+    emit .invalidNoMemoRepeat ((nonEmptyArgs ds "nomemo-repeat").filter fun a =>
+      (noMemoRepeatPair a).isNone) ++
+    emit .duplicateNoMemoRepeat ((repeated ((nonEmptyArgs ds "nomemo-repeat").filterMap
+      noMemoRepeatPair)).map fun p => p.1 ++ "*" ++ toString p.2))
 
 def structuralViolations (tops : List Top) : List Violation :=
   let annots := (annotations tops).map (·.1)
@@ -445,6 +495,56 @@ theorem small_grammar_accepted :
       .directive "recover" "lab S", .annotation "S" [] ["x"],
       .definition "S" [] [[.item (some "漢") .leaf, .item (some "_") .leaf]]] = .ok () :=
   (assemble_ok_iff _).2 (by decide +kernel)
+
+/-! ## Root ADR 0139: the rows of the boundary table for I6
+
+Each row checks the kinds of the violations of a grammar with `%module M`,
+the rule `Foo`, and the directives of the row. -/
+
+def adr0139Base : List Top := [.directive "module" "M", .definition "Foo" [] [[]]]
+
+def adr0139Kinds (extra : List Top) : List Kind := (violations (adr0139Base ++ extra)).map (·.kind)
+
+theorem adr0139_i6_highlight_keyword_accepted :
+    adr0139Kinds [.directive "highlight" "Foo keyword"] = [] := by
+  decide +kernel
+
+theorem adr0139_i6_highlight_embed_accepted :
+    adr0139Kinds [.directive "highlight" "Foo embed haskell"] = [] := by
+  decide +kernel
+
+theorem adr0139_i6_highlight_invalid :
+    ["Foo bogus", "Foo embed", "Foo embed Has-kell", "1x keyword"].all
+      (fun a => adr0139Kinds [.directive "highlight" a] == [.invalidHighlight]) = true := by
+  decide +kernel
+
+theorem adr0139_i6_highlight_duplicate :
+    adr0139Kinds [.directive "highlight" "Foo keyword", .directive "highlight" "Foo string"] =
+      [.duplicateHighlight] := by
+  decide +kernel
+
+theorem adr0139_i6_nomemo_repeat_accepted :
+    adr0139Kinds [.directive "nomemo-repeat" "Foo 1"] = [] := by
+  decide +kernel
+
+theorem adr0139_i6_nomemo_repeat_invalid :
+    ["Foo 0", "Foo x", "Foo"].all
+      (fun a => adr0139Kinds [.directive "nomemo-repeat" a] == [.invalidNoMemoRepeat]) = true := by
+  decide +kernel
+
+theorem adr0139_i6_nomemo_repeat_duplicate :
+    adr0139Kinds [.directive "nomemo-repeat" "Foo 1", .directive "nomemo-repeat" "Foo 01"] =
+      [.duplicateNoMemoRepeat] := by
+  decide +kernel
+
+theorem adr0139_i6_highlight_missing_argument :
+    adr0139Kinds [.directive "highlight" ""] = [.missingArgument] := by
+  decide +kernel
+
+theorem adr0139_i6_highlight_in_library :
+    (violations [.directive "library" "", .directive "highlight" "Foo keyword",
+      .definition "Foo" [] [[]]]).map (·.kind) = [.libraryDirective] := by
+  decide +kernel
 
 def parseGrammar (parseTops : Except (List String) (List Top)) : Except (List String) Unit :=
   match parseTops with

@@ -3,10 +3,155 @@
 - 調べたコミット: `c4cff14`（Lean のコードを最後に変えたコミット）
 - Lean のバージョン: Lean (version 4.36.0, arm64-apple-darwin24.6.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
 - 範囲: root [ADR 0138](adr/0138-keep-message-parts-in-the-lean-models.md) の変更で触った verification/ のモジュールのうち、今のソースでビルドできたもの（LabelCheckModel、CheckGroupsModel、LabelCheckTheorems、LabelsBridge、LabelsBridgeSim、LabelsBridgeCheck、TemplateSubstitutionBridge、TemplateIdentifiersProof、CodeLexerProof、TemplateBindingsProof、TemplateGuardProof、TemplateSizeProof、TemplatesTranslatedProof）。ビルドできなかったモジュールは「未確認の範囲」に書く。
-- 更新した日付: 2026-12-14
+- 更新した日付: 2026-12-15（「root [ADR 0139](adr/0139-follow-message-parts-and-new-directives-in-the-stage-proofs.md) の定理」の節を足した。この節はコミット 38eee44 で調べた。「root [ADR 0140](adr/0140-follow-repetition-memoisation-and-highlights-in-the-models.md) の定理」の節も足した。ほかの節は 2026-12-14 のまま）
 
 この文書は lean-dependencies スキルの手順で、ビルドした `.olean` から宣言、定理間の参照、公理への依存を取り出して作った。
 範囲の外のモジュールの定理への参照は、図と表に載せない。
+
+## root [ADR 0139](adr/0139-follow-message-parts-and-new-directives-in-the-stage-proofs.md) の定理
+
+この節は、root [ADR 0139](adr/0139-follow-message-parts-and-new-directives-in-the-stage-proofs.md) で足した定理と、命題を述べ直した定理の依存関係を書く。
+骨組み (12b4a1e) をレビューに出した後、`sorry` を証明に置き換えた。
+図の実線は、証明が実際に使う定理を表す。
+ほかの節は root [ADR 0138](adr/0138-keep-message-parts-in-the-lean-models.md) の範囲のままで、この節の定理を含まない。
+
+### 公理
+
+この節の定理は、リポジトリの公理を使わない。
+`#print axioms` で調べた公理の閉包は、どの定理でも Lean の標準の公理（`propext`、`Quot.sound`、`Classical.choice`）の部分集合で、`sorryAx` を含まない。
+`adr0139_i5_known_eq` は公理に依存しない。
+
+### 定義
+
+`DiagnosticText.lean` は、`Peg.Grammar` の `renderMessage`、`lineColumn`、`diagParts` を Haskell と同じ式で置く。
+Assemble.hs の翻訳 (AssembleTranslated) は、この三つを持たないからである。
+`relocateDiagnostic` は、root [ADR 0140](adr/0140-follow-repetition-memoisation-and-highlights-in-the-models.md) が翻訳に足した `AssembleTranslated.relocateDiagnostic` を使う。
+
+```lean
+def lineColumn : Loc → String
+  | .Loc _ l c => String.ofList (intChars l ++ ':' :: intChars c)
+
+def renderMessage (display : Loc → String) (parts : List MessagePart) : String :=
+  String.join (parts.map fun
+    | .Words t => t
+    | .Place p => display p)
+
+def diagParts : Diagnostic → List MessagePart
+  | .DiagnosticWith _ ps => ps
+
+def text : Diagnostic → String
+  | .DiagnosticWith l ps => String.ofList (locChars l ++ ':' :: (renderMessage lineColumn ps).toList)
+```
+
+`PublicGeneration.lean` の `checkDiag` は、モデルの診断の文言を `LabelCheck.renderMessage LabelCheck.lineColumn d.msg` に描画してから、`Words` 一つの診断として `text` で書く。
+`ofCheckDiag` と `ofLabelsDiag` は、位置と部品の列を一つずつ AssembleTranslated の型に写す。
+`ofAssemble` は `grammarNoMemoRepeats` と `grammarHighlights` を読まず、`toTranslated` はこの二つの欄を空の列にする（[ADR 0139](adr/0139-follow-message-parts-and-new-directives-in-the-stage-proofs.md) の「実装しないこと」により、モデルはこの二つの欄の値を述べない）。
+
+`AssembleValidation.lean` は、`known` に `"nomemo-repeat"` と `"highlight"` を Haskell と同じ順に足し、`Kind` に `invalidHighlight`、`duplicateHighlight`、`invalidNoMemoRepeat`、`duplicateNoMemoRepeat` を足す。
+`otherViolations` は、空でない引数について、`highlightName`（`highlightArg` が受理する規則名）と `noMemoRepeatPair`（`noMemoRepeatArg` が受理する規則名と数値）が無いものを形の誤りに、受理した規則名と組の重複を重複にする。
+言語名と数値は `String.toList` の上で読む。カーネルが `decide` で境界の行を簡約できるようにするためである。
+
+### 結論の定理
+
+| 定理 | 示すこと |
+| --- | --- |
+| `DiagnosticText.adr0139_i1_read_text` (DiagnosticText.lean:275) | I1。`read (text d)` は位置と描画した文言を返す |
+| `DiagnosticText.adr0139_i2_text_eq_iff` (:280) | I2。テキストが等しいことは、位置と描画した文言が等しいことと同値である |
+| `DiagnosticText.adr0139_i4_relocate_file_keeps_text` (:286) | I4。行と桁を保つ写像では、`relocateDiagnostic` は描画した文言を変えない |
+| `DiagnosticText.adr0139_i1_empty_message`、`adr0139_i2_split_words_same_text`、`adr0139_i2_place_file_same_text`、`adr0139_i2_other_loc_other_text`、`adr0139_i4_line_move_changes_text` (:295-330) | 境界の表の I1、I2、I4 の行 |
+| `PublicGeneration.adr0139_i3_check_diag_eq_iff` (PublicGeneration.lean:1277) | I3。`checkDiag` が等しいことは、位置と描画した文言が等しいことと同値である |
+| `PublicGeneration.adr0139_i3_split_words_same_check_diag` (:1285) | 境界の表の I3 の行 |
+| `PublicGeneration.checkStage_translated`、`checkLibrary_text`、`warnings_text` | 命題は変えない。部品の列を写す `checkDiag_check`、`checkDiag_labels` の上で証明し直した |
+| `ImportProof.inFile_agrees` (PublicImportProof.lean:208) | 命題は変えない。翻訳した `inFile` は `relocateDiagnostic` で描画した文言を保つ |
+| `AssembleTranslatedProof.adr0139_i5_known_eq` (AssembleTranslatedProof.lean:2033) | I5。`rfl` で示す |
+| `AssembleTranslatedProof.adr0139_i6_assemble_accepts_iff` (:2037) | I6。翻訳した `assemble` とモデルが、二つの指令を含めて同じ入力を受理する |
+| `AssembleValidation.adr0139_i6_*` の九つ (AssembleValidation.lean:508-547) | 境界の表の I6 の行。`decide +kernel` で示す |
+
+### 補題
+
+| 補題 | 命題の要旨 | 使われる先 |
+| --- | --- | --- |
+| `DiagnosticText.read_text` (:199) | `read (text d) = some (diagLoc d, renderMessage lineColumn (diagParts d))` | `loc_text`、`message_text`、`text_eq_iff`、I1 |
+| `DiagnosticText.text_eq_iff` (:220) | I2 と同じ | I2、境界の行、`checkDiag_check`、`checkDiag_eq_iff`、`inFile_agrees` |
+| `DiagnosticText.renderMessage_relocate_file` (:260) | I4 と同じ | I4、`inFile_agrees` |
+| `DiagnosticText.lineColumn_of_keeps`、`lineColumn_injective_line` (:236、:248) | `lineColumn` は行と桁だけを読み、行を保つ | `renderMessage_relocate_file`、`adr0139_i4_line_move_changes_text` |
+| `DiagnosticText.natChars_eq_toDigits`、`ofList_intChars_ofNat` (:141 ほか) | `intChars` で書いた自然数は `toString` に等しい | `PublicGeneration.lineColumn_hLoc` |
+| `PublicGeneration.render_words`、`lineColumn_hLoc`、`render_check`、`render_labels` (:1148-1182) | 二つの描画が、モデルの位置と部品の列の上で一致する | `checkDiag_check`、`checkDiag_labels`、`checkDiag_message`、`checkDiag_eq_iff` |
+| `PublicGeneration.checkDiag_eq_iff` (:1264) | I3 と同じ | I3、境界の行 |
+| `AssembleTranslatedProof.highlightArg_name`、`noMemoRepeatArg_pair` (:1100、:1167) | 翻訳した `highlightArg` と `noMemoRepeatArg` が受理する名前と組は、モデルの `highlightName` と `noMemoRepeatPair` のものである | `highlightArgs_map`、`noMemoRepeatArgs_map` |
+| `AssembleTranslatedProof.highlight_ok_iff`、`noMemoRepeat_ok_iff`、`highlight_dup_iff`、`noMemoRepeat_dup_iff` (:1229-1298) | 二つの指令の誤りと重複が、翻訳とモデルで一致する | `errors_nil_iff` |
+| `AssembleTranslatedProof.errors_nil_iff` (:1300) | 命題は変えない。翻訳の誤りの列が空であることは、モデルの違反が無いことと同値である | `assemble_ok_iff`、I6 |
+
+### 依存図
+
+実線は、矢印の先の定理が元の定理を使うことを表す。
+点線は公理への依存である。
+
+```mermaid
+flowchart TB
+  subgraph axioms["公理"]
+    propext["propext"]
+    choice["Classical.choice"]
+    quot["Quot.sound"]
+  end
+  read_text["DiagnosticText.read_text"]
+  loc_text["DiagnosticText.loc_text"]
+  message_text["DiagnosticText.message_text"]
+  text_eq_iff["DiagnosticText.text_eq_iff"]
+  relocate["DiagnosticText.renderMessage_relocate_file"]
+  i1["adr0139_i1_read_text"]
+  i2["adr0139_i2_text_eq_iff"]
+  i4["adr0139_i4_relocate_file_keeps_text"]
+  ofnat["DiagnosticText.ofList_intChars_ofNat"]
+  render["render_check / render_labels / lineColumn_hLoc"]
+  check["checkDiag_check / checkDiag_labels"]
+  ceq["PublicGeneration.checkDiag_eq_iff"]
+  i3["adr0139_i3_check_diag_eq_iff"]
+  stage["checkStage_translated / checkLibrary_text / warnings_text"]
+  infile["ImportProof.inFile_agrees"]
+  args["highlightArg_name / noMemoRepeatArg_pair"]
+  okdup["highlight_ok_iff / noMemoRepeat_ok_iff / highlight_dup_iff / noMemoRepeat_dup_iff"]
+  enil["AssembleTranslatedProof.errors_nil_iff"]
+  okiff["AssembleTranslatedProof.assemble_ok_iff"]
+  i5["adr0139_i5_known_eq"]
+  i6["adr0139_i6_assemble_accepts_iff"]
+  propext -.-> read_text
+  choice -.-> read_text
+  quot -.-> read_text
+  propext -.-> relocate
+  quot -.-> relocate
+  propext -.-> enil
+  choice -.-> enil
+  quot -.-> enil
+  read_text --> loc_text
+  read_text --> message_text
+  read_text --> i1
+  read_text --> text_eq_iff
+  text_eq_iff --> i2
+  relocate --> i4
+  ofnat --> render
+  render --> check
+  text_eq_iff --> check
+  check --> stage
+  text_eq_iff --> ceq
+  ceq --> i3
+  loc_text --> infile
+  message_text --> infile
+  text_eq_iff --> infile
+  relocate --> infile
+  args --> okdup
+  okdup --> enil
+  i5 --> enil
+  enil --> okiff
+  okiff --> i6
+```
+
+### ビルドの範囲
+
+DiagnosticText、AssembleValidation、AssembleTextProof、AssembleExportProof、AssembleStringProof、AssembleDirectiveProof、AssembleTranslatedProof は `-DwarningAsError=true` で警告もエラーも無くコンパイルできた（`check-translate-assemble.sh` は終了コード 0 で、三つの変異を退けた）。
+PublicGeneration と Boundary もエラー無くコンパイルできたが、その依存のうち MetagrammarPredicates、PredicateBindings と、その後のいくつかのモジュールは、今のソースでは `decide +kernel` が通らない（[ADR 0139](adr/0139-follow-message-parts-and-new-directives-in-the-stage-proofs.md) の範囲の外）ので、作業用の写しでその証明を `sorry` にしてコンパイルした。
+PublicImportProof の `inFile_agrees` は、`ImportTranslated` と `PublicGeneration` だけを読む作業用のファイルで `-DwarningAsError=true` でコンパイルし、公理の閉包を確かめた。
+同じファイルのほかの定理は、翻訳の関数名の番号が変わったこと（`exprRefs_124` が `exprRefs_140` になった）と `directiveRules` が `grammarNoMemoRepeats` を読むようになったことで失敗し、これは root [ADR 0140](adr/0140-follow-repetition-memoisation-and-highlights-in-the-models.md) の範囲である。
 
 ## 公理の一覧
 
