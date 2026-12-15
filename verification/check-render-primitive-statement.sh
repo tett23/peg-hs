@@ -64,12 +64,15 @@ sed -n '/^kidsExpr \[\] =/,/^kidsExpr ks =/p' packages/peg-codegen/src/Peg/Codeg
 diff -u "$scratch/KidsExpr.expected" "$scratch/KidsExpr.actual"
 
 cat > "$scratch/FreshNames.expected" <<'SOURCE'
-fresh = Gen $ \n -> ("peg'v" <> showT n, n + 1)
-freshK = Gen $ \n -> ("peg'k" <> showT n, n + 1)
+fresh = Gen $ \(GenState n k) -> ("peg'v" <> showT n, GenState (n + 1) k)
+freshK = Gen $ \(GenState n k) -> ("peg'k" <> showT n, GenState (n + 1) k)
 SOURCE
 sed -n '/^fresh = /p; /^freshK = /p' packages/peg-codegen/src/Peg/Codegen.hs > "$scratch/FreshNames.actual"
 diff -u "$scratch/FreshNames.expected" "$scratch/FreshNames.actual"
-grep -Fxq 'newtype Gen a = Gen {runGen :: Natural -> (a, Natural)}' packages/peg-codegen/src/Peg/Codegen.hs
+# The names count with the first number of the state; the second counts the
+# repetitions of a rule (root ADR 0140) and does not change the names.
+grep -Fxq 'data GenState = GenState !Natural !Int' packages/peg-codegen/src/Peg/Codegen.hs
+grep -Fxq 'newtype Gen a = Gen {runGen :: GenState -> (a, GenState)}' packages/peg-codegen/src/Peg/Codegen.hs
 grep -Fxq "parenthesise t = if T.any (== ' ') t then \"(\" <> t <> \")\" else t" packages/peg-codegen/src/Peg/Codegen.hs
 
 cat > "$scratch/RenderPrimitivePureSites.expected" <<'SOURCE'
