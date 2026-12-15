@@ -11,6 +11,7 @@ def pGrammar (g : Grammar) : TemplateExpansionWhole.Grammar where
   entries := g.grammarEntries.map pLocated
   recovers := g.grammarRecovers.map (fun x => pLocated x.1)
   nomemo := g.grammarNoMemo.map pLocated
+  nomemoRepeats := g.grammarNoMemoRepeats.map (fun x => pLocated x.1)
   tokens := g.grammarTokens.map pLocated
   trivia := g.grammarTrivia.map pLocated
   inline := g.grammarInline.map pLocated

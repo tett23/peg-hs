@@ -253,6 +253,9 @@ def toTemplate (g : Grammar) : TemplateExpansionWhole.Grammar where
   entries := g.entries.map located
   recovers := g.recovers.map (fun p => located p.2)
   nomemo := g.noMemo.map located
+  -- The model does not carry `%nomemo-repeat` (root ADR 0139), so the view
+  -- of TemplateExpansionWhole (root ADR 0140) has none.
+  nomemoRepeats := []
   tokens := g.tokens.map located
   trivia := g.trivia.map located
   inline := g.inline.map located
