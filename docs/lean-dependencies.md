@@ -1638,26 +1638,26 @@ flowchart TB
 | --- | --- |
 | CheckBridge、CheckBridgeValues、CheckBridgeFix、CheckBridgeGroups、CheckTranslatedProof | 今の `Check.hs` の翻訳が `ruleRepetitions`（root [ADR 0122](adr/0122-memoise-repetitions.md)）の `Data.Set.Internal.unions` と `[1 :: Int ..]` で止まる。`eGrammar` は root [ADR 0124](adr/0124-generate-highlighting-definitions.md) と [ADR 0129](adr/0129-selectively-disable-repetition-memoisation.md) で増えた `Grammar` の欄（`grammarNoMemoRepeats`、`grammarHighlights`）を持たない。`Check.hs` を d5bf7b4 の版に、`eGrammar` の二つの欄を空にした作業用の構成では、五つとも `sorry` なしでコンパイルできた。 |
 
-## root [ADR 0140](adr/0140-follow-repetition-memoisation-and-highlights-in-the-models.md) の骨組み（予定の依存関係）
+## root [ADR 0140](adr/0140-follow-repetition-memoisation-and-highlights-in-the-models.md) の定理
 
-この節は、root [ADR 0140](adr/0140-follow-repetition-memoisation-and-highlights-in-the-models.md) の骨組みをレビューに出すために書いた。
-新しい定理と、命題を変えた定理は、証明を `by sorry` で仮置きしている。
-裸の `by sorry` からは依存先を取り出せないので、図の辺は証明で使う予定の依存関係である。
+この節は、root [ADR 0140](adr/0140-follow-repetition-memoisation-and-highlights-in-the-models.md) で足した定理と、命題か証明を変えた定理を載せる。
+骨組みはメンテナーの承認を受け、そのあと `sorry` をすべて証明に置き換えた。
+図の辺は、証明が使う定理と定義である。
 
 - 範囲: TemplateExpansionWhole、ImportResolution、CheckGroupsModel、CheckGroupsTheorems、CheckBridge、CheckTranslatedProof、RenderExpression、PublicImportProof のうち、root [ADR 0140](adr/0140-follow-repetition-memoisation-and-highlights-in-the-models.md) で足した定義と定理と、命題か証明を変えた定理
 - Lean のバージョン: Lean (version 4.36.0, arm64-apple-darwin24.6.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
-- 更新した日付: 2026-12-15
+- 更新した日付: 2026-12-15（証明を書いた後）
 
 ### 公理
 
 新しい公理は置かない。
-証明を書いた後の公理の閉包は、`propext`、`Quot.sound`、`Classical.choice` だけを予定する。
+各モジュールを `lean` で検査し、定理の公理の閉包に `sorryAx` が無いことを確かめた。閉包は `propext`、`Quot.sound`、`Classical.choice` の部分集合である。
 
 ### 図
 
-実線は、矢印の先の定理が元の定理か定義を使う予定であることを表す。
+実線は、矢印の先の定理が元の定理か定義を使うことを表す。
 点線は公理への依存を表す。
-`sorry` で仮置きした定理は色を変え、名前の後に「(sorry)」を付けた。
+`sorry` に感染した定理は無い。
 
 ```mermaid
 flowchart TB
@@ -1666,12 +1666,11 @@ flowchart TB
     quot["Quot.sound"]
     choice["Classical.choice"]
   end
-  classDef sorry fill:#fde2e2,stroke:#c0392b
 
   subgraph TEW["TemplateExpansionWhole"]
     directiveErrors["def directiveErrors"]
-    i1["adr0140_i1_template_nomemo_repeat (sorry)"]:::sorry
-    i1row["adr0140_i1_template_row (sorry)"]:::sorry
+    i1["adr0140_i1_template_nomemo_repeat"]
+    i1row["adr0140_i1_template_row"]
   end
   directiveErrors --> i1
   directiveErrors --> i1row
@@ -1682,15 +1681,19 @@ flowchart TB
     resolve["def resolve"]
     resolveHighlight["def resolveHighlight"]
     scan["invariant2_duplicate_scan"]
-    mergeOk["invariant2_merge_ok_iff (sorry)"]:::sorry
-    resolveOk["invariant2_resolve_ok_iff (sorry)"]:::sorry
+    mergeOk["invariant2_merge_ok_iff"]
+    resolveOk["invariant2_resolve_ok_iff"]
     errNonempty["invariant2_resolve_error_nonempty"]
-    i2["adr0140_i2_resolve_highlight_ok_iff (sorry)"]:::sorry
-    i2rows["adr0140_i2_highlight_from_library, _retained, _missing, adr0140_i2_errors_sorted (sorry)"]:::sorry
+    i2["adr0140_i2_resolve_highlight_ok_iff"]
+    i2rows["adr0140_i2_highlight_from_library, _retained, _missing, adr0140_i2_errors_sorted"]
   end
   missingHighlights --> merge --> resolve --> resolveHighlight
+    missNil["missingHighlights_nil"]
+  missingHighlights --> missNil
   scan --> mergeOk
-  mergeOk --> resolveOk
+  missNil --> mergeOk
+  scan --> resolveOk
+  missNil --> resolveOk
   resolveOk --> i2
   resolveHighlight --> i2
   merge --> i2rows
@@ -1702,15 +1705,17 @@ flowchart TB
     nomemoRepeatErrors["def nomemoRepeatErrors"]
     undefinedErrors["def undefinedErrors"]
     groupsLength["groups_length (16)"]
-    nrNil["nomemoRepeatErrors_nil (sorry)"]:::sorry
-    i5["adr0140_i5_nomemo_repeat_error_iff (sorry)"]:::sorry
-    i5rep["adr0140_i5_reported (sorry)"]:::sorry
-    i6["adr0140_i6_highlight_undefined (sorry)"]:::sorry
-    i6imp["adr0140_i6_highlight_with_imports (sorry)"]:::sorry
-    i56rows["adr0140_i5_undefined_rule, _no_repetition, _already_not_memoised, _accepted, adr0140_i6_undefined_highlight, _highlight_imported (sorry)"]:::sorry
+    nrNil["nomemoRepeatErrors_nil"]
+    i5["adr0140_i5_nomemo_repeat_error_iff"]
+    i5rep["adr0140_i5_reported"]
+    i6["adr0140_i6_highlight_undefined"]
+    i6imp["adr0140_i6_highlight_with_imports"]
+    i56rows["adr0140_i5_undefined_rule, _no_repetition, _already_not_memoised, _accepted, adr0140_i6_undefined_highlight, _highlight_imported"]
   end
   ruleRepetitions --> nomemoRepeatErrors
   nomemoRepeatErrors --> nrNil
+  lookupIdx["lookup_indexed_none, lookup_indexed_mem"]
+  lookupIdx --> i5
   nomemoRepeatErrors --> i5
   nomemoRepeatErrors --> i5rep
   undefinedErrors --> i6
@@ -1721,18 +1726,21 @@ flowchart TB
 
   subgraph CTP["CheckBridge / CheckTranslatedProof"]
     eGrammar["def eGrammar (imports, noMemoRepeats, highlights)"]
-    undefE["undefinedErrors_e (sorry)"]:::sorry
-    repE["ruleRepetitions_e (sorry)"]:::sorry
-    nrE["nomemoRepeatErrors_e (sorry)"]:::sorry
-    errorsE["errors_e (sorry に感染)"]:::sorry
-    checkT["check_translated (sorry に感染)"]:::sorry
-    i4["adr0140_i4_check_with_directives (sorry に感染)"]:::sorry
-    i4row["adr0140_i4_row (sorry)"]:::sorry
+    undefE["undefinedErrors_e"]
+    repE["ruleRepetitions_e"]
+    nrE["nomemoRepeatErrors_e"]
+    errorsE["errors_e"]
+    checkT["check_translated"]
+    i4["adr0140_i4_check_with_directives"]
+    i4row["adr0140_i4_row"]
   end
   eGrammar --> undefE
-  eGrammar --> repE
+  repHelpers["names_e, codeNames_e, inExpr_e, scan_e, pre_e, alternative_e, memoised_e, excluded_e"]
+  eGrammar --> repHelpers --> repE
   ruleRepetitions --> repE
   repE --> nrE
+  nrErr["noMemoRepeatError_e, lookup_zipFrom_e"]
+  repE --> nrErr --> nrE
   nomemoRepeatErrors --> nrE
   undefinedErrors --> undefE
   undefE --> errorsE
@@ -1743,11 +1751,11 @@ flowchart TB
   subgraph RE["RenderExpression"]
     hsString["def hsString (showLitString)"]
     renderRepetition["def renderRepetition, renderSlot"]
-    slot["invariant3_slot (sorry)"]:::sorry
-    memo["invariant3_repetition_memoised (sorry)"]:::sorry
-    counted["invariant3_repetition_counted (sorry)"]:::sorry
-    i3["adr0140_i3_repetition (sorry)"]:::sorry
-    i3rows["adr0140_i3_star_memoised, _star_counted, _plus_arguments, _escaped_name (sorry)"]:::sorry
+    slot["invariant3_slot"]
+    memo["invariant3_repetition_memoised"]
+    counted["invariant3_repetition_counted"]
+    i3["adr0140_i3_repetition"]
+    i3rows["adr0140_i3_star_memoised, _star_counted, _plus_arguments, _escaped_name"]
   end
   hsString --> renderRepetition
   renderRepetition --> slot --> memo
@@ -1758,8 +1766,8 @@ flowchart TB
 
   subgraph PIP["PublicImportProof"]
     relocate["AssembleTranslated.relocateDiagnostic（翻訳）"]
-    i7["adr0140_i7_in_file_relocates (sorry)"]:::sorry
-    i7row["adr0140_i7_row (sorry)"]:::sorry
+    i7["adr0140_i7_in_file_relocates"]
+    i7row["adr0140_i7_row"]
   end
   relocate --> i7 --> i7row
 ```
@@ -1768,30 +1776,30 @@ flowchart TB
 
 | 定理 | 場所 | 命題の要旨 | 役割 |
 | --- | --- | --- | --- |
-| `adr0140_i1_template_nomemo_repeat` (sorry) | `verification/TemplateExpansionWhole.lean` | `%nomemo-repeat` に書いたテンプレートの名は、`directiveErrors` が `the template X cannot be named in %nomemo-repeat` を返す | I1 |
-| `adr0140_i1_template_row` (sorry) | 同上 | `T<x>` と `%nomemo-repeat T 1` の行 | 境界の表 |
-| `invariant2_merge_ok_iff` (sorry) | `verification/ImportResolution.lean` | `merge` の成功は、重複が無く、`highlights` の名がすべて規則にあることと同値 | I2 の補題（述べ直し） |
-| `invariant2_resolve_ok_iff` (sorry) | 同上 | `resolve` の成功の条件に、`highlights` の名がすべて取り込んだ後の規則にあることを足す | I2（述べ直し） |
-| `adr0140_i2_resolve_highlight_ok_iff` (sorry) | 同上 | `resolveHighlight` も同じ条件で成功し、`highlights` の名から届く規則を残す | I2 |
-| `adr0140_i2_highlight_from_library` ほか 3 件 (sorry) | 同上 | 境界の表の 4 行 | 境界の表 |
-| `nomemoRepeatErrors_nil` (sorry) | `verification/CheckGroupsTheorems.lean` | 群が空であることと、どの指令も `noMemoRepeatError` が `none` であることの同値 | 群の `*_nil` |
-| `adr0140_i5_nomemo_repeat_error_iff` (sorry) | 同上 | 指令が誤りになるのは、規則が無い、番号の繰り返しが無い、その繰り返しがもともとメモ化されない、のときに限る | I5 |
-| `adr0140_i5_reported` (sorry) | 同上 | 指令の誤りは、その位置で `nomemoRepeatErrors` に入る | I5 |
-| `adr0140_i6_highlight_undefined` (sorry) | 同上 | import の無い文法で、定義されていない `%highlight` の名は `undefinedErrors` に入る | I6 |
-| `adr0140_i6_highlight_with_imports` (sorry) | 同上 | import のある文法の `undefinedErrors` は `highlights` を読まない | I6 |
-| `adr0140_i5_undefined_rule` ほか 5 件 (sorry) | 同上 | 境界の表の 6 行 | 境界の表 |
-| `undefinedErrors_e` (sorry) | `verification/CheckTranslatedProof.lean` | 命題は変えない。埋め込みが `%highlight` を持つので、前の `rfl` の証明が通らない | I4 の補題 |
-| `ruleRepetitions_e` (sorry) | 同上 | 翻訳の `ruleRepetitions` はモデルの `ruleRepetitions` を埋め込んだもの | I4 の補題 |
-| `nomemoRepeatErrors_e` (sorry) | 同上 | 翻訳の `nomemoRepeatErrors` の群はモデルの群を埋め込んだもの | I4 の補題（述べ直し） |
-| `adr0140_i4_check_with_directives` | 同上 | `check_translated` を二つの指令を持つ文法について述べたもの。証明は `check_translated` で、上の三つの `sorry` に感染する | I4 |
-| `adr0140_i4_row` (sorry) | 同上 | `%nomemo-repeat Foo 1` と `%highlight Foo keyword` の行 | 境界の表 |
-| `invariant3_slot` (sorry) | `verification/RenderExpression.lean` | `slotOf` の二つの形が `ExpressionSyntax` を満たす | I3 の補題 |
-| `invariant3_repetition_memoised` (sorry) | 同上 | メモ化する形が `ExpressionSyntax` を満たす。`invariant3_many` を置き換える | I3 |
-| `invariant3_repetition_counted` (sorry) | 同上 | メモ化しない形が `ExpressionSyntax` を満たす。`invariant3_many` を置き換える | I3 |
-| `adr0140_i3_repetition` (sorry) | 同上 | メモ化するかどうかにかかわらず `ExpressionSyntax` を満たす | I3 |
-| `adr0140_i3_star_memoised` ほか 3 件 (sorry) | 同上 | 境界の表の 4 行 | 境界の表 |
-| `adr0140_i7_in_file_relocates` (sorry) | `verification/PublicImportProof.lean` | 翻訳の `inFile i` は位置と `Place` のファイルを `i` にし、`Words` を変えない | I7 |
-| `adr0140_i7_row` (sorry) | 同上 | `Place` を含む診断に `inFile 2` の行 | 境界の表 |
+| `adr0140_i1_template_nomemo_repeat` | `verification/TemplateExpansionWhole.lean` | `%nomemo-repeat` に書いたテンプレートの名は、`directiveErrors` が `the template X cannot be named in %nomemo-repeat` を返す | I1 |
+| `adr0140_i1_template_row` | 同上 | `T<x>` と `%nomemo-repeat T 1` の行 | 境界の表 |
+| `invariant2_merge_ok_iff` | `verification/ImportResolution.lean` | `merge` の成功は、重複が無く、`highlights` の名がすべて規則にあることと同値 | I2 の補題（述べ直し） |
+| `invariant2_resolve_ok_iff` | 同上 | `resolve` の成功の条件に、`highlights` の名がすべて取り込んだ後の規則にあることを足す | I2（述べ直し） |
+| `adr0140_i2_resolve_highlight_ok_iff` | 同上 | `resolveHighlight` も同じ条件で成功し、`highlights` の名から届く規則を残す | I2 |
+| `adr0140_i2_highlight_from_library` ほか 3 件 | 同上 | 境界の表の 4 行 | 境界の表 |
+| `nomemoRepeatErrors_nil` | `verification/CheckGroupsTheorems.lean` | 群が空であることと、どの指令も `noMemoRepeatError` が `none` であることの同値 | 群の `*_nil` |
+| `adr0140_i5_nomemo_repeat_error_iff` | 同上 | 指令が誤りになるのは、規則が無い、番号の繰り返しが無い、その繰り返しがもともとメモ化されない、のときに限る | I5 |
+| `adr0140_i5_reported` | 同上 | 指令の誤りは、その位置で `nomemoRepeatErrors` に入る | I5 |
+| `adr0140_i6_highlight_undefined` | 同上 | import の無い文法で、定義されていない `%highlight` の名は `undefinedErrors` に入る | I6 |
+| `adr0140_i6_highlight_with_imports` | 同上 | import のある文法の `undefinedErrors` は `highlights` を読まない | I6 |
+| `adr0140_i5_undefined_rule` ほか 5 件 | 同上 | 境界の表の 6 行 | 境界の表 |
+| `undefinedErrors_e` | `verification/CheckTranslatedProof.lean` | 命題は変えない。埋め込みが `%highlight` を持つので、`%highlight` の名の列を足して証明し直した | I4 の補題 |
+| `ruleRepetitions_e` | 同上 | 翻訳の `ruleRepetitions` はモデルの `ruleRepetitions` を埋め込んだもの | I4 の補題 |
+| `nomemoRepeatErrors_e` | 同上 | 翻訳の `nomemoRepeatErrors` の群はモデルの群を埋め込んだもの。骨組みの前提（規則名が重ならないこと、燃料の下限）は証明に要らないので外した | I4 の補題（述べ直し） |
+| `adr0140_i4_check_with_directives` | 同上 | `check_translated` を二つの指令を持つ文法について述べたもの。証明は `check_translated` | I4 |
+| `adr0140_i4_row` | 同上 | `%nomemo-repeat Foo 1` と `%highlight Foo keyword` の行 | 境界の表 |
+| `invariant3_slot` | `verification/RenderExpression.lean` | `slotOf` の二つの形が `ExpressionSyntax` を満たす | I3 の補題 |
+| `invariant3_repetition_memoised` | 同上 | メモ化する形が `ExpressionSyntax` を満たす。`invariant3_many` を置き換える | I3 |
+| `invariant3_repetition_counted` | 同上 | メモ化しない形が `ExpressionSyntax` を満たす。`invariant3_many` を置き換える | I3 |
+| `adr0140_i3_repetition` | 同上 | メモ化するかどうかにかかわらず `ExpressionSyntax` を満たす | I3 |
+| `adr0140_i3_star_memoised` ほか 3 件 | 同上 | 境界の表の 4 行 | 境界の表 |
+| `adr0140_i7_in_file_relocates` | `verification/PublicImportProof.lean` | 翻訳の `inFile i` は位置と `Place` のファイルを `i` にし、`Words` を変えない | I7 |
+| `adr0140_i7_row` | 同上 | `Place` を含む診断に `inFile 2` の行 | 境界の表 |
 
 ### 命題を読むのに要る定義
 
@@ -1828,7 +1836,9 @@ def renderRepetition (f : Loop) (memoised : Bool) (slot name inner : String) : S
 ### `renderWrap` の形を仮定する箇所
 
 root [ADR 0140](adr/0140-follow-repetition-memoisation-and-highlights-in-the-models.md) は、`EStar` と `EPlus` の出力を `renderWrap` の形と仮定する箇所を、実装の前に数えることを求める。
-数えた結果は次の 11 箇所で、どれもこの骨組みでは変えていない。
+数えた結果は次の 11 箇所である。
+この 11 箇所と `check-render-printing.sh` の hash は、まだ変えていない。
+`RenderPrinting.lean` は Happy 2.1.7 が生成する `GHCGrammar` に依存し、手元にその Happy が無いので、変えた後の検査を動かせないからである。
 
 | ファイル | 行 | 中身 |
 | --- | --- | --- |
