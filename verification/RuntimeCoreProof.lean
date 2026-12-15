@@ -193,11 +193,13 @@ structure SlotStoreOnly {β : Type} (s : RepSlot σ β) : Prop where
 
 theorem repSlot_storeOnly {β : Type} {t : RepTable σ β} (store : StoreOnly t) :
     SlotStoreOnly (repSlot t) := by
-  sorry
+  obtain ⟨getter, setter, rfl⟩ := store
+  exact ⟨fun i w => ⟨_, rfl⟩, fun i e w => ⟨_, rfl⟩⟩
 
 theorem repArgSlot_storeOnly {κ β : Type} [DecidableEq κ] {t : RepArgTable σ κ β} (k : κ)
     (store : StoreOnly t) : SlotStoreOnly (repArgSlot k t) := by
-  sorry
+  obtain ⟨getter, setter, rfl⟩ := store
+  exact ⟨fun i w => ⟨_, rfl⟩, fun i e w => ⟨_, rfl⟩⟩
 
 -- With memoisation on, a suffix is its entry in the slot or the evaluation of
 -- step, which goes to the slot: as memo_outcome, the slot either has no
@@ -211,7 +213,22 @@ theorem suffixes_outcome {β : Type} (cons : α → β → β) (nil : β) (unmem
     (cached : (sel (ctxStore c)).slotLookup i w = some (none, w) ∨
       (sel (ctxStore c)).slotLookup i w = some (some (Entry.Entry r f noErrors d), w)) :
     Outcome w r f d (suffixes cons nil unmemoised sel rawName p c i w) := by
-  sorry
+  obtain ⟨w', run, hf, hd, he, hl, hs⟩ := evalBody_spec (T.pack rawName) strict spec w
+  rcases cached with miss | hit
+  · obtain ⟨st, ins⟩ := store.insert i (Entry.Entry r f noErrors d) w'
+    refine ⟨{ w' with store := st }, ?_, hf, hd, he, hl, hs⟩
+    simp only [suffixes]
+    rw [suffixesSuffix]
+    simp only [enabled, Bool.not_true, Bool.false_eq_true, ↓reduceIte, st_bind, miss,
+      Option.bind_some, run, ins]
+    simp [bumpEntries, strict.count, when, logUndo, readSTRef, ctxLogs, logsRef, hl, noLoop,
+      st_bind, st_pure]
+    split <;> simp [st_bind, st_pure, readSTRef]
+  · simp only [suffixes]
+    rw [suffixesSuffix]
+    simp only [enabled, Bool.not_true, Bool.false_eq_true, ↓reduceIte, st_bind, hit,
+      Option.bind_some]
+    exact replay_outcome c w r f d
 
 -- A miss stores the entry it evaluated in a table slot (given the lens law
 -- of the table's ref), as memo_miss_stores.
@@ -225,25 +242,45 @@ theorem suffixes_miss_stores {β : Type} (cons : α → β → β) (nil : β) (u
     (w : World σ) (noLoop : w.logs = []) (miss : IM.lookup i (table.get w) = none) :
     ∃ w', suffixes cons nil unmemoised (fun _ => repSlot table) rawName p c i w = some (r, w') ∧
       IM.lookup i (table.get w') = some (Entry.Entry r f noErrors d) := by
-  sorry
+  subst ht
+  obtain ⟨w', run, -, -, -, hl, -⟩ := evalBody_spec (T.pack rawName) strict spec w
+  refine ⟨{ w' with store := setter (IM.insert i (Entry.Entry r f noErrors d) (getter w'.store)) w'.store },
+    ?_, by simp [storeRef, lens, IM.lookup, IM.insert]⟩
+  simp only [storeRef, IM.lookup] at miss
+  simp only [suffixes]
+  rw [suffixesSuffix]
+  have look : (repSlot (storeRef getter setter)).slotLookup i w = some (none, w) := by
+    simp [repSlot, readSTRef, storeRef, st_map, IM.lookup, miss]
+  have ins : (repSlot (storeRef getter setter)).slotInsert i (Entry.Entry r f noErrors d) w' =
+      some ((), { w' with store := setter (IM.insert i (Entry.Entry r f noErrors d) (getter w'.store)) w'.store }) :=
+    rfl
+  simp only [enabled, Bool.not_true, Bool.false_eq_true, ↓reduceIte, st_bind, look, Option.bind_some,
+    run, ins]
+  simp [modifySTRef', storeRef, bumpEntries, strict.count, when, logUndo, readSTRef, ctxLogs,
+    logsRef, hl, noLoop, st_bind, st_pure]
+  try (split <;> simp [st_bind, st_pure, readSTRef])
 
 -- With memoisation off, the memoised repetitions run the unmemoised ones.
 theorem manyMemo_off (sel : ρ → RepSlot σ (List α)) (name : String) (p : P ρ σ α)
     {c : Ctx ρ} (off : cfgMemo (ctxConfig c) = false) (i : Nat) :
     manyMemo sel name p c i = many (iteration name p) c i := by
-  sorry
+  simp only [manyMemo, suffixes]
+  rw [suffixesSuffix]
+  simp [off, unP]
 
 theorem skipManyMemo_off (sel : ρ → RepSlot σ Unit) (name : String) (p : P ρ σ α)
     {c : Ctx ρ} (off : cfgMemo (ctxConfig c) = false) (i : Nat) :
     skipManyMemo sel name p c i = skipMany (iteration name p) c i := by
-  sorry
+  simp only [skipManyMemo, suffixes]
+  rw [suffixesSuffix]
+  simp [off, unP]
 
 /-- Root ADR 0142, I1. -/
 theorem adr0142_i1_memo_off (manySel : ρ → RepSlot σ (List α)) (skipSel : ρ → RepSlot σ Unit)
     (name : String) (p : P ρ σ α) {c : Ctx ρ} (off : cfgMemo (ctxConfig c) = false) (i : Nat) :
     manyMemo manySel name p c i = many (iteration name p) c i ∧
-      skipManyMemo skipSel name p c i = skipMany (iteration name p) c i := by
-  sorry
+      skipManyMemo skipSel name p c i = skipMany (iteration name p) c i :=
+  ⟨manyMemo_off manySel name p off i, skipManyMemo_off skipSel name p off i⟩
 
 /-- Root ADR 0142, I2. -/
 theorem adr0142_i2_suffixes_outcome {β : Type} (cons : α → β → β) (nil : β) (unmemoised : P ρ σ β)
@@ -254,8 +291,8 @@ theorem adr0142_i2_suffixes_outcome {β : Type} (cons : α → β → β) (nil :
     (store : SlotStoreOnly (sel (ctxStore c))) (w : World σ) (noLoop : w.logs = [])
     (cached : (sel (ctxStore c)).slotLookup i w = some (none, w) ∨
       (sel (ctxStore c)).slotLookup i w = some (some (Entry.Entry r f noErrors d), w)) :
-    Outcome w r f d (suffixes cons nil unmemoised sel rawName p c i w) := by
-  sorry
+    Outcome w r f d (suffixes cons nil unmemoised sel rawName p c i w) :=
+  suffixes_outcome cons nil unmemoised sel rawName p strict enabled spec store w noLoop cached
 
 /-- Root ADR 0142, I3. -/
 theorem adr0142_i3_suffixes_stores {β : Type} (cons : α → β → β) (nil : β) (unmemoised : P ρ σ β)
@@ -267,8 +304,9 @@ theorem adr0142_i3_suffixes_stores {β : Type} (cons : α → β → β) (nil : 
     (ht : table = storeRef getter setter) (lens : ∀ m s, getter (setter m s) = m)
     (w : World σ) (noLoop : w.logs = []) (miss : IM.lookup i (table.get w) = none) :
     ∃ w', suffixes cons nil unmemoised (fun _ => repSlot table) rawName p c i w = some (r, w') ∧
-      IM.lookup i (table.get w') = some (Entry.Entry r f noErrors d) := by
-  sorry
+      IM.lookup i (table.get w') = some (Entry.Entry r f noErrors d) :=
+  suffixes_miss_stores cons nil unmemoised table rawName p strict enabled spec getter setter ht lens w
+    noLoop miss
 
 -- The projection used by MemoRecognition: the farthest failure offset, the
 -- seed dependencies, and the result with its label reduced to a code.
