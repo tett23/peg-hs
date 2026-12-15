@@ -8,6 +8,159 @@
 この文書は lean-dependencies スキルの手順で、ビルドした `.olean` から宣言、定理間の参照、公理への依存を取り出して作った。
 範囲の外のモジュールの定理への参照は、図と表に載せない。
 
+## root [ADR 0141](adr/0141-classify-the-nomemo-suffix-predicate-in-the-metagrammar-proofs.md) の骨組み
+
+この節は、root [ADR 0141](adr/0141-classify-the-nomemo-suffix-predicate-in-the-metagrammar-proofs.md) で足した定理と、場合を足した定理の設計を書く。
+定義はすべて書き終え、新しい定理と新しい場合の証明は `sorry` で仮置きした。
+指示者が設計を承認するまで、証明には着手しない。
+この節は、この節を足したコミット (親は b9ab944) の骨組みで調べた。
+ほかの節は、この節の定理を含まない。
+
+### 公理
+
+この節の定理は、リポジトリの公理を新しく置かない。
+証明を書いた後の公理の閉包は、Lean の標準の公理 (`propext`、`Quot.sound`、`Classical.choice`) の部分集合になる予定である。
+骨組みの今は、`sorry` を含む定理と、それを使う定理の閉包に `sorryAx` がある (「`sorry` の位置と感染」の小節に書く)。
+
+### 定義
+
+述語の種類 `nameIs` は、束縛した指令の名が `nomemo` であることを表す。
+`eval` は Bool の比較で、`Holds` は同じ比較の命題である。
+`PredicateBindings.captureName` は `nameIs` に `some "n"` を返すので、述語は環境の `n` のテキストを読む。
+
+```lean
+-- SemanticPredicates.lean
+inductive Kind where
+  | space | identStart | identChar | hsIdent | typeText | argument
+  | paramForm | paramType | depth | unicodeEscape | classItem
+  | nameIs
+-- eval:     | .nameIs => env.captured == "nomemo".toList
+-- spelling: | .nameIs => "n == T.pack \"nomemo\""
+-- Holds:    | .nameIs => env.captured = "nomemo".toList
+```
+
+`scope` は、束縛の直下の `.label` を剥いで `.call _ r` に達し、`r` が `textRules` にあれば、その束縛も名前に数える。
+`textRules` は、生成器 `ExtractConcreteTerminals.hs` が各表に書き出す、テキストを値にする規則の番号の一覧である。
+今の二つのメタ文法では、どちらも `[8]` (`Ident`) になる。
+
+```lean
+-- PredicateBindings.lean
+def callsTextRule (textRules : List Nat) : Body → Bool
+  | .label _ _ a => callsTextRule textRules a
+  | .call _ rule => textRules.contains rule
+  | _ => false
+
+def bindsText (textRules : List Nat) : Body → Bool
+  | .capture _ => true
+  | a => callsTextRule textRules a
+
+def scope (sites : Array Site) (textRules : List Nat) (bound : List String) :
+    Body → Option (List String)
+  -- .bind _ name a: bindsText textRules a なら name を足し、そうでなければ name を外す
+```
+
+境界の表の I2 の行は、`Directive` (どちらの表でも 12 番) を行の始めから走らせる `runDirective` で述べる。
+
+```lean
+-- NomemoSuffix.lean
+def nomemoSite : Site := ("Directive", true, " n == T.pack \"nomemo\" ")
+def directiveRule : Nat := 12
+def bound (env : Env) (name : String) : Bool := env.captures.any fun pair => pair.1 == name
+def runDirective (mode : Bool) (line : String) (fuel : Nat) : Option Reply :=
+  runFuel (context mode line.toList) fuel ((context mode line.toList).rules directiveRule)
+    line.length {}
+```
+
+### 結論の定理
+
+| 定理 | 示すこと | 証明 |
+| --- | --- | --- |
+| `MetagrammarPredicates.invariant1_all_sites` (MetagrammarPredicates.lean:14) | I1。二つの表のすべての述語を `classifySite` で分類できる。命題も証明も変えない | `decide +kernel` で通る |
+| `PredicateBindings.invariant1_local_captures` (PredicateBindings.lean:62) | I3。二つの表のすべての規則で、述語が読む名前が束縛されている。`allScoped` に `textRules` を渡す形に述べ直した。証明は変えない | `decide +kernel` で通る |
+| `SemanticPredicates.adr0141_i2_name_is_iff` (SemanticPredicates.lean:129) | I2。`eval cls .nameIs e = true ↔ e.captured = "nomemo".toList` | (sorry) |
+| `NomemoSuffix.adr0141_i4_meta_binding_text` (NomemoSuffix.lean:32) | I4。メタ文法の実行で `.bind site name body` が成功すると、`out.lookup name = matchedText input remaining rest` | (sorry) |
+| `NomemoSuffix.adr0141_i1_nameIs_site` (:45) | 境界の表の I1 の行。`classifySite nomemoSite = some .nameIs` で、二つの表がこの位置を含む | (sorry) |
+| `NomemoSuffix.adr0141_i2_nomemo_repeat_accepted` (:65) | 境界の表の I2、I4 の行。`%nomemo-repeat Foo 1` で `n` は `nomemo`、`suffix` は `-repeat`、`raw` は `Foo 1` | (sorry) |
+| `NomemoSuffix.adr0141_i2_nomemo_accepted` (:73) | 境界の表の I2 の行。`%nomemo Foo` で `n` は `nomemo`、`suffix` は束縛されない | (sorry) |
+| `NomemoSuffix.adr0141_i2_token_repeat_rejected` (:81) | 境界の表の I2 の行。`%token-repeat Foo` で `n` は `token`、`suffix` は束縛されず、`raw` は `-repeat Foo` | (sorry) |
+| `NomemoSuffix.adr0141_i3_text_rule_binds` (:89) | 境界の表の I3 の行。`textRules` にある規則を `.label` の下で呼ぶ束縛の後で、述語の `n` が束縛されている | (sorry) |
+| `NomemoSuffix.adr0141_i3_other_rule_unbound` (:96) | 境界の表の I3、I5 の行。`textRules` にない規則の束縛では、`scope` が `none` を返す | (sorry) |
+
+I2 から I4 の行の三つは、`mode` が `false` (Peg.hpeg) と `true` (PegSyntax.hpeg) のどちらでも述べる。
+作業用のファイルで `#eval` した結果は、六つの場合とも命題のとおりだった (fuel 2000)。
+I5 は Lean の定理でなく、`check-concrete-terminals.sh` の検査で確かめる。
+動作の付いた規則 `B <- $('b') { () }` を含む小さな文法で、`textRules` が `[1]` になることを確かめる。
+
+### 補題
+
+| 補題 | 命題の要旨 | 使われる先 |
+| --- | --- | --- |
+| `SemanticPredicates.invariant1_eval_iff` (SemanticPredicates.lean:98) | `eval cls k e = true ↔ Holds cls e k`。`nameIs` の場合を足した (:110) | (sorry)。`adr0141_i2_name_is_iff`、`MetagrammarPredicates.invariant1_site_result` |
+
+`ScopedEnv.predicate_same` と `EnvProjection.actual_predicate_only_reads` は、`Kind` の場合を `_` と `cases kind <;> simp` で扱うので、証明を変えずに `nameIs` の場合も通った。
+
+### 依存図
+
+予定の依存関係である。
+裸の `by sorry` からは証明で使う依存先を取り出せないので、設計に基づいて辺を描いた。
+実線は、矢印の先の定理が元の定理を使う予定であることを表す。
+点線は公理への依存である。
+
+```mermaid
+flowchart TB
+  subgraph axioms["公理"]
+    propext["propext"]
+    choice["Classical.choice"]
+    quot["Quot.sound"]
+  end
+  evaliff["SemanticPredicates.invariant1_eval_iff (sorry)"]
+  i2["adr0141_i2_name_is_iff (sorry)"]
+  allsites["MetagrammarPredicates.invariant1_all_sites"]
+  siteresult["MetagrammarPredicates.invariant1_site_result (sorry)"]
+  local["PredicateBindings.invariant1_local_captures"]
+  i4["adr0141_i4_meta_binding_text (sorry)"]
+  i1row["adr0141_i1_nameIs_site (sorry)"]
+  i2rows["adr0141_i2_nomemo_repeat_accepted / nomemo_accepted / token_repeat_rejected (sorry)"]
+  i3rows["adr0141_i3_text_rule_binds / other_rule_unbound (sorry)"]
+  propext -.-> evaliff
+  quot -.-> evaliff
+  choice -.-> evaliff
+  propext -.-> i4
+  quot -.-> i4
+  evaliff --> i2
+  evaliff --> siteresult
+  allsites --> i1row
+  local --> i3rows
+  classDef sorry fill:#fdd,stroke:#c00
+  class evaliff,i2,siteresult,i4,i1row,i2rows,i3rows sorry
+```
+
+I2 の行の三つは、`runFuel` を具体的な入力で計算して示す予定なので、ほかの定理への辺を持たない。
+
+### ビルドの範囲
+
+作業用のディレクトリで、check.sh と同じ順に次のモジュールをコンパイルし、どれもエラーは無かった。
+警告は `declaration uses 'sorry'` だけで、SemanticPredicates.lean:98、:129 と NomemoSuffix.lean:32、:45、:65、:73、:81、:89、:96 に出た。
+
+- SemanticPredicates、EnvironmentEval、ConcreteTables (生成)、MetagrammarPredicates、PredicateBindings
+- EnvironmentDepth、EnvironmentActual、MetaExecution、NomemoSuffix
+- EnvProjection、EnvProjectionPredicate、ScopedEnv、LoopBindings
+
+`check-concrete-terminals.sh` は 終了コード 0 で終わった。
+ScopedEnv の `metaRulesChecked_eq` と LoopBindings の `metaLoopsBindNothing_eq` は、`decide +kernel` のまま通った。
+check.sh は `-DwarningAsError=true` でコンパイルするので、`sorry` を残した骨組みでは SemanticPredicates で止まる。
+証明を書いた後に、check.sh と Audit.lean で A1 と A2 を確かめる。
+
+### `sorry` の位置と感染
+
+| 位置 | 感染する定理 |
+| --- | --- |
+| SemanticPredicates.lean:110 (`invariant1_eval_iff` の `nameIs` の場合) | `invariant1_eval_iff`、`MetagrammarPredicates.invariant1_site_result`、それを使う後続の定理 |
+| SemanticPredicates.lean:129 (`adr0141_i2_name_is_iff`) | この定理だけ |
+| NomemoSuffix.lean の七つの定理 | それぞれの定理だけ |
+
+`invariant1_all_sites` と `invariant1_local_captures` は `sorry` に依存しない。
+
 ## root [ADR 0139](adr/0139-follow-message-parts-and-new-directives-in-the-stage-proofs.md) の定理
 
 この節は、root [ADR 0139](adr/0139-follow-message-parts-and-new-directives-in-the-stage-proofs.md) で足した定理と、命題を述べ直した定理の依存関係を書く。

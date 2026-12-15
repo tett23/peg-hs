@@ -17,6 +17,8 @@ structure Env where
 inductive Kind where
   | space | identStart | identChar | hsIdent | typeText | argument
   | paramForm | paramType | depth | unicodeEscape | classItem
+  -- The bound directive name is `nomemo` (root ADR 0141).
+  | nameIs
   deriving DecidableEq, Repr
 
 private theorem dropWhile_bound (p : Char → Bool) (xs : List Char) :
@@ -60,6 +62,7 @@ def eval (cls : Classes) (kind : Kind) (env : Env) : Bool :=
   | .depth => env.depth < 256
   | .unicodeEscape => validHex env.captured
   | .classItem => nonEmptyRanges (decodeTokens env.captured)
+  | .nameIs => env.captured == "nomemo".toList
 
 def spelling : Kind → String
   | .space => "isSpace (firstChar c)"
@@ -73,8 +76,9 @@ def spelling : Kind → String
   | .depth => "d < maxDepth"
   | .unicodeEscape => "validHex h"
   | .classItem => "nonEmptyRanges s"
+  | .nameIs => "n == T.pack \"nomemo\""
 
-def kinds : List Kind := [.space, .identStart, .identChar, .hsIdent, .typeText, .argument, .paramForm, .paramType, .depth, .unicodeEscape, .classItem]
+def kinds : List Kind := [.space, .identStart, .identChar, .hsIdent, .typeText, .argument, .paramForm, .paramType, .depth, .unicodeEscape, .classItem, .nameIs]
 
 def kindOf (source : String) := kinds.find? (fun k => spelling k == source)
 
@@ -89,6 +93,7 @@ def Holds (cls : Classes) (env : Env) : Kind → Prop
   | .depth => env.depth < 256
   | .unicodeEscape => env.captured ≠ [] ∧ ∃ n, HexValue env.captured n ∧ n ≤ 0x10ffff
   | .classItem => ∀ r ∈ ranges (decodeTokens env.captured), ∃ c, r.1 ≤ c ∧ c ≤ r.2
+  | .nameIs => env.captured = "nomemo".toList
 
 theorem invariant1_eval_iff (cls : Classes) (k : Kind) (e : Env) :
     eval cls k e = true ↔ Holds cls e k := by
@@ -102,6 +107,7 @@ theorem invariant1_eval_iff (cls : Classes) (k : Kind) (e : Env) :
   | argument => simpa [eval, Holds] using invariant1_argumentChunk cls.space e.captured
   | classItem => exact invariant1_nonEmptyRanges
   | unicodeEscape => exact invariant1_validHex
+  | nameIs => sorry
   | paramForm => simp [eval, Holds, invariant1_parameter_form_error]
   | paramType =>
     change (match classify cls.space cls.alpha cls.alnum e.captured with
@@ -118,6 +124,13 @@ theorem invariant1_eval_iff (cls : Classes) (k : Kind) (e : Env) :
         (alpha := cls.alpha) (alnum := cls.alnum)).mpr ⟨a,b,sep,rfl,rfl,valid,nonempty⟩
       rw [accepted]
 
+/-- Root ADR 0141 invariant I2: in every environment, the `nameIs` predicate
+holds exactly when the bound name is `nomemo`. -/
+theorem adr0141_i2_name_is_iff (cls : Classes) (e : Env) :
+    eval cls .nameIs e = true ↔ e.captured = "nomemo".toList := by
+  sorry
+
+example : kindOf "n == T.pack \"nomemo\"" = some .nameIs := by decide
 example : kindOf "isIdentChar (firstChar c) && firstChar c /= '\\''" = some .hsIdent := by decide
 example : kindOf "unrecognizedPredicate x" = none := by decide
 example : decodeTokens "\\u{D800}-\\u{10ffff}".toList =
