@@ -184,7 +184,35 @@ theorem invariant3_any (tailChar : Char → Prop) :
 theorem invariant3_slot (tailChar : Char → Prop) (rule : String) (k : Nat) (withArguments : Bool)
     (valid : RuleTail tailChar rule) :
     ExpressionSyntax tailChar (renderSlot rule k withArguments) := by
-  sorry
+  have var := ExpressionSyntax.variable _ (VariableSyntax.repetition (tailChar := tailChar) rule k valid)
+  cases withArguments
+  · have e : renderSlot rule k false =
+        "(" ++ "PegRt.repSlot" ++ " PegPrelude.. " ++ ("peg'rep'" ++ rule ++ "'" ++ toString k) ++ ")" := by
+      simp [renderSlot, renderRepVar, String.append_assoc]
+    rw [e]
+    exact .compose _ _ (.variable _ .qualifiedRepSlot) var
+  · have e : renderSlot rule k true =
+        "(" ++ ("PegRt.repArgSlot" ++ " " ++ "peg'key") ++ " PegPrelude.. " ++
+          ("peg'rep'" ++ rule ++ "'" ++ toString k) ++ ")" := by
+      simp [renderSlot, renderRepVar, String.append_assoc]
+    rw [e]
+    exact .compose _ _ (.application _ _ (.variable _ .qualifiedRepArgSlot) (.variable _ .key)) var
+
+theorem memo_head (tailChar : Char → Prop) (f : Loop) :
+    ExpressionSyntax tailChar ("PegRt." ++ f.name ++ "Memo") := by
+  cases f
+  · exact .variable _ .qualifiedManyMemo
+  · exact .variable _ .qualifiedSkipManyMemo
+  · exact .variable _ .qualifiedMany1Memo
+  · exact .variable _ .qualifiedSkipMany1Memo
+
+theorem loop_head (tailChar : Char → Prop) (f : Loop) :
+    ExpressionSyntax tailChar ("PegRt." ++ f.name) := by
+  cases f
+  · exact .variable _ .qualifiedMany
+  · exact .variable _ .qualifiedSkipMany
+  · exact .variable _ .qualifiedMany1
+  · exact .variable _ .qualifiedSkipMany1
 
 -- Root ADR 0140, replacing `invariant3_many`: the memoised form of a
 -- repetition satisfies `ExpressionSyntax`.
@@ -193,14 +221,29 @@ theorem invariant3_repetition_memoised (tailChar : Char → Prop) (f : Loop) (ru
     (validInner : ExpressionSyntax tailChar inner) :
     ExpressionSyntax tailChar
       (renderRepetition f true (renderSlot rule k withArguments) (repetitionName rule n) inner) := by
-  sorry
+  have e : renderRepetition f true (renderSlot rule k withArguments) (repetitionName rule n) inner =
+      ("PegRt." ++ f.name ++ "Memo") ++ " " ++ renderSlot rule k withArguments ++ " " ++
+        hsString (repetitionName rule n) ++ " (" ++ inner ++ ")" := by
+    simp [renderRepetition, String.append_assoc]
+  rw [e]
+  exact .applicationParenthesized _ _
+    (.application _ _ (.application _ _ (memo_head tailChar f) (invariant3_slot tailChar rule k _ validRule))
+      (.string _)) validInner
 
 -- Root ADR 0140, replacing `invariant3_many`: the counted form of a
 -- repetition satisfies `ExpressionSyntax`.
 theorem invariant3_repetition_counted (tailChar : Char → Prop) (f : Loop) (rule slot : String) (n : Nat)
     (inner : String) (validInner : ExpressionSyntax tailChar inner) :
     ExpressionSyntax tailChar (renderRepetition f false slot (repetitionName rule n) inner) := by
-  sorry
+  have e : renderRepetition f false slot (repetitionName rule n) inner =
+      ("PegRt." ++ f.name) ++ " (" ++
+        ("PegRt.iteration" ++ " " ++ hsString (repetitionName rule n) ++ " (" ++ inner ++ ")") ++ ")" := by
+    simp [renderRepetition, String.append_assoc]
+    rw [← String.append_assoc]
+    rfl
+  rw [e]
+  exact .applicationParenthesized _ _ (loop_head tailChar f)
+    (.applicationParenthesized _ _ (.application _ _ (.variable _ .qualifiedIteration) (.string _)) validInner)
 
 /-- Root ADR 0140 I3: a repetition of any rule, memoised or not, satisfies
 `ExpressionSyntax`. -/
@@ -209,7 +252,9 @@ theorem adr0140_i3_repetition (tailChar : Char → Prop) (f : Loop) (memoised : 
     (validInner : ExpressionSyntax tailChar inner) :
     ExpressionSyntax tailChar
       (renderRepetition f memoised (renderSlot rule k withArguments) (repetitionName rule n) inner) := by
-  sorry
+  cases memoised
+  · exact invariant3_repetition_counted tailChar f rule _ n inner validInner
+  · exact invariant3_repetition_memoised tailChar f rule k n withArguments inner validRule validInner
 
 /-! The rows of the boundary table of root ADR 0140 for I3, with
 `PegRt.anyChar` repeated. -/
@@ -217,22 +262,34 @@ theorem adr0140_i3_repetition (tailChar : Char → Prop) (f : Loop) (memoised : 
 theorem adr0140_i3_star_memoised (tailChar : Char → Prop) (valid : RuleTail tailChar "S") :
     ExpressionSyntax tailChar
       "PegRt.manyMemo (PegRt.repSlot PegPrelude.. peg'rep'S'1) \"S*1\" (PegRt.anyChar)" := by
-  sorry
+  have e : "PegRt.manyMemo (PegRt.repSlot PegPrelude.. peg'rep'S'1) \"S*1\" (PegRt.anyChar)" =
+      renderRepetition .many true (renderSlot "S" 1 false) (repetitionName "S" 1) "PegRt.anyChar" := by
+    decide
+  rw [e]
+  exact invariant3_repetition_memoised tailChar .many "S" 1 1 false _ valid (invariant3_any tailChar)
 
 theorem adr0140_i3_star_counted (tailChar : Char → Prop) :
     ExpressionSyntax tailChar "PegRt.many (PegRt.iteration \"S*1\" (PegRt.anyChar))" := by
-  sorry
+  have e : "PegRt.many (PegRt.iteration \"S*1\" (PegRt.anyChar))" =
+      renderRepetition .many false "" (repetitionName "S" 1) "PegRt.anyChar" := by
+    decide
+  rw [e]
+  exact invariant3_repetition_counted tailChar .many "S" "" 1 _ (invariant3_any tailChar)
 
 theorem adr0140_i3_plus_arguments (tailChar : Char → Prop) (valid : RuleTail tailChar "S") :
     ExpressionSyntax tailChar
       "PegRt.many1Memo (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'S'1) \"S*1\" (PegRt.anyChar)" := by
-  sorry
+  have e : "PegRt.many1Memo (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'S'1) \"S*1\" (PegRt.anyChar)" =
+      renderRepetition .many1 true (renderSlot "S" 1 true) (repetitionName "S" 1) "PegRt.anyChar" := by
+    decide
+  rw [e]
+  exact invariant3_repetition_memoised tailChar .many1 "S" 1 1 true _ valid (invariant3_any tailChar)
 
-theorem adr0140_i3_escaped_name (tailChar : Char → Prop) (valid : RuleTail tailChar "Ä") :
+theorem adr0140_i3_escaped_name (tailChar : Char → Prop) (_valid : RuleTail tailChar "Ä") :
     hsString (repetitionName "Ä" 1) = "\"\\196*1\"" ∧
     ExpressionSyntax tailChar
       (renderRepetition .many false "" (repetitionName "Ä" 1) "PegRt.anyChar") := by
-  sorry
+  exact ⟨by decide, invariant3_repetition_counted tailChar .many "Ä" "" 1 _ (invariant3_any tailChar)⟩
 
 theorem invariant3_sequence (statementSyntax : String → Prop)
     (statements : List String) (nonempty : statements ≠ [])
