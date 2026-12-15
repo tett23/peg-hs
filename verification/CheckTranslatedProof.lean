@@ -182,9 +182,43 @@ theorem refs_e : CheckTranslated.checkRules.refs_280 (G g ty) = (CheckGroups.ref
 
 theorem undefinedErrors_e :
     CheckTranslated.checkRules.undefinedErrors_282 (G g ty) = (CheckGroups.undefinedErrors g).map eDiag := by
-  -- Root ADR 0140: the embedding carries `%highlight` and the imports; the
-  -- proof before it read `grammarHighlights = []` by `rfl`.
-  sorry
+  have hh : HsList.append (List.map Prod.fst (G g ty).grammarExpects)
+      (if HsList.null (G g ty).grammarImports = true then
+        HsList.concatMap (fun h => [h.fst]) (G g ty).grammarHighlights else []) =
+      HsList.append (List.map Prod.fst (G g ty).grammarExpects)
+        ((if g.imports.isEmpty then g.highlights else []).map eLocated) := by
+    show HsList.append _ (if HsList.null (g.imports.map eImport) = true then
+        HsList.concatMap (fun h => [h.fst]) (g.highlights.map eHighlight) else []) = _
+    congr 1
+    cases g.imports
+    · simp only [HsList.null, HsList.concatMap, List.map_nil, List.isEmpty_nil, ite_true, List.flatMap_map,
+        eHighlight]
+      induction g.highlights <;> simp_all
+    · simp [HsList.null]
+  have hd : HsList.append (HsBase.maybe List.nil HsList.pure ((G g ty).grammarStart))
+      (HsList.append (G g ty).grammarEntries (HsList.append (G g ty).grammarNoMemo
+      (HsList.append (G g ty).grammarTokens (HsList.append (G g ty).grammarTrivia
+      (HsList.append (G g ty).grammarInline (HsList.append (List.map Prod.fst (G g ty).grammarExpects)
+        ((if g.imports.isEmpty then g.highlights else []).map eLocated))))))) =
+      (CheckGroups.directiveNames g).map eLocated := by
+    have he : List.map Prod.fst (G g ty).grammarExpects = (g.expects.map Prod.fst).map eLocated := by
+      show List.map Prod.fst (g.expects.map ePair) = _
+      rw [List.map_map, List.map_map]; rfl
+    rw [maybe_start, he]
+    simp only [CheckGroups.directiveNames, HsList.append, List.map_append, List.map_map, List.append_assoc]
+    rfl
+  simp only [CheckTranslated.checkRules.undefinedErrors_282]
+  rw [hh, hd, refs_e]
+  simp only [HsList.append, HsList.concatMap, CheckGroups.undefinedErrors, List.map_append]
+  congr 1
+  · apply flatMap_map_map
+    rintro ⟨l, n, k⟩ _
+    simp only [eRefI, member_ruleMap, HsBase.not]
+    cases (CheckGroups.ruleNames g).contains n <;> rfl
+  · apply flatMap_map_map
+    rintro ⟨l, n⟩ _
+    simp only [eLocated, member_ruleMap, HsBase.not]
+    cases (CheckGroups.ruleNames g).contains n <;> rfl
 
 theorem arityErrors_e :
     CheckTranslated.checkRules.arityErrors_297 (G g ty) = (CheckGroups.arityErrors g).map eDiag := by
