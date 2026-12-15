@@ -179,6 +179,97 @@ theorem memoArg_outcome {κ : Type} [DecidableEq κ] (sel : ρ → ArgTable σ �
         readSTRef, storeRef, hit, Option.map_some, Option.bind_some]
       exact replay_outcome c w r f d
 
+/-! ### The suffixes of a repetition (root ADR 0142)
+
+`suffixes` memoises the suffix of a repetition at an offset in a slot, as
+`memo` does a rule body in a table. The skeleton states these theorems; their
+proofs follow its review. -/
+
+-- R1 for a slot: looking up reads the world without changing it, and
+-- inserting changes the generated store only.
+structure SlotStoreOnly {β : Type} (s : RepSlot σ β) : Prop where
+  lookup : ∀ (i : Nat) (w : World σ), ∃ e, s.slotLookup i w = some (e, w)
+  insert : ∀ (i : Nat) (e : Entry β) (w : World σ), ∃ st, s.slotInsert i e w = some ((), { w with store := st })
+
+theorem repSlot_storeOnly {β : Type} {t : RepTable σ β} (store : StoreOnly t) :
+    SlotStoreOnly (repSlot t) := by
+  sorry
+
+theorem repArgSlot_storeOnly {κ β : Type} [DecidableEq κ] {t : RepArgTable σ κ β} (k : κ)
+    (store : StoreOnly t) : SlotStoreOnly (repArgSlot k t) := by
+  sorry
+
+-- With memoisation on, a suffix is its entry in the slot or the evaluation of
+-- step, which goes to the slot: as memo_outcome, the slot either has no
+-- entry at the offset or the entry of the evaluation, with no errors.
+theorem suffixes_outcome {β : Type} (cons : α → β → β) (nil : β) (unmemoised : P ρ σ β)
+    (sel : ρ → RepSlot σ β) (rawName : String) (p : P ρ σ α)
+    {c : Ctx ρ} {i : Nat} {r : Res β} {f : Failure} {d : IntSet}
+    (strict : Strict c) (enabled : cfgMemo (ctxConfig c) = true)
+    (spec : BodySpec c i (suffixesStep cons nil unmemoised sel rawName p) r f d)
+    (store : SlotStoreOnly (sel (ctxStore c))) (w : World σ) (noLoop : w.logs = [])
+    (cached : (sel (ctxStore c)).slotLookup i w = some (none, w) ∨
+      (sel (ctxStore c)).slotLookup i w = some (some (Entry.Entry r f noErrors d), w)) :
+    Outcome w r f d (suffixes cons nil unmemoised sel rawName p c i w) := by
+  sorry
+
+-- A miss stores the entry it evaluated in a table slot (given the lens law
+-- of the table's ref), as memo_miss_stores.
+theorem suffixes_miss_stores {β : Type} (cons : α → β → β) (nil : β) (unmemoised : P ρ σ β)
+    (table : RepTable σ β) (rawName : String) (p : P ρ σ α)
+    {c : Ctx ρ} {i : Nat} {r : Res β} {f : Failure} {d : IntSet}
+    (strict : Strict c) (enabled : cfgMemo (ctxConfig c) = true)
+    (spec : BodySpec c i (suffixesStep cons nil unmemoised (fun _ => repSlot table) rawName p) r f d)
+    (getter : σ → IntMap (Entry β)) (setter : IntMap (Entry β) → σ → σ)
+    (ht : table = storeRef getter setter) (lens : ∀ m s, getter (setter m s) = m)
+    (w : World σ) (noLoop : w.logs = []) (miss : IM.lookup i (table.get w) = none) :
+    ∃ w', suffixes cons nil unmemoised (fun _ => repSlot table) rawName p c i w = some (r, w') ∧
+      IM.lookup i (table.get w') = some (Entry.Entry r f noErrors d) := by
+  sorry
+
+-- With memoisation off, the memoised repetitions run the unmemoised ones.
+theorem manyMemo_off (sel : ρ → RepSlot σ (List α)) (name : String) (p : P ρ σ α)
+    {c : Ctx ρ} (off : cfgMemo (ctxConfig c) = false) (i : Nat) :
+    manyMemo sel name p c i = many (iteration name p) c i := by
+  sorry
+
+theorem skipManyMemo_off (sel : ρ → RepSlot σ Unit) (name : String) (p : P ρ σ α)
+    {c : Ctx ρ} (off : cfgMemo (ctxConfig c) = false) (i : Nat) :
+    skipManyMemo sel name p c i = skipMany (iteration name p) c i := by
+  sorry
+
+/-- Root ADR 0142, I1. -/
+theorem adr0142_i1_memo_off (manySel : ρ → RepSlot σ (List α)) (skipSel : ρ → RepSlot σ Unit)
+    (name : String) (p : P ρ σ α) {c : Ctx ρ} (off : cfgMemo (ctxConfig c) = false) (i : Nat) :
+    manyMemo manySel name p c i = many (iteration name p) c i ∧
+      skipManyMemo skipSel name p c i = skipMany (iteration name p) c i := by
+  sorry
+
+/-- Root ADR 0142, I2. -/
+theorem adr0142_i2_suffixes_outcome {β : Type} (cons : α → β → β) (nil : β) (unmemoised : P ρ σ β)
+    (sel : ρ → RepSlot σ β) (rawName : String) (p : P ρ σ α)
+    {c : Ctx ρ} {i : Nat} {r : Res β} {f : Failure} {d : IntSet}
+    (strict : Strict c) (enabled : cfgMemo (ctxConfig c) = true)
+    (spec : BodySpec c i (suffixesStep cons nil unmemoised sel rawName p) r f d)
+    (store : SlotStoreOnly (sel (ctxStore c))) (w : World σ) (noLoop : w.logs = [])
+    (cached : (sel (ctxStore c)).slotLookup i w = some (none, w) ∨
+      (sel (ctxStore c)).slotLookup i w = some (some (Entry.Entry r f noErrors d), w)) :
+    Outcome w r f d (suffixes cons nil unmemoised sel rawName p c i w) := by
+  sorry
+
+/-- Root ADR 0142, I3. -/
+theorem adr0142_i3_suffixes_stores {β : Type} (cons : α → β → β) (nil : β) (unmemoised : P ρ σ β)
+    (table : RepTable σ β) (rawName : String) (p : P ρ σ α)
+    {c : Ctx ρ} {i : Nat} {r : Res β} {f : Failure} {d : IntSet}
+    (strict : Strict c) (enabled : cfgMemo (ctxConfig c) = true)
+    (spec : BodySpec c i (suffixesStep cons nil unmemoised (fun _ => repSlot table) rawName p) r f d)
+    (getter : σ → IntMap (Entry β)) (setter : IntMap (Entry β) → σ → σ)
+    (ht : table = storeRef getter setter) (lens : ∀ m s, getter (setter m s) = m)
+    (w : World σ) (noLoop : w.logs = []) (miss : IM.lookup i (table.get w) = none) :
+    ∃ w', suffixes cons nil unmemoised (fun _ => repSlot table) rawName p c i w = some (r, w') ∧
+      IM.lookup i (table.get w') = some (Entry.Entry r f noErrors d) := by
+  sorry
+
 -- The projection used by MemoRecognition: the farthest failure offset, the
 -- seed dependencies, and the result with its label reduced to a code.
 def posOf : Failure → Nat
@@ -412,6 +503,20 @@ theorem invariant1_translated_skipMany_step {c : Ctx ρ} (strict : cfgRecover (c
     by_cases h : k > j <;> simp [st_bind, saveErrors_strict strict, runP, unP, h,
       restoreErrors_none, st_pure]
   | _ => simp [st_bind, saveErrors_strict strict, runP, unP, restoreErrors_none, st_pure]
+
+-- One step of the suffix of manyMemo (root ADR 0142), as
+-- invariant1_translated_many_step: a label thrown by the child is the result,
+-- a success that consumes input puts its value before the suffix where it
+-- ended, and anything else is the empty suffix.
+theorem invariant1_translated_manyMemo_step {c : Ctx ρ} (strict : cfgRecover (ctxConfig c) = false)
+    (sel : ρ → RepSlot σ (List α)) (name : String) (p : P ρ σ α) (j : Nat) (w w1 : World σ)
+    (r : Res α) (runP : p c j w = some (r, w1)) :
+    suffixesStep (fun x xs => x :: xs) [] (many (iteration name p)) sel name p c j w =
+      match r with
+      | Ok k x => if k > j then fmapP (fun xs => x :: xs) (manyMemo sel name p) c k w1 else some (Ok j [], w1)
+      | Throw t l m => some (Throw t l m, w1)
+      | Fail => some (Ok j [], w1) := by
+  sorry
 
 end Control
 
@@ -723,6 +828,60 @@ theorem invariant1_translated_runParser_entry (cfg : Config) (mkStore : ST σ ρ
 
 end Entry
 
+/-! ### Root ADR 0142: the rows of the boundary table
+
+A small store with one repetition table of `List Unit`, the strict context of
+`defaultConfig` (memoisation on) over an input, and the empty world. -/
+
+section Adr0142Rows
+
+abbrev RowStore := IntMap (Entry (List Unit))
+
+def rowTable : RepTable RowStore (List Unit) := storeRef id (fun m _ => m)
+
+def rowCtx (input : Text) : Ctx Unit := ⟨input, TU.lengthWord8 input, (), defaultConfig⟩
+
+def rowWorld : World RowStore := ⟨NoFailure, ErrLog.ErrLog 0 [], IS.empty, 0, [], emptyStats, IM.empty⟩
+
+noncomputable def rowMany (p : P Unit RowStore Unit) : P Unit RowStore (List Unit) :=
+  manyMemo (fun _ => repSlot rowTable) "S*1" p
+
+/-- Row "`manyMemo` in a context with `cfgMemo` off" (I1). -/
+theorem adr0142_i1_off_runs_many (input : Text) (i : Nat) :
+    rowMany (lit "a" "'a'") { rowCtx input with ctxConfig := { defaultConfig with cfgMemo := false } } i =
+      many (iteration "S*1" (lit "a" "'a'")) { rowCtx input with ctxConfig := { defaultConfig with cfgMemo := false } } i := by
+  sorry
+
+/-- Row "`manyMemo` on an empty slot" (I2, I3): it evaluates the suffix and
+stores it. -/
+theorem adr0142_i2_empty_slot_evaluates :
+    ∃ w e, rowMany (lit "a" "'a'") (rowCtx "aa") 0 rowWorld = some (Ok 2 [(), ()], w) ∧
+      IM.lookup 0 (rowTable.get w) = some e := by
+  sorry
+
+/-- Row "a second `manyMemo` at the same offset" (I2): it returns the entry
+it stored, with the same result, and leaves the table as it was. -/
+theorem adr0142_i2_second_call_replays :
+    ∃ w1 w2, rowMany (lit "a" "'a'") (rowCtx "aa") 0 rowWorld = some (Ok 2 [(), ()], w1) ∧
+      rowMany (lit "a" "'a'") (rowCtx "aa") 0 w1 = some (Ok 2 [(), ()], w2) ∧
+      rowTable.get w2 = rowTable.get w1 := by
+  sorry
+
+/-- Row "an empty match (the first iteration fails)" (I2, I3): the empty list,
+and the entry of the empty suffix. -/
+theorem adr0142_i3_empty_match_stores :
+    ∃ w f errs d, rowMany (lit "a" "'a'") (rowCtx "b") 0 rowWorld = some (Ok 0 [], w) ∧
+      IM.lookup 0 (rowTable.get w) = some (Entry.Entry (Ok 0 []) f errs d) := by
+  sorry
+
+/-- Row "a label thrown inside the repetition" (I2): the throw is the result. -/
+theorem adr0142_i2_label_passes :
+    ∃ w, rowMany (labeled "x" none (lit "a" "'a'")) (rowCtx "b") 0 rowWorld =
+      some (Throw 0 "x" none, w) := by
+  sorry
+
+end Adr0142Rows
+
 #print axioms invariant1_translated_memo_step
 #print axioms invariant1_translated_memoArg_step
 #print axioms invariant1_translated_memo_off_same
@@ -740,5 +899,9 @@ end Entry
 #print axioms invariant1_translated_anyChar_eof
 #print axioms invariant1_translated_cls
 #print axioms invariant1_translated_lit
+#print axioms invariant1_translated_manyMemo_step
+#print axioms adr0142_i1_memo_off
+#print axioms adr0142_i2_suffixes_outcome
+#print axioms adr0142_i3_suffixes_stores
 
 end PegHs.RuntimeCore

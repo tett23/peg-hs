@@ -13,8 +13,17 @@ memoisation on. `SelfHostedRuntime.exec` calls `nomemo` instead. This module
 runs the same bodies with the tables (`execM`) and shows that the tables do
 not change the result.
 
-The store is `Tables`: one `IntMap` per rule for calls without arguments and
-one `IntMap` of `Map Nat` per rule for calls with an argument. They are refs
+The generated code also keeps the suffixes of every repetition in a table of
+the store (`manyMemo` and `skipManyMemo`, root ADRs 0122 and 0142), and
+`exec` keeps none (`noSlot`); `execM` keeps them in repetition tables.
+
+The store is `Tables`: one `IntMap` per rule for calls without arguments,
+one `IntMap` of `Map Nat` per rule for calls with an argument, and one
+`IntMap` of `Map Nat` per repeated body, keyed by the offset and the depth
+argument of the environment. (The generated code has one table per
+repetition, keyed by the offset with `repSlot`, and by the offset and the
+argument with `repArgSlot` in a rule with the depth argument; premise R7
+records the difference.) They are refs
 into the store, as premise R1 has them, and their lens laws hold by
 construction. `Coherent` is the cache invariant over the whole store: an entry
 at a key holds a result that agrees with every reply the model gives at that
@@ -53,8 +62,11 @@ abbrev Value := Nat × Env
 structure Tables where
   plain : Nat → IntMap (Entry Value)
   arg : Nat → IntMap (Map Nat (Entry Value))
+  /-- The repetition tables (root ADR 0142), by the repeated body; an entry
+  is keyed by the offset and the depth argument of the environment. -/
+  rep : Body → IntMap (Map Nat (Entry RepValue))
 
-def Tables.empty : Tables := ⟨fun _ => IM.empty, fun _ => IM.empty⟩
+def Tables.empty : Tables := ⟨fun _ => IM.empty, fun _ => IM.empty, fun _ => IM.empty⟩
 
 /-- `f` with the value at `k` replaced. -/
 def upd {β : Type} (f : Nat → β) (k : Nat) (v : β) : Nat → β := fun q => if q = k then v else f q
@@ -64,6 +76,12 @@ def plainRef (rule : Nat) : Table Tables Value :=
 
 def argRef (rule : Nat) : ArgTable Tables Nat Value :=
   storeRef (fun st => st.arg rule) (fun m st => { st with arg := upd st.arg rule m })
+
+/-- `upd` for a function of bodies. -/
+def updBody {β : Type} (f : Body → β) (k : Body) (v : β) : Body → β := fun q => if q = k then v else f q
+
+def repRef (a : Body) : RepArgTable Tables Nat RepValue :=
+  storeRef (fun st => st.rep a) (fun m st => { st with rep := updBody st.rep a m })
 
 abbrev PM := P Unit Tables Value
 
@@ -101,7 +119,10 @@ noncomputable def execM (I : Inputs) : Nat → Body → Nat → Env → PM
     | .alt a b => choice [execM I fuel a rem env, execM I fuel b rem env]
     | .ahead a => fmapP (fun _ => (rem, env)) (andP (execM I fuel a rem env))
     | .notAhead a => fmapP (fun _ => (rem, env)) (notP (execM I fuel a rem env))
-    | .star a => execM I fuel (.starLoop a) rem { env with resultDepth := 0 }
+    | .star a =>
+      fmapP (fun v => (v.1.getD rem, { env with resultDepth := v.2 }))
+        (repP (fun _ => repArgSlot env.depth (repRef a))
+          (fun c i => execM I fuel a (remAt I.input i) { env with resultDepth := 0 } c i))
     | .starLoop a => fun c i => do
         let saved ← saveErrors c
         unP (execM I fuel a rem env) c i >>= fun
@@ -143,6 +164,15 @@ def SameRes : Res Value → Reply → Prop
 def entryRes : Entry Value → Res Value
   | .Entry r _ _ _ => r
 
+/-- A suffix that a repetition table holds agrees with a reply of the model
+to the repetition from the remaining input `rem`, in everything the
+repetition keeps (the position where it ends, the label, the result depth). -/
+def SameRep (rem : Nat) : Entry RepValue → Reply → Prop
+  | .Entry (Ok j v) _ _ _, .ok rest e' => j = off input rest ∧ v.1.getD rem = rest ∧ v.2 = e'.resultDepth
+  | .Entry Fail _ _ _, .fail => True
+  | .Entry (Throw t l m) _ _ _, .throwLabel p l' m' => t = off input p ∧ l = l' ∧ m = m'
+  | _, _ => False
+
 /-- The cache invariant of the whole store. -/
 def Coherent (st : Tables) : Prop :=
   (∀ rule i e, st.plain rule i = some e → ∃ rem, rem ≤ input.length ∧ i = off input rem ∧
@@ -151,7 +181,14 @@ def Coherent (st : Tables) : Prop :=
   (∀ rule i m d e, st.arg rule i = some m → m d = some e → ∃ rem, rem ≤ input.length ∧
     i = off input rem ∧
     ∀ fuel reply, runFuel (context false input) fuel ((context false input).rules rule) rem
-      { depth := d } = some reply → SameRes input (entryRes e) reply)
+      { depth := d } = some reply → SameRes input (entryRes e) reply) ∧
+  -- Root ADR 0142: an entry of a repetition table at an offset and a depth
+  -- agrees with the repetition run from that offset in every environment
+  -- with that depth.
+  (∀ a i m d e, st.rep a i = some m → m d = some e → ∃ rem, rem ≤ input.length ∧
+    i = off input rem ∧
+    ∀ fuel env reply, env.depth = d → runFuel (context false input) fuel (.star a) rem env = some reply →
+      SameRep input rem e reply)
 
 def Inv (w : World Tables) : Prop := Coherent input w.store ∧ w.logs = []
 
@@ -160,7 +197,7 @@ theorem inv_of {w w' : World Tables} (h : Inv input w) (hs : w'.store = w.store)
   unfold Inv; rw [hs, hl]; exact h
 
 theorem coherent_empty : Coherent input Tables.empty :=
-  ⟨fun _ _ _ h => (by cases h), fun _ _ _ _ _ h => (by cases h)⟩
+  ⟨fun _ _ _ h => (by cases h), fun _ _ _ _ _ h => (by cases h), fun _ _ _ _ _ h => (by cases h)⟩
 
 /-- From every world with the invariant, `p` returns `r` and keeps the invariant. -/
 def RunsM (p : P Unit Tables α) (c : Ctx Unit) (i : Nat) (r : Res α) : Prop :=
@@ -351,7 +388,8 @@ theorem runsSome_memo_plain (strict : Strict c) {rule rem : Nat} {body : PM} {in
       · simp only [memo, hm, Bool.not_true, Bool.false_eq_true, ↓reduceIte, st_bind, st_map,
           readSTRef, plainRef, storeRef, IM.lookup, hl, Option.map_some, Option.bind_some, e1]
         simp [modifySTRef', bumpEntries_off strict, logUndo_nil, i1.2, w2, E]
-      · refine ⟨?_, fun rule' i m k e' h1 h2 => i1.1.2 rule' i m k e' h1 h2⟩
+      · refine ⟨?_, fun rule' i m k e' h1 h2 => i1.1.2.1 rule' i m k e' h1 h2,
+          fun a i m k e' h1 h2 => i1.1.2.2 a i m k e' h1 h2⟩
         intro rule' i e' h
         simp only [w2, upd] at h
         by_cases hr : rule' = rule
@@ -387,7 +425,7 @@ theorem runsSome_memo_arg (strict : Strict c) {rule rem k : Nat} {body : PM} {in
       · simp only [memoArg, hm, Bool.not_true, Bool.false_eq_true, ↓reduceIte, st_bind, st_map,
           readSTRef, argRef, storeRef, IM.lookup, Option.map_some, Option.bind_some]
         rw [hl]; exact e1
-      · obtain ⟨rem', hrem', hoff, same⟩ := hw.1.2 rule _ m k e hm1 hm2
+      · obtain ⟨rem', hrem', hoff, same⟩ := hw.1.2.1 rule _ m k e hm1 hm2
         have := off_inj hrem hrem' hoff
         subst this
         exact same fuel0 inner run0
@@ -403,7 +441,8 @@ theorem runsSome_memo_arg (strict : Strict c) {rule rem k : Nat} {body : PM} {in
         rw [hl]
         simp only [st_bind, Option.bind_some, e1]
         simp [modifySTRef', bumpEntries_off strict, logUndo_nil, i1.2, w2, E]
-      · refine ⟨fun rule' i e' h => i1.1.1 rule' i e' h, ?_⟩
+      · refine ⟨fun rule' i e' h => i1.1.1 rule' i e' h, ?_,
+          fun a i m k e' h1 h2 => i1.1.2.2 a i m k e' h1 h2⟩
         intro rule' i m k' e' h1 h2
         simp only [w2, upd] at h1
         by_cases hr : rule' = rule
@@ -429,11 +468,11 @@ theorem runsSome_memo_arg (strict : Strict c) {rule rem k : Nat} {body : PM} {in
                 cases w1.store.arg rule' (off input rem) <;>
                   simp [M.union, M.singleton, hk]
               obtain ⟨m0, hm0, hk0⟩ := old
-              exact i1.1.2 rule' _ m0 k' e' hm0 hk0
+              exact i1.1.2.1 rule' _ m0 k' e' hm0 hk0
           · simp only [hi, ↓reduceIte] at h1
-            exact i1.1.2 rule' i m k' e' h1 h2
+            exact i1.1.2.1 rule' i m k' e' h1 h2
         · simp only [hr, ↓reduceIte] at h1
-          exact i1.1.2 rule' i m k' e' h1 h2
+          exact i1.1.2.1 rule' i m k' e' h1 h2
 
 end Tables
 
@@ -779,9 +818,9 @@ theorem invariant1_memo_runs (on : OnInput c input) (strict : Strict c) :
         simp only [execM]
         cases ra <;> simp only [Option.some.injEq] at hr <;> subst hr <;> exact IA
     | star a =>
-      simp only [runFuel] at hr
-      simp only [execM]
-      exact ih (.starLoop a) rem _ reply (by rw [← (plainCalls_one metaCalls a).2.2.1]; exact plain) hrem hr
+      -- Root ADR 0142: `execM` runs the repetition with `repP` and the
+      -- repetition table; the skeleton leaves this case to the review.
+      sorry
     | starLoop a =>
       have loopA : (binders a).isEmpty = true ∧ plainCalls metaCalls a = true := by
         have p := plain

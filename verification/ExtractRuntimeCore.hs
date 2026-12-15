@@ -141,7 +141,7 @@ functions =
       , one "    P $ \\c i ->" "  fun c i =>"
       , one "      p c i >>= \\case" "    p c i >>= fun"
       , one "        Ok j x -> pure (Ok j (f x))" "      | Ok j x => pure (Ok j (f x))"
-      , one "        bad -> pure (failed bad)" "      | bad => pure (failed bad)" ], [])
+      , one "        bad -> pure (failed bad)" "      | bad => pure (failed bad)" ], monotoneFmap)
   , ("instance Applicative (P r s)",
       [ drop' "instance Applicative (P r s) where"
       , drop' "  {-# INLINE pure #-}"
@@ -377,7 +377,7 @@ functions =
       , one "  new <- case r of" "  let new ← match r with"
       , one "    Ok {} -> newErrors c before" "    | Ok .. => newErrors c before"
       , one "    _ -> noErrors <$ restoreErrors c before" "    | _ => (fun _ => noErrors) <$> restoreErrors c before"
-      , one "  pure (r, f, new, d)" "  pure (r, f, new, d)" ], [])
+      , one "  pure (r, f, new, d)" "  pure (r, f, new, d)" ], monotoneEvalBody)
   , ("replay c (Entry r f errs d) =",
       [ (["replay c (Entry r f errs d) = do"],
          [ "def replay {ρ σ α : Type} (c : Ctx ρ) (entry : Entry α) : ST σ (Res α) := do"
@@ -432,7 +432,8 @@ functions =
             "def nomemo {ρ σ α : Type} (rawName : String) (body : P ρ σ α) : P ρ σ α := fun c i => (fun (r, _, _, _) => r) <$> evalBody c name i body"
       , one "  where" "  where"
       , one "    name = T.pack rawName" "    name : Text := T.pack rawName" ], [])
-  , ("plainRecovery _ _ v =",
+  ] ++ repetitions ++
+  [ ("plainRecovery _ _ v =",
       [ one "plainRecovery _ _ v = v" "def plainRecovery {α : Type} (_ _ : Nat) (v : α) : α := v" ], [])
   , ("labeledWith wrap rawLabel msg recovery p =",
       [ one "labeledWith wrap rawLabel msg recovery p = P $ \\c i -> do"
@@ -487,6 +488,134 @@ functions =
       , one "  pure r" "  pure r"
       , one "  where" "  where"
       , one "    name = T.pack rawName" "    name : Text := T.pack rawName" ], [])
+  ]
+
+-- The monotonicity of the parsers that the recursion of `suffixes` passes
+-- through (root ADR 0142): `partial_fixpoint` proves the lifted `suffix` and
+-- `step` monotone in their recursive calls with these lemmas. The skeleton
+-- states them; their proofs follow the review of the skeleton.
+monotoneFmap :: [String]
+monotoneFmap =
+  [ ""
+  , "open Lean.Order in"
+  , "@[partial_fixpoint_monotone]"
+  , "theorem unP_monotone {ρ σ α γ : Type} [PartialOrder γ] (p : γ → P ρ σ α) (h : monotone p)"
+  , "    (c : Ctx ρ) (i : Nat) : monotone (fun g => unP (p g) c i) := by"
+  , "  sorry"
+  , ""
+  , "open Lean.Order in"
+  , "@[partial_fixpoint_monotone]"
+  , "theorem fmapP_monotone {ρ σ α β γ : Type} [PartialOrder γ] (f : α → β) (p : γ → P ρ σ α)"
+  , "    (h : monotone p) : monotone (fun g => fmapP f (p g)) := by"
+  , "  sorry" ]
+
+monotoneEvalBody :: [String]
+monotoneEvalBody =
+  [ ""
+  , "open Lean.Order in"
+  , "@[partial_fixpoint_monotone]"
+  , "theorem evalBody_monotone {ρ σ α γ : Type} [PartialOrder γ] (c : Ctx ρ) (name : Text) (i : Nat)"
+  , "    (body : γ → P ρ σ α) (h : monotone body) : monotone (fun g => evalBody c name i (body g)) := by"
+  , "  sorry" ]
+
+-- The memoised repetitions of root ADR 0122, as root ADR 0142 models them.
+-- RepTable and RepArgTable are in RuntimeCore.lean with the type of their
+-- values; Entry Any and unsafeCoerce are the typed entry, so toAny and
+-- fromAny are the identity. The generated parsers do not use many1Memo,
+-- skipMany1Memo, the syntax-tree forms, newRepTable and newRepArgTable.
+repetitions :: [(String, [Rule], [String])]
+repetitions =
+  [ ("iteration rawName p =",
+      [ one "iteration rawName p = P $ \\c i -> countEval c name i >> unP p c i"
+            "def iteration {ρ σ α : Type} (rawName : String) (p : P ρ σ α) : P ρ σ α := fun c i => countEval c name i >>= fun _ => unP p c i"
+      , one "  where" "  where"
+      , one "    name = T.pack rawName" "    name : Text := T.pack rawName" ], [])
+  , ("data RepSlot s = RepSlot",
+      [ one "data RepSlot s = RepSlot" "structure RepSlot (σ α : Type) where"
+      , one "  { slotLookup :: Int -> ST s (Maybe (Entry Any))" "  slotLookup : Nat → ST σ (Option (Entry α))"
+      , one "  , slotInsert :: Int -> Entry Any -> ST s ()" "  slotInsert : Nat → Entry α → ST σ Unit"
+      , one "  , slotDelete :: Int -> ST s ()" "  slotDelete : Nat → ST σ Unit"
+      , drop' "  }" ], ["export RepSlot (slotLookup slotInsert slotDelete)"])
+  , ("repSlot (RepTable t) =",
+      [ one "repSlot (RepTable t) =" "def repSlot {σ α : Type} (t : RepTable σ α) : RepSlot σ α :="
+      , drop' "  RepSlot"
+      , one "    { slotLookup = \\i -> IM.lookup i <$> readSTRef t" "  { slotLookup := fun i => IM.lookup i <$> readSTRef t"
+      , one "    , slotInsert = \\i e -> modifySTRef' t (IM.insert i e)" "    slotInsert := fun i e => modifySTRef' t (IM.insert i e)"
+      , one "    , slotDelete = \\i -> modifySTRef' t (IM.delete i)" "    slotDelete := fun i => modifySTRef' t (IM.delete i)"
+      , one "    }" "  }" ], [])
+  , ("repArgSlot k (RepArgTable t) =",
+      [ one "repArgSlot k (RepArgTable t) =" "def repArgSlot {σ κ α : Type} [DecidableEq κ] (k : κ) (t : RepArgTable σ κ α) : RepSlot σ α :="
+      , drop' "  RepSlot"
+      , one "    { slotLookup = \\i -> (\\m -> IM.lookup i m >>= M.lookup k) <$> readSTRef t"
+            "  { slotLookup := fun i => (fun m => IM.lookup i m >>= M.lookup k) <$> readSTRef t"
+      , one "    , slotInsert = \\i e -> modifySTRef' t (IM.insertWith M.union i (M.singleton k e))"
+            "    slotInsert := fun i e => modifySTRef' t (IM.insertWith M.union i (M.singleton k e))"
+      , one "    , slotDelete = \\i -> modifySTRef' t (IM.adjust (M.delete k) i)"
+            "    slotDelete := fun i => modifySTRef' t (IM.adjust (M.delete k) i)"
+      , one "    }" "  }" ], [])
+  , ("suffixes cons nil unmemoised sel rawName p =",
+      -- The local suffix and step call each other; they are lifted to a
+      -- mutual group of top-level definitions, as the loop of many. The
+      -- guard of step falls through to the wildcard alternative.
+      [ ([ "suffixes cons nil unmemoised sel rawName p = suffix"
+         , "  where"
+         , "    name = T.pack rawName"
+         , "    suffix = P $ \\c i ->"
+         , "      if not (cfgMemo (ctxConfig c))"
+         , "        then unP unmemoised c i"
+         , "        else do"
+         , "          let slot = sel (ctxStore c)"
+         , "          slotLookup slot i >>= \\case"
+         , "            Just e -> replay c (fromAny e)"
+         , "            Nothing -> do"
+         , "              (r, f, errs, d) <- evalBody c name i step"
+         , "              slotInsert slot i (toAny (Entry r f errs d))"
+         , "              bumpEntries c name 1"
+         , "              logUndo c d (slotDelete slot i >> bumpEntries c name (-1))"
+         , "              pure r"
+         , "    step = P $ \\c j -> do"
+         , "      saved <- saveErrors c"
+         , "      unP p c j >>= \\case"
+         , "        Ok k x | k > j -> unP (cons x <$> suffix) c k"
+         , "        Throw t l m -> restoreErrors c saved >> pure (Throw t l m)"
+         , "        _ -> restoreErrors c saved >> pure (Ok j nil)"
+         , "    toAny :: Entry b -> Entry Any"
+         , "    toAny = unsafeCoerce"
+         , "    fromAny :: Entry Any -> Entry b"
+         , "    fromAny = unsafeCoerce" ],
+         [ "mutual"
+         , "def suffixesSuffix {ρ σ α β : Type} (cons : α → β → β) (nil : β) (unmemoised : P ρ σ β) (sel : ρ → RepSlot σ β) (rawName : String) (p : P ρ σ α) (c : Ctx ρ) (i : Nat) : ST σ (Res β) :="
+         , "  if not (cfgMemo (ctxConfig c))"
+         , "    then unP unmemoised c i"
+         , "    else do"
+         , "      let slot := sel (ctxStore c)"
+         , "      slotLookup slot i >>= fun"
+         , "        | some e => replay c e"
+         , "        | none => do"
+         , "          let (r, f, errs, d) ← evalBody c (T.pack rawName) i (suffixesStep cons nil unmemoised sel rawName p)"
+         , "          slotInsert slot i (Entry.Entry r f errs d)"
+         , "          bumpEntries c (T.pack rawName) 1"
+         , "          logUndo c d (slotDelete slot i >>= fun _ => bumpEntries c (T.pack rawName) (-1))"
+         , "          pure r"
+         , "partial_fixpoint"
+         , ""
+         , "def suffixesStep {ρ σ α β : Type} (cons : α → β → β) (nil : β) (unmemoised : P ρ σ β) (sel : ρ → RepSlot σ β) (rawName : String) (p : P ρ σ α) (c : Ctx ρ) (j : Nat) : ST σ (Res β) := do"
+         , "  let saved ← saveErrors c"
+         , "  unP p c j >>= fun"
+         , "    | Ok k x => if k > j then unP (fmapP (cons x) (suffixesSuffix cons nil unmemoised sel rawName p)) c k else restoreErrors c saved >>= fun _ => pure (Ok j nil)"
+         , "    | Throw t l m => restoreErrors c saved >>= fun _ => pure (Throw t l m)"
+         , "    | _ => restoreErrors c saved >>= fun _ => pure (Ok j nil)"
+         , "partial_fixpoint"
+         , "end"
+         , ""
+         , "def suffixes {ρ σ α β : Type} (cons : α → β → β) (nil : β) (unmemoised : P ρ σ β) (sel : ρ → RepSlot σ β) (rawName : String) (p : P ρ σ α) : P ρ σ β :="
+         , "  fun c i => suffixesSuffix cons nil unmemoised sel rawName p c i" ]) ], [])
+  , ("manyMemo sel name p =",
+      [ one "manyMemo sel name p = suffixes (:) [] (many (iteration name p)) sel name p"
+            "def manyMemo {ρ σ α : Type} (sel : ρ → RepSlot σ (List α)) (name : String) (p : P ρ σ α) : P ρ σ (List α) := suffixes (fun x xs => x :: xs) [] (many (iteration name p)) sel name p" ], [])
+  , ("skipManyMemo sel name p =",
+      [ one "skipManyMemo sel name p = suffixes (\\_ _ -> ()) () (skipMany (iteration name p)) sel name p"
+            "def skipManyMemo {ρ σ α : Type} (sel : ρ → RepSlot σ Unit) (name : String) (p : P ρ σ α) : P ρ σ Unit := suffixes (fun _ _ => ()) () (skipMany (iteration name p)) sel name p" ], [])
   ]
 
 -- The source declarations that the forms restate.

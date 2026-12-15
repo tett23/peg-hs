@@ -2,14 +2,39 @@
 module Main (main) where
 
 import Control.Monad (forM_, guard, unless)
-import Data.Char (isDigit, isSpace, ord)
+import Data.Char (isAlphaNum, isDigit, isSpace, ord)
 import Data.List (intercalate, sort, stripPrefix, tails)
 import System.Environment (getArgs)
 import System.Exit (die)
 import Text.ParserCombinators.ReadP
 
+-- The generated code memoises every repetition in a table of its own (root
+-- ADRs 0122 and 0142):
+--   PegRt.manyMemo (PegRt.repSlot PegPrelude.. peg'rep'R'k) "R*k" (e)
+-- with PegRt.repArgSlot peg'key in a rule with the depth argument, and
+-- PegRt.skipManyMemo in the same form. The tokens PegRt.many and
+-- PegRt.skipMany read these forms; the table and the name must name the
+-- same repetition. The repeated expression follows, as for many.
 token :: String -> ReadP ()
-token s = skipSpaces >> string s >> pure ()
+token s
+  | s == "PegRt.many" = repetition "PegRt.manyMemo"
+  | s == "PegRt.skipMany" = repetition "PegRt.skipManyMemo"
+  | otherwise = plainToken s
+
+plainToken :: String -> ReadP ()
+plainToken s = skipSpaces >> string s >> pure ()
+
+repetition :: String -> ReadP ()
+repetition combinator = do
+  mapM_ plainToken [combinator, "("]
+  plainToken "PegRt.repSlot" +++ (plainToken "PegRt.repArgSlot" >> plainToken "peg'key")
+  mapM_ plainToken ["PegPrelude..", "peg'rep'"]
+  rule <- munch1 isAlphaNum
+  _ <- char '\''
+  k <- munch1 isDigit
+  plainToken ")"
+  name <- quoted
+  guard (name == rule ++ "*" ++ k)
 
 quoted :: ReadP String
 quoted = skipSpaces >> readS_to_P reads
@@ -445,9 +470,13 @@ depthCall site argument = do
   mapM_ token [")", ")"]
   pure child
 
+-- A rule with the depth argument and a repetition names the key of its
+-- repetition tables (root ADRs 0122 and 0142).
 depthHeader :: String -> ReadP ()
-depthHeader name = mapM_ token ["peg'rule'" ++ name, "d", "=", "PegRt.memoArg",
-  "peg'memo'" ++ name, show name, "d", "(", "PegRt.choice", "["]
+depthHeader name = do
+  mapM_ token ["peg'rule'" ++ name, "d", "="]
+  optional (mapM_ token ["let", "peg'key", "=", "d", "in"])
+  mapM_ token ["PegRt.memoArg", "peg'memo'" ++ name, show name, "d", "(", "PegRt.choice", "["]
 
 ignoredCallBranch :: Int -> ReadP String
 ignoredCallBranch site = do
@@ -1150,7 +1179,7 @@ main = do
       [body] | [(expr, "")] <- readP_to_S (parser <* skipSpaces <* eof) body ->
         putStrLn ("def translatedStrict" ++ name ++ " : EnvironmentEval.Body := " ++ expr)
       _ -> die ("unsupported or missing generated rule " ++ name)
-  -- production accepts only the return of the binder from PegRt.many.
+  -- production accepts only the return of the binder from PegRt.manyMemo.
   -- directiveRule verifies the constructor and both uses of the name.
   putStrLn "def translatedLocatedDirective (build : ι → String → ι → String → α) (argument : String → List Char → List Char) (loc : ι) (name : String) (argLoc : ι) (raw : List Char) : α := build loc name argLoc (String.ofList (argument name raw))"
   -- The validation projection erases both locations.

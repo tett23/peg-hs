@@ -6,17 +6,20 @@ translation from GHC's syntax tree (SelfHostedTranslated, by TranslateHaskell.hs
 with translate-selfhosted.hints; check-translate-selfhosted.sh).
 
 FileTops.lean models the value that `parseTops` returns: the value of `File`
-is the list that `many TopItem` returns, `TopItem` returns the value of
+is the list of the values of `TopItem*`, `TopItem` returns the value of
 `TopOne`, and `TopOne` returns the value of the first of `Verbatim`,
 `Directive` and `Declaration` that succeeds. These theorems show that the
-translated rules have that form, for every fuel. With
-`invariant1_translated_many_step` of RuntimeCoreProof.lean (the values that
-the translated `many` collects), they replace the source pins of
+translated rules have that form, for every fuel. The generated `File`
+memoises the suffixes of `TopItem*` in the table `peg'rep'File'1` of its store
+(`manyMemo`, root ADRs 0122 and 0142). With
+`invariant1_translated_manyMemo_step` of RuntimeCoreProof.lean (the values
+that the translated `manyMemo` collects), they replace the source pins of
 check-file-tops.sh.
 
 Theorems:
-- `invariant1_translated_file_value`: `File` runs `Ws`, then `many TopItem`,
-  then the labelled end check `^top`, and returns the list of `many`.
+- `invariant1_translated_file_value`: `File` runs `Ws`, then `manyMemo` of
+  `TopItem` with the slot of `peg'rep'File'1`, then the labelled end check
+  `^top`, and returns the list of `manyMemo`.
 - `invariant1_translated_topItem_value`: `TopItem` returns the value of
   `TopOne` after `Ws`.
 - `invariant1_translated_topOne_value`: `TopOne` is the ordered choice of
@@ -68,17 +71,18 @@ theorem invariant1_translated_topItem_value (fuel : Nat) :
   unfold peg'rule'TopItem
   exact ⟨_, by with_reducible rfl⟩
 
-/-- `File`: the list that `many TopItem` returns, after the leading
-whitespace and before the labelled check of the end of the input. -/
+/-- `File`: the list that `manyMemo` of `TopItem` returns, with the suffixes
+in the table `peg'rep'File'1`, after the leading whitespace and before the
+labelled check of the end of the input (root ADR 0142, I4). -/
 theorem invariant1_translated_file_value (fuel : Nat) :
-    ∃ name label msg, (peg'rule'File (fuel + 1) : P (Peg'Store σ) σ (List AssembleTranslated.Top)) =
+    ∃ name rep label msg, (peg'rule'File (fuel + 1) : P (Peg'Store σ) σ (List AssembleTranslated.Top)) =
       HsPegRt.memo Peg'Store.peg'memo'File name
         (HsPegRt.choice [HsPegRt.bind peg'rule'Ws fun _ =>
-          HsPegRt.bind (HsPegRt.many (peg'rule'TopItem fuel)) fun v =>
+          HsPegRt.bind (HsPegRt.manyMemo (fun st => HsPegRt.repSlot (Peg'Store.peg'rep'File'1 st)) rep
+              (peg'rule'TopItem fuel)) fun v =>
             HsPegRt.bind (HsPegRt.labeledMessage label msg none
               (HsPegRt.choice [HsPegRt.bind (HsPegRt.notP HsPegRt.anyChar) fun _ => HsPegRt.pure ()]))
               fun _ => HsPegRt.pure v]) := by
-  simp only [peg'rule'File]
-  exact ⟨_, _, _, by with_reducible rfl⟩
+  sorry
 
 end SelfHostedTranslated

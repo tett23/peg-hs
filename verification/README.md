@@ -135,7 +135,7 @@ PublicGeneration.lean は、公開の入口を各段のモデルの合成とし�
 停止性は、各段のモデルが Lean の全域の定義であることから得る。
 Lean は、`partial def` と `partial_fixpoint` を使わない定義に停止の証明を求める。
 このディレクトリの `.lean` ファイルは `partial def` を使わない。
-`partial_fixpoint` は、ExtractRuntimeCore.hs が書き出すランタイムの `many` と `skipMany` だけが使い（前提 R6）、生成器の段のモデルは使わない。
+`partial_fixpoint` は、ExtractRuntimeCore.hs が書き出すランタイムの `many`、`skipMany` と、繰り返しの接尾辞の `suffixes`（root [ADR 0142](../docs/adr/0142-model-repetition-tables-in-the-runtime-core.md)）だけが使い（前提 R6）、生成器の段のモデルは使わない。
 停止の理由が自明でない段には、次の定理がある。
 
 - 構文解析: `recognizeFile`（TotalFile.lean:23）は、`invariant1_file_result` が返答の存在を示すので、燃料の探索が終わる。
@@ -259,7 +259,8 @@ FileTops.lean は次の定理を示す。
 
 [check-file-tops.sh](check-file-tops.sh) は、このモデルを実装に結びつける。
 生成した `File`、`TopItem`、`TopOne` がこの形であることは、GHC の構文木からの翻訳の上で SelfHostedTranslatedProof.lean が示す（「GHC の構文木からの翻訳」の節）。
-`many` が値を集める仕方は、翻訳した `many` についての `invariant1_translated_many_step`（RuntimeCoreProof.lean:386）が示す。
+生成した `File` は `TopItem*` の接尾辞をストアの表 `peg'rep'File'1` にメモ化する（`manyMemo`、root [ADR 0122](../docs/adr/0122-memoise-repetitions.md)）。
+`manyMemo` が値を集める仕方は、翻訳した `manyMemo` についての `invariant1_translated_manyMemo_step`（RuntimeCoreProof.lean）が示す（root [ADR 0142](../docs/adr/0142-model-repetition-tables-in-the-runtime-core.md)）。
 そのため、この規則の範囲と `many` を `git hash-object` で固定する検査は外した。
 次に、[FileTopsProbe.hs](FileTopsProbe.hs) が、`packages/` と `editors/` のすべての .hpeg ファイルと境界の入力について、実際の `parseTops` が返す `Top` の種類、順序、件数、位置を書き出す。
 [FileTopsProbe.lean](FileTopsProbe.lean) は、`runTops_sound` で `Tops` に結びつけた実行可能なモデルから同じものを書き出し、両者を比べる。
@@ -286,8 +287,10 @@ Lean のモデルはメモ化なしで動くので、その中には数分かか
 [SelfHostedRuntime.lean](SelfHostedRuntime.lean) は、自己ホストしたパーサーをこの翻訳の上で走らせる。
 `exec`（SelfHostedRuntime.lean:478）は、規則本体の各構成子を、ExtractSelfHostedFile.hs がその構成子を読み取る生成コードの組み合わせ子で実行する。
 連接は `bindP`、選択は `choice`、端末は `lit`、`cls`、`anyChar`、先読みは `andP` と `notP`、ラベルは `labeled` と `labeledMessage`、意味述語は `predicate`、規則の呼び出しは `nomemo` である。
-繰り返しは `manyGo` と `skipManyGo` と同じ形のループである。
-生成コードの `many` と `skipMany` は反復ごとに同じアクションを走らせるので、`exec` も各反復をループの始めの環境から走らせ、結果の深さだけを次の反復に渡す。
+繰り返しは、生成コードの `manyMemo` と `skipManyMemo` と同じく `suffixes` で走らせる（`repP`、root [ADR 0142](../docs/adr/0142-model-repetition-tables-in-the-runtime-core.md)）。
+`exec` は規則の呼び出しに `nomemo` を使うのと同じく、何も保たないスロット `noSlot` を使うので、接尾辞を毎回評価する。
+生成コードの繰り返しはどの位置でも同じパーサーを走らせるので、`exec` も各反復を繰り返しの始めの環境から、結果の深さを 0 にして、その位置の残りの入力（`remAt`）で走らせる。
+接尾辞の値は、最後の反復が終わった残りの入力と、反復の結果の深さの最大である（`RepValue`）。
 値は、モデルの残りの入力と環境である（前提 R7）。
 `predicate` は翻訳の対象でないので、check-runtime-core.sh がソースの行を照合する。
 `invariant1_exec_agrees`（SelfHostedRuntime.lean:564）は、燃料についての帰納法で、`exec` と導出の文脈での実行 `runFuel` が一致することを示す。
@@ -759,7 +762,7 @@ PublicGeneration.lean の `warningFor` は、モデルの `labelWarningsBy tKeyO
 RuntimeCore.lean の `posAt` はオフセットだけを残す（前提 R4）が、`posAtPos_offset`（HsPegRuntime.lean:73）は、それが翻訳した位置のオフセットに等しいことを示す。
 
 [SelfHostedTranslatedProof.lean](SelfHostedTranslatedProof.lean) は、翻訳した開始規則の値の形を、どの燃料でも示す。
-`invariant1_translated_file_value`（SelfHostedTranslatedProof.lean:73）は、`File` が `Ws`、`many TopItem`、ラベル `top` の終端の検査の順に走り、`many` のリストを返すことを示す。
+`invariant1_translated_file_value`（SelfHostedTranslatedProof.lean:73）は、`File` が `Ws`、表 `peg'rep'File'1` のスロットでの `manyMemo` による `TopItem` の繰り返し、ラベル `top` の終端の検査の順に走り、`manyMemo` のリストを返すことを示す。
 `invariant1_translated_topItem_value`（SelfHostedTranslatedProof.lean:63）は、`TopItem` が後ろの `Ws` を読んで `TopOne` の値を返すことを示す。
 `invariant1_translated_topOne_value`（SelfHostedTranslatedProof.lean:54）は、`TopOne` が `Verbatim`、`Directive`、`Declaration` の順序付き選択であり、選んだ選択肢の値を返すことを示す。
 ほかの規則の値と、翻訳した規則が SelfHostedRuntime.lean の `exec` に等しいことは、まだ示していない（前提 R7、M3）。
@@ -1011,8 +1014,8 @@ GHC のパーサーとの一致を検証していない規則は、前提 G3〜G
 | R3 | `Text` は Unicode スカラー値の UTF-8 符号化とし、オフセットを 0 に正規化した Lean の `String` で写す。`T.pack` は恒等、`TU.lengthWord8` はバイト長、`TA.unsafeIndex` は範囲内のバイトの読み出し、`TU.iter` はバイト位置から始まるスカラー値の復号とする。 | RuntimeCore.lean:19 | check-concrete-terminals.sh（[CheckUtf8Runtime.hs](CheckUtf8Runtime.hs) が最後の二つを実ライブラリで確かめる） |
 | R4 | 位置はバイトオフセットのまま扱う。行と列への変換は [LineIndex.lean](LineIndex.lean) が別に証明する。 | RuntimeCore.lean:25 | check.sh（line-of.source と CheckLineIndex.hs） |
 | R5 | `ctxLogs` に積む取り消しの動作は消して写す。取り消しを実行する `endIteration` と、それを呼ぶ `memoLR` は翻訳しない。 | RuntimeCore.lean:27 | [check-memo-meta.sh](check-memo-meta.sh)（メタ文法のパーサーが `memoLR` を使わないことを確かめる） |
-| R6 | メモ化の定理は、回復と計数が無効であること、成長の反復が走っていないこと（`ctxLogs` が空）、規則本体が失敗の記録と依存を空にして始めたときに同じ結果を返すこと（`BodySpec`）、表の項目が本体を評価した結果に等しいこと（キャッシュの不変条件）を仮定に置く。`lit` の比較の繰り返しには、Lean の停止性の証明のために `k < n` の分岐を足す。`go 0` から呼ぶかぎり、足した分岐には到達しない。`many` と `skipMany` の定義には Lean の `partial_fixpoint` を使う。 | RuntimeCoreProof.lean:14、ExtractRuntimeCore.hs | check-runtime-core.sh（四つの行を消した変異を証明が拒否する）、check-memo-tables.sh |
-| R7 | 生成コードの値は Haskell の値と変数の束縛であり、`exec` と `execM` の値はモデルの残りの入力と環境である。`parseTops` が返す `[Top]` の中身は、前提 M3 のとおり特徴づけない。生成コードは GHC の構文木から SelfHostedTranslated に翻訳した（規則 X2、H14〜H16）が、翻訳した規則が `exec` と `execM` に値を含めて等しいことはまだ示していない。そのため、生成コードの組み合わせ子の並びが本体に対応することは、ExtractSelfHostedFile.hs の読み取り（前提 X1）に拠る。メモ表（SelfHostedMemo.lean）、本体の読み取りで落とす書き方（RuntimeForms.lean）、繰り返しの束縛の渡し方（LoopBindings.lean）は、前提から外れた。 | SelfHostedRuntime.lean:478（`exec`）、SelfHostedMemo.lean:79（`execM`） | check-strict-file.sh（ExtractSelfHostedFile.hs が生成コードの組み合わせ子の並びを照合する）、check-runtime-core.sh、check-file-tops.sh、check.sh の境界の入力の比較 |
+| R6 | メモ化の定理は、回復と計数が無効であること、成長の反復が走っていないこと（`ctxLogs` が空）、規則本体が失敗の記録と依存を空にして始めたときに同じ結果を返すこと（`BodySpec`）、表の項目が本体を評価した結果に等しいこと（キャッシュの不変条件）を仮定に置く。`lit` の比較の繰り返しには、Lean の停止性の証明のために `k < n` の分岐を足す。`go 0` から呼ぶかぎり、足した分岐には到達しない。`many` と `skipMany` の定義と、`suffixes` の局所の `suffix` と `step` を持ち上げた定義には、Lean の `partial_fixpoint` を使う。`suffix` の再帰は `evalBody` と `fmapP` を通るので、その単調性の補題（`evalBody_monotone`、`fmapP_monotone`、`unP_monotone`）を置く。繰り返しの表 `RepTable` と `RepArgTable` は値の型を引数に持ち、Haskell の `Entry Any` と `unsafeCoerce` を型つきの項目として扱う（root [ADR 0142](../docs/adr/0142-model-repetition-tables-in-the-runtime-core.md)）。 | RuntimeCoreProof.lean:14、ExtractRuntimeCore.hs | check-runtime-core.sh（四つの行を消した変異を証明が拒否する）、check-memo-tables.sh |
+| R7 | 生成コードの値は Haskell の値と変数の束縛であり、`exec` と `execM` の値はモデルの残りの入力と環境である。`parseTops` が返す `[Top]` の中身は、前提 M3 のとおり特徴づけない。生成コードは GHC の構文木から SelfHostedTranslated に翻訳した（規則 X2、H14〜H16）が、翻訳した規則が `exec` と `execM` に値を含めて等しいことはまだ示していない。そのため、生成コードの組み合わせ子の並びが本体に対応することは、ExtractSelfHostedFile.hs の読み取り（前提 X1）に拠る。メモ表（SelfHostedMemo.lean）、本体の読み取りで落とす書き方（RuntimeForms.lean）、繰り返しの束縛の渡し方（LoopBindings.lean）は、前提から外れた。繰り返しの表は、生成コードでは繰り返しごとに一つで、位置（`repSlot`）か位置と引数（`repArgSlot`）をキーにする。`execM` の表は、繰り返す本体ごとに一つで、位置と環境の深さをキーにする（root [ADR 0142](../docs/adr/0142-model-repetition-tables-in-the-runtime-core.md)）。 | SelfHostedRuntime.lean:478（`exec`）、SelfHostedMemo.lean:79（`execM`） | check-strict-file.sh（ExtractSelfHostedFile.hs が生成コードの組み合わせ子の並びを照合する）、check-runtime-core.sh、check-file-tops.sh、check.sh の境界の入力の比較 |
 
 ### 規則の検査、ラベル、テンプレート、import の前提
 

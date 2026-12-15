@@ -56,6 +56,15 @@ def memo (sel : ρ → Table σ α) (name : List HsChar) (body : P ρ σ α) : P
   PegHs.RuntimeCore.memo sel (str name) body
 def memoArg (sel : ρ → ArgTable σ Int α) (name : List HsChar) (k : Int) (body : P ρ σ α) : P ρ σ α :=
   PegHs.RuntimeCore.memoArg sel (str name) k body
+/-- The slot of a repetition table (root ADR 0142). The type of its values is
+the one TranslateHaskell.hs takes from the repetition that uses the table. -/
+def repSlot (t : RepTable σ α) : RepSlot σ α := PegHs.RuntimeCore.repSlot t
+/-- The slot of a repetition table of a rule with the depth argument. -/
+def repArgSlot (k : Int) (t : RepArgTable σ Int α) : RepSlot σ α := PegHs.RuntimeCore.repArgSlot k t
+def manyMemo (sel : ρ → RepSlot σ (List α)) (name : List HsChar) (p : P ρ σ α) : P ρ σ (List α) :=
+  PegHs.RuntimeCore.manyMemo sel (str name) p
+def skipManyMemo (sel : ρ → RepSlot σ Unit) (name : List HsChar) (p : P ρ σ α) : P ρ σ Unit :=
+  PegHs.RuntimeCore.skipManyMemo sel (str name) p
 def capture (p : P ρ σ α) : P ρ σ String := PegHs.GeneratedRuntimeForms.capture p
 def predicate (f : Int → Bool) : P ρ σ Unit := PegHs.GeneratedRuntimeForms.predicate f
 def withCol (f : Int → P ρ σ α) : P ρ σ α := PegHs.GeneratedRuntimeForms.withCol f

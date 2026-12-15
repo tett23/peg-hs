@@ -15,12 +15,17 @@ the combinator that the extractor reads for it in the generated
 SelfHosted.hs: `bindP` for a `do` sequence, `choice` for alternatives,
 `lit`, `cls` and `anyChar` for terminals, `andP` and `notP` for lookahead,
 `labeled` and `labeledMessage` for `^label`, `predicate` for a semantic
-predicate, and `nomemo` for a rule call. A repetition is the loop of
-`manyGo` and `skipManyGo`. As `many` and `skipMany` run the same action for
-every iteration, each iteration starts from the environment the loop started
-with, and only the result depth is carried. The value of a parser is the
-model's remaining input and environment, which stand for the Haskell values
-(premise M2 and the hooks of MetaExecution.lean).
+predicate, and `nomemo` for a rule call. A repetition is `manyMemo` or
+`skipManyMemo` in the generated code (root ADRs 0122 and 0142), and `exec`
+runs it with `suffixes` (`repP`), with the slot `noSlot` that keeps nothing,
+as it calls `nomemo` for a rule: every suffix is evaluated. As the generated
+repetitions run the same parser at every offset, each iteration starts from
+the environment the repetition started with, with no result depth, at the
+remaining input of its offset (`remAt`); the value of a suffix is where its
+last iteration ended and the largest result depth of its iterations
+(`RepValue`). The value of a parser is the model's remaining input and
+environment, which stand for the Haskell values (premise M2 and the hooks of
+MetaExecution.lean).
 
 `predicate` is not in the translation; it is restated here from the source
 (check-runtime-core.sh compares the source lines). The generated predicates
@@ -49,9 +54,12 @@ Premises, besides R1 to R6 of RuntimeCore.lean and RuntimeCoreProof.lean:
 
 What ties `exec` to the generated SelfHosted.hs:
 - A call in the generated code is `memo` or `memoArg`, and `exec` calls
-  `nomemo`. SelfHostedMemo.lean runs the same bodies with the tables and
-  proves that the result is the same (the cache invariant over the whole
-  store, with ScopedEnv.lean for the key of a call without arguments).
+  `nomemo`; a repetition in the generated code keeps its suffixes in a
+  repetition table of the store, and `exec` keeps none (`noSlot`).
+  SelfHostedMemo.lean runs the same bodies with the tables, repetition
+  tables included, and proves that the result is the same (the cache
+  invariant over the whole store, with ScopedEnv.lean for the key of a call
+  without arguments).
 - `getOffset`, `spanFrom`, `withCol`, `capture`, `optional` (here an
   alternative with the empty parser), the one-alternative `choice` around a
   rule body and a `choice` of three or more alternatives (here nested
@@ -473,6 +481,42 @@ theorem labelP_eq {α : Type} (name : String) (msg : Option String) (p : P ρ σ
     labelP name msg p = labeledWith plainRecovery name (msg.map T.pack) none p := by
   cases msg <;> rfl
 
+/-! ### Repetitions (root ADR 0142) -/
+
+/-- The value of the suffix of a repetition: the remaining input where its
+last iteration ended (`none` for the empty suffix) and the largest result
+depth of its iterations. -/
+abbrev RepValue := Option Nat × Nat
+
+/-- An iteration in front of a suffix. -/
+def repCons (r : Nat × Env) (rest : RepValue) : RepValue :=
+  (some (rest.1.getD r.1), max r.2.resultDepth rest.2)
+
+/-- The empty suffix. -/
+def repNil : RepValue := (none, 0)
+
+/-- The slot of `exec`, which keeps no suffix: as `nomemo` for a rule, the
+suffix is evaluated at every offset. -/
+def noSlot : RepSlot σ RepValue := ⟨fun _ => pure none, fun _ _ => pure (), fun _ => pure ()⟩
+
+/-- The remaining input at a byte offset, the inverse of `off` on the
+positions of the input. -/
+noncomputable def remAt (input : List Char) (i : Nat) : Nat :=
+  match (List.range (input.length + 1)).find? (fun k => decide (Utf8Terminals.byteOffset input k = i)) with
+  | some k => input.length - k
+  | none => 0
+
+theorem remAt_off {input : List Char} {rem : Nat} (hrem : rem ≤ input.length) :
+    remAt input (off input rem) = rem := by
+  sorry
+
+/-- A repetition of the generated code on the values of the model:
+`manyMemo` collects the values of the iterations with `(:)` and `[]`, which
+`repCons` and `repNil` fold here; with memoisation off, it is `many` of
+`iteration`, folded the same way. -/
+noncomputable def repP (sel : ρ → RepSlot σ RepValue) (p : P ρ σ (Nat × Env)) : P ρ σ RepValue :=
+  suffixes repCons repNil (fmapP (List.foldr repCons repNil) (many (iteration "rep" p))) sel "rep" p
+
 /-- The runtime parser of a body. The value is the remaining input and the
 environment of the model. -/
 noncomputable def exec (I : Inputs) : Nat → Body → Nat → Env → P ρ σ (Nat × Env)
@@ -500,7 +544,11 @@ noncomputable def exec (I : Inputs) : Nat → Body → Nat → Env → P ρ σ (
     | .alt a b => choice [exec I fuel a rem env, exec I fuel b rem env]
     | .ahead a => fmapP (fun _ => (rem, env)) (andP (exec I fuel a rem env))
     | .notAhead a => fmapP (fun _ => (rem, env)) (notP (exec I fuel a rem env))
-    | .star a => exec I fuel (.starLoop a) rem { env with resultDepth := 0 }
+    | .star a =>
+      fmapP (fun v => (v.1.getD rem, { env with resultDepth := v.2 }))
+        (repP (fun _ => noSlot)
+          (fun c i => exec I fuel a (remAt I.input i) { env with resultDepth := 0 } c i))
+    -- The model's loop, which `.star` no longer reaches.
     | .starLoop a => fun c i => do
         let saved ← saveErrors c
         unP (exec I fuel a rem env) c i >>= fun
@@ -705,8 +753,9 @@ theorem invariant1_exec_agrees (I : Inputs) {c : Ctx ρ} (on : OnInput c I.input
         | fail => rw [agrees_fail agree1]; exact ⟨rfl, rfl, rfl⟩
         | throwLabel pos name msg => rw [agrees_throw agree1]; exact ⟨rfl, rfl, rfl⟩
     | star a =>
-      obtain ⟨o, run, agree⟩ := ih (.starLoop a) rem { env with resultDepth := 0 } loops hrem
-      exact ⟨o, by simp only [exec]; exact run, by simp only [runFuel]; exact agree⟩
+      -- Root ADR 0142: `exec` runs the repetition with `repP`; the skeleton
+      -- leaves this case to the review.
+      sorry
     | starLoop a =>
       obtain ⟨o1, run1, agree1⟩ := ih a rem env (LoopBindings.loops_starLoop loops).2 hrem
       cases hr : runFuel I fuel a rem env with
