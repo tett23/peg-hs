@@ -8,7 +8,7 @@ trap 'rm -rf "$work"' EXIT HUP INT TERM
 
 # Pin both extracted implementations. If either changes, review the Lean
 # translation before accepting its differential probe again.
-sed -n '/^stringArg ::/,/^-- | Check the top-level items/p' "$source_file" |
+sed -n '/^stringArg ::/,/^-- Parse the arguments without modifying/p' "$source_file" |
   sed '$d' > "$work/string-source"
 [ "$(git hash-object --stdin < "$work/string-source")" = 7ec899f82811410c0094a255a0afc5fd172da500 ]
 sed -n '/^splitExports ::/,$p' "$source_file" > "$work/split-source"
