@@ -10,9 +10,10 @@
 
 ## root [ADR 0142](adr/0142-model-repetition-tables-in-the-runtime-core.md) の骨組み
 
-この節は、root [ADR 0142](adr/0142-model-repetition-tables-in-the-runtime-core.md) の骨組みをレビューに出すために、足した定義と、命題を `by sorry` で仮置きした定理と補題を書く。
-証明はまだ無いので、図の実線は証明で使う予定の依存関係であり、`.olean` から取り出したものではない。
-`sorry` で仮置きした定理と、それを使う定理は「(sorry)」を付けて示す。
+この節は、root [ADR 0142](adr/0142-model-repetition-tables-in-the-runtime-core.md) で足した定義と定理を書く。
+骨組みは承認を受け、`sorry` を証明に置き換えている。
+`.star` の場合を残した `invariant1_exec_agrees` と `invariant1_memo_runs` だけに「(sorry)」が残る（「残る `sorry`」を見よ）。
+図の実線は、証明した定理では証明が使う定理を、残る二つでは使う予定の定理を表す。
 ほかの節は、この節の定理を含まない。
 
 ### 公理
@@ -85,8 +86,7 @@ theorem evalBody_monotone {ρ σ α γ : Type} [PartialOrder γ] (c : Ctx ρ) (n
     (body : γ → P ρ σ α) (h : monotone body) : monotone (fun g => evalBody c name i (body g))
 ```
 
-この三つは定義が使うので、`suffixes`、`manyMemo`、`skipManyMemo` と、それを使うすべての定理の公理の閉包に `sorryAx` が入る。
-証明は、`evalBody` と `fmapP` を展開して `monotone_bind` などに帰着させる予定である。
+三つとも証明した。`evalBody_monotone` は `evalBody` を展開して `monotonicity` と `monotone_apply` で、`fmapP_monotone` は `monotone_bind` で示す。
 
 #### 厳密なファイルのパーサの `exec`
 
@@ -116,11 +116,11 @@ noncomputable def repP (sel : ρ → RepSlot σ RepValue) (p : P ρ σ (Nat × E
 
 | 定理 | 示すこと |
 | --- | --- |
-| `RuntimeCoreProof.adr0142_i1_memo_off` (RuntimeCoreProof.lean:242) (sorry) | I1。`cfgMemo` が切れていれば、`manyMemo` は `many (iteration name p)` に、`skipManyMemo` は `skipMany (iteration name p)` に等しい |
-| `RuntimeCoreProof.adr0142_i2_suffixes_outcome` (:249) (sorry) | I2。`suffixes_outcome` と同じ命題 |
-| `RuntimeCoreProof.adr0142_i3_suffixes_stores` (:261) (sorry) | I3。`suffixes_miss_stores` と同じ命題 |
-| `RuntimeCoreProof.adr0142_i1_off_runs_many`、`adr0142_i2_empty_slot_evaluates`、`adr0142_i2_second_call_replays`、`adr0142_i3_empty_match_stores`、`adr0142_i2_label_passes` (:850-878) (sorry) | 境界の表の行。`List Unit` の表が一つのストア、`defaultConfig` の文脈、空の世界で `manyMemo` を走らせる |
-| `SelfHostedTranslatedProof.invariant1_translated_file_value` (SelfHostedTranslatedProof.lean:77) (sorry) | I4。命題を述べ直した。`File` は `Ws`、表 `peg'rep'File'1` のスロットでの `HsPegRt.manyMemo` による `TopItem` の繰り返し、ラベル `top` の終端の検査の順に走り、`manyMemo` のリストを返す |
+| `RuntimeCoreProof.adr0142_i1_memo_off` (RuntimeCoreProof.lean:242) | I1。`cfgMemo` が切れていれば、`manyMemo` は `many (iteration name p)` に、`skipManyMemo` は `skipMany (iteration name p)` に等しい |
+| `RuntimeCoreProof.adr0142_i2_suffixes_outcome` (:249) | I2。`suffixes_outcome` と同じ命題 |
+| `RuntimeCoreProof.adr0142_i3_suffixes_stores` (:261) | I3。`suffixes_miss_stores` と同じ命題 |
+| `RuntimeCoreProof.adr0142_i1_off_runs_many`、`adr0142_i2_empty_slot_evaluates`、`adr0142_i2_second_call_replays`、`adr0142_i3_empty_match_stores`、`adr0142_i2_label_passes` (:850-878) | 境界の表の行。`List Unit` の表が一つのストア、`defaultConfig` の文脈、空の世界で `manyMemo` を走らせる |
+| `SelfHostedTranslatedProof.invariant1_translated_file_value` (SelfHostedTranslatedProof.lean:77) | I4。命題を述べ直した。`File` は `Ws`、表 `peg'rep'File'1` のスロットでの `HsPegRt.manyMemo` による `TopItem` の繰り返し、ラベル `top` の終端の検査の順に走り、`manyMemo` のリストを返す |
 | `SelfHostedRuntime.invariant1_exec_agrees` (SelfHostedRuntime.lean:612) (sorry) | I5。命題は変えない。`.star` の場合を `sorry` にした |
 | `SelfHostedMemo.invariant1_memo_runs` (SelfHostedMemo.lean:642) (sorry) | 命題は変えない。`.star` の場合を `sorry` にした |
 
@@ -130,13 +130,13 @@ I6 は定理ではなく、check-translate-selfhosted.sh の変異（`Comment` �
 
 | 補題 | 命題の要旨 | 使われる先 |
 | --- | --- | --- |
-| `unP_monotone`、`fmapP_monotone`、`evalBody_monotone` (TranslatedRuntimeCore、生成) (sorry) | 上の「`partial_fixpoint` の単調性」 | `suffixesSuffix`、`suffixesStep` の定義 |
+| `unP_monotone`、`fmapP_monotone`、`evalBody_monotone` (TranslatedRuntimeCore、生成) | 上の「`partial_fixpoint` の単調性」 | `suffixesSuffix`、`suffixesStep` の定義 |
 | `RuntimeCoreProof.SlotStoreOnly` (:190、構造体) | スロットの前提 R1。引くことは世界を変えず、入れることはストアだけを変える | `suffixes_outcome` |
-| `RuntimeCoreProof.repSlot_storeOnly`、`repArgSlot_storeOnly` (:194、:198) (sorry) | `StoreOnly` な表のスロットは `SlotStoreOnly` である | `suffixes_outcome` を `repSlot` と `repArgSlot` に使うとき |
+| `RuntimeCoreProof.repSlot_storeOnly`、`repArgSlot_storeOnly` (:194、:198) | `StoreOnly` な表のスロットは `SlotStoreOnly` である | `suffixes_outcome` を `repSlot` と `repArgSlot` に使うとき |
 | `RuntimeCoreProof.suffixes_outcome` (:205) (sorry) | `Strict`、`cfgMemo` が入っていること、`suffixesStep` の `BodySpec`、`SlotStoreOnly`、`w.logs = []` の下で、スロットが項目を持たないか、エラーの切片が空で評価と同じ項目を持つとき、`suffixes` は `Outcome` を満たす | I2、`invariant1_memo_runs` の `.star` |
 | `RuntimeCoreProof.suffixes_miss_stores` (:218) (sorry) | 表のスロットで項目が無い位置を評価すると、その項目を入れる | I3、`invariant1_memo_runs` の `.star` |
-| `RuntimeCoreProof.manyMemo_off`、`skipManyMemo_off` (:231、:236) (sorry) | I1 の二つの半分 | I1 |
-| `RuntimeCoreProof.invariant1_translated_manyMemo_step` (:511) (sorry) | `invariant1_translated_many_step` に当たる `manyMemo` の一歩。`suffixesStep` は、ラベルの送出をそのまま返し、入力を読んだ成功では値を残りの `manyMemo` の前に置き、ほかは空の列を返す | I4 の値（FileTops の値との対応） |
+| `RuntimeCoreProof.manyMemo_off`、`skipManyMemo_off` (:231、:236) | I1 の二つの半分 | I1 |
+| `RuntimeCoreProof.invariant1_translated_manyMemo_step` (:511) | `invariant1_translated_many_step` に当たる `manyMemo` の一歩。`suffixesStep` は、ラベルの送出をそのまま返し、入力を読んだ成功では値を残りの `manyMemo` の前に置き、ほかは空の列を返す | I4 の値（FileTops の値との対応） |
 | `SelfHostedRuntime.remAt_off` (SelfHostedRuntime.lean:509) (sorry) | `rem ≤ input.length` なら `remAt input (off input rem) = rem` | `invariant1_exec_agrees` の `.star` |
 
 ### 依存図
@@ -151,19 +151,19 @@ flowchart TB
     choice["Classical.choice"]
     quot["Quot.sound"]
   end
-  mono["unP_monotone / fmapP_monotone / evalBody_monotone (sorry)"]
+  mono["unP_monotone / fmapP_monotone / evalBody_monotone"]
   defs["suffixesSuffix / suffixesStep / manyMemo / skipManyMemo（定義）(sorry)"]
-  slot["repSlot_storeOnly / repArgSlot_storeOnly (sorry)"]
-  outcome["suffixes_outcome (sorry)"]
-  stores["suffixes_miss_stores (sorry)"]
-  off["manyMemo_off / skipManyMemo_off (sorry)"]
-  step["invariant1_translated_manyMemo_step (sorry)"]
-  i1["adr0142_i1_memo_off (sorry)"]
-  i2["adr0142_i2_suffixes_outcome (sorry)"]
-  i3["adr0142_i3_suffixes_stores (sorry)"]
-  rows["境界の表の五つの行 (sorry)"]
-  filev["invariant1_translated_file_value (sorry)"]
-  remat["remAt_off (sorry)"]
+  slot["repSlot_storeOnly / repArgSlot_storeOnly"]
+  outcome["suffixes_outcome"]
+  stores["suffixes_miss_stores"]
+  off["manyMemo_off / skipManyMemo_off"]
+  step["invariant1_translated_manyMemo_step"]
+  i1["adr0142_i1_memo_off"]
+  i2["adr0142_i2_suffixes_outcome"]
+  i3["adr0142_i3_suffixes_stores"]
+  rows["境界の表の五つの行"]
+  filev["invariant1_translated_file_value"]
+  remat["remAt_off"]
   exec["invariant1_exec_agrees (sorry)"]
   memo["invariant1_memo_runs (sorry)"]
   propext -.-> outcome
@@ -190,11 +190,19 @@ flowchart TB
   outcome --> memo
   stores --> memo
   classDef sorry fill:#fdd,stroke:#c00
-  class mono,defs,slot,outcome,stores,off,step,i1,i2,i3,rows,filev,remat,exec,memo sorry
+  class exec,memo sorry
 ```
 
 `invariant1_exec_agrees` と `invariant1_memo_runs` を使う既存の定理（`invariant1_runtime_file`、`invariant1_runtimeResult`、`invariant1_runtimeStart_eq`、`invariant1_runtime_runParser`、`invariant1_memo_exec_same`、`invariant1_memo_file`、`invariant1_memo_runtimeResult`、`invariant1_memo_runParser` など）は、命題も証明も変えないが、`sorry` に感染する。
 TranslatedRuntimeCore の `suffixes` を通るので、`HsPegRt.manyMemo` を含む SelfHostedTranslated の規則を使う定理も感染する。
+
+### 残る `sorry`
+
+`exec` の `.star` を `suffixes` で走らせる形では、`invariant1_exec_agrees` の命題（燃料ごとの一致、`none` どうしを含む）は成り立たない。
+モデルの `.starLoop` は反復ごとに燃料を一つ使うが、`suffixes` の反復はどれも同じ燃料の本体を走らせるので、モデルが燃料切れで `none` を返す入力で、`exec` は結果を返すからである。
+I5 を今の命題で保つには、`exec` の `.star` を元のループに戻し、`suffixes` は `execM` だけで走らせる。
+命題を「モデルが応答を返すとき」に弱める方法もある。
+どちらにするかは指示者の判断を待つ。
 
 ### ビルドの範囲
 
