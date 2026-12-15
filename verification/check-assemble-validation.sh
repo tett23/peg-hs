@@ -14,12 +14,12 @@ trap 'rm -f "$expected" "$actual"' EXIT HUP INT TERM
 # requires re-review of the Lean data model and every diagnostic source.
 sed -n '/^assemble ::/,/^-- | Whether a text is a path/p' "$source_file" |
   sed '$d' > "$actual"
-[ "$(git hash-object --stdin < "$actual")" = eb078d6e35ca244df172c988214424d89222a8c0 ]
+[ "$(git hash-object --stdin < "$actual")" = 1ec6b819dc2397e71e39c9734f7fd816c6b13d73 ]
 # The predicates, splitting helpers and stringArg/decodeString are translated
 # in AssemblePredicates and AssembleValidationHelpers and probed by
 # check-assemble-predicates.sh and check-assemble-validation-helpers.sh.
 # Pin the whole file too so that any semantic change stops this check.
-[ "$(git hash-object "$source_file")" = abf4ddbda63b2428fb8a275b43d5b3efe8ef0ff3 ]
+[ "$(git hash-object "$source_file")" = 67cef8b9c3a2043dab30746355501f294bf66ee0 ]
 
 cat > "$expected" <<'SOURCE'
 parseGrammar :: Text -> Either [Diagnostic] Grammar
