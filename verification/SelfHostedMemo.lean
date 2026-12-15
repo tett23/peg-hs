@@ -321,6 +321,19 @@ theorem evalBody_runsM {body : P Unit Tables α} {r : Res α} (strict : Strict c
   rw [e1]
   cases r <;> simp [newErrors, restoreErrors, maybe, st_map, st_pure] <;> rfl
 
+/-- `evalBody_runsM` for a body that returns a result with `good`. -/
+theorem evalBody_runsSome {body : P Unit Tables α} {good : Res α → Prop} (strict : Strict c) (name : Text)
+    (hb : RunsSome input body c i good) (w : World Tables) (hw : Inv input w) :
+    ∃ r f errs d w', evalBody c name i body w = some ((r, f, errs, d), w') ∧ good r ∧ Inv input w' := by
+  obtain ⟨r, w1, e1, g1, i1⟩ := hb { w with fail := NoFailure, deps := IS.empty } (inv_of input hw rfl rfl)
+  let w2 : World Tables := { w1 with fail := mergeFailure w.fail w1.fail, deps := IS.union w.deps w1.deps }
+  refine ⟨r, w1.fail, noErrors, w1.deps, w2, ?_, g1, inv_of input i1 rfl rfl⟩
+  simp only [evalBody, countEval, saveErrors, strict.count, strict.recover, when, st_bind, st_pure,
+    st_map, readSTRef, writeSTRef, ctxFail, ctxDeps, failRef, depsRef, unP, Bool.false_eq_true,
+    ↓reduceIte, Option.bind_some]
+  rw [e1]
+  cases r <;> simp [newErrors, restoreErrors, maybe, st_map, st_pure] <;> rfl
+
 end Combinators
 
 /-! ## The memo tables -/
@@ -348,6 +361,14 @@ theorem replay_keeps (e : Entry Value) (w : World Tables) :
   cases r <;> cases errs <;> rename_i k xs <;> cases k <;>
     simp [replay, mergeFail, when, modifySTRef', ctxFail, failRef, ctxDeps, depsRef, appendSlice,
       ctxErrors, errorsRef, entryRes, h]
+
+theorem replay_keeps_rep (e : Entry RepValue) (w : World Tables) :
+    ∃ w', replay c e w = some (repEntryRes e, w') ∧ w'.store = w.store ∧ w'.logs = w.logs := by
+  obtain ⟨r, f, errs, d⟩ := e
+  by_cases h : IS.null d = true <;>
+  cases r <;> cases errs <;> rename_i k xs <;> cases k <;>
+    simp [replay, mergeFail, when, modifySTRef', ctxFail, failRef, ctxDeps, depsRef, appendSlice,
+      ctxErrors, errorsRef, repEntryRes, h]
 
 theorem logUndo_nil (d : IntSet) (u : RuntimeCore.ST Tables Unit) (w : World Tables) (h : w.logs = []) :
     logUndo c d u w = some ((), w) := by
@@ -660,6 +681,197 @@ theorem enter_none {site : Nat} {env callee : Env}
       EnvironmentDepth.enterCall metaCalls site env := rfl
   rw [unfold] at he
   rcases hs with hs | ⟨a, b, x, y, rest, hs⟩ <;> simp [EnvironmentDepth.enterCall, hs] at he
+
+/-! ### Repetitions (root ADR 0142) -/
+
+theorem env_set_set (e : Env) (x y : Nat) :
+    { { e with resultDepth := x } with resultDepth := y } = { e with resultDepth := y } := by
+  cases e; rfl
+
+theorem rel_kStar (e : Env) (m m' : Nat) :
+    Rel kStar { e with resultDepth := m } { e with resultDepth := m' } :=
+  ⟨fun _ => rfl, fun h => by simp [kStar] at h, fun _ _ => ⟨rfl, rfl⟩, fun _ _ => rfl⟩
+
+/-- A repetition body that checks from `kStar` returns, from two environments
+that differ in their result depth, related replies whose result depths agree. -/
+theorem star_iter_rel {a : Body} (chk : starChecked metaCalls a = true) (fuel rem : Nat) (e : Env)
+    (m m' : Nat) :
+    ∃ k', k'.result = true ∧ RelReply k' (runFuel (context false input) fuel a rem { e with resultDepth := m })
+      (runFuel (context false input) fuel a rem { e with resultDepth := m' }) := by
+  have shape := invariant1_meta_scoped input
+  have hs : (context false input).sites = (context false []).sites := rfl
+  have ha : (context false input).actions = (context false []).actions := rfl
+  unfold starChecked at chk
+  revert chk
+  cases hc : check (context false []).sites (context false []).actions metaCalls metaPlain a kStar with
+  | none => intro h; cases h
+  | some k' =>
+    intro h
+    refine ⟨k', h, ?_⟩
+    exact invariant1_scope_sound _ _ _ _ shape fuel a kStar k' rem _ _ (by rw [hs, ha]; exact hc)
+      (rel_kStar e m m')
+
+/-- The result depth a repetition ends with, raised to at least `M`. -/
+def shiftReply (M : Nat) : Reply → Reply
+  | .ok r e' => .ok r { e' with resultDepth := max M e'.resultDepth }
+  | x => x
+
+theorem shift_shift (M N : Nat) (o : Option Reply) :
+    (o.map (shiftReply N)).map (shiftReply M) = o.map (shiftReply (max M N)) := by
+  cases o with
+  | none => rfl
+  | some r =>
+    cases r <;> simp [shiftReply, env_set_set, Nat.max_assoc]
+
+/-- The model's loop from an environment with a result depth `M` returns
+what it returns from the result depth 0, with the result depth raised to `M`. -/
+theorem star_shift {a : Body} (chk : starChecked metaCalls a = true) (nb : binders a = []) :
+    ∀ fuel rem (e : Env) M, runFuel (context false input) fuel (.starLoop a) rem { e with resultDepth := M } =
+      (runFuel (context false input) fuel (.starLoop a) rem { e with resultDepth := 0 }).map (shiftReply M) := by
+  have leave := (LoopBindings.invariant1_meta_loops_bind_nothing input).leave
+  intro fuel
+  induction fuel with
+  | zero => intro rem e M; rfl
+  | succ fuel ih =>
+    intro rem e M
+    obtain ⟨k', kres, rel⟩ := star_iter_rel (input := input) chk fuel rem e M 0
+    simp only [runFuel]
+    cases hx : runFuel (context false input) fuel a rem { e with resultDepth := M } with
+    | none =>
+      cases hy : runFuel (context false input) fuel a rem { e with resultDepth := 0 } with
+      | none => rfl
+      | some y => rw [hx, hy] at rel; cases y <;> exact rel.elim
+    | some x =>
+      cases hy : runFuel (context false input) fuel a rem { e with resultDepth := 0 } with
+      | none => rw [hx, hy] at rel; cases x <;> exact rel.elim
+      | some y =>
+        rw [hx, hy] at rel
+        cases x with
+        | ok n na =>
+          cases y with
+          | ok n' nb' =>
+            obtain ⟨en, rn⟩ := rel
+            subst en
+            have fa := LoopBindings.invariant1_bindfree_frame _ leave fuel a rem _ n na nb hx
+            have fb := LoopBindings.invariant1_bindfree_frame _ leave fuel a rem _ n nb' nb hy
+            have same : na.resultDepth = nb'.resultDepth := rn.result kres
+            by_cases lt : n < rem
+            · simp only [lt, ↓reduceIte]
+              rw [fa, fb, env_set_set, env_set_set, ih n e (max M _), ih n e (max 0 _), shift_shift]
+              simp [same, Nat.zero_max]
+            · simp [lt, shiftReply, env_set_set]
+          | fail => cases rel
+          | throwLabel _ _ _ => cases rel
+        | fail =>
+          cases y with
+          | fail => simp [shiftReply, env_set_set]
+          | ok _ _ => cases rel
+          | throwLabel _ _ _ => cases rel
+        | throwLabel p l m =>
+          cases y with
+          | throwLabel p' l' m' =>
+            obtain ⟨e1, e2, e3⟩ := rel
+            subst e1 e2 e3; rfl
+          | ok _ _ => cases rel
+          | fail => cases rel
+
+/-- The parser of an iteration of a repetition in `execM`: the body at the
+remaining input of the offset, from the environment the repetition started
+from. -/
+noncomputable def starIter (I : Inputs) (F : Nat) (a : Body) (env0 : Env) : PM :=
+  fun c i => execM I F a (remAt I.input i) env0 c i
+
+def starSel (a : Body) (env0 : Env) : Unit → RepSlot Tables RepValue :=
+  fun _ => repArgSlot env0 (repRef a)
+
+noncomputable def starUnmemoised (I : Inputs) (F : Nat) (a : Body) (env0 : Env) : P Unit Tables RepValue :=
+  fmapP (List.foldr repCons repNil) (many (iteration "rep" (starIter I F a env0)))
+
+theorem env_zero {env0 : Env} (h0 : env0.resultDepth = 0) : { env0 with resultDepth := 0 } = env0 := by
+  cases env0; simp at h0; subst h0; rfl
+
+theorem repRes_cons {rem rest : Nat} {next : Env} {R : Res RepValue} {reply : Reply}
+    (h : RepRes input rest R reply) :
+    RepRes input rem (Res.map (repCons (rest, next)) R) (shiftReply next.resultDepth reply) := by
+  cases R with
+  | Ok j v =>
+    cases reply with
+    | ok r e' =>
+      obtain ⟨h1, h2, h3⟩ := h
+      exact ⟨h1, by simp [repCons, h2], by simp [repCons, shiftReply, h3]⟩
+    | fail => exact h.elim
+    | throwLabel _ _ _ => exact h.elim
+  | Fail => cases reply <;> first | exact h.elim | trivial
+  | Throw t l m => cases reply <;> first | exact h.elim | exact h
+
+/-- One step of the suffix of a repetition in `execM`: run the iteration,
+and the suffix where it ended when it consumed input. -/
+theorem star_step (strict : Strict c) {a : Body} {F g : Nat} (hg : g ≤ F)
+    (ih : ∀ rem env reply, rem ≤ input.length → runFuel (context false input) F a rem env = some reply →
+      RunsM input (execM (context false input) F a rem env) c (off input rem) (resOf input reply))
+    (chk : starChecked metaCalls a = true) (nb : binders a = []) {env0 : Env} (h0 : env0.resultDepth = 0)
+    {rem : Nat} {reply : Reply} (hrem : rem ≤ input.length)
+    (sub : ∀ rest reply1, rest < rem → runFuel (context false input) g (.starLoop a) rest env0 = some reply1 →
+      RunsSome input (repP (starSel a env0) (starIter (context false input) F a env0)) c (off input rest)
+        (fun R => RepRes input rest R reply1))
+    (hr : runFuel (context false input) (g + 1) (.starLoop a) rem env0 = some reply) :
+    RunsSome input (suffixesStep repCons repNil (starUnmemoised (context false input) F a env0) (starSel a env0)
+        "rep" (starIter (context false input) F a env0)) c (off input rem) (fun R => RepRes input rem R reply) := by
+  have leave := (LoopBindings.invariant1_meta_loops_bind_nothing input).leave
+  intro w hw
+  simp only [runFuel] at hr
+  cases ha : runFuel (context false input) g a rem env0 with
+  | none => rw [ha] at hr; cases hr
+  | some ra =>
+    rw [ha] at hr
+    have hp : RunsM input (starIter (context false input) F a env0) c (off input rem) (resOf input ra) := by
+      have := ih rem env0 ra hrem (invariant1_fuel_stable _ hg ha)
+      intro w' hw'
+      obtain ⟨w2, e2, i2⟩ := this w' hw'
+      exact ⟨w2, by simp only [starIter]; rw [show (context false input).input = input from rfl,
+        remAt_off hrem]; exact e2, i2⟩
+    obtain ⟨w1, e1, i1⟩ := hp w hw
+    rw [suffixesStep]
+    cases ra with
+    | ok rest next =>
+      have le := rest_le ha
+      by_cases lt : rest < rem
+      · simp only [lt, ↓reduceIte] at hr
+        have fr := LoopBindings.invariant1_bindfree_frame _ leave g a rem env0 rest next nb ha
+        have envEq : { next with resultDepth := max env0.resultDepth next.resultDepth } =
+            { env0 with resultDepth := next.resultDepth } := by
+          rw [fr]; simp [env_set_set, h0]
+        rw [envEq, star_shift chk nb g rest env0 next.resultDepth, env_zero h0] at hr
+        cases h1 : runFuel (context false input) g (.starLoop a) rest env0 with
+        | none => rw [h1] at hr; cases hr
+        | some reply1 =>
+          rw [h1] at hr
+          simp only [Option.map_some, Option.some.injEq] at hr
+          subst hr
+          obtain ⟨R', w2, e2, g2, i2⟩ := sub rest reply1 lt h1 w1 i1
+          have gt : off input rem < off input rest := (off_lt_iff le hrem).mpr lt
+          refine ⟨Res.map (repCons (rest, next)) R', w2, ?_, repRes_cons g2, i2⟩
+          simp only [st_bind, saveErrors_strict strict.recover, Option.bind_some, unP, e1, resOf,
+            Option.bind_some, gt, ↓reduceIte]
+          have e2' : suffixesSuffix repCons repNil (starUnmemoised (context false input) F a env0)
+              (starSel a env0) "rep" (starIter (context false input) F a env0) c (off input rest) w1 =
+              some (R', w2) := e2
+          simp only [fmapP, st_bind, e2', Option.bind_some]
+          cases R' <;> rfl
+      · simp only [lt, ↓reduceIte] at hr
+        have ngt : ¬ off input rem < off input rest := fun g' => lt ((off_lt_iff le hrem).mp g')
+        refine ⟨Ok (off input rem) repNil, w1, ?_, ?_, i1⟩
+        · simp [st_bind, saveErrors_strict strict.recover, unP, e1, resOf, ngt]
+        · simp only [Option.some.injEq] at hr; subst hr
+          exact ⟨rfl, rfl, h0.symm⟩
+    | fail =>
+      simp only [Option.some.injEq] at hr; subst hr
+      refine ⟨Ok (off input rem) repNil, w1, ?_, ⟨rfl, rfl, h0.symm⟩, i1⟩
+      simp [st_bind, saveErrors_strict strict.recover, unP, e1, resOf]
+    | throwLabel p l m =>
+      simp only [Option.some.injEq] at hr; subst hr
+      refine ⟨Throw (off input p) l m, w1, ?_, ⟨rfl, rfl, rfl⟩, i1⟩
+      simp [st_bind, saveErrors_strict strict.recover, unP, e1, resOf]
 
 /-- The tables do not change the result: at every fuel at which the model
 returns a reply, the run with the tables returns the corresponding result,
