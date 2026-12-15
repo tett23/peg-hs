@@ -37,7 +37,7 @@ import qualified Data.Text as T
 import qualified Data.Text.IO as TIO
 import Numeric (showHex)
 import Peg.Grammar
-import Peg.Grammar.Check (Analysis, check)
+import Peg.Grammar.Check (Analysis, Repetition (..), check, ruleRepetitions)
 import Peg.Grammar.Import (resolveImports)
 import Peg.Grammar.Import.Files (readImports)
 import Peg.Grammar.Parser (parseGrammar)
@@ -56,6 +56,10 @@ data P
   | PLit Text Text
   | PCls [(Char, Char)] Text
   | PWrap String P
+  | -- A repetition (root ADR 0140): the loop, the slot of a memoised one
+    -- (with the key of the arguments, the rule and the number), the name and
+    -- the expression repeated.
+    PRep String (Maybe (Bool, Text, Int)) Text P
   | PGroup [Body]
   deriving (Eq)
 
@@ -70,21 +74,23 @@ data Final = FUnit | FVar Text
 
 -- exprCodeU's choices, building the tree. Nothing for what the tree does not
 -- cover; then exprCodeU itself runs, for the fresh names it takes.
-toP :: Env -> Bool -> Expr -> Gen (Maybe P)
-toP env used expr = case expr of
+-- @rk@: whether the slots of the rule take the key of its arguments, and
+-- the rule's name.
+toP :: (Bool, Text) -> Env -> Bool -> Expr -> Gen (Maybe P)
+toP rk env used expr = case expr of
   ELit t o -> pure (Just (PLit t o))
   EClass rs o -> pure (Just (PCls rs o))
   EAny -> pure (Just PAny)
   ERef _ n [] -> pure (Just (PRef n))
   EGroup alts
     | used && hasValue (units env) expr -> do
-        bodies <- mapM (passP env) alts
+        bodies <- mapM (passP rk env) alts
         pure (PGroup <$> sequence bodies)
     | otherwise -> do
-        bodies <- mapM (\is -> mapM (stmtP env) is >>= \ss -> pure (flip Body FUnit <$> sequence ss)) alts
+        bodies <- mapM (\is -> mapM (stmtP rk env) is >>= \ss -> pure (flip Body FUnit <$> sequence ss)) alts
         pure (PGroup <$> sequence bodies)
-  EStar x -> wrapP (if valued x then "many" else "skipMany") used x
-  EPlus x -> wrapP (if valued x then "many1" else "skipMany1") used x
+  EStar x -> repP (if valued x then "many" else "skipMany") x
+  EPlus x -> repP (if valued x then "many1" else "skipMany1") x
   EOpt x -> wrapP (if valued x then "optional" else "skipOptional") used x
   EAnd x -> wrapP "andP" False x
   ENot x -> wrapP "notP" False x
@@ -93,30 +99,38 @@ toP env used expr = case expr of
   _ -> Nothing <$ exprCodeU env used expr
   where
     valued x = used && hasValue (units env) x
-    wrapP f inner x = fmap (PWrap f) <$> toP env inner x
+    wrapP f inner x = fmap (PWrap f) <$> toP rk env inner x
+    -- exprCodeU's repetition: the number first, then the expression.
+    repP f x = do
+      k <- nextRepetition
+      e <- toP rk env used x
+      let (rp, _) = repetitionAt env k
+          slot = if repetitionMemoised rp then Just (fst rk, snd rk, k) else Nothing
+      pure (PRep f slot (repetitionName rp) <$> e)
+
 
 -- passThrough env False.
-passP :: Env -> [Item] -> Gen (Maybe Body)
-passP env items = go items
+passP :: (Bool, Text) -> Env -> [Item] -> Gen (Maybe Body)
+passP rk env items = go items
   where
     chosen = passedItem env items
     go [] = pure (Just (Body [] FUnit))
     go (i : is)
       | Just i == chosen = do
-          e <- toP env True (itemExpr i)
+          e <- toP rk env True (itemExpr i)
           v <- fresh
-          rest <- mapM (stmtP env) is
+          rest <- mapM (stmtP rk env) is
           pure (Body <$> ((:) <$> (SBind v <$> e) <*> sequence rest) <*> pure (FVar v))
       | otherwise = do
-          s <- stmtP env i
+          s <- stmtP rk env i
           rest <- go is
           pure (prepend <$> s <*> rest)
     prepend s (Body ss f) = Body (s : ss) f
 
 -- itemStmt env False.
-stmtP :: Env -> Item -> Gen (Maybe Stmt)
-stmtP env i = do
-  e <- toP env (valueUsed env False i) (itemExpr i)
+stmtP :: (Bool, Text) -> Env -> Item -> Gen (Maybe Stmt)
+stmtP rk env i = do
+  e <- toP rk env (valueUsed env False i) (itemExpr i)
   pure $
     if hasValue (units env) (itemExpr i)
       then SDiscard <$> e
@@ -128,6 +142,7 @@ asciiNames :: P -> Bool
 asciiNames = \case
   PRef n -> T.all idChar n
   PWrap _ x -> asciiNames x
+  PRep _ slot _ x -> maybe True (\(_, r, _) -> T.all idChar r) slot && asciiNames x
   PGroup bs -> all body bs
   _ -> True
   where
@@ -140,6 +155,12 @@ asciiNames = \case
     final = \case
       FUnit -> True
       FVar v -> T.all idChar v
+
+isRepetition :: Expr -> Bool
+isRepetition = \case
+  EStar _ -> True
+  EPlus _ -> True
+  _ -> False
 
 subexpressions :: Expr -> [Expr]
 subexpressions e = e : case e of
@@ -192,12 +213,28 @@ main = do
   prepared <- forM files $ \f -> TIO.readFile f >>= fmap ((,) f) . prepare f
   let grammars = [(f, g, an) | (f, Just (g, an)) <- prepared]
   perGrammar <- forM grammars $ \(f, g, an) -> do
-    let env = Env defaultOptions g an (M.fromList [(ruleName r, r) | r <- grammarRules g]) (isJust (grammarSyntax g)) ""
-        subs = [x | r <- grammarRules g, a <- ruleAlts r, i <- altItems a, x <- subexpressions (itemExpr i)]
-        printed x used = case fst (runGen (toP env used x) 0) of
-          Just p -> Just (p, fst (runGen (exprCodeU env used x) 0))
+    let base = Env defaultOptions g an (M.fromList [(ruleName r, r) | r <- grammarRules g]) (isJust (grammarSyntax g)) "" []
+        -- The environment of a rule as ruleDecl makes it: its repetitions,
+        -- each with the slot of slotOf.
+        envOf r =
+          let reps = ruleRepetitions g an r
+              key = not (null (ruleParams r))
+              slotOf k
+                | not key = "(PegRt.repSlot PegPrelude.. " <> repVar r k <> ")"
+                | otherwise = "(PegRt.repArgSlot peg'key PegPrelude.. " <> repVar r k <> ")"
+           in ((key, ruleName r), base {envRepetitions = [(rp, slotOf k) | (k, rp) <- zip [1 ..] reps]})
+        -- Each subexpression with the number of the repetitions before it in
+        -- the rule, in the order that ruleRepetitions numbers them.
+        subs =
+          [ (envOf r, before, x)
+          | r <- grammarRules g
+          , let xs = [x | a <- ruleAlts r, i <- altItems a, x <- subexpressions (itemExpr i)]
+          , (before, x) <- zip (scanl (\n x -> if isRepetition x then n + 1 else n) 0 xs) xs
+          ]
+        printed (rk, env) before x used = case fst (runGen (toP rk env used x) (GenState 0 before)) of
+          Just p -> Just (p, fst (runGen (exprCodeU env used x) (GenState 0 before)))
           Nothing -> Nothing
-        found = [(x, [(p, txt) | used <- [True, False], Just (p, txt) <- [printed x used]]) | x <- subs]
+        found = [(x, [(p, txt) | used <- [True, False], Just (p, txt) <- [printed env before x used]]) | (env, before, x) <- subs]
     unless (isJust (grammarSyntax g)) $ case generate defaultOptions g of
       Left _ -> die ("generate failed: " ++ f)
       Right m -> do
@@ -234,15 +271,21 @@ leanModule ps =
     , ""
     ]
       ++ concat (zipWith def [0 :: Int ..] ps)
-      ++ ["def cases : List PExpr :=", "  [" ++ intercalate ", " ["case" ++ show i | i <- [0 .. length ps - 1]] ++ "]"]
+      ++ ["set_option maxRecDepth 100000 in", "def cases : List PExpr :=", "  [" ++ intercalate ", " ["case" ++ show i | i <- [0 .. length ps - 1]] ++ "]"]
   where
-    def i p = ["def case" ++ show i ++ " : PExpr :=", "  " ++ expr p, ""]
+    -- Large trees nest deeper than the default maxRecDepth, as in
+    -- LabelCheckProbe.
+    def i p = ["set_option maxRecDepth 100000 in", "def case" ++ show i ++ " : PExpr :=", "  " ++ expr p, ""]
     expr = \case
       PAny -> ".any"
       PRef n -> "(.ref " ++ str n ++ ")"
       PLit t o -> "(.lit " ++ str t ++ " " ++ str o ++ ")"
       PCls rs o -> "(.cls [" ++ intercalate ", " ["(Char.ofNat " ++ show (ord a) ++ ", Char.ofNat " ++ show (ord b) ++ ")" | (a, b) <- rs] ++ "] " ++ str o ++ ")"
       PWrap f x -> "(.wrap ." ++ f ++ " " ++ expr x ++ ")"
+      PRep f slot n x ->
+        "(.rep ." ++ f ++ " "
+          ++ maybe "none" (\(key, r, k) -> "(some (" ++ (if key then "true" else "false") ++ ", " ++ str r ++ ", " ++ show k ++ "))") slot
+          ++ " " ++ str n ++ " " ++ expr x ++ ")"
       PGroup (b : bs) -> "(.group " ++ body b ++ " " ++ foldr (\x acc -> "(.cons " ++ body x ++ " " ++ acc ++ ")") ".nil" bs ++ ")"
       PGroup [] -> error "a group without alternatives"
     body (Body ss f) = foldr (\s acc -> "(.cons " ++ stmt s ++ " " ++ acc ++ ")") ("(.last " ++ final f ++ ")") ss

@@ -1981,9 +1981,11 @@ def renderRepetition (f : Loop) (memoised : Bool) (slot name inner : String) : S
 ### `renderWrap` の形を仮定する箇所
 
 root [ADR 0140](adr/0140-follow-repetition-memoisation-and-highlights-in-the-models.md) は、`EStar` と `EPlus` の出力を `renderWrap` の形と仮定する箇所を、実装の前に数えることを求める。
-数えた結果は次の 11 箇所である。
-この 11 箇所と `check-render-printing.sh` の hash は、まだ変えていない。
-`RenderPrinting.lean` は Happy 2.1.7 が生成する `GHCGrammar` に依存し、手元にその Happy が無いので、変えた後の検査を動かせないからである。
+数えた結果は次の 11 箇所で、証明を書いた後にすべて新しい二つの形に合わせた。
+`Wrapper` から四つの繰り返しを除き、`PExpr` に繰り返しの節 `rep`（ループ、メモ化するときの slot、名前、繰り返す式）を足した。
+`render_closed` と `expr_derives` には `rep` の場合を足し、`render_rep_memo` と `render_rep_counted` が印字を `RenderExpression.renderSlot` に結ぶ。
+プローブは、規則ごとの `envRepetitions` と、式の前にある繰り返しの数を `GenState` の二つめの数にして `exprCodeU` を動かす。
+`check-render-printing.sh` の hash は、`exprCodeU` から `repetition` の終わりまでの範囲、`fresh`、`nextRepetition` と `repetitionAt` に合わせた。
 
 | ファイル | 行 | 中身 |
 | --- | --- | --- |
@@ -2001,4 +2003,4 @@ root [ADR 0140](adr/0140-follow-repetition-memoisation-and-highlights-in-the-mod
 
 `RenderExpressionLexer.lean` の `fixed_many_lexeme`、`fixed_many_qualified`、`fixed_skipMany_qualified`（40-45 行）は `PegRt.many` と `PegRt.skipMany` の字句だけを述べ、式の形を仮定しない。
 `RenderExpressionGHC.lean` の `bridge_wrap`（354 行）は、どの `renderWrap` にも使える一般の定理で、`EStar` の形を仮定しない。
-新しい形を述べるには、`RenderPrinting` の字句の模型 `lexModel` に修飾された演算子 `PegPrelude..` を足す必要がある。文字列リテラルは `lexModel` がすでに読む。
+`lexModel` には、修飾された演算子 `PegPrelude..` を QVARSYM（終端記号 123）として足した。文字列リテラルは `lexModel` がすでに読む。GHC の構文では、slot の中の `f PegPrelude.. g` を `compose_texp`（Parser.y の 524、523、525、528、520 と 749、756、783、786）で導く。
