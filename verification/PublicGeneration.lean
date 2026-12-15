@@ -148,6 +148,7 @@ structure Grammar where
   start : Option (Loc × String)
   entries : List (Loc × String)
   noMemo : List (Loc × String)
+  noMemoRepeats : List ((Loc × String) × Int) := []
   languages : List (Loc × String)
   syntaxLoc : Option Loc
   tokens : List (Loc × String)
@@ -323,7 +324,7 @@ def aPair (p : Located String × Located String) : (Loc × String) × (Loc × St
 def ofAssemble : AssembleTranslated.Grammar → Grammar
   -- `grammarNoMemoRepeats` and `grammarHighlights` (root ADR 0139: the model
   -- does not state their values) are not read.
-  | .Grammar m imps lib st ents exps env tab noMemo _ langs syn toks _ triv inl recs safe expects
+  | .Grammar m imps lib st ents exps env tab noMemo nmr langs syn toks _ triv inl recs safe expects
       msgs derivs verb rules =>
     { module := aLocated m
       imports := imps.map fun | .Located l p => (aLoc l, HsText.pack p)
@@ -334,6 +335,7 @@ def ofAssemble : AssembleTranslated.Grammar → Grammar
       env := env.map aLocated
       tabstop := tab.map aLocated
       noMemo := noMemo.map aLocated
+      noMemoRepeats := nmr.map fun p => (aLocated p.1, p.2)
       languages := langs.map aLocated
       syntaxLoc := syn.map aLoc
       tokens := toks.map aLocated
@@ -449,7 +451,7 @@ def Rule.relocate (i : Nat) (r : Rule) : Rule :=
 -- directiveRules: the rules named by the directives of a grammar.
 def directiveNames (g : Grammar) : List String :=
   g.start.toList.map (·.2)
-    ++ (g.entries ++ g.noMemo ++ g.tokens ++ g.trivia ++ g.inline).map (·.2)
+    ++ (g.entries ++ g.noMemo ++ g.noMemoRepeats.map (·.1) ++ g.tokens ++ g.trivia ++ g.inline).map (·.2)
     ++ g.recovers.map (·.2.2)
     ++ g.expects.map (·.1.2)
 
