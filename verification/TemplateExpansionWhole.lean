@@ -1337,7 +1337,14 @@ theorem expandTemplates_whole (env : Env) (classify : Grammar → Known) (g : Gr
 theorem adr0140_i1_template_nomemo_repeat (g : Grammar) (l : Location) (n : String)
     (named : (l, n) ∈ g.nomemoRepeats) (template : (templatesOf g n).isSome) :
     (l, "the template " ++ n ++ " cannot be named in %nomemo-repeat") ∈ directiveErrors g := by
-  sorry
+  unfold directiveErrors
+  apply List.mem_append_left
+  rw [List.mem_flatMap]
+  refine ⟨("nomemo-repeat", g.nomemoRepeats), by simp, ?_⟩
+  rw [List.mem_map]
+  refine ⟨(l, n), List.mem_filter.mpr ⟨named, template⟩, ?_⟩
+  simp only [String.append_assoc]
+  rfl
 
 /-- The row of the boundary table of root ADR 0140 for I1: the template
 `T<x>` with `%nomemo-repeat T 1`. -/
@@ -1351,9 +1358,12 @@ def adr0140_i1_grammar : Grammar :=
 theorem adr0140_i1_template_row :
     directiveErrors adr0140_i1_grammar =
       [(⟨0, 1, 16⟩, "the template T cannot be named in %nomemo-repeat")] := by
-  sorry
+  simp [directiveErrors, adr0140_i1_grammar, templatesOf, lookupLast, isTemplate, ascending,
+    List.eraseDups_cons, List.mergeSort_singleton]
 
 end PegHs.TemplateExpansionWhole
 
 #print axioms PegHs.TemplateExpansionWhole.expandTemplates_whole
 #print axioms PegHs.TemplateExpansionWhole.expandTemplatesRun_sound
+#print axioms PegHs.TemplateExpansionWhole.adr0140_i1_template_nomemo_repeat
+#print axioms PegHs.TemplateExpansionWhole.adr0140_i1_template_row
