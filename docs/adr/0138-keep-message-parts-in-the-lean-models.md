@@ -1,6 +1,6 @@
 # ADR 0138: Lean のモデルと翻訳で診断の文言を部品の列のまま扱う
 
-Status: accepted-pending
+Status: accepted
 
 ## 文脈
 

@@ -19,7 +19,7 @@
 ### 公理
 
 この節の定理は、リポジトリの公理を足さない。
-仮置きの `sorry` を置き換えた後の公理の閉包は、ほかの節と同じく Lean の標準の公理（`propext`、`Quot.sound`、`Classical.choice`）の部分集合になる予定である。
+仮置きの `sorry` を置き換えた後の公理の閉包は、ほかの節と同じく Lean の標準の公理（`propext`、`Quot.sound`、`Classical.choice`）の部分集合であり、`sorryAx` を含まない。
 
 ### 定義
 
@@ -73,7 +73,7 @@ def skipManyMemo (sel : ρ → RepSlot σ Unit) (name : String) (p : P ρ σ α)
 `suffixesSuffix` の再帰の呼び出しは `evalBody` の引数の中にあり、`suffixesStep` の再帰の呼び出しは `unP (fmapP (cons x) ·) c k` の中にある。
 Lean の `partial_fixpoint` は、`bind` や `match` の中の呼び出しは扱えるが、ほかの定義の引数の中の呼び出しは扱えない。
 そこで、次の三つの補題を `@[partial_fixpoint_monotone]` で登録する。
-三つとも ExtractRuntimeCore.hs が `evalBody` と `fmapP` の後に書き出し、骨組みでは `by sorry` で仮置きする。
+三つとも ExtractRuntimeCore.hs が `evalBody` と `fmapP` の後に書き出す（骨組みでは `by sorry` で仮置きし、証明で置き換えた）。
 三つが無いと、`suffixesSuffix` と `suffixesStep` の定義そのものが通らないことを確かめた。
 `unP_monotone` は、適用された形 `unP (p g) c i` で述べないと、単調性の戦術が使わない。
 
