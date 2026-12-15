@@ -506,9 +506,39 @@ noncomputable def remAt (input : List Char) (i : Nat) : Nat :=
   | some k => input.length - k
   | none => 0
 
+theorem find_range (p : Nat → Bool) (n : Nat) : ∀ m, n < m → (∀ k < m, p k = decide (k = n)) →
+    (List.range m).find? p = some n
+  | 0, h, _ => absurd h (Nat.not_lt_zero _)
+  | m + 1, h, hp => by
+    rw [List.range_succ, List.find?_append]
+    by_cases lt : n < m
+    · rw [find_range p n m lt (fun k hk => hp k (by omega))]; rfl
+    · have e : n = m := by omega
+      subst e
+      have none : (List.range n).find? p = none := by
+        rw [List.find?_eq_none]
+        intro x hx
+        simp at hx
+        rw [hp x (by omega)]; simp; omega
+      rw [none]
+      simp [hp n (by omega)]
+
 theorem remAt_off {input : List Char} {rem : Nat} (hrem : rem ≤ input.length) :
     remAt input (off input rem) = rem := by
-  sorry
+  unfold remAt off
+  have same : ∀ k < input.length + 1, decide (Utf8Terminals.byteOffset input k =
+      Utf8Terminals.byteOffset input (input.length - rem)) = decide (k = input.length - rem) := by
+    intro k hk
+    by_cases e : k = input.length - rem
+    · simp [e]
+    · have ne : Utf8Terminals.byteOffset input k ≠ Utf8Terminals.byteOffset input (input.length - rem) := by
+        rcases Nat.lt_or_gt_of_ne e with lt | gt
+        · exact Nat.ne_of_lt (byteOffset_strict input _ _ lt (by omega))
+        · exact Nat.ne_of_gt (byteOffset_strict input _ _ gt (by omega))
+      simp [e, ne]
+  rw [find_range _ (input.length - rem) (input.length + 1) (by omega) same]
+  simp only
+  omega
 
 /-- A repetition of the generated code on the values of the model:
 `manyMemo` collects the values of the iterations with `(:)` and `[]`, which
