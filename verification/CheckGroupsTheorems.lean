@@ -257,10 +257,33 @@ theorem nomemoErrors_nil (g : Grammar) :
 
 /-! ### `%nomemo-repeat` and `%highlight` (root ADR 0140) -/
 
+-- `lookup n (zip [s ..] xs)` finds nothing exactly outside `s .. s + length - 1`.
+theorem lookup_indexed_none {α : Type} (xs : List α) (s k : Nat) :
+    (indexed s xs).lookup k = none ↔ k < s ∨ s + xs.length ≤ k := by
+  induction xs generalizing s with
+  | nil => simp [indexed]; omega
+  | cons x xs ih =>
+    by_cases h : k = s
+    · subst h; simp [indexed]
+    · have hb : (k == s) = false := by simpa using h
+      simp only [indexed, List.lookup, hb, ih, List.length_cons]
+      omega
+
+theorem lookup_indexed_mem {α : Type} (xs : List α) (s k : Nat) (x : α)
+    (h : (indexed s xs).lookup k = some x) : x ∈ xs := by
+  induction xs generalizing s with
+  | nil => simp [indexed] at h
+  | cons y ys ih =>
+    by_cases hk : k = s
+    · subst hk; simp [indexed] at h; simp [h]
+    · have hb : (k == s) = false := by simpa using hk
+      simp only [indexed, List.lookup, hb] at h
+      exact List.mem_cons_of_mem _ (ih (s + 1) h)
+
 theorem nomemoRepeatErrors_nil (vars : Loc → String → List (Loc × String)) (g : Grammar) (an : Analysis) :
     nomemoRepeatErrors vars g an = [] ↔
       ∀ l n k, (l, n, k) ∈ g.noMemoRepeats → noMemoRepeatError vars g an n k = none := by
-  sorry
+  simp [nomemoRepeatErrors, List.filterMap_eq_nil_iff]
 
 /-- Root ADR 0140 I5: the directive `%nomemo-repeat name k` is an error
 exactly when the rule is missing, it has no `k`-th repetition, or that
@@ -272,26 +295,57 @@ theorem adr0140_i5_nomemo_repeat_error_iff (vars : Loc → String → List (Loc 
       ∃ r, lookupRule g.rules name = some r ∧
         let reps := ruleRepetitions vars { g with noMemoRepeats := [] } an r
         (k = 0 ∨ reps.length < k ∨ ∃ rep ∈ reps, (indexed 1 reps).lookup k = some rep ∧ rep.memoised = false) := by
-  sorry
+  unfold noMemoRepeatError
+  cases hr : lookupRule g.rules name with
+  | none => simp
+  | some r =>
+    simp only [reduceCtorEq, false_or, Option.some.injEq, exists_eq_left']
+    generalize ruleRepetitions vars { g with noMemoRepeats := [] } an r = reps
+    have none_iff := lookup_indexed_none reps 1 k
+    cases hl : (indexed 1 reps).lookup k with
+    | none =>
+      have := none_iff.mp hl
+      simp only [Option.isSome_some, true_iff]
+      omega
+    | some rep =>
+      have notNone : ¬ (k < 1 ∨ 1 + reps.length ≤ k) := fun h => by
+        rw [← none_iff, hl] at h; cases h
+      constructor
+      · intro h
+        right; right
+        refine ⟨rep, lookup_indexed_mem reps 1 k rep hl, rfl, ?_⟩
+        cases hm : rep.memoised <;> simp_all
+      · rintro (h | h | ⟨rep', _, hrep', hm⟩)
+        · omega
+        · omega
+        · cases hrep'
+          simp [hm]
 
 /-- Root ADR 0140 I5: the error of a directive is reported at its location. -/
 theorem adr0140_i5_reported (vars : Loc → String → List (Loc × String)) (g : Grammar) (an : Analysis)
     {l : Loc} {name : String} {k : Nat} (named : (l, name, k) ∈ g.noMemoRepeats) {m : String}
     (h : noMemoRepeatError vars g an name k = some m) : diag l m ∈ nomemoRepeatErrors vars g an := by
-  sorry
+  unfold nomemoRepeatErrors
+  rw [List.mem_filterMap]
+  exact ⟨(l, name, k), named, by simp [h]⟩
 
 /-- Root ADR 0140 I6: in a grammar without imports, an undefined rule name of
 `%highlight` is an error of `undefinedErrors`. -/
 theorem adr0140_i6_highlight_undefined (g : Grammar) (noImports : g.imports = [])
     {l : Loc} {n : String} (named : (l, n) ∈ g.highlights) (undefined : n ∉ ruleNames g) :
     diag l ("undefined rule " ++ n) ∈ undefinedErrors g := by
-  sorry
+  unfold undefinedErrors
+  apply List.mem_append_right
+  rw [List.mem_flatMap]
+  refine ⟨(l, n), by simp [directiveNames, noImports, named], ?_⟩
+  simp [undefined]
 
 /-- Root ADR 0140 I6: in a grammar with imports, `undefinedErrors` does not
 read `%highlight`; the import resolution checks its names. -/
 theorem adr0140_i6_highlight_with_imports (g : Grammar) (imports : g.imports ≠ []) :
     undefinedErrors g = undefinedErrors { g with highlights := [] } := by
-  sorry
+  have h : g.imports.isEmpty = false := by simpa using imports
+  simp [undefinedErrors, directiveNames, refs, ruleNames, h]
 
 /-! The rows of the boundary table of root ADR 0140 for I5 and I6. `Foo`
 has two repetitions, `Foo <- 'a'* 'b'+`. -/
@@ -313,32 +367,41 @@ def adr0140Analysis : Analysis := ⟨"Foo", [], [], []⟩
 theorem adr0140_i5_undefined_rule :
     nomemoRepeatErrors (fun _ _ => []) (adr0140Grammar [] [(⟨0, 2, 16⟩, "Bar", 1)] [] []) adr0140Analysis =
       [diag ⟨0, 2, 16⟩ "undefined rule Bar in %nomemo-repeat"] := by
-  sorry
+  simp [nomemoRepeatErrors, noMemoRepeatError, adr0140Grammar, lookupRule, findLast, adr0140Foo]
 
 theorem adr0140_i5_no_repetition :
     nomemoRepeatErrors (fun _ _ => []) (adr0140Grammar [] [(⟨0, 2, 16⟩, "Foo", 3)] [] []) adr0140Analysis =
       [diag ⟨0, 2, 16⟩ "rule Foo has no repetition 3"] := by
-  sorry
+  simp [nomemoRepeatErrors, noMemoRepeatError, adr0140Grammar, lookupRule, findLast, adr0140Foo,
+    ruleRepetitions, altRepFree, repFree, codeNames, indexed, showT, List.lookup]
+  rfl
 
 theorem adr0140_i5_already_not_memoised :
     nomemoRepeatErrors (fun _ _ => [])
         (adr0140Grammar [(⟨0, 1, 9⟩, "Foo")] [(⟨0, 2, 16⟩, "Foo", 1)] [] []) adr0140Analysis =
       [diag ⟨0, 2, 16⟩ "repetition Foo*1 is already not memoised"] := by
-  sorry
+  simp [nomemoRepeatErrors, noMemoRepeatError, adr0140Grammar, lookupRule, findLast, adr0140Foo,
+    ruleRepetitions, altRepFree, repFree, codeNames, indexed]
+  rfl
 
 theorem adr0140_i5_accepted :
     nomemoRepeatErrors (fun _ _ => []) (adr0140Grammar [] [(⟨0, 2, 16⟩, "Foo", 1)] [] []) adr0140Analysis =
       [] := by
-  sorry
+  simp [nomemoRepeatErrors, noMemoRepeatError, adr0140Grammar, lookupRule, findLast, adr0140Foo,
+    ruleRepetitions, altRepFree, repFree, codeNames, indexed]
 
 theorem adr0140_i6_undefined_highlight :
     diag ⟨0, 3, 12⟩ "undefined rule Bar" ∈
       undefinedErrors (adr0140Grammar [] [] [(⟨0, 3, 12⟩, "Bar")] []) := by
-  sorry
+  exact adr0140_i6_highlight_undefined (adr0140Grammar [] [] [(⟨0, 3, 12⟩, "Bar")] []) rfl
+    (l := ⟨0, 3, 12⟩) (n := "Bar") (by simp [adr0140Grammar])
+    (by simp [ruleNames, adr0140Grammar, adr0140Foo])
 
 theorem adr0140_i6_highlight_imported :
     undefinedErrors (adr0140Grammar [] [] [(⟨0, 3, 12⟩, "Bar")] [(⟨0, 2, 9⟩, "lib.hpeg")]) = [] := by
-  sorry
+  rw [adr0140_i6_highlight_with_imports _ (by simp [adr0140Grammar])]
+  simp [undefinedErrors, directiveNames, refs, ruleNames, adr0140Grammar, adr0140Foo, itemsRefs,
+    exprRefs.items, exprRefs]
 
 theorem paramLrErrors_nil (g : Grammar) :
     paramLrErrors g = [] ↔ ∀ r ∈ g.rules, r.params ≠ [] → r.name ∉ lrOf g := by
