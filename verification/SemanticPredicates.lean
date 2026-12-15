@@ -107,7 +107,7 @@ theorem invariant1_eval_iff (cls : Classes) (k : Kind) (e : Env) :
   | argument => simpa [eval, Holds] using invariant1_argumentChunk cls.space e.captured
   | classItem => exact invariant1_nonEmptyRanges
   | unicodeEscape => exact invariant1_validHex
-  | nameIs => sorry
+  | nameIs => simp [eval, Holds]
   | paramForm => simp [eval, Holds, invariant1_parameter_form_error]
   | paramType =>
     change (match classify cls.space cls.alpha cls.alnum e.captured with
@@ -127,8 +127,8 @@ theorem invariant1_eval_iff (cls : Classes) (k : Kind) (e : Env) :
 /-- Root ADR 0141 invariant I2: in every environment, the `nameIs` predicate
 holds exactly when the bound name is `nomemo`. -/
 theorem adr0141_i2_name_is_iff (cls : Classes) (e : Env) :
-    eval cls .nameIs e = true ↔ e.captured = "nomemo".toList := by
-  sorry
+    eval cls .nameIs e = true ↔ e.captured = "nomemo".toList :=
+  invariant1_eval_iff cls .nameIs e
 
 example : kindOf "n == T.pack \"nomemo\"" = some .nameIs := by decide
 example : kindOf "isIdentChar (firstChar c) && firstChar c /= '\\''" = some .hsIdent := by decide
