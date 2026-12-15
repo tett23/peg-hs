@@ -182,8 +182,7 @@ theorem memoArg_outcome {κ : Type} [DecidableEq κ] (sel : ρ → ArgTable σ �
 /-! ### The suffixes of a repetition (root ADR 0142)
 
 `suffixes` memoises the suffix of a repetition at an offset in a slot, as
-`memo` does a rule body in a table. The skeleton states these theorems; their
-proofs follow its review. -/
+`memo` does a rule body in a table. -/
 
 -- R1 for a slot: looking up reads the world without changing it, and
 -- inserting changes the generated store only.
@@ -554,7 +553,12 @@ theorem invariant1_translated_manyMemo_step {c : Ctx ρ} (strict : cfgRecover (c
       | Ok k x => if k > j then fmapP (fun xs => x :: xs) (manyMemo sel name p) c k w1 else some (Ok j [], w1)
       | Throw t l m => some (Throw t l m, w1)
       | Fail => some (Ok j [], w1) := by
-  sorry
+  rw [suffixesStep]
+  cases r with
+  | Ok k x =>
+    by_cases h : k > j <;> simp [st_bind, saveErrors_strict strict, runP, unP, h,
+      restoreErrors_none, st_pure] <;> rfl
+  | _ => simp [st_bind, saveErrors_strict strict, runP, unP, restoreErrors_none, st_pure]
 
 end Control
 
@@ -884,18 +888,47 @@ def rowWorld : World RowStore := ⟨NoFailure, ErrLog.ErrLog 0 [], IS.empty, 0, 
 noncomputable def rowMany (p : P Unit RowStore Unit) : P Unit RowStore (List Unit) :=
   manyMemo (fun _ => repSlot rowTable) "S*1" p
 
+-- The rows run the definitions: the literal is matched by the kernel, and
+-- the suffixes are unfolded one offset at a time.
+theorem row_null_empty : IS.null IS.empty = true := by simp [IS.null, IS.empty]
+theorem row_union_empty : IS.union IS.empty IS.empty = IS.empty := by
+  funext x; simp [IS.union, IS.empty]
+theorem row_size_a : "a".utf8ByteSize = 1 := by decide
+theorem row_size_aa : "aa".utf8ByteSize = 2 := by decide
+theorem row_size_b : "b".utf8ByteSize = 1 := by decide
+theorem row_b0 : lit.matchesAt "a" ("b" : Text) 0 = false := by decide +kernel
+theorem row_aa0 : lit.matchesAt "a" ("aa" : Text) 0 = true := by decide +kernel
+theorem row_aa1 : lit.matchesAt "a" ("aa" : Text) 1 = true := by decide +kernel
+theorem row_aa2 : lit.matchesAt "a" ("aa" : Text) 2 = false := by decide +kernel
+
+local macro "row_simp" : tactic => `(tactic| simp [rowMany, manyMemo, suffixes, rowCtx, defaultConfig,
+  rowTable, repSlot, readSTRef, writeSTRef, modifySTRef', storeRef, rowWorld, IM.empty, IM.lookup, IM.insert,
+  evalBody, countEval, when, saveErrors, ctxFail, ctxDeps, failRef, depsRef, unP, labeled, labeledWith, lit,
+  failAt, restoreErrors, maybe, mergeFail, newErrors, bumpEntries, logUndo, ctxLogs, logsRef, labeledWith.l,
+  T.pack, fmapP, replay, appendSlice, noErrors, lit.n, TU.lengthWord8, st_bind, st_pure, st_map,
+  row_null_empty, row_union_empty, row_size_a, row_size_aa, row_size_b, row_b0, row_aa0, row_aa1, row_aa2])
+
+local macro "row_run" : tactic => `(tactic| (row_simp; repeat (first
+  | (rw [suffixesSuffix]; row_simp)
+  | (rw [suffixesStep]; row_simp))))
+
 /-- Row "`manyMemo` in a context with `cfgMemo` off" (I1). -/
 theorem adr0142_i1_off_runs_many (input : Text) (i : Nat) :
     rowMany (lit "a" "'a'") { rowCtx input with ctxConfig := { defaultConfig with cfgMemo := false } } i =
-      many (iteration "S*1" (lit "a" "'a'")) { rowCtx input with ctxConfig := { defaultConfig with cfgMemo := false } } i := by
-  sorry
+      many (iteration "S*1" (lit "a" "'a'")) { rowCtx input with ctxConfig := { defaultConfig with cfgMemo := false } } i :=
+  manyMemo_off _ _ _ rfl i
 
 /-- Row "`manyMemo` on an empty slot" (I2, I3): it evaluates the suffix and
 stores it. -/
 theorem adr0142_i2_empty_slot_evaluates :
     ∃ w e, rowMany (lit "a" "'a'") (rowCtx "aa") 0 rowWorld = some (Ok 2 [(), ()], w) ∧
       IM.lookup 0 (rowTable.get w) = some e := by
-  sorry
+  apply Exists.intro; apply Exists.intro
+  constructor
+  · row_run
+    rfl
+  · row_simp
+    rfl
 
 /-- Row "a second `manyMemo` at the same offset" (I2): it returns the entry
 it stored, with the same result, and leaves the table as it was. -/
@@ -903,20 +936,33 @@ theorem adr0142_i2_second_call_replays :
     ∃ w1 w2, rowMany (lit "a" "'a'") (rowCtx "aa") 0 rowWorld = some (Ok 2 [(), ()], w1) ∧
       rowMany (lit "a" "'a'") (rowCtx "aa") 0 w1 = some (Ok 2 [(), ()], w2) ∧
       rowTable.get w2 = rowTable.get w1 := by
-  sorry
+  apply Exists.intro; apply Exists.intro
+  refine ⟨?_, ?_, ?_⟩
+  · row_run
+    rfl
+  · row_run
+    rfl
+  · rfl
 
 /-- Row "an empty match (the first iteration fails)" (I2, I3): the empty list,
 and the entry of the empty suffix. -/
 theorem adr0142_i3_empty_match_stores :
     ∃ w f errs d, rowMany (lit "a" "'a'") (rowCtx "b") 0 rowWorld = some (Ok 0 [], w) ∧
       IM.lookup 0 (rowTable.get w) = some (Entry.Entry (Ok 0 []) f errs d) := by
-  sorry
+  apply Exists.intro; apply Exists.intro; apply Exists.intro; apply Exists.intro
+  constructor
+  · row_run
+    rfl
+  · row_simp
+    exact ⟨rfl, rfl, rfl⟩
 
 /-- Row "a label thrown inside the repetition" (I2): the throw is the result. -/
 theorem adr0142_i2_label_passes :
     ∃ w, rowMany (labeled "x" none (lit "a" "'a'")) (rowCtx "b") 0 rowWorld =
       some (Throw 0 "x" none, w) := by
-  sorry
+  apply Exists.intro
+  row_run
+  rfl
 
 end Adr0142Rows
 
