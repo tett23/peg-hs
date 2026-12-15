@@ -446,6 +446,13 @@ theorem invariant2_failed_import_rejected (missingModule : D)
   | nil => exact absurd rfl notNil
   | cons e es => exact ⟨_, rfl⟩
 
+-- `missingHighlights` is empty exactly when every rule name of `%highlight`
+-- is defined.
+theorem missingHighlights_nil (name : R → String) (missing : L → String → D)
+    (highlights : List (L × String)) (rules : List R) :
+    missingHighlights name missing highlights rules = [] ↔ ∀ h ∈ highlights, h.2 ∈ rules.map name := by
+  simp [missingHighlights, List.filter_eq_nil_iff]
+
 -- Root ADR 0140 restates this with the highlights: `merge` succeeds exactly
 -- when no name is defined twice and every rule name of `%highlight` is defined.
 theorem invariant2_merge_ok_iff (name : R → String) (file : R → Nat) (refs : R → List String)
@@ -455,7 +462,19 @@ theorem invariant2_merge_ok_iff (name : R → String) (file : R → Nat) (refs :
     (∃ out, merge name file refs duplicate missing locationLE highlights rootRules directiveNames
         rules = .ok out) ↔
       (rules.map name).Nodup ∧ ∀ h ∈ highlights, h.2 ∈ rules.map name := by
-  sorry
+  have scan := invariant2_duplicate_scan name duplicate [] rules
+  have miss := missingHighlights_nil name missing highlights rules
+  unfold merge
+  constructor
+  · rintro ⟨out, h⟩
+    split at h
+    · rename_i hnil
+      obtain ⟨h1, h2⟩ := List.append_eq_nil_iff.mp hnil
+      exact ⟨(scan.mp h1).1, miss.mp h2⟩
+    · cases h
+  · rintro ⟨nd, hs⟩
+    rw [scan.mpr ⟨nd, by simp⟩, miss.mpr hs]
+    exact ⟨_, rfl⟩
 
 -- Invariant 2: acceptance is exactly no library root, every import read, no
 -- name defined twice and (root ADR 0140) every rule name of `%highlight`
@@ -477,7 +496,36 @@ theorem invariant2_resolve_ok_iff (isLibrary : Bool) (missingModule : D)
         (∀ h ∈ highlights, h.2 ∈ (rootRules ++ libs.flatten).map name) ∧
         out = (rootRules ++ libs.flatten).filter
           (kept name file refs rootRules directiveNames (rootRules ++ libs.flatten)) := by
-  sorry
+  cases isLibrary
+  · simp only [resolve, Bool.false_eq_true, ite_false, true_and]
+    generalize hxs : readAll inFile relocate noSuchFile notALibrary lookupLibrary 1 imports = xs
+    constructor
+    · intro h
+      split at h
+      · rename_i libs hp
+        have allOk := (invariant2_partition_errors_nil xs).mp (by rw [hp])
+        have eq := partition_ok xs allOk
+        rw [hp] at eq
+        refine ⟨libs, eq, ?_⟩
+        have scan := invariant2_duplicate_scan name duplicate [] (rootRules ++ libs.flatten)
+        have miss := missingHighlights_nil name missing highlights (rootRules ++ libs.flatten)
+        unfold merge at h
+        split at h
+        · rename_i hnil
+          cases h
+          obtain ⟨h1, h2⟩ := List.append_eq_nil_iff.mp hnil
+          exact ⟨(scan.mp h1).1, miss.mp h2, rfl⟩
+        · cases h
+      · cases h
+    · rintro ⟨libs, rfl, nodup, hs, rfl⟩
+      rw [partition_map_ok]
+      simp only
+      have scan := invariant2_duplicate_scan name duplicate [] (rootRules ++ libs.flatten)
+      have miss := missingHighlights_nil name missing highlights (rootRules ++ libs.flatten)
+      unfold merge
+      rw [scan.mpr ⟨nodup, by simp⟩, miss.mpr hs]
+      rfl
+  · simp [resolve]
 
 -- Every rule of the root is kept, and a library rule is kept when the root
 -- rules or the directive names reach it.
@@ -515,7 +563,10 @@ theorem adr0140_i2_resolve_highlight_ok_iff (isLibrary : Bool) (missingModule : 
         out = (rootRules ++ libs.flatten).filter
           (kept name file refs rootRules (directiveNames ++ highlights.map Prod.snd)
             (rootRules ++ libs.flatten)) := by
-  sorry
+  unfold resolveHighlight
+  exact invariant2_resolve_ok_iff isLibrary missingModule rootRules
+    (directiveNames ++ highlights.map Prod.snd) highlights imports lookupLibrary inFile relocate
+    noSuchFile notALibrary missing locationLE name file refs duplicate out
 
 end
 
@@ -539,24 +590,26 @@ def exLibrary : List ExRule := [("Foo", 1, [])]
 -- succeeds and drops it.
 theorem adr0140_i2_highlight_from_library :
     exMerge [(3, "Foo")] [] exRoot exLibrary = .ok exRoot := by
-  sorry
+  simp [exMerge, merge, missingHighlights, duplicateDiagnostics, kept, reachable, reachableGo, exRoot,
+    exLibrary, refsOf, lookupRule]
 
 -- The same input with `Foo` among the directive names
 -- (`resolveHighlightImports`) keeps it.
 theorem adr0140_i2_highlight_retained :
     exMerge [(3, "Foo")] ["Foo"] exRoot exLibrary = .ok (exRoot ++ exLibrary) := by
-  sorry
+  simp [exMerge, merge, missingHighlights, duplicateDiagnostics, kept, reachable, reachableGo, exRoot,
+    exLibrary, refsOf, lookupRule]
 
 -- Neither the root nor the library defines `Foo`.
 theorem adr0140_i2_highlight_missing :
     exMerge [(3, "Foo")] [] exRoot [] = .error [(3, "undefined rule Foo in %highlight")] := by
-  sorry
+  simp [exMerge, merge, missingHighlights, duplicateDiagnostics, exRoot]
 
 -- A duplicate and a missing highlight are both reported, in the order of
 -- their locations.
 theorem adr0140_i2_errors_sorted :
     exMerge [(3, "Foo")] [] exRoot [("Start", 1, [])] =
       .error [(0, "duplicate definition of Start"), (3, "undefined rule Foo in %highlight")] := by
-  sorry
+  simp [exMerge, merge, missingHighlights, duplicateDiagnostics, exRoot]
 
 end PegHs.ImportResolution
