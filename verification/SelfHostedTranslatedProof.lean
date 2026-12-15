@@ -83,6 +83,7 @@ theorem invariant1_translated_file_value (fuel : Nat) :
             HsPegRt.bind (HsPegRt.labeledMessage label msg none
               (HsPegRt.choice [HsPegRt.bind (HsPegRt.notP HsPegRt.anyChar) fun _ => HsPegRt.pure ()]))
               fun _ => HsPegRt.pure v]) := by
-  sorry
+  simp only [peg'rule'File]
+  exact ⟨_, _, _, _, by with_reducible rfl⟩
 
 end SelfHostedTranslated
