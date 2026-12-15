@@ -95,6 +95,7 @@ import AssembleBindings
 import NestedBindings
 import ImportResolution
 import LabelPropagation
+import StrictLabelObservation
 import LabelCheckTheorems
 import HsPrelude
 import InfiniteHeadProof
@@ -353,6 +354,7 @@ def auditedModules : List Lean.Name := [
   `LabelCheckTermination,
   `LabelCheckTheorems,
   `LabelPropagation,
+  `StrictLabelObservation,
   `LabelsBridge,
   `LabelsBridgeCheck,
   `LabelsBridgeSim,
