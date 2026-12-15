@@ -14,7 +14,7 @@ def verbatimRest : List Char → List Char
   | c :: cs => if verbatimEnd (c :: cs) then c :: cs else verbatimRest cs
 
 def verbatimChar (mode : Bool) : Body :=
-  .seq (.notAhead (.terminal (if mode then 10 else 9))) (.terminal (if mode then 11 else 10))
+  .seq (.notAhead (.terminal (if mode then 13 else 9))) (.terminal (if mode then 14 else 10))
 
 private theorem one (mode : Bool) (input pre xs : List Char) (env : Env)
     (cursor : input = pre ++ xs) :
@@ -23,8 +23,8 @@ private theorem one (mode : Bool) (input pre xs : List Char) (env : Env)
        | [] => .fail
        | c :: cs => if verbatimEnd (c :: cs) then .fail else .ok cs.length {env with resultDepth := 0}) := by
   let ctx := context mode input
-  have close : ctx.terms (if mode then 10 else 9) = some (.lit ['}', '%']) := by cases mode <;> rfl
-  have any : ctx.terms (if mode then 11 else 10) = some .any := by cases mode <;> rfl
+  have close : ctx.terms (if mode then 13 else 9) = some (.lit ['}', '%']) := by cases mode <;> rfl
+  have any : ctx.terms (if mode then 14 else 10) = some .any := by cases mode <;> rfl
   have source : ctx.input = pre ++ xs := by rw [← cursor]; cases mode <;> rfl
   have oracle (term : Terminal) := invariant1_oracle_at_cursor (term := term) source (remaining := xs.length) rfl
   change runFuel ctx 4 (verbatimChar mode) xs.length env = _
@@ -76,11 +76,11 @@ theorem invariant1_verbatim_scan (mode : Bool) (pre xs : List Char) (env : Env) 
 
 -- Connect the two sets of site numbers to the body extracted from each file.
 theorem invariant1_verbatim_rule_shape (mode : Bool) (input : List Char) :
-    (context mode input).rules 11 =
-      .seq (.terminal (if mode then 9 else 8))
-        (.seq (.bind 3 "l" (.call 11 3))
+    (context mode input).rules (if mode then 15 else 11) =
+      .seq (.terminal (if mode then 12 else 8))
+        (.seq (.bind 3 "l" (.call (if mode then 14 else 11) (if mode then 7 else 3)))
           (.seq (.bind 4 "b" (.capture (.star (verbatimChar mode))))
-            (.label "verbatim" (some "unterminated %{ block") (.terminal (if mode then 12 else 11))))) := by
+            (.label "verbatim" (some "unterminated %{ block") (.terminal (if mode then 15 else 11))))) := by
   cases mode <;> rfl
 
 #print axioms invariant1_verbatim_scan

@@ -69,8 +69,9 @@ theorem terminal_star_ignores_env (ctx : Inputs) (fuel site remaining : Nat)
 theorem actual_inlineSp_ignores_env (syntaxMode : Bool) (input : List Char)
     (fuel remaining : Nat) (left right : Env) :
     let ctx := MetaExecution.context syntaxMode input
-    status (runFuel ctx fuel (ctx.rules 7) remaining left) =
-      status (runFuel ctx fuel (ctx.rules 7) remaining right) := by
+    let rule := if syntaxMode then 11 else 7
+    status (runFuel ctx fuel (ctx.rules rule) remaining left) =
+      status (runFuel ctx fuel (ctx.rules rule) remaining right) := by
   cases syntaxMode with
   | false =>
       change status (runFuel (MetaExecution.peg input) fuel
@@ -83,13 +84,13 @@ theorem actual_inlineSp_ignores_env (syntaxMode : Bool) (input : List Char)
       exact terminal_star_ignores_env _ fuel 5 remaining left right
   | true =>
       change status (runFuel (MetaExecution.syntaxPeg input) fuel
-        (MetaTerminal2.environmentBody 7) remaining left) =
+        (MetaTerminal2.environmentBody 11) remaining left) =
         status (runFuel (MetaExecution.syntaxPeg input) fuel
-          (MetaTerminal2.environmentBody 7) remaining right)
-      have body : MetaTerminal2.environmentBody 7 = .star (.terminal 6) := by
+          (MetaTerminal2.environmentBody 11) remaining right)
+      have body : MetaTerminal2.environmentBody 11 = .star (.terminal 9) := by
         decide +kernel
       rw [body]
-      exact terminal_star_ignores_env _ fuel 6 remaining left right
+      exact terminal_star_ignores_env _ fuel 9 remaining left right
 
 #print axioms actual_inlineSp_ignores_env
 

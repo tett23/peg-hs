@@ -14,14 +14,14 @@ private def wsWindow47 : List Char := ['\n', '\n', 'F']
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
 private theorem wsObserved47 (mode : Bool) :
-    runFuel (context mode wsWindow47) 512 (.call 3 4) wsWindow47.length {} =
+    runFuel (context mode wsWindow47) 512 (.call 3 (if mode then 8 else 4)) wsWindow47.length {} =
       some (.ok 1 {}) := by
   cases mode <;> decide +kernel
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 0 in
 private theorem wsFits47 (mode : Bool) :
-    readsFit (context mode wsWindow47) 512 (.call 3 4) wsWindow47.length {} = true := by
+    readsFit (context mode wsWindow47) 512 (.call 3 (if mode then 8 else 4)) wsWindow47.length {} = true := by
   cases mode <;> decide +kernel
 
 set_option maxRecDepth 20000
@@ -59,7 +59,7 @@ theorem invariant1_verbatim_item47 (mode : Bool) (pre rest : List Char) :
   have inputEq : beforeWs ++ (wsWindow47 ++ rest) = pre ++ '%' :: '{' :: xs := by
     simp [beforeWs, xs, tail, wsWindow47, List.append_assoc]
   rw [inputEq] at lifted
-  have ws : Derives (context mode (pre ++ '%' :: '{' :: xs)) (.call 3 4)
+  have ws : Derives (context mode (pre ++ '%' :: '{' :: xs)) (.call 3 (if mode then 8 else 4))
       tail.length {} (.ok ('F' :: rest).length {}) := by
     simpa [tail, wsWindow47, Reply.shift, Nat.add_assoc, Nat.add_comm,
       Nat.add_left_comm] using lifted

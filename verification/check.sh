@@ -168,7 +168,7 @@ reject_mutation() {
 reject_mutation Peg 's/^File <- Ws TopItem\* (!\.) \^top$/File <- Ws TopItem*/' 'fileExpr ws item'
 reject_mutation PegRules 's/^Verbatim <-.*/Verbatim <- Here/' 'run (ruleTopItem rest) []'
 reject_mutation PegSyntax 's/^TopItem <- \&\. /TopItem <- /' 'run (ruleTopItem rest) []'
-reject_mutation PegRules 's/^Ws <-.*/Ws <- ./' 'run (ruleWs rest) []'
+reject_mutation PegRules 's/^Ws <-.*/Ws <- SpaceChar \/ Comment/' 'run (ruleWs rest) []'
 "${CABAL:-cabal}" exec -v0 -- runghc-9.10.3 -iverification -package=peg-grammar \
   verification/ExtractSignatures.hs \
   packages/peg-grammar/grammar/Peg.hpeg \
