@@ -570,22 +570,407 @@ theorem bindingReferenceErrors_e :
 /-- A repetition of the model, embedded (root ADR 0140). -/
 def eRep (rp : CheckGroups.Repetition) : CheckTranslated.Repetition := .Repetition rp.name rp.memoised
 
+/-! ## Repetitions (root ADR 0140) -/
+
+section Sets
+variable {α : Type} [BEq α] [LawfulBEq α]
+
+theorem hs_member_insert (x y : α) (s : HsSet α) :
+    HsSet.member x (HsSet.insert y s) = (HsSet.member x s || y == x) := by
+  unfold HsSet.insert
+  split
+  · rename_i h
+    by_cases e : y = x
+    · subst e; simp [h]
+    · simp [e]
+  · simp [HsSet.member, List.any_append]
+
+theorem hs_member_union (x : α) (a b : HsSet α) :
+    HsSet.member x (HsSet.union a b) = (HsSet.member x a || HsSet.member x b) := by
+  unfold HsSet.union
+  obtain ⟨bs⟩ := b
+  induction bs generalizing a with
+  | nil => simp [HsSet.member]
+  | cons y ys ih =>
+    simp only [List.foldl_cons]
+    rw [ih, hs_member_insert]
+    simp only [HsSet.member, List.any_cons, Bool.or_assoc]
+
+theorem hs_member_unions (x : α) (ss : List (HsSet α)) :
+    HsSet.member x (HsSet.unions ss) = ss.any (HsSet.member x ·) := by
+  unfold HsSet.unions
+  have : ∀ acc : HsSet α, HsSet.member x (ss.foldl HsSet.union acc) =
+      (HsSet.member x acc || ss.any (HsSet.member x ·)) := by
+    induction ss with
+    | nil => simp
+    | cons s ss ih => intro acc; simp [ih, hs_member_union, Bool.or_assoc]
+  rw [this]; simp [HsSet.member, HsSet.empty]
+
+theorem hs_member_fromList (x : α) (xs : List α) :
+    HsSet.member x (HsSet.fromList xs) = xs.contains x := by
+  unfold HsSet.fromList
+  have : ∀ acc : HsSet α, HsSet.member x (xs.foldl (fun s y => HsSet.insert y s) acc) =
+      (HsSet.member x acc || xs.contains x) := by
+    induction xs with
+    | nil => simp
+    | cons y ys ih =>
+      intro acc
+      simp only [List.foldl_cons, ih, hs_member_insert, List.contains_cons, Bool.or_assoc]
+      cases h : (y == x) <;> cases h' : (x == y) <;> simp_all [beq_iff_eq]
+  rw [this]; simp [HsSet.member]
+
+end Sets
+
+theorem setEq_insert {s : HsSet String} {L : List String} (h : SetEq s L) (y : String) :
+    SetEq (HsSet.insert y s) (L ++ [y]) := by
+  intro x
+  rw [hs_member_insert, h x]
+  by_cases e : x = y
+  · simp_all
+  · have e' : ¬ y = x := fun h => e h.symm
+    simp_all
+
+
+theorem names_e (c : Loc × String) :
+    SetEq (CheckTranslated.ruleRepetitions.names_198 (eLocated c))
+      (CheckGroups.codeVarNames (oracleE g ty).codeVariables c) := by
+  intro x
+  obtain ⟨l, s⟩ := c
+  simp only [eLocated, CheckTranslated.ruleRepetitions.names_198, CheckGroups.codeVarNames, oracleE,
+    HsList.concatMap]
+  rw [hs_member_fromList]
+  congr 1
+  induction CheckTranslated.Peg_Grammar_codeVariables (eLoc l) s with
+  | nil => rfl
+  | cons v vs ih => cases v; simp [pLocated, ih]
+
+theorem unions_setEq {β : Type} (F : β → HsSet String) (G : β → List String) :
+    ∀ (as : List β), (∀ a ∈ as, SetEq (F a) (G a)) → SetEq (HsSet.unions (as.map F)) (as.flatMap G) := by
+  intro as h x
+  rw [hs_member_unions]
+  induction as with
+  | nil => rfl
+  | cons a as ih =>
+    simp only [List.map_cons, List.any_cons, List.flatMap_cons, List.contains_append]
+    rw [h a (by simp) x, ih (fun b hb => h b (by simp [hb]))]
+
+mutual
+theorem codeNames_e : ∀ e : Expr,
+    SetEq (CheckTranslated.ruleRepetitions.codeNames_185 (eExpr e))
+      (CheckGroups.codeNames (oracleE g ty).codeVariables e)
+  | .lit .. | .cls .. | .any | .template .. => by
+    intro x
+    simp [eExpr, CheckTranslated.ruleRepetitions.codeNames_185, CheckGroups.codeNames, HsSet.member,
+      HsSet.empty]
+  | .pred _ c => by
+    simp only [eExpr]
+    rw [CheckTranslated.ruleRepetitions.codeNames_185, CheckGroups.codeNames]
+    exact names_e g ty c
+  | .ref _ _ as => by
+    simp only [eExpr]
+    rw [CheckTranslated.ruleRepetitions.codeNames_185, CheckGroups.codeNames, List.map_map]
+    exact unions_setEq _ _ as (fun c _ => names_e g ty c)
+  | .star x | .plus x | .opt x | .and x | .not x | .capture x | .discard x | .label _ x _ => by
+    simp only [eExpr]
+    rw [CheckTranslated.ruleRepetitions.codeNames_185, CheckGroups.codeNames]
+    exact codeNames_e x
+  | .group alts => by
+    simp only [eExpr]
+    rw [CheckTranslated.ruleRepetitions.codeNames_185, CheckGroups.codeNames]
+    intro x
+    rw [hs_member_unions]
+    exact altsNames_any x alts
+termination_by e => sizeOf e
+decreasing_by all_goals simp_wf <;> omega
+theorem altsNames_any (x : String) : ∀ alts : List (List Item),
+    (HsList.concatMap (fun is => HsList.concatMap
+      (fun i => [CheckTranslated.ruleRepetitions.codeNames_185 (CheckTranslated.Item.itemExpr i)]) is)
+      (eAlts alts)).any (HsSet.member x ·) =
+      (CheckGroups.codeNames.alts (oracleE g ty).codeVariables alts).contains x
+  | [] => by simp [eAlts, HsList.concatMap, CheckGroups.codeNames.alts]
+  | a :: as => by
+    simp only [eAlts, HsList.concatMap, List.flatMap_cons, List.any_append, CheckGroups.codeNames.alts,
+      List.contains_append]
+    rw [← itemsNames_any x a, ← altsNames_any x as]
+    rfl
+termination_by as => sizeOf as
+decreasing_by all_goals simp_wf <;> omega
+theorem itemsNames_any (x : String) : ∀ is : List Item,
+    (HsList.concatMap
+      (fun i => [CheckTranslated.ruleRepetitions.codeNames_185 (CheckTranslated.Item.itemExpr i)])
+      (eItems is)).any (HsSet.member x ·) =
+      (CheckGroups.codeNames.items (oracleE g ty).codeVariables is).contains x
+  | [] => by simp [eItems, HsList.concatMap, CheckGroups.codeNames.items]
+  | (l, b, e) :: is => by
+    simp only [eItems, HsList.concatMap, List.flatMap_cons, List.any_append, CheckGroups.codeNames.items,
+      List.contains_append, CheckBridgeValues.itemExpr_mk, List.any_cons, List.any_nil, Bool.or_false]
+    rw [codeNames_e e x, ← itemsNames_any x is]
+    rfl
+termination_by is => sizeOf is
+decreasing_by all_goals simp_wf <;> omega
+end
+
+theorem mem_of_setEq {a : HsSet String} {A : List String} (h : SetEq a A) (x : String) :
+    x ∈ a.elems ↔ x ∈ A := by
+  have := h x
+  rw [CheckBridgeGroups.member_eq] at this
+  simpa [List.contains_iff_mem] using congrArg (· = true) this
+
+theorem disjoint_setEq {a b : HsSet String} {A B : List String} (ha : SetEq a A) (hb : SetEq b B) :
+    HsSet.disjoint a b = A.all (fun v => !B.contains v) := by
+  unfold HsSet.disjoint HsSet.null HsSet.intersection
+  rw [Bool.eq_iff_iff]
+  simp only [List.isEmpty_iff, List.filter_eq_nil_iff, List.all_eq_true,
+    Bool.not_eq_eq_eq_not, Bool.not_true]
+  constructor
+  · intro h v hv
+    have := h v ((mem_of_setEq ha v).mpr hv)
+    rw [hb v] at this
+    simpa using this
+  · intro h v hv
+    rw [hb v]
+    simpa using h v ((mem_of_setEq ha v).mp hv)
+
+mutual
+theorem inExpr_e (V : List String) (vis : HsSet String) (hv : SetEq vis V) : ∀ e : Expr,
+    CheckTranslated.ruleRepetitions.inExpr_172 vis (eExpr e) =
+      CheckGroups.repFree (oracleE g ty).codeVariables V e
+  | .lit .. | .cls .. | .any | .template .. | .ref .. | .pred .. => by
+    simp [eExpr, CheckTranslated.ruleRepetitions.inExpr_172, CheckGroups.repFree]
+  | .star x | .plus x => by
+    simp only [eExpr]
+    rw [CheckTranslated.ruleRepetitions.inExpr_172, CheckGroups.repFree,
+      disjoint_setEq hv (codeNames_e g ty x), inExpr_e V vis hv x]
+  | .opt x | .and x | .not x | .capture x | .discard x | .label _ x _ => by
+    simp only [eExpr]
+    rw [CheckTranslated.ruleRepetitions.inExpr_172, CheckGroups.repFree]
+    exact inExpr_e V vis hv x
+  | .group alts => by
+    simp only [eExpr]
+    rw [CheckTranslated.ruleRepetitions.inExpr_172, CheckGroups.repFree]
+    exact altsIn_e V vis hv alts
+termination_by e => sizeOf e
+decreasing_by all_goals simp_wf <;> omega
+theorem altsIn_e (V : List String) (vis : HsSet String) (hv : SetEq vis V) : ∀ alts : List (List Item),
+    HsList.concat (HsList.concatMap (fun is => HsList.concatMap
+      (fun i => [CheckTranslated.ruleRepetitions.inExpr_172 vis (CheckTranslated.Item.itemExpr i)]) is)
+      (eAlts alts)) =
+      CheckGroups.repFree.alts (oracleE g ty).codeVariables V alts
+  | [] => by simp [eAlts, HsList.concatMap, HsList.concat, CheckGroups.repFree.alts]
+  | a :: as => by
+    simp only [eAlts, HsList.concatMap, List.flatMap_cons, HsList.concat, List.flatten_append,
+      CheckGroups.repFree.alts]
+    rw [← itemsIn_e V vis hv a, ← altsIn_e V vis hv as]
+    rfl
+termination_by as => sizeOf as
+decreasing_by all_goals simp_wf <;> omega
+theorem itemsIn_e (V : List String) (vis : HsSet String) (hv : SetEq vis V) : ∀ is : List Item,
+    HsList.concat (HsList.concatMap
+      (fun i => [CheckTranslated.ruleRepetitions.inExpr_172 vis (CheckTranslated.Item.itemExpr i)])
+      (eItems is)) =
+      CheckGroups.repFree.items (oracleE g ty).codeVariables V is
+  | [] => by simp [eItems, HsList.concatMap, HsList.concat, CheckGroups.repFree.items]
+  | (l, b, e) :: is => by
+    simp only [eItems, HsList.concatMap, List.flatMap_cons, HsList.concat, List.flatten_append,
+      CheckGroups.repFree.items, CheckBridgeValues.itemExpr_mk, List.flatten_cons, List.flatten_nil,
+      List.append_nil]
+    rw [inExpr_e V vis hv e, ← itemsIn_e V vis hv is]
+    rfl
+termination_by is => sizeOf is
+decreasing_by all_goals simp_wf <;> omega
+end
+
+/-- The repetitions of the items of an alternative, each with the names
+bound at the top on its left. -/
+def goRep (vars : Loc → String → List (Loc × String)) (V : List String) : List Item → List Bool
+  | [] => []
+  | (_, b, e) :: is => CheckGroups.repFree vars V e ++ goRep vars (V ++ b.toList) is
+
+theorem bind_setEq {vis : HsSet String} {V : List String} (hv : SetEq vis V) (l : TLoc) (b : Option String)
+    (x : TExpr) :
+    SetEq (CheckTranslated.ruleRepetitions.bind__171 vis (.Item l b x)) (V ++ b.toList) := by
+  cases b with
+  | none => simpa [CheckTranslated.ruleRepetitions.bind__171, HsBase.maybe] using hv
+  | some n => simpa [CheckTranslated.ruleRepetitions.bind__171, HsBase.maybe] using setEq_insert hv n
+
+theorem scan_e : ∀ (is : List Item) (vis : HsSet String) (V : List String), SetEq vis V →
+    HsList.concat (HsList.concatMap (fun p => [CheckTranslated.ruleRepetitions.inExpr_172 p.1
+      (CheckTranslated.Item.itemExpr p.2)])
+      (List.zip (List.scanl (fun s i => CheckTranslated.ruleRepetitions.bind__171 s i) vis (eItems is))
+        (eItems is))) =
+      goRep (oracleE g ty).codeVariables V is
+  | [], _, _, _ => by simp [eItems, HsList.concatMap, HsList.concat, goRep]
+  | (l, b, e) :: is, vis, V, hv => by
+    simp only [eItems, List.scanl_cons, List.zip_cons_cons, HsList.concatMap, List.flatMap_cons,
+      HsList.concat, List.flatten_append, List.flatten_cons, List.flatten_nil, List.append_nil,
+      CheckBridgeValues.itemExpr_mk, goRep]
+    rw [inExpr_e g ty V vis hv e]
+    congr 1
+    exact scan_e is _ _ (bind_setEq hv (eLoc l) b (eExpr e))
+
+theorem pre_e (vars : Loc → String → List (Loc × String)) : ∀ (is pre : List Item),
+    (PegHs.LabelCheck.indexed pre.length is).flatMap (fun p =>
+      CheckGroups.repFree vars (((pre ++ is).take p.1).filterMap (fun i => i.2.1)) p.2.2.2) =
+      goRep vars (pre.filterMap (fun i => i.2.1)) is
+  | [], _ => by simp [PegHs.LabelCheck.indexed, goRep]
+  | (l, b, e) :: is, pre => by
+    simp only [PegHs.LabelCheck.indexed, List.flatMap_cons, goRep, List.take_left]
+    congr 1
+    have h := pre_e vars is (pre ++ [(l, b, e)])
+    simp only [List.length_append, List.length_singleton, List.append_assoc, List.singleton_append,
+      List.filterMap_append] at h
+    rw [h]
+    cases b <;> rfl
+
+theorem alternative_e (a : CheckGroups.Alt) :
+    CheckTranslated.ruleRepetitions.alternative_170 (eAlt a) =
+      CheckGroups.altRepFree (oracleE g ty).codeVariables a := by
+  unfold CheckTranslated.ruleRepetitions.alternative_170 CheckGroups.altRepFree
+  have h0 : SetEq (HsSet.empty : HsSet String) [] := fun x => by simp [HsSet.member, HsSet.empty]
+  have := scan_e g ty a.items HsSet.empty [] h0
+  have hp := pre_e (oracleE g ty).codeVariables a.items []
+  simp only [List.length_nil, List.nil_append, List.filterMap_nil] at hp
+  rw [hp, ← this]
+  rfl
+
+theorem zipWithFrom_eq {α β : Type} (f : Int → α → β) : ∀ (n : Nat) (xs : List α),
+    HsList.zipWithFrom f (n : Int) xs = (PegHs.LabelCheck.indexed n xs).map (fun p => f p.1 p.2)
+  | _, [] => rfl
+  | n, x :: xs => by
+    simp only [HsList.zipWithFrom, PegHs.LabelCheck.indexed, List.map_cons]
+    rw [← zipWithFrom_eq f (n + 1) xs]
+    rfl
+
+theorem show_e (k : Nat) : HsText.pack (HsInt.«show» (Int.ofNat k)) = toString k := by
+  have := CheckBridgeValues.showT_eq k
+  simpa [CheckTranslated.showT, CheckGroups.showT] using this
+
+theorem memoised_e (a : CheckTranslated.Analysis) (r : CheckGroups.Rule) :
+    HsBase.ne (CheckTranslated.ruleMemoisation (G g ty) a (eRule ty r))
+      CheckTranslated.Memoisation.NotMemoised = !(g.noMemo.map Prod.snd).contains r.name := by
+  have he : HsList.elem (eRule ty r).ruleName
+      (List.map CheckTranslated.Located.unLoc (G g ty).grammarNoMemo) =
+      (g.noMemo.map Prod.snd).contains r.name := by
+    show HsList.elem r.name (List.map CheckTranslated.Located.unLoc (g.noMemo.map eLocated)) = _
+    rw [CheckBridgeGroups.elem_eq, List.map_map]
+    rfl
+  unfold CheckTranslated.ruleMemoisation
+  rw [he]
+  cases (g.noMemo.map Prod.snd).contains r.name
+  · simp only [Bool.false_eq_true, ite_false, Bool.not_false]
+    split <;> (try split) <;> rfl
+  · rfl
+
+theorem excluded_e (r : CheckGroups.Rule) (k : Nat) :
+    HsSet.notMember (HsInt.toInteger (Int.ofNat k))
+      (HsSet.fromList (HsList.concatMap (fun ν => match ν with
+        | (name, n) => if HsBase.eq (CheckTranslated.Located.unLoc name) (eRule ty r).ruleName then [n] else [])
+        (G g ty).grammarNoMemoRepeats)) =
+      !((g.noMemoRepeats.filter fun x => x.2.1 == r.name).map fun x => x.2.2).contains k := by
+  unfold HsSet.notMember
+  rw [hs_member_fromList]
+  congr 1
+  show (HsList.concatMap _ (g.noMemoRepeats.map eRepeat)).contains (Int.ofNat k) = _
+  induction g.noMemoRepeats with
+  | nil => rfl
+  | cons x xs ih =>
+    obtain ⟨l, n, m⟩ := x
+    simp only [List.map_cons, HsList.concatMap, List.flatMap_cons, List.contains_append, List.filter_cons]
+    simp only [HsList.concatMap] at ih
+    rw [ih]
+    by_cases h : n = r.name
+    · subst h
+      simp [eRepeat, eLocated, HsBase.eq, eRule, CheckTranslated.Located.unLoc, CheckTranslated.Rule.ruleName]
+      by_cases hk : k = m
+      · simp [hk]
+      · have : (k == m) = false := by simpa using hk
+        have h2 : decide ((k : Int) = (m : Int)) = false :=
+          decide_eq_false (fun e => hk (by omega))
+        simp only [this, h2]
+    · simp [eRepeat, eLocated, HsBase.eq, eRule, CheckTranslated.Located.unLoc, CheckTranslated.Rule.ruleName, h]
+
 /-- Root ADR 0140: the translated `ruleRepetitions` is the model's, embedded,
 for every analysis: `ruleMemoisation g an r /= NotMemoised` reads only
 `%nomemo`. -/
 theorem ruleRepetitions_e (a : CheckTranslated.Analysis) (an : CheckGroups.Analysis) (r : CheckGroups.Rule) :
     CheckTranslated.ruleRepetitions (G g ty) a (eRule ty r) =
       (CheckGroups.ruleRepetitions (oracleE g ty).codeVariables g an r).map eRep := by
-  sorry
+  unfold CheckTranslated.ruleRepetitions CheckGroups.ruleRepetitions
+  have halts : HsList.concatMap (fun x => CheckTranslated.ruleRepetitions.alternative_170 x)
+      (CheckTranslated.Rule.ruleAlts (eRule ty r)) =
+      r.alts.flatMap (CheckGroups.altRepFree (oracleE g ty).codeVariables) := by
+    show HsList.concatMap _ (r.alts.map eAlt) = _
+    simp only [HsList.concatMap, List.flatMap_map, alternative_e g ty]
+  simp only []
+  rw [halts, show (1 : Int) = ((1 : Nat) : Int) from rfl, zipWithFrom_eq, List.map_map]
+  apply List.map_congr_left
+  intro ⟨k, free⟩ _
+  simp only [Function.comp, CheckTranslated.ruleRepetitions.repetition_166, eRep, HsText.append,
+    HsBase.and, memoised_e g ty a r, String.append_assoc]
+  rw [show ((k : Nat) : Int) = Int.ofNat k from rfl, show_e, excluded_e g ty r k, Bool.and_assoc]
+  rfl
+
+theorem lookup_zipFrom_e : ∀ (L : List CheckGroups.Repetition) (n k : Nat),
+    HsList.lookup (Int.ofNat k) (HsList.zipFrom (n : Int) (L.map eRep)) =
+      ((PegHs.LabelCheck.indexed n L).lookup k).map eRep
+  | [], _, _ => rfl
+  | x :: xs, n, k => by
+    simp only [List.map_cons, HsList.zipFrom, HsList.lookup, PegHs.LabelCheck.indexed, List.lookup]
+    by_cases h : k = n
+    · subst h; simp
+    · have h1 : ((n : Int) == Int.ofNat k) = false := by simp; omega
+      have h2 : (k == n) = false := by simpa using h
+      simp only [h1, h2, Bool.false_eq_true, ite_false]
+      have := lookup_zipFrom_e xs (n + 1) k
+      simpa using this
+
+theorem noMemoRepeatError_e (n : Nat) (fr : CheckGroups.Rule) (name : String) (k : Nat) :
+    CheckTranslated.checkRules.noMemoRepeatError_393 n (G g ty) (eRule ty fr) name (Int.ofNat k) =
+      CheckGroups.noMemoRepeatError (oracleE g ty).codeVariables g
+        (CheckGroups.analysisOf g fr (oracleE g ty)) name k := by
+  unfold CheckTranslated.checkRules.noMemoRepeatError_393 CheckGroups.noMemoRepeatError
+  simp only []
+  rw [CheckBridgeFix.lookup_ruleMap]
+  cases CheckGroups.lookupRule g.rules name with
+  | none => simp [HsText.append, String.append_assoc]
+  | some r =>
+    simp only [Option.map_some]
+    have hw : CheckTranslated.checkRules.withoutOverrides_392 (G g ty) =
+        G { g with noMemoRepeats := [] } ty := rfl
+    rw [hw, ruleRepetitions_e { g with noMemoRepeats := [] } ty _
+      (CheckGroups.analysisOf g fr (oracleE g ty)) r,
+      show (1 : Int) = ((1 : Nat) : Int) from rfl, lookup_zipFrom_e]
+    have ho : (oracleE { g with noMemoRepeats := [] } ty).codeVariables = (oracleE g ty).codeVariables := rfl
+    rw [ho]
+    cases (PegHs.LabelCheck.indexed 1 (CheckGroups.ruleRepetitions (oracleE g ty).codeVariables
+      { g with noMemoRepeats := [] } (CheckGroups.analysisOf g fr (oracleE g ty)) r)).lookup k with
+    | none =>
+      simp only [Option.map_none, HsText.append, show_e, CheckGroups.showT, String.append_assoc]
+    | some rep =>
+      cases hm : rep.memoised <;>
+        simp [eRep, HsBase.not, hm, HsText.append, String.append_assoc,
+          CheckTranslated.Repetition.repetitionMemoised, CheckTranslated.Repetition.repetitionName]
 
 /-- The repetitions excluded from memoisation (ADR 0129, root ADR 0140): the
 group of the translation is the model's, embedded. -/
-theorem nomemoRepeatErrors_e (hnodup : (g.rules.map (·.name)).Nodup) (fr : CheckGroups.Rule) (n : Nat)
-    (hn : g.rules.length + 2 ≤ n) :
+theorem nomemoRepeatErrors_e (n : Nat) (fr : CheckGroups.Rule) :
     CheckTranslated.checkRules.nomemoRepeatErrors_387 n (G g ty) (eRule ty fr) =
       (CheckGroups.nomemoRepeatErrors (oracleE g ty).codeVariables g
         (CheckGroups.analysisOf g fr (oracleE g ty))).map eDiag := by
-  sorry
+  unfold CheckTranslated.checkRules.nomemoRepeatErrors_387 CheckGroups.nomemoRepeatErrors
+  show HsList.concatMap _ (g.noMemoRepeats.map eRepeat) = _
+  induction g.noMemoRepeats with
+  | nil => rfl
+  | cons x xs ih =>
+    obtain ⟨l, name, k⟩ := x
+    simp only [List.map_cons, HsList.concatMap, List.flatMap_cons, List.filterMap_cons] at ih ⊢
+    rw [ih]
+    simp only [eRepeat, eLocated]
+    rw [noMemoRepeatError_e g ty n fr name k]
+    cases CheckGroups.noMemoRepeatError (oracleE g ty).codeVariables g
+      (CheckGroups.analysisOf g fr (oracleE g ty)) name k <;> simp [eDiag_diag]
+
+
 
 /-- The fuel from which `errors` agrees with the model. -/
 def bound (fr : CheckGroups.Rule) : Nat := CheckBridgeFix.reachBound g fr + g.rules.length + 2
@@ -600,7 +985,7 @@ theorem errors_e (hnodup : (g.rules.map (·.name)).Nodup) (fr : CheckGroups.Rule
     repetitionErrors_e g ty n (by omega), altErrors_e, bindingReferenceErrors_e, constructorErrors_e,
     paramLrErrors_e g ty hnodup n (by omega), CheckBridgeGroups.syntaxNameErrors_e, hygieneErrors_e,
     CheckBridgeGroups.languageErrors_e, nomemoErrors_e g ty hnodup n (by omega),
-    nomemoRepeatErrors_e g ty hnodup fr n (by omega), syntaxErrors_e, recoverErrors_e]
+    nomemoRepeatErrors_e g ty n fr, syntaxErrors_e, recoverErrors_e]
   simp only [CheckGroups.errors, CheckGroups.groups, HsList.append, List.flatten_cons, List.flatten_nil,
     List.append_nil, List.map_append]
 
@@ -713,7 +1098,7 @@ theorem adr0140_i4_row :
           (fun _ => "()"))) =
       (errs (CheckGroups.check (CheckGroups.adr0140Grammar [] [(⟨0, 2, 16⟩, "Foo", 1)] [(⟨0, 3, 12⟩, "Foo")] [])
         (oracleE (CheckGroups.adr0140Grammar [] [(⟨0, 2, 16⟩, "Foo", 1)] [(⟨0, 3, 12⟩, "Foo")] [])
-          (fun _ => "()")))).map (·.map eDiag)) := by
-  sorry
+          (fun _ => "()")))).map (·.map eDiag)) :=
+  adr0140_i4_check_with_directives _ _ (by simp [CheckGroups.adr0140Grammar])
 
 end PegHs.CheckTranslatedProof
