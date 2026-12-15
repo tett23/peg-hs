@@ -219,6 +219,19 @@ inductive Entry (α : Type) where
 abbrev Table (σ α : Type) := Ref σ (IntMap (Entry α))
 abbrev ArgTable (σ κ α : Type) := Ref σ (IntMap (Map κ (Entry α)))
 
+-- The tables of the suffixes of a repetition (root ADR 0122, modelled by
+-- root ADR 0142). In Haskell, `RepTable s` and `RepArgTable s k` hold
+-- `Entry Any`, so that the generator need not write the type of the values,
+-- and the combinators trust, through unsafeCoerce, that a table is used by
+-- a single repetition. Here the type of the values is a parameter: the
+-- single repetition is stated as a type, and Entry Any with unsafeCoerce is
+-- the typed entry. Since the model has one parameter more than the source,
+-- ExtractRuntimeCore.hs does not compare these two with the source
+-- declarations; TranslateHaskell.hs takes the type of the values from the
+-- one manyMemo or skipManyMemo that uses the table, and stops otherwise.
+abbrev RepTable (σ α : Type) := Ref σ (IntMap (Entry α))
+abbrev RepArgTable (σ κ α : Type) := Ref σ (IntMap (Map κ (Entry α)))
+
 -- R4
 def posAt (_ : Ctx ρ) (i : Nat) : Pos := i
 

@@ -69,9 +69,12 @@
 --   is rejected.
 -- - The runtime of generated parsers, Peg.Runtime.Internal: each name of the
 --   table `runtimeFunctions` is the definition of the same name of
---   HsPegRuntime.lean (rule H16), and its types `P`, `Table`, `ArgTable` and
---   `Span` those of the translated runtime; any other name of the module is
---   rejected. A do-block in `P` binds with its (>>=), also for (>>).
+--   HsPegRuntime.lean (rule H16), and its types `P`, `Table`, `ArgTable`,
+--   `RepTable`, `RepArgTable` and `Span` those of the translated runtime;
+--   any other name of the module is rejected. A repetition table, a field
+--   of the store, takes the type of its values from the one manyMemo or
+--   skipManyMemo that uses it (root ADR 0142). A do-block in `P` binds with
+--   its (>>=), also for (>>).
 -- - Hints: "extern MODULE:NAMESPACE" takes the types and functions of MODULE
 --   from an earlier translation in NAMESPACE; "import MODULE" imports a Lean
 --   module; "noncomputable section" wraps the translation in one.
@@ -232,7 +235,14 @@ data G = G
   , gBefore :: M.Map String String -- Lean name without the line -> lemmas before the definition
   , gCaseVariables :: Bool -- a case of a local variable matches the variable (hint "case variables")
   , gExtern :: M.Map String String -- module -> namespace of its earlier translation
+  , gRepUses :: M.Map String [RepUse] -- store field -> the repetitions that use it (root ADR 0142)
+  , gRepField :: Maybe String -- the store field whose type is being translated
   }
+
+-- A call of manyMemo or skipManyMemo of the runtime that names a table of
+-- the store: the runtime function, and the type `a` of its parser
+-- `P r s a`, when the typechecker recorded it.
+data RepUse = RepUse String (Maybe Type)
 
 qual :: Name -> String
 qual n = modOf n ++ "." ++ occ n
@@ -253,7 +263,8 @@ leanType g ty0 = go ty0
       | TyConApp tc args <- ty, modOf (tyConName tc) == runtimeModule = do
           as' <- mapM go args
           let n = occ (tyConName tc)
-          maybe (badN ("the runtime type " ++ n ++ " outside the table")) pure (runtimeType n as')
+          value <- if n `elem` ["RepTable", "RepArgTable"] then (: []) <$> repValue g n else pure []
+          maybe (badN ("the runtime type " ++ n ++ " outside the table")) pure (runtimeType n (as' ++ value))
       | TyConApp tc _ <- ty, isTypeSynonymTyCon tc, Just ty' <- coreView ty = go ty'
       | (tvs@(_ : _), body) <- splitForAllTyCoVars ty = do
           b <- go body
@@ -532,6 +543,9 @@ runtimeType n as = case (n, as) of
   ("P", [r, s, a]) -> Just (appT "PegHs.RuntimeCore.P" [r, s, a])
   ("Table", [s, a]) -> Just (appT "PegHs.RuntimeCore.Table" [s, a])
   ("ArgTable", [s, k, a]) -> Just (appT "PegHs.RuntimeCore.ArgTable" [s, k, a])
+  -- The type of the values, the last argument, comes from repValue.
+  ("RepTable", [s, a]) -> Just (appT "PegHs.RuntimeCore.RepTable" [s, a])
+  ("RepArgTable", [s, k, a]) -> Just (appT "PegHs.RuntimeCore.RepArgTable" [s, k, a])
   ("Span", []) -> Just "PegHs.GeneratedRuntimeForms.Span"
   _ -> Nothing
   where
@@ -541,7 +555,52 @@ runtimeFunctions :: [String]
 runtimeFunctions =
   [ "choice", "lit", "cls", "anyChar", "many", "skipMany", "optional", "skipOptional", "andP", "notP"
   , "labeled", "labeledMessage", "memo", "memoArg", "capture", "predicate", "withCol", "getOffset", "spanFrom"
+  , "manyMemo", "skipManyMemo", "repSlot", "repArgSlot"
   ]
+
+-- The type of the values of a repetition table of the store (root ADR
+-- 0142). The runtime's RepTable and RepArgTable do not record it; the model
+-- has it as a parameter. It is taken from the single manyMemo (a list of the
+-- values of its parser) or skipManyMemo (Unit) that uses the field; a table
+-- outside a field of the store, or a field that no repetition or several
+-- repetitions use, stops the translation.
+repValue :: G -> String -> X String
+repValue g n = case gRepField g of
+  Nothing -> badN ("the runtime type " ++ n ++ " outside a field of the store")
+  Just f -> case M.findWithDefault [] f (gRepUses g) of
+    [RepUse "manyMemo" (Just a)] -> do
+      a' <- leanType g {gRepField = Nothing} a
+      pure ("(List " ++ a' ++ ")")
+    [RepUse "skipManyMemo" _] -> pure "Unit"
+    [RepUse o Nothing] -> badN ("no type for the parser of the " ++ o ++ " of the repetition table " ++ f)
+    uses -> badN ("the repetition table " ++ f ++ " is used by " ++ show (length uses) ++ " repetitions, not one")
+
+-- The calls of manyMemo and skipManyMemo in a module, by the names of the
+-- module that their first argument (the slot) mentions. A call that is not
+-- applied to its three arguments counts as a use without a type.
+repUsesOf :: String -> M.Map RealSrcSpan Type -> HsGroup GhcRn -> M.Map String [RepUse]
+repUsesOf modName exprTypes grp =
+  M.fromListWith (flip (++))
+    [ (occ m, [RepUse o (elemType as)])
+    | (o, as) <- calls grp
+    , sel : _ <- [as]
+    , m <- nub (namesIn sel)
+    , modOf m == modName
+    , not (isInternalName m)
+    ]
+  where
+    calls :: Data a => a -> [(String, [LHsExpr GhcRn])]
+    calls x = case cast x of
+      Just (e :: LHsExpr GhcRn)
+        | (L _ (HsVar _ (L _ n)), as) <- spine e
+        , modOf n == runtimeModule
+        , occ n `elem` ["manyMemo", "skipManyMemo"] ->
+            (occ n, as) : concatMap calls as
+      _ -> concat (gmapQ calls x)
+    elemType as = case as of
+      [_, _, L l _] | RealSrcSpan r _ <- locA l, Just t <- M.lookup r exprTypes
+                    , Just (_, [_, _, a]) <- splitTyConApp_maybe t -> Just a
+      _ -> Nothing
 
 runtimeName :: String -> Maybe String
 runtimeName o
@@ -1490,7 +1549,7 @@ emitTypes g = do
         if null new
           then pure seen
           else do
-            forM_' new $ \tc -> forM_' (tyConDataCons tc) $ \dc -> mapM_ (leanType g . scaledThing) (dataConOrigArgTys dc)
+            forM_' new $ \tc -> forM_' (tyConDataCons tc) $ \dc -> fieldTypes g dc
             loop (S.union seen (S.fromList [qual (tyConName tc) | tc <- new]))
   _ <- loop S.empty
   tcs <- M.filter (\tc -> not (M.member (modOf (tyConName tc)) (gExtern g))) <$> io (readIORef (gTyCons g))
@@ -1507,7 +1566,7 @@ emitTypes g = do
           header = unwords (tname : ["(" ++ p ++ " : Type)" | p <- params])
           self = if null params then tname else "(" ++ unwords (tname : params) ++ ")"
       cons <- forM (tyConDataCons tc) $ \dc -> do
-        args <- mapM (leanType g . scaledThing) (dataConOrigArgTys dc)
+        args <- fieldTypes g dc
         pure ("  | " ++ sanitize (occ (dataConName dc)) ++ " : " ++ concatMap (++ " → ") args ++ self)
       pure ("inductive " ++ header ++ " where\n" ++ unlines cons)
     let eqs = [tc | tc <- group, S.member (qual (tyConName tc)) (gEqTypes g)]
@@ -1525,7 +1584,7 @@ emitTypes g = do
           self = let q = gNamespace g ++ "." ++ tname in if null params then q else "(" ++ unwords (q : params) ++ ")"
           implicit = concat ["{" ++ p ++ " : Type} " | p <- params]
           n = length fs
-      tys <- mapM (leanType g . scaledThing) (dataConOrigArgTys dc)
+      tys <- fieldTypes g dc
       when (not (null fs) && length (tyConDataCons tc) /= 1) (badN ("a record with several constructors: " ++ tname))
       pure
         [ "def " ++ tname ++ "." ++ sanitize f ++ " " ++ implicit ++ ": " ++ self ++ " → " ++ t ++ "\n  | " ++ gNamespace g ++ "." ++ tname ++ "." ++ sanitize (occ (dataConName dc)) ++ " " ++ unwords [if j == i then "x" else "_" | j <- [0 .. n - 1]] ++ " => x\n"
@@ -1551,6 +1610,15 @@ emitTypes g = do
     pure (body ++ [inh ++ "\n"] ++ map (++ "\n") beq ++ accessors ++ diagLocs)
   where
     forM_' xs f = mapM_ f xs
+
+-- The types of the fields of a constructor; a field of a record is known by
+-- its name, for the type of the values of a repetition table (repValue).
+fieldTypes :: G -> DataCon -> X [String]
+fieldTypes g dc =
+  sequence
+    (zipWith (\f t -> leanType g {gRepField = f} t)
+      (map (Just . occ . flSelector) (dataConFieldLabels dc) ++ repeat Nothing)
+      (map scaledThing (dataConOrigArgTys dc)))
 
 tyConsOf :: Type -> [String]
 tyConsOf t = case splitTyConApp_maybe (expandTypeSynonyms t) of
@@ -2013,6 +2081,8 @@ run libdir srcdir file namespace hintsFile roots = do
           , gBefore = before
           , gCaseVariables = caseVariables
           , gExtern = externs
+          , gRepUses = repUsesOf modName exprTypes renamed
+          , gRepField = Nothing
           }
   -- Types: collect the type constructors of every definition's type first,
   -- so that constructors and fields are known while translating bodies.
