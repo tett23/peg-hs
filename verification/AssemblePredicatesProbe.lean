@@ -37,6 +37,10 @@ def kindName : Kind → String
   | .templateMismatch => "templateMismatch"
   | .reservedParameter => "reservedParameter"
   | .reservedBinding => "reservedBinding"
+  | .invalidHighlight => "invalidHighlight"
+  | .duplicateHighlight => "duplicateHighlight"
+  | .invalidNoMemoRepeat => "invalidNoMemoRepeat"
+  | .duplicateNoMemoRepeat => "duplicateNoMemoRepeat"
 
 def sortStrings (xs : List String) : List String := xs.mergeSort (fun a b => decide (a ≤ b))
 

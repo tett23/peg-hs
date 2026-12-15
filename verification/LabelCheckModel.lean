@@ -102,10 +102,26 @@ structure Grammar where
   other : List String
   deriving Repr
 
+-- A piece of a message, as `MessagePart` of Peg.Grammar: a position stays
+-- a `place` until the message is rendered (root ADR 0138).
+inductive MessagePart where
+  | words : String → MessagePart
+  | place : Loc → MessagePart
+  deriving DecidableEq, Repr
+
 structure Diagnostic where
   loc : Loc
-  msg : String
+  msg : List MessagePart
   deriving DecidableEq, Repr
+
+-- `lineColumn` of Peg.Grammar.
+def lineColumn (l : Loc) : String := toString l.line ++ ":" ++ toString l.col
+
+-- `renderMessage` of Peg.Grammar.
+def renderMessage (display : Loc → String) (parts : List MessagePart) : String :=
+  String.join (parts.map fun
+    | .words t => t
+    | .place l => display l)
 
 def findLast {α : Type} (xs : List (String × α)) (n : String) : Option α :=
   xs.foldl (fun acc p => if p.1 == n then some p.2 else acc) none
@@ -1112,8 +1128,8 @@ def knownFails (ctx : Ctx) (matched rest : List Item) : Bool :=
 
 inductive Verdict where
   | safe
-  | mayReject (why : String)
-  | unchecked (why : String)
+  | mayReject (why : List MessagePart)
+  | unchecked (why : List MessagePart)
   deriving DecidableEq, Repr
 
 def andAlso : Verdict → Verdict → Verdict
@@ -1144,6 +1160,8 @@ def allOf : List M → M
     | none => none
     | some (v, s') => if v = .safe then allOf as s' else some (v, s')
 
+-- How the reasons wrote a position before root ADR 0138 (`l.line:l.col`);
+-- adr0138_i5_render_matches_legacy compares the rendered reasons with it.
 def showLoc (l : Loc) : String := toString l.line ++ ":" ++ toString l.col
 
 def beforeItems (ctx : Ctx) (prefix' : List Item) (k : CharSet) : CharSet :=
@@ -1185,7 +1203,7 @@ def ruleFailed (ctx : Ctx) (R : Rec) (rule : String) (pre : List Item) (lifts : 
 def ruleSucceeded (ctx : Ctx) (R : Rec) (rule : String) (k : CharSet) : M :=
   if ctx.recovery.contains rule then ret .safe
   else if ctx.entries.contains rule && k.meets endOfInput then
-    ret (.mayReject ("the input can end after the rule " ++ rule ++ ", which is an entry"))
+    ret (.mayReject [.words ("the input can end after the rule " ++ rule ++ ", which is an entry")])
   else allOf ((callersOf ctx rule).map fun s => R.succeeded s.rule s.frames k)
 
 -- The body of failed, after the visit, with pre and k replaced as in its where clause.
@@ -1202,14 +1220,14 @@ def failedBody (ctx : Ctx) (R : Rec) (rule : String) (fs : List Frame) (pre : Li
       let m := commonPrefix matched a'
       let rest' := a'.drop m
       if (possible (seqAbs ctx.pass rest')).meets (kAt m) && !knownFails ctx (matched.drop m) rest' then
-        Verdict.mayReject ("the alternative at " ++ showLoc al ++ " can match")
+        Verdict.mayReject [.words "the alternative at ", .place al, .words " can match"]
       else .safe
     let laterCheck := fun (p : Nat × Loc × List Item) =>
       if commonPrefix items p.2.2 > j then Verdict.safe
       else ((expansions ctx expandDepth matched p.2.2).map (compareWith p.2.1)).foldr andAlso .safe
     if body && ctx.otherLr.contains rule && ctx.growing rule i then
-      ret (.unchecked ("it is in a growing alternative of " ++ rule ++
-        ", which takes part in indirect or hidden left recursion"))
+      ret (.unchecked [.words ("it is in a growing alternative of " ++ rule ++
+        ", which takes part in indirect or hidden left recursion")])
     else match (later.map laterCheck).foldr andAlso .safe with
       | .safe => if growingAlt then R.succeeded rule [] (kAt 1) else R.failed rule rest (matched, lifts) k
       | v => ret v
@@ -1226,7 +1244,7 @@ def failedBody (ctx : Ctx) (R : Rec) (rule : String) (fs : List Frame) (pre : Li
 def succeededBody (ctx : Ctx) (R : Rec) (rule : String) (fs : List Frame) (k : CharSet) : M :=
   let again := fun (x : Expr) (l : Loc) (rest : List Frame) =>
     if (possible (exprAbs ctx.pass x)).meets k then
-      ret (.mayReject ("the repetition at " ++ showLoc l ++ " can continue"))
+      ret (.mayReject [.words "the repetition at ", .place l, .words " can continue"])
     else R.succeeded rule rest k
   match fs with
   | .seq items j :: .alts as' i body :: rest =>
@@ -1240,11 +1258,11 @@ def succeededBody (ctx : Ctx) (R : Rec) (rule : String) (fs : List Frame) (k : C
             (fun p => R.succeeded rule [.seq p.2.2 0, .alts as' p.1 true] k'))
       else R.succeeded rule rest k'
     if body && ctx.otherLr.contains rule && ctx.growing rule i then
-      ret (.unchecked ("it reaches a growing alternative of " ++ rule ++
-        ", which takes part in indirect or hidden left recursion"))
+      ret (.unchecked [.words ("it reaches a growing alternative of " ++ rule ++
+        ", which takes part in indirect or hidden left recursion")])
     else match after with
       | next :: _ =>
-        if a.consume.meets k then ret (.mayReject ("the parse can continue at " ++ showLoc (itemLoc next)))
+        if a.consume.meets k then ret (.mayReject [.words "the parse can continue at ", .place (itemLoc next)])
         else allOf ([R.failed rule (.seq items (j + 1) :: .alts as' i body :: rest) ([], 0) k] ++
           ((List.range' (j + 2) (items.length - (j + 2))).map
             (fun m => R.failed rule (.seq items m :: .alts as' i body :: rest) ([], 0) everything)) ++
@@ -1253,8 +1271,8 @@ def succeededBody (ctx : Ctx) (R : Rec) (rule : String) (fs : List Frame) (k : C
   | .star x l :: rest => again x l rest
   | .plus x l :: rest => again x l rest
   | .opt :: rest => R.succeeded rule rest k
-  | .and l :: _ => ret (.mayReject ("the lookahead at " ++ showLoc l ++ " can match"))
-  | .not l :: _ => ret (.mayReject ("the lookahead at " ++ showLoc l ++ " can match"))
+  | .and l :: _ => ret (.mayReject [.words "the lookahead at ", .place l, .words " can match"])
+  | .not l :: _ => ret (.mayReject [.words "the lookahead at ", .place l, .words " can match"])
   | .label :: rest => R.succeeded rule rest k
   | .capture :: rest => R.succeeded rule rest k
   | [] => ruleSucceeded ctx R rule k
@@ -1288,10 +1306,10 @@ def startSet (ctx : Ctx) (x : Expr) : CharSet := everything.minus (exprAbs ctx.p
 def verdictFuel (ctx : Ctx) (n : Nat) (rule : String) (fs : List Frame) (x : Expr) : Option Verdict :=
   ((run ctx n).failed rule fs ([], 0) (startSet ctx x) []).map (·.1)
 
-def verdictMessage (name : String) : Verdict → Option String
+def verdictMessage (name : String) : Verdict → Option (List MessagePart)
   | .safe => none
-  | .mayReject why => some ("the label " ++ name ++ " may reject valid input: where it fails, " ++ why)
-  | .unchecked why => some ("the label " ++ name ++ " cannot be checked: " ++ why)
+  | .mayReject why => some (.words ("the label " ++ name ++ " may reject valid input: where it fails, ") :: why)
+  | .unchecked why => some (.words ("the label " ++ name ++ " cannot be checked: ") :: why)
 
 -- labelWarnings, for a function that gives the verdict on a label.
 def labelWarningsWith (keyOf : Nat → List Item → String) (verdict : Ctx → String → List Frame → Expr → Verdict)

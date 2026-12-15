@@ -11,7 +11,8 @@ names :: [String] -> String -> String -> IO String
 names source prefix suffix = case [rest | line <- source, Just rest <- [stripPrefix prefix line]] of
   [rest] -> case reads rest :: [([String], String)] of
     [(xs, tailText)] | tailText == suffix -> do
-      unless (all (\x -> not (null x) && all isAsciiLower x) xs) (die "unsupported directive name")
+      unless (all (\x -> not (null x) && all (\c -> isAsciiLower c || c == '-') x) xs)
+        (die "unsupported directive name")
       pure (show xs)
     _ -> die ("unsupported name list or guard after " ++ prefix)
   _ -> die ("missing or repeated assembler clause " ++ prefix)

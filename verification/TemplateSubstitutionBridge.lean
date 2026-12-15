@@ -64,17 +64,17 @@ theorem pArgs_map (args : List Expr) : pArgs args = args.map pExpr := by
   | cons e rest ih => simp [pArgs, ih]
 
 theorem root_adr0097_i2_substitution_refines (e : Expr) :
-    ∀ sub, pExpr (substituteAlt.expr_303 sub e) = TemplateSubstitution.substitute (pSub sub) false (pExpr e) ∧
-      pExpr (substituteAlt.passed_318 sub e) = TemplateSubstitution.substitute (pSub sub) true (pExpr e) := by
+    ∀ sub, pExpr (substituteAlt.expr_304 sub e) = TemplateSubstitution.substitute (pSub sub) false (pExpr e) ∧
+      pExpr (substituteAlt.passed_319 sub e) = TemplateSubstitution.substitute (pSub sub) true (pExpr e) := by
   refine (measure (fun x : Expr => sizeOf x)).wf.induction
     (C := fun e => ∀ sub,
-      pExpr (substituteAlt.expr_303 sub e) = TemplateSubstitution.substitute (pSub sub) false (pExpr e) ∧
-      pExpr (substituteAlt.passed_318 sub e) = TemplateSubstitution.substitute (pSub sub) true (pExpr e)) e ?_
+      pExpr (substituteAlt.expr_304 sub e) = TemplateSubstitution.substitute (pSub sub) false (pExpr e) ∧
+      pExpr (substituteAlt.passed_319 sub e) = TemplateSubstitution.substitute (pSub sub) true (pExpr e)) e ?_
   intro e ih sub
-  have exprPart : pExpr (substituteAlt.expr_303 sub e) =
+  have exprPart : pExpr (substituteAlt.expr_304 sub e) =
       TemplateSubstitution.substitute (pSub sub) false (pExpr e) := by
     have step (x : Expr) (smaller : sizeOf x < sizeOf e) := ih x smaller sub
-    cases e <;> simp only [substituteAlt.expr_303, pExpr, TemplateSubstitution.substitute]
+    cases e <;> simp only [substituteAlt.expr_304, pExpr, TemplateSubstitution.substitute]
     all_goals first
       | (congr 1; exact (step _ (by simp <;> omega)).1)
       | skip
@@ -82,13 +82,13 @@ theorem root_adr0097_i2_substitution_refines (e : Expr) :
       cases args with
       | nil =>
         cases found : HsMap.lookup n sub with
-        | none => simp [substituteAlt.expr_303, pSub, pExpr, TemplateSubstitution.substitute, found]
+        | none => simp [substituteAlt.expr_304, pSub, pExpr, TemplateSubstitution.substitute, found]
         | some pair =>
           rcases pair with ⟨p, arg⟩
           cases flag : HsMaybe.isJust p.templateParamType <;>
-            simp [substituteAlt.expr_303, pSub, TemplateSubstitution.substitute, found, flag] <;>
+            simp [substituteAlt.expr_304, pSub, TemplateSubstitution.substitute, found, flag] <;>
             split <;> simp_all [pExpr]
-      | cons arg rest => simp [substituteAlt.expr_303, pExpr, TemplateSubstitution.substitute]
+      | cons arg rest => simp [substituteAlt.expr_304, pExpr, TemplateSubstitution.substitute]
     case EGroup alts =>
       congr 1
       simp only [pAlts_map, List.map_map, Function.comp_def]
@@ -99,7 +99,7 @@ theorem root_adr0097_i2_substitution_refines (e : Expr) :
       intro item itemIn
       cases item with
       | Item l b x =>
-        simp only [substituteAlt.item_302, Item.itemBind, Item.itemExpr]
+        simp only [substituteAlt.item_303, Item.itemBind, Item.itemExpr]
         congr 1
         apply (step x ?_).1
         have outer := List.sizeOf_lt_of_mem itemsIn
@@ -117,19 +117,19 @@ theorem root_adr0097_i2_substitution_refines (e : Expr) :
       simp
       omega
   refine ⟨exprPart, ?_⟩
-  cases e <;> try simpa only [substituteAlt.passed_318, pExpr, TemplateSubstitution.substitute] using exprPart
+  cases e <;> try simpa only [substituteAlt.passed_319, pExpr, TemplateSubstitution.substitute] using exprPart
   case ERef l n args =>
     cases args with
     | nil =>
       cases found : HsMap.lookup n sub with
-      | none => simp [substituteAlt.passed_318, substituteAlt.expr_303, pSub, pExpr,
+      | none => simp [substituteAlt.passed_319, substituteAlt.expr_304, pSub, pExpr,
           TemplateSubstitution.substitute, found]
       | some pair =>
         rcases pair with ⟨p, arg⟩
-        simp [substituteAlt.passed_318, pSub, pExpr, TemplateSubstitution.substitute, found] <;>
+        simp [substituteAlt.passed_319, pSub, pExpr, TemplateSubstitution.substitute, found] <;>
           split <;> simp_all [pExpr]
     | cons arg rest =>
-      simpa only [substituteAlt.passed_318, pExpr, TemplateSubstitution.substitute, List.map_cons] using exprPart
+      simpa only [substituteAlt.passed_319, pExpr, TemplateSubstitution.substitute, List.map_cons] using exprPart
 
 theorem root_adr0097_i2_alt_items_refine (sub : HsMap String (TemplateParam × Expr)) (a : Alt) :
     pItems (substituteAlt sub a).altItems =
@@ -140,15 +140,15 @@ theorem root_adr0097_i2_alt_items_refine (sub : HsMap String (TemplateParam × E
   intro item _
   cases item with
   | Item l b e =>
-    simp only [substituteAlt.item_302, Item.itemBind, Item.itemExpr]
+    simp only [substituteAlt.item_303, Item.itemBind, Item.itemExpr]
     exact congrArg (fun x => (b, x)) (root_adr0097_i2_substitution_refines e sub).1
 
 theorem root_adr0097_i2_item_fields_preserved (sub : HsMap String (TemplateParam × Expr)) (i : Item) :
-    (substituteAlt.item_302 sub i).itemLoc = i.itemLoc ∧
-      (substituteAlt.item_302 sub i).itemBind = i.itemBind := by
+    (substituteAlt.item_303 sub i).itemLoc = i.itemLoc ∧
+      (substituteAlt.item_303 sub i).itemBind = i.itemBind := by
   constructor
-  · simp [substituteAlt.item_302, Item.itemLoc]
-  · simp [substituteAlt.item_302, Item.itemBind]
+  · simp [substituteAlt.item_303, Item.itemLoc]
+  · simp [substituteAlt.item_303, Item.itemBind]
 
 theorem root_adr0097_i2_alt_fields_preserved (sub : HsMap String (TemplateParam × Expr)) (a : Alt) :
     (substituteAlt sub a).altLoc = a.altLoc ∧

@@ -43,6 +43,14 @@ The warnings (ADR 0028, ADR 0029, ADR 0087, ADR 0088):
   a recovery rule stops there; the input may end after an entry; a lookahead
   around a label decides the other way.
 
+The rendered messages (root ADR 0138):
+- `renderMessage_words`, `renderMessage_verdictMessage`: a reason of words
+  alone renders to its words, and a warning renders to its preamble followed
+  by its rendered reason.
+- `adr0138_i5_render_matches_legacy`: at the five places that write a
+  position in a reason, the reason rendered with `lineColumn` is the text
+  that the check wrote with `showLoc` before the reasons kept positions.
+
 Rejection (ADR 0097 invariant 2):
 - `werror_rejects_iff`, `labels_reject_with_diagnostic`: labels make
   `peg-hs gen` fail only with `--Werror`, and then there is at least one
@@ -404,10 +412,10 @@ any label (ADR 0029, ADR 0087). -/
 noncomputable def siteVerdict (keyOf : Nat → List Item → String) (g : Grammar) (s : Site) (x : Expr) : Verdict :=
   verdictOf (contextWith keyOf (unlabelGrammar g)) s.rule (unlabelFrames s.frames) (unlabelExpr x)
 
-theorem verdictMessage_spec (name : String) (v : Verdict) (msg : String) :
+theorem verdictMessage_spec (name : String) (v : Verdict) (msg : List MessagePart) :
     verdictMessage name v = some msg ↔
-      (∃ why, v = .mayReject why ∧ msg = "the label " ++ name ++ " may reject valid input: where it fails, " ++ why) ∨
-      (∃ why, v = .unchecked why ∧ msg = "the label " ++ name ++ " cannot be checked: " ++ why) := by
+      (∃ why, v = .mayReject why ∧ msg = .words ("the label " ++ name ++ " may reject valid input: where it fails, ") :: why) ∨
+      (∃ why, v = .unchecked why ∧ msg = .words ("the label " ++ name ++ " cannot be checked: ") :: why) := by
   cases v <;> simp [verdictMessage, eq_comm]
 
 /-- A warning is a label of the grammar, not named in %safe, whose verdict is not `safe`; it is
@@ -418,9 +426,9 @@ theorem mem_labelWarnings (keyOf : Nat → List Item → String) (g : Grammar) (
       ∃ s ∈ g.rules.flatMap sites, ∃ l x name, s.expr = .label l x name ∧
         name ∉ g.safe.map (·.2) ∧ d.loc = s.loc ∧
         ((∃ why, siteVerdict keyOf g s x = .mayReject why ∧
-            d.msg = "the label " ++ name ++ " may reject valid input: where it fails, " ++ why) ∨
+            d.msg = .words ("the label " ++ name ++ " may reject valid input: where it fails, ") :: why) ∨
          (∃ why, siteVerdict keyOf g s x = .unchecked why ∧
-            d.msg = "the label " ++ name ++ " cannot be checked: " ++ why)) := by
+            d.msg = .words ("the label " ++ name ++ " cannot be checked: ") :: why)) := by
   unfold labelWarningsBy labelWarningsWith
   simp only [List.mem_filterMap]
   constructor
@@ -457,11 +465,11 @@ theorem labelWarnings_eq_nil_iff (keyOf : Nat → List Item → String) (g : Gra
     cases hv : siteVerdict keyOf g s x with
     | safe => rfl
     | mayReject why =>
-      have := (mem_labelWarnings keyOf g ⟨s.loc, "the label " ++ name ++ " may reject valid input: where it fails, " ++ why⟩).2
+      have := (mem_labelWarnings keyOf g ⟨s.loc, .words ("the label " ++ name ++ " may reject valid input: where it fails, ") :: why⟩).2
         ⟨s, hs, l, x, name, hexpr, hsafe, rfl, Or.inl ⟨why, hv, rfl⟩⟩
       rw [h] at this; simp at this
     | unchecked why =>
-      have := (mem_labelWarnings keyOf g ⟨s.loc, "the label " ++ name ++ " cannot be checked: " ++ why⟩).2
+      have := (mem_labelWarnings keyOf g ⟨s.loc, .words ("the label " ++ name ++ " cannot be checked: ") :: why⟩).2
         ⟨s, hs, l, x, name, hexpr, hsafe, rfl, Or.inr ⟨why, hv, rfl⟩⟩
       rw [h] at this; simp at this
   · intro h
@@ -555,8 +563,8 @@ theorem verdict_unchecked_growing {ctx : Ctx} (hp : PassWF ctx.pass) {rule : Str
     {items : List Item} {j : Nat} {alts : List (Loc × List Item)} {i : Nat} {rest : List Frame}
     (hlr : ctx.otherLr.contains rule = true) (hg : ctx.growing rule i = true) (x : Expr) :
     verdictOf ctx rule (.seq items j :: .alts alts i true :: rest) x =
-      .unchecked ("it is in a growing alternative of " ++ rule ++
-        ", which takes part in indirect or hidden left recursion") := by
+      .unchecked [.words ("it is in a growing alternative of " ++ rule ++
+        ", which takes part in indirect or hidden left recursion")] := by
   apply verdictFuel_eq hp (n := 1)
   simp only [verdictFuel, run_one_failed, failedBody, hlr, hg, Bool.and_true, ↓reduceIte, ret,
     Option.map_some]
@@ -577,7 +585,7 @@ end of the input next may reject valid input (ADR 0028, ADR 0038). -/
 theorem ruleSucceeded_entry (ctx : Ctx) (R : Rec) {rule : String} (hr : ctx.recovery.contains rule = false)
     (he : ctx.entries.contains rule = true) {k : CharSet} (hk : k.meets endOfInput = true) (V : Visited) :
     ruleSucceeded ctx R rule k V =
-      some (.mayReject ("the input can end after the rule " ++ rule ++ ", which is an entry"), V) := by
+      some (.mayReject [.words ("the input can end after the rule " ++ rule ++ ", which is an entry")], V) := by
   simp only [ruleSucceeded, hr, he, hk, Bool.and_self, Bool.false_eq_true, ↓reduceIte, ret]
 
 /-- Where the labelled expression succeeds without the label inside a lookahead, the lookahead
@@ -585,10 +593,73 @@ decides the other way (ADR 0028). -/
 theorem succeeded_in_lookahead (ctx : Ctx) (R : Rec) (rule : String) (l : Loc) (rest : List Frame)
     (k : CharSet) (V : Visited) :
     succeededBody ctx R rule (.and l :: rest) k V =
-      some (.mayReject ("the lookahead at " ++ showLoc l ++ " can match"), V) ∧
+      some (.mayReject [.words "the lookahead at ", .place l, .words " can match"], V) ∧
     succeededBody ctx R rule (.not l :: rest) k V =
-      some (.mayReject ("the lookahead at " ++ showLoc l ++ " can match"), V) := by
+      some (.mayReject [.words "the lookahead at ", .place l, .words " can match"], V) := by
   constructor <;> simp [succeededBody, ret]
+
+/-! ## The rendered messages (root ADR 0138) -/
+
+theorem renderMessage_nil (display : Loc → String) : renderMessage display [] = "" := rfl
+
+theorem foldl_append_string (a : String) (l : List String) :
+    l.foldl (· ++ ·) a = a ++ l.foldl (· ++ ·) "" := by
+  induction l generalizing a with
+  | nil => simp
+  | cons x xs ih =>
+    simp only [List.foldl_cons]
+    rw [ih, ih ("" ++ x)]
+    simp [String.append_assoc]
+
+theorem renderMessage_cons (display : Loc → String) (p : MessagePart) (ps : List MessagePart) :
+    renderMessage display (p :: ps) =
+      (match p with | .words t => t | .place l => display l) ++ renderMessage display ps := by
+  cases p <;>
+  · simp only [renderMessage, String.join, List.map_cons, List.foldl_cons]
+    rw [foldl_append_string]
+    simp
+
+/-- A message of words alone renders to its words. -/
+theorem renderMessage_words (display : Loc → String) (t : String) :
+    renderMessage display [.words t] = t := by
+  simp [renderMessage_cons, renderMessage_nil]
+
+/-- The message of a warning renders to its preamble followed by the rendered reason. -/
+theorem renderMessage_verdictMessage (display : Loc → String) (name : String) (v : Verdict)
+    (msg : List MessagePart) (h : verdictMessage name v = some msg) :
+    (∃ why, v = .mayReject why ∧ renderMessage display msg =
+      "the label " ++ name ++ " may reject valid input: where it fails, " ++ renderMessage display why) ∨
+    (∃ why, v = .unchecked why ∧ renderMessage display msg =
+      "the label " ++ name ++ " cannot be checked: " ++ renderMessage display why) := by
+  rcases (verdictMessage_spec name v msg).1 h with ⟨why, hv, rfl⟩ | ⟨why, hv, rfl⟩
+  · exact Or.inl ⟨why, hv, by simp [renderMessage_cons]⟩
+  · exact Or.inr ⟨why, hv, by simp [renderMessage_cons]⟩
+
+/-- **root ADR 0138 I5.** At each of the five places where the check writes a position in a
+reason (`compareWith` of `failed`, `again` of `succeeded`, the next item of `succeeded`, and the
+`&` and `!` lookaheads of `succeeded`), the reason rendered with `lineColumn` is the text that
+the check wrote with `showLoc` before the reasons kept their positions. -/
+theorem adr0138_i5_render_matches_legacy (al l : Loc) (next : Item) :
+    renderMessage lineColumn [.words "the alternative at ", .place al, .words " can match"] =
+      "the alternative at " ++ showLoc al ++ " can match" ∧
+    renderMessage lineColumn [.words "the repetition at ", .place l, .words " can continue"] =
+      "the repetition at " ++ showLoc l ++ " can continue" ∧
+    renderMessage lineColumn [.words "the parse can continue at ", .place (itemLoc next)] =
+      "the parse can continue at " ++ showLoc (itemLoc next) ∧
+    (∀ (ctx : Ctx) (R : Rec) (rule : String) (rest : List Frame) (k : CharSet) (V : Visited),
+      ∃ why, succeededBody ctx R rule (.and l :: rest) k V = some (.mayReject why, V) ∧
+        renderMessage lineColumn why = "the lookahead at " ++ showLoc l ++ " can match") ∧
+    (∀ (ctx : Ctx) (R : Rec) (rule : String) (rest : List Frame) (k : CharSet) (V : Visited),
+      ∃ why, succeededBody ctx R rule (.not l :: rest) k V = some (.mayReject why, V) ∧
+        renderMessage lineColumn why = "the lookahead at " ++ showLoc l ++ " can match") := by
+  refine ⟨?_, ?_, ?_, fun ctx R rule rest k V => ?_, fun ctx R rule rest k V => ?_⟩
+  · simp [renderMessage_cons, renderMessage_nil, lineColumn, showLoc, String.append_assoc]
+  · simp [renderMessage_cons, renderMessage_nil, lineColumn, showLoc, String.append_assoc]
+  · simp [renderMessage_cons, renderMessage_nil, lineColumn, showLoc, String.append_assoc]
+  · exact ⟨_, (succeeded_in_lookahead ctx R rule l rest k V).1,
+      by simp [renderMessage_cons, renderMessage_nil, lineColumn, showLoc, String.append_assoc]⟩
+  · exact ⟨_, (succeeded_in_lookahead ctx R rule l rest k V).2,
+      by simp [renderMessage_cons, renderMessage_nil, lineColumn, showLoc, String.append_assoc]⟩
 
 /-! ## Rejection (ADR 0097 invariant 2) -/
 

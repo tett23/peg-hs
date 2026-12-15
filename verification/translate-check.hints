@@ -342,3 +342,19 @@ decreasing Peg_Grammar_Types_classify.unknownFix
     intro y hy
     simp [HsSet.mem_fromList, HsList.concatMap, HsBase.not, HsSet.member_eq_false] at hy
     grind
+-- ruleRepetitions: the code names and the repetitions of an expression recur
+-- into its children and into the items of the alternatives of a group.
+decreasing ruleRepetitions.codeNames
+  termination_by sizeOf $1
+  decreasing_by
+    all_goals simp_wf
+    all_goals first
+      | omega
+      | (hs_sizes [Item.itemExpr_sizeOf]; simp_all +zetaDelta; omega)
+decreasing ruleRepetitions.inExpr
+  termination_by sizeOf $2
+  decreasing_by
+    all_goals simp_wf
+    all_goals first
+      | omega
+      | (hs_sizes [Item.itemExpr_sizeOf]; simp_all +zetaDelta; omega)

@@ -16,11 +16,17 @@ SelfHosted.hs: `bindP` for a `do` sequence, `choice` for alternatives,
 `lit`, `cls` and `anyChar` for terminals, `andP` and `notP` for lookahead,
 `labeled` and `labeledMessage` for `^label`, `predicate` for a semantic
 predicate, and `nomemo` for a rule call. A repetition is the loop of
-`manyGo` and `skipManyGo`. As `many` and `skipMany` run the same action for
-every iteration, each iteration starts from the environment the loop started
-with, and only the result depth is carried. The value of a parser is the
-model's remaining input and environment, which stand for the Haskell values
-(premise M2 and the hooks of MetaExecution.lean).
+`manyGo` and `skipManyGo`, as the model's loop: each iteration takes one
+fuel, so that `exec` agrees with the model at every fuel. The generated code
+runs a repetition with `manyMemo` or `skipManyMemo` (root ADRs 0122 and
+0142); SelfHostedMemo.lean runs it so (`repP`, over `suffixes`) and shows
+that the result is the model's. As the generated repetitions run the same
+parser at every offset, each iteration starts from the environment the
+repetition started with, with no result depth, at the remaining input of its
+offset (`remAt`); the value of a suffix is where its last iteration ended
+and the largest result depth of its iterations (`RepValue`). The value of a
+parser is the model's remaining input and environment, which stand for the
+Haskell values (premise M2 and the hooks of MetaExecution.lean).
 
 `predicate` is not in the translation; it is restated here from the source
 (check-runtime-core.sh compares the source lines). The generated predicates
@@ -49,9 +55,13 @@ Premises, besides R1 to R6 of RuntimeCore.lean and RuntimeCoreProof.lean:
 
 What ties `exec` to the generated SelfHosted.hs:
 - A call in the generated code is `memo` or `memoArg`, and `exec` calls
-  `nomemo`. SelfHostedMemo.lean runs the same bodies with the tables and
-  proves that the result is the same (the cache invariant over the whole
-  store, with ScopedEnv.lean for the key of a call without arguments).
+  `nomemo`; a repetition in the generated code is `manyMemo` or
+  `skipManyMemo` with a repetition table of the store, and `exec` is the
+  loop.
+  SelfHostedMemo.lean runs the same bodies with the tables, repetition
+  tables included, and proves that the result is the same (the cache
+  invariant over the whole store, with ScopedEnv.lean for the key of a call
+  without arguments).
 - `getOffset`, `spanFrom`, `withCol`, `capture`, `optional` (here an
   alternative with the empty parser), the one-alternative `choice` around a
   rule body and a `choice` of three or more alternatives (here nested
@@ -472,6 +482,68 @@ def labelP {α : Type} (name : String) : Option String → P ρ σ α → P ρ �
 theorem labelP_eq {α : Type} (name : String) (msg : Option String) (p : P ρ σ α) :
     labelP name msg p = labeledWith plainRecovery name (msg.map T.pack) none p := by
   cases msg <;> rfl
+
+/-! ### Repetitions (root ADR 0142) -/
+
+/-- The value of the suffix of a repetition: the remaining input where its
+last iteration ended (`none` for the empty suffix) and the largest result
+depth of its iterations. -/
+abbrev RepValue := Option Nat × Nat
+
+/-- An iteration in front of a suffix. -/
+def repCons (r : Nat × Env) (rest : RepValue) : RepValue :=
+  (some (rest.1.getD r.1), max r.2.resultDepth rest.2)
+
+/-- The empty suffix. -/
+def repNil : RepValue := (none, 0)
+
+/-- The remaining input at a byte offset, the inverse of `off` on the
+positions of the input. -/
+noncomputable def remAt (input : List Char) (i : Nat) : Nat :=
+  match (List.range (input.length + 1)).find? (fun k => decide (Utf8Terminals.byteOffset input k = i)) with
+  | some k => input.length - k
+  | none => 0
+
+theorem find_range (p : Nat → Bool) (n : Nat) : ∀ m, n < m → (∀ k < m, p k = decide (k = n)) →
+    (List.range m).find? p = some n
+  | 0, h, _ => absurd h (Nat.not_lt_zero _)
+  | m + 1, h, hp => by
+    rw [List.range_succ, List.find?_append]
+    by_cases lt : n < m
+    · rw [find_range p n m lt (fun k hk => hp k (by omega))]; rfl
+    · have e : n = m := by omega
+      subst e
+      have none : (List.range n).find? p = none := by
+        rw [List.find?_eq_none]
+        intro x hx
+        simp at hx
+        rw [hp x (by omega)]; simp; omega
+      rw [none]
+      simp [hp n (by omega)]
+
+theorem remAt_off {input : List Char} {rem : Nat} (hrem : rem ≤ input.length) :
+    remAt input (off input rem) = rem := by
+  unfold remAt off
+  have same : ∀ k < input.length + 1, decide (Utf8Terminals.byteOffset input k =
+      Utf8Terminals.byteOffset input (input.length - rem)) = decide (k = input.length - rem) := by
+    intro k hk
+    by_cases e : k = input.length - rem
+    · simp [e]
+    · have ne : Utf8Terminals.byteOffset input k ≠ Utf8Terminals.byteOffset input (input.length - rem) := by
+        rcases Nat.lt_or_gt_of_ne e with lt | gt
+        · exact Nat.ne_of_lt (byteOffset_strict input _ _ lt (by omega))
+        · exact Nat.ne_of_gt (byteOffset_strict input _ _ gt (by omega))
+      simp [e, ne]
+  rw [find_range _ (input.length - rem) (input.length + 1) (by omega) same]
+  simp only
+  omega
+
+/-- A repetition of the generated code on the values of the model:
+`manyMemo` collects the values of the iterations with `(:)` and `[]`, which
+`repCons` and `repNil` fold here; with memoisation off, it is `many` of
+`iteration`, folded the same way. -/
+noncomputable def repP (sel : ρ → RepSlot σ RepValue) (p : P ρ σ (Nat × Env)) : P ρ σ RepValue :=
+  suffixes repCons repNil (fmapP (List.foldr repCons repNil) (many (iteration "rep" p))) sel "rep" p
 
 /-- The runtime parser of a body. The value is the remaining input and the
 environment of the model. -/

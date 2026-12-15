@@ -61,4 +61,4 @@ def main : IO Unit := do
   | .ok _ => IO.println "ADR 0097 I2: undefined reference: ok"
   | .error ds =>
     for (d : LabelCheck.Diagnostic) in ds do
-      IO.println s!"ADR 0097 I2: undefined reference: {d.loc.file}:{d.loc.line}:{d.loc.col} {d.msg}"
+      IO.println s!"ADR 0097 I2: undefined reference: {d.loc.file}:{d.loc.line}:{d.loc.col} {LabelCheck.renderMessage LabelCheck.lineColumn d.msg}"

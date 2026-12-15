@@ -1,6 +1,6 @@
 # ADR 0141: メタ文法の証明で、`%nomemo-repeat` の接尾辞の意味述語を扱う
 
-Status: accepted-pending
+Status: accepted
 
 ## 文脈
 

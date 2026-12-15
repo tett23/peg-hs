@@ -244,13 +244,13 @@ theorem reservedWords_eq : AssembleTranslated.Peg_Grammar_reservedWords = gramma
 
 open PegHs.AssembleValidation in
 theorem foldl_step_eq (options names : List String) :
-    HsList.foldl (fun enabled option => AssembleTranslated.assemble.step_244 names enabled option) false
+    HsList.foldl (fun enabled option => AssembleTranslated.assemble.step_284 names enabled option) false
       options = extensionEnabled names options := by
   unfold extensionEnabled
   simp only [HsList.foldl]
   congr 1
   funext enabled option
-  simp only [AssembleTranslated.assemble.step_244, extensionFlag, HsList.elem, List.any_eq_true,
+  simp only [AssembleTranslated.assemble.step_284, extensionFlag, HsList.elem, List.any_eq_true,
     beq_iff_eq]
   have app : HsText.append "No" = fun x => "No" ++ x := rfl
   simp only [app, exists_eq_right]
@@ -270,8 +270,8 @@ theorem extensionKeyword_eq (options : List String) (name : String) :
 
 open PegHs.AssembleValidation in
 theorem classPart_eq (cs : List Char) :
-    AssembleTranslated.isClassName.part_459 (String.ofList cs) = classPart cs := by
-  unfold AssembleTranslated.isClassName.part_459
+    AssembleTranslated.isClassName.part_521 (String.ofList cs) = classPart cs := by
+  unfold AssembleTranslated.isClassName.part_521
   simp only [HsText.uncons, String.toList_ofList]
   cases cs with
   | nil => rfl

@@ -12,9 +12,9 @@ private def guardBody (site : Nat) (name msg : String) : Body :=
   .label name (some msg) (.predicate site)
 
 private def guards (delimiter : Body) : Body :=
-  .seq (guardBody 4 "argument" "expected an argument")
-    (.seq (guardBody 5 "paramform" "expected a parameter of the form name :: Type")
-      (.seq (guardBody 6 "paramtype" "expected a parameter type") delimiter))
+  .seq (guardBody 5 "argument" "expected an argument")
+    (.seq (guardBody 6 "paramform" "expected a parameter of the form name :: Type")
+      (.seq (guardBody 7 "paramtype" "expected a parameter type") delimiter))
 
 private theorem rejected {ctx : Inputs} {site n : Nat} {env : Env} {name msg : String}
     (h : predicateTest ctx site env ≠ some true) :
@@ -32,10 +32,10 @@ theorem invariant2_parameter_guard_order (input : List Char) (n : Nat) (env : En
     let ctx := context false input
     let next := {env with resultDepth := 0}
     Derives ctx (guards delimiter) n env
-      (if predicateTest ctx 4 env != some true then .throwLabel n "argument" (some "expected an argument")
-       else if predicateTest ctx 5 next != some true then
+      (if predicateTest ctx 5 env != some true then .throwLabel n "argument" (some "expected an argument")
+       else if predicateTest ctx 6 next != some true then
          .throwLabel n "paramform" (some "expected a parameter of the form name :: Type")
-       else if predicateTest ctx 6 next != some true then .throwLabel n "paramtype" (some "expected a parameter type")
+       else if predicateTest ctx 7 next != some true then .throwLabel n "paramtype" (some "expected a parameter type")
        else r) := by
   dsimp only
   simp only [bne_iff_ne, ne_eq, ite_not]
@@ -50,9 +50,9 @@ theorem invariant2_parameter_guard_order (input : List Char) (n : Nat) (env : En
   · exact .seqCarryThrow (rejected a)
 
 theorem invariant2_parameter_guard_shape :
-    translatedStrictParamChunk = .seq (.call 47 4) (.seq (.bind 27 "l" (.call 48 3))
-      (.seq (.bind 28 "c" (.capture (.call 49 51)))
-        (guards (.label "argcode" none (.ahead (.terminal 29)))))) := rfl
+    translatedStrictParamChunk = .seq (.call 48 4) (.seq (.bind 28 "l" (.call 49 3))
+      (.seq (.bind 29 "c" (.capture (.call 50 51)))
+        (guards (.label "argcode" none (.ahead (.terminal 30)))))) := rfl
 
 theorem invariant2_parameter_capture_tests (input : List Char) (env : Env) :
     let ctx := context false input
@@ -60,9 +60,9 @@ theorem invariant2_parameter_capture_tests (input : List Char) (env : Env) :
     let captured := env.lookup "c"
     let result := ParameterPredicates.classify GhcPredicates.space GhcPredicates.alpha
       GhcPredicates.alnum captured
-    predicateTest ctx 4 env = some (!(ParameterPredicates.strip GhcPredicates.space captured).isEmpty) ∧
-    predicateTest ctx 5 next = some (result != .formError) ∧
-    predicateTest ctx 6 next = some (match result with | .ok .. => true | _ => false) := by
+    predicateTest ctx 5 env = some (!(ParameterPredicates.strip GhcPredicates.space captured).isEmpty) ∧
+    predicateTest ctx 6 next = some (result != .formError) ∧
+    predicateTest ctx 7 next = some (match result with | .ok .. => true | _ => false) := by
   dsimp only
   have site (i : Nat) (k : SemanticPredicates.Kind)
       (h : (context false input).sites i = some (k, true)) (e : Env) :
@@ -75,8 +75,8 @@ theorem invariant2_parameter_capture_tests (input : List Char) (env : Env) :
       | some (kind, _) => PredicateBindings.predicateEnv kind e
       | none => {captured := [], depth := e.depth})) = _
     rw [h]
-  rw [site 4 .argument (by change (context false []).sites 4 = _; decide +kernel), site 5 .paramForm (by change (context false []).sites 5 = _; decide +kernel),
-    site 6 .paramType (by change (context false []).sites 6 = _; decide +kernel)]
+  rw [site 5 .argument (by change (context false []).sites 5 = _; decide +kernel), site 6 .paramForm (by change (context false []).sites 6 = _; decide +kernel),
+    site 7 .paramType (by change (context false []).sites 7 = _; decide +kernel)]
   exact ⟨rfl, rfl, rfl⟩
 
 private def delimiterRanges := [(',', ','), (')', ')')]
@@ -87,10 +87,10 @@ def parameterDelimiterReply (suffix : List Char) (env : Env) : Reply :=
 
 set_option maxRecDepth 8192 in
 theorem invariant2_parameter_delimiter (pre suffix : List Char) (env : Env) :
-    Derives (context false (pre ++ suffix)) (.label "argcode" none (.ahead (.terminal 29)))
+    Derives (context false (pre ++ suffix)) (.label "argcode" none (.ahead (.terminal 30)))
       suffix.length env (parameterDelimiterReply suffix env) := by
   let ctx := context false (pre ++ suffix)
-  have term : ctx.terms 29 = some (.cls delimiterRanges) := rfl
+  have term : ctx.terms 30 = some (.cls delimiterRanges) := rfl
   have src : ctx.input = pre ++ suffix := rfl
   apply invariant1_runFuel_sound (fuel := 3)
   change runFuel ctx 3 _ _ _ = _
@@ -106,19 +106,19 @@ private def bindHere (env : Env) : Env :=
 
 set_option maxRecDepth 8192 in
 private theorem parameter_here (input : List Char) (n : Nat) (env : Env) :
-    Derives (context false input) (.bind 27 "l" (.call 48 3)) n env (.ok n (bindHere env)) := by
+    Derives (context false input) (.bind 28 "l" (.call 49 3)) n env (.ok n (bindHere env)) := by
   let ctx := context false input
   have here : Derives ctx (ctx.rules 3) n env (.ok n {env with resultDepth := 0}) := Derives.eps
-  have call : Derives ctx (.call 48 3) n env (.ok n {env with resultDepth := 0}) :=
+  have call : Derives ctx (.call 49 3) n env (.ok n {env with resultDepth := 0}) :=
     Derives.call (callee := env) (by rfl) here
-  have bind := Derives.bind (site := 27) (name := "l") call
-  have binds : ctx.hooks.bindValue 27 "l" [] {env with resultDepth := 0} = some (bindHere env) := rfl
+  have bind := Derives.bind (site := 28) (name := "l") call
+  have binds : ctx.hooks.bindValue 28 "l" [] {env with resultDepth := 0} = some (bindHere env) := rfl
   simpa only [bindResult, matchedText, Nat.sub_self, List.take_zero, binds] using bind
 
 set_option maxRecDepth 8192 in
 theorem invariant2_parameter_rule_reply (before xs pre suffix : List Char)
     (sameInput : before ++ xs = pre ++ suffix) (initial parsed : Env)
-    (code : Derives (context false (pre ++ suffix)) (.call 49 51)
+    (code : Derives (context false (pre ++ suffix)) (.call 50 51)
       (afterWhitespace xs).length (bindHere {initial with resultDepth := 0}) (.ok suffix.length parsed)) :
     let text := matchedText (pre ++ suffix) (afterWhitespace xs).length suffix.length
     let captured := (parsed.put "c" text).putDepth "c" parsed.resultDepth
@@ -132,14 +132,14 @@ theorem invariant2_parameter_rule_reply (before xs pre suffix : List Char)
   rw [invariant2_parameter_guard_shape]
   have scan := invariant1_strict_whitespace_scan before xs initial
   rw [sameInput] at scan
-  have ws : Derives (context false (pre ++ suffix)) (.call 47 4) xs.length initial
+  have ws : Derives (context false (pre ++ suffix)) (.call 48 4) xs.length initial
       (.ok (afterWhitespace xs).length {initial with resultDepth := 0}) :=
-    Derives.call (ctx := context false (pre ++ suffix)) (site := 47) (rule := 4) (env := initial) (callee := initial) (by rfl) scan
+    Derives.call (ctx := context false (pre ++ suffix)) (site := 48) (rule := 4) (env := initial) (callee := initial) (by rfl) scan
   apply Derives.seqOk ws
   apply Derives.seqOk (parameter_here _ _ _)
   let text := matchedText (pre ++ suffix) (afterWhitespace xs).length suffix.length
   let captured := (parsed.put "c" text).putDepth "c" parsed.resultDepth
-  have bound : Derives (context false (pre ++ suffix)) (.bind 28 "c" (.capture (.call 49 51)))
+  have bound : Derives (context false (pre ++ suffix)) (.bind 29 "c" (.capture (.call 50 51)))
       (afterWhitespace xs).length (bindHere {initial with resultDepth := 0}) (.ok suffix.length captured) :=
     Derives.bind (Derives.capture code)
   apply Derives.seqOk bound
@@ -157,15 +157,15 @@ theorem invariant2_parameter_rule_reply (before xs pre suffix : List Char)
 set_option maxRecDepth 8192 in
 theorem invariant2_parameter_code_throw (before xs : List Char) (initial : Env)
     (pos : Nat) (label : String) (msg : Option String)
-    (code : Derives (context false (before ++ xs)) (.call 49 51)
+    (code : Derives (context false (before ++ xs)) (.call 50 51)
       (afterWhitespace xs).length (bindHere {initial with resultDepth := 0}) (.throwLabel pos label msg)) :
     Derives (context false (before ++ xs)) translatedStrictParamChunk xs.length initial
       (.throwLabel pos label msg) := by
   let ctx := context false (before ++ xs)
   have scan := invariant1_strict_whitespace_scan before xs initial
-  have ws : Derives ctx (.call 47 4) xs.length initial
+  have ws : Derives ctx (.call 48 4) xs.length initial
       (.ok (afterWhitespace xs).length {initial with resultDepth := 0}) :=
-    Derives.call (ctx := ctx) (site := 47) (rule := 4) (env := initial) (callee := initial) (by rfl) scan
+    Derives.call (ctx := ctx) (site := 48) (rule := 4) (env := initial) (callee := initial) (by rfl) scan
   rw [invariant2_parameter_guard_shape]
   apply Derives.seqOk ws
   apply Derives.seqOk (parameter_here _ _ _)
@@ -174,25 +174,25 @@ theorem invariant2_parameter_code_throw (before xs : List Char) (initial : Env)
 set_option maxRecDepth 8192 in
 theorem invariant2_argcode_at_comma (pre tail : List Char) (env : Env) :
     let suffix := ',' :: tail
-    Derives (context false (pre ++ suffix)) (.call 49 51) suffix.length env
+    Derives (context false (pre ++ suffix)) (.call 50 51) suffix.length env
       (.ok suffix.length {env with resultDepth := 0}) := by
   let suffix := ',' :: tail
   let ctx := context false (pre ++ suffix)
   let cleared := {env with resultDepth := 0}
-  have term : ctx.terms 94 = some (.lit [',']) := rfl
+  have term : ctx.terms 95 = some (.lit [',']) := rfl
   have src : ctx.input = pre ++ suffix := rfl
-  have comma : runFuel ctx 1 (.terminal 94) suffix.length cleared =
+  have comma : runFuel ctx 1 (.terminal 95) suffix.length cleared =
       some (.ok tail.length {cleared with resultDepth := 0}) := by
     have hit : ConcreteTerminal.terminalOracle (.lit [',']) ctx.input suffix.length = some tail.length := by
       rw [src, ConcreteTerminal.invariant1_oracle_suffix]
       rfl
     simp only [runFuel, term, hit]
     simp [suffix]
-  have stop : Derives ctx (.notAhead (.terminal 94)) suffix.length cleared .fail :=
+  have stop : Derives ctx (.notAhead (.terminal 95)) suffix.length cleared .fail :=
     Derives.notAhead (invariant1_runFuel_sound comma)
   have body : Derives ctx (ctx.rules 51) suffix.length env (.ok suffix.length cleared) :=
     Derives.star (.loopStop (.seqCarryFail stop))
-  exact Derives.call (ctx := ctx) (site := 49) (rule := 51) (env := env) (callee := env) (by rfl) body
+  exact Derives.call (ctx := ctx) (site := 50) (rule := 51) (env := env) (callee := env) (by rfl) body
 
 theorem invariant2_empty_parameter_before_comma (before xs pre tail : List Char) (initial : Env)
     (sameInput : before ++ xs = pre ++ ',' :: tail)
@@ -216,12 +216,12 @@ private theorem loop_ne_fail (ctx : Inputs) (body : Body) (n : Nat) (env : Env) 
 
 set_option maxRecDepth 8192 in
 theorem invariant2_argcode_ne_fail (input : List Char) (n : Nat) (env : Env) :
-    ¬ Derives (context false input) (.call 49 51) n env .fail := by
+    ¬ Derives (context false input) (.call 50 51) n env .fail := by
   intro evaluated
   generalize eq : Reply.fail = reply at evaluated
   cases evaluated with
   | callMissing missing =>
-    have enter : (context false input).hooks.enterCall 49 env = some env := rfl
+    have enter : (context false input).hooks.enterCall 50 env = some env := rfl
     simp [enter] at missing
   | call enter body =>
     rename_i inner
@@ -232,11 +232,11 @@ theorem invariant2_argcode_ne_fail (input : List Char) (n : Nat) (env : Env) :
 
 set_option maxRecDepth 8192 in
 theorem invariant2_argcode_outcomes (input : List Char) (n : Nat) (env : Env) :
-    (∃ rest next, rest ≤ n ∧ Derives (context false input) (.call 49 51) n env (.ok rest next)) ∨
-    (∃ pos name msg, Derives (context false input) (.call 49 51) n env (.throwLabel pos name msg)) := by
+    (∃ rest next, rest ≤ n ∧ Derives (context false input) (.call 50 51) n env (.ok rest next)) ∨
+    (∃ pos name msg, Derives (context false input) (.call 50 51) n env (.throwLabel pos name msg)) := by
   let ctx := context false input
   obtain ⟨fuel, reply, observed⟩ := invariant1_actual_environment_total false ctx rfl (n, 51) env
-  have call := Derives.call (ctx := ctx) (site := 49) (rule := 51) (env := env) (callee := env)
+  have call := Derives.call (ctx := ctx) (site := 50) (rule := 51) (env := env) (callee := env)
     (by rfl) (invariant1_runFuel_sound observed)
   cases reply with
   | fail => exact False.elim (invariant2_argcode_ne_fail input n env call)
@@ -257,7 +257,7 @@ theorem invariant2_parameter_outcomes (before xs : List Char) (initial : Env) :
     let k := input.length - rest
     have splitInput : before ++ xs = input.take k ++ input.drop k := (List.take_append_drop k input).symm
     have len : (input.drop k).length = rest := by simp [k]; omega
-    have adapted : Derives (context false (input.take k ++ input.drop k)) (.call 49 51)
+    have adapted : Derives (context false (input.take k ++ input.drop k)) (.call 50 51)
         (afterWhitespace xs).length env (.ok (input.drop k).length parsed) := by
       rw [← splitInput, len]; exact code
     have full := invariant2_parameter_rule_reply before xs _ _ splitInput initial parsed adapted
@@ -276,8 +276,8 @@ theorem invariant2_parameter_chunks_throw (input : List Char) (n pos : Nat) (env
     (chunk : Derives (context false input) translatedStrictParamChunk n env (.throwLabel pos label msg)) :
     Derives (context false input) translatedStrictParamChunks n env (.throwLabel pos label msg) := by
   let ctx := context false input
-  have call : Derives ctx (.call 44 19) n env (.throwLabel pos label msg) :=
-    Derives.call (ctx := ctx) (site := 44) (rule := 19) (env := env) (callee := env) (by rfl) chunk
+  have call : Derives ctx (.call 45 19) n env (.throwLabel pos label msg) :=
+    Derives.call (ctx := ctx) (site := 45) (rule := 19) (env := env) (callee := env) (by rfl) chunk
   exact .altLeft (.seqCarryThrow (Derives.bind call)) (by simp)
 
 set_option maxRecDepth 8192 in
@@ -288,16 +288,16 @@ theorem invariant1_parameter_list_reply (before xs : List Char) (initial : Env) 
       (callResult (context false (before ++ '(' :: xs)) 43 {initial with resultDepth := 0} reply) := by
   let ctx := context false (before ++ '(' :: xs)
   let next := {initial with resultDepth := 0}
-  have openTerm : ctx.terms 26 = some (.lit ['(']) := rfl
+  have openTerm : ctx.terms 27 = some (.lit ['(']) := rfl
   have hit : ConcreteTerminal.terminalOracle (.lit ['(']) ctx.input ('(' :: xs).length = some xs.length := by
     change ConcreteTerminal.terminalOracle _ (before ++ '(' :: xs) _ = _
     rw [ConcreteTerminal.invariant1_oracle_suffix]
     rfl
-  have openStep : runFuel ctx 1 (.terminal 26) ('(' :: xs).length initial = some (.ok xs.length next) := by
+  have openStep : runFuel ctx 1 (.terminal 27) ('(' :: xs).length initial = some (.ok xs.length next) := by
     simp only [runFuel, openTerm, hit]
     simp [next]
   apply Derives.seqOk (invariant1_runFuel_sound openStep)
-  exact Derives.call (ctx := ctx) (site := 43) (rule := 18) (env := next) (callee := next) (by rfl) chunks
+  exact Derives.call (ctx := ctx) (site := 44) (rule := 18) (env := next) (callee := next) (by rfl) chunks
 
 theorem invariant2_parameter_list_throw (before xs : List Char) (initial : Env)
     (pos : Nat) (label : String) (msg : Option String)
@@ -327,10 +327,10 @@ theorem invariant2_parameter_list_empty_first (before xs pre tail : List Char) (
 
 set_option maxRecDepth 8192 in
 private theorem parameter_comma (pre tail : List Char) (bound : Env) :
-    runFuel (context false (pre ++ ',' :: tail)) 1 (.terminal 27) (',' :: tail).length bound =
+    runFuel (context false (pre ++ ',' :: tail)) 1 (.terminal 28) (',' :: tail).length bound =
       some (.ok tail.length {bound with resultDepth := 0}) := by
   let ctx := context false (pre ++ ',' :: tail)
-  have term : ctx.terms 27 = some (.lit [',']) := rfl
+  have term : ctx.terms 28 = some (.lit [',']) := rfl
   have hit : ConcreteTerminal.terminalOracle (.lit [',']) ctx.input (',' :: tail).length = some tail.length := by
     change ConcreteTerminal.terminalOracle _ (pre ++ ',' :: tail) _ = _
     rw [ConcreteTerminal.invariant1_oracle_suffix]
@@ -342,7 +342,7 @@ private theorem parameter_comma (pre tail : List Char) (bound : Env) :
 set_option maxRecDepth 8192 in
 theorem invariant2_parameter_chunks_tail_throw (pre tail : List Char) (start pos : Nat)
     (env bound : Env) (label : String) (msg : Option String)
-    (first : Derives (context false (pre ++ ',' :: tail)) (.bind 24 "p" (.call 44 19))
+    (first : Derives (context false (pre ++ ',' :: tail)) (.bind 25 "p" (.call 45 19))
       start env (.ok (',' :: tail).length bound))
     (rest : Derives (context false (pre ++ ',' :: tail)) translatedStrictParamChunks tail.length
       {bound with resultDepth := 0} (.throwLabel pos label msg)) :
@@ -350,14 +350,14 @@ theorem invariant2_parameter_chunks_tail_throw (pre tail : List Char) (start pos
       (.throwLabel pos label msg) := by
   let ctx := context false (pre ++ ',' :: tail)
   let next := {bound with resultDepth := 0}
-  have call : Derives ctx (.call 45 18) tail.length next (.throwLabel pos label msg) :=
-    Derives.call (ctx := ctx) (site := 45) (rule := 18) (env := next) (callee := next) (by rfl) rest
+  have call : Derives ctx (.call 46 18) tail.length next (.throwLabel pos label msg) :=
+    Derives.call (ctx := ctx) (site := 46) (rule := 18) (env := next) (callee := next) (by rfl) rest
   exact .altLeft (.seqOk first (.seqOk (invariant1_runFuel_sound (parameter_comma pre tail bound)) (Derives.bind call))) (by simp)
 
 set_option maxRecDepth 8192 in
 theorem invariant1_parameter_chunks_tail_success (pre tail : List Char) (start stop : Nat)
     (env bound inner : Env)
-    (first : Derives (context false (pre ++ ',' :: tail)) (.bind 24 "p" (.call 44 19))
+    (first : Derives (context false (pre ++ ',' :: tail)) (.bind 25 "p" (.call 45 19))
       start env (.ok (',' :: tail).length bound))
     (rest : Derives (context false (pre ++ ',' :: tail)) translatedStrictParamChunks tail.length
       {bound with resultDepth := 0} (.ok stop inner)) :
@@ -365,8 +365,8 @@ theorem invariant1_parameter_chunks_tail_success (pre tail : List Char) (start s
       (.ok stop finalEnv) := by
   let ctx := context false (pre ++ ',' :: tail)
   let next := {bound with resultDepth := 0}
-  have call : Derives ctx (.call 45 18) tail.length next (.ok stop {next with resultDepth := inner.resultDepth}) :=
-    Derives.call (ctx := ctx) (site := 45) (rule := 18) (env := next) (callee := next) (by rfl) rest
+  have call : Derives ctx (.call 46 18) tail.length next (.ok stop {next with resultDepth := inner.resultDepth}) :=
+    Derives.call (ctx := ctx) (site := 46) (rule := 18) (env := next) (callee := next) (by rfl) rest
   exact ⟨_, .altLeft (.seqOk first (.seqOk (invariant1_runFuel_sound (parameter_comma pre tail bound)) (Derives.bind call))) (by simp)⟩
 
 set_option maxRecDepth 8192 in
@@ -379,19 +379,19 @@ theorem invariant1_parameter_chunks_last (pre tail : List Char) (start : Nat) (e
   let n := (')' :: tail).length
   let caller := {env with resultDepth := inner.resultDepth}
   let bound := (caller.put "p" (matchedText ctx.input start n)).putDepth "p" caller.resultDepth
-  have first : Derives ctx (.bind 24 "p" (.call 44 19)) start env (.ok n bound) :=
-    Derives.bind (Derives.call (ctx := ctx) (site := 44) (rule := 19) (env := env) (callee := env) (by rfl) chunk)
-  have last : Derives ctx (.bind 26 "p" (.call 46 19)) start env (.ok n bound) :=
-    Derives.bind (Derives.call (ctx := ctx) (site := 46) (rule := 19) (env := env) (callee := env) (by rfl) chunk)
-  have comma : ctx.terms 27 = some (.lit [',']) := rfl
-  have close : ctx.terms 28 = some (.lit [')']) := rfl
+  have first : Derives ctx (.bind 25 "p" (.call 45 19)) start env (.ok n bound) :=
+    Derives.bind (Derives.call (ctx := ctx) (site := 45) (rule := 19) (env := env) (callee := env) (by rfl) chunk)
+  have last : Derives ctx (.bind 27 "p" (.call 47 19)) start env (.ok n bound) :=
+    Derives.bind (Derives.call (ctx := ctx) (site := 47) (rule := 19) (env := env) (callee := env) (by rfl) chunk)
+  have comma : ctx.terms 28 = some (.lit [',']) := rfl
+  have close : ctx.terms 29 = some (.lit [')']) := rfl
   have oracle (c : Char) : ConcreteTerminal.terminalOracle (.lit [c]) ctx.input n =
       (ConcreteTerminal.matchTerm (.lit [c]) (')' :: tail)).map List.length :=
     ConcreteTerminal.invariant1_oracle_suffix _ pre _
   have miss : ConcreteTerminal.terminalOracle (.lit [',']) ctx.input n = none := (oracle ',').trans rfl
   have hit : ConcreteTerminal.terminalOracle (.lit [')']) ctx.input n = some tail.length := (oracle ')').trans rfl
-  have retry : runFuel ctx 1 (.terminal 27) n bound = some .fail := by simp only [runFuel, comma, miss]
-  have finish : runFuel ctx 1 (.terminal 28) n bound = some (.ok tail.length {bound with resultDepth := 0}) := by
+  have retry : runFuel ctx 1 (.terminal 28) n bound = some .fail := by simp only [runFuel, comma, miss]
+  have finish : runFuel ctx 1 (.terminal 29) n bound = some (.ok tail.length {bound with resultDepth := 0}) := by
     simp only [runFuel, close, hit]
     simp [n]
   exact ⟨_, .altRetry (.seqOk first (.seqCarryFail (invariant1_runFuel_sound retry)))
@@ -402,7 +402,7 @@ theorem invariant1_parameter_list_absent (before xs : List Char) (initial : Env)
     (absent : xs.head? ≠ some '(') :
     Derives (context false (before ++ xs)) translatedStrictParamList xs.length initial .fail := by
   let ctx := context false (before ++ xs)
-  have term : ctx.terms 26 = some (.lit ['(']) := rfl
+  have term : ctx.terms 27 = some (.lit ['(']) := rfl
   have missing : ConcreteTerminal.matchTerm (.lit ['(']) xs = none := by
     cases xs with
     | nil => rfl
@@ -411,7 +411,7 @@ theorem invariant1_parameter_list_absent (before xs : List Char) (initial : Env)
       simp [ConcreteTerminal.matchTerm, ConcreteTerminal.matchLiteral, ne]
   have miss := ConcreteTerminal.invariant1_oracle_suffix (.lit ['(']) before xs
   rw [missing] at miss
-  have run : runFuel ctx 1 (.terminal 26) xs.length initial = some .fail := by
+  have run : runFuel ctx 1 (.terminal 27) xs.length initial = some .fail := by
     have src : ctx.input = before ++ xs := rfl
     simp only [runFuel, term, src, miss, Option.map_none]
   exact .seqCarryFail (invariant1_runFuel_sound run)
@@ -421,14 +421,14 @@ theorem invariant1_declaration_optional_parameters_absent (before xs : List Char
     (absent : xs.head? ≠ some '(') :
     let ctx := context false (before ++ xs)
     let next := Reply.ok xs.length {env with resultDepth := 0}
-    Derives ctx (.alt (.bind 12 "ps" (.call 19 17)) .eps) xs.length env next ∧
-      Derives ctx (.alt (.call 31 17) .eps) xs.length env next := by
+    Derives ctx (.alt (.bind 13 "ps" (.call 20 17)) .eps) xs.length env next ∧
+      Derives ctx (.alt (.call 32 17) .eps) xs.length env next := by
   let ctx := context false (before ++ xs)
   have missing := invariant1_parameter_list_absent before xs env absent
-  have annotation : Derives ctx (.call 19 17) xs.length env .fail :=
-    Derives.call (ctx := ctx) (site := 19) (rule := 17) (env := env) (callee := env) (by rfl) missing
-  have fallback : Derives ctx (.call 31 17) xs.length env .fail :=
-    Derives.call (ctx := ctx) (site := 31) (rule := 17) (env := env) (callee := env) (by rfl) missing
+  have annotation : Derives ctx (.call 20 17) xs.length env .fail :=
+    Derives.call (ctx := ctx) (site := 20) (rule := 17) (env := env) (callee := env) (by rfl) missing
+  have fallback : Derives ctx (.call 32 17) xs.length env .fail :=
+    Derives.call (ctx := ctx) (site := 32) (rule := 17) (env := env) (callee := env) (by rfl) missing
   exact ⟨.altRetry (Derives.bind annotation) .eps, .altRetry fallback .eps⟩
 
 set_option maxRecDepth 8192 in
@@ -437,21 +437,21 @@ theorem invariant2_declaration_optional_parameters_throw (input : List Char) (n 
     (bad : Derives (context false input) translatedStrictParamList n env (.throwLabel pos label msg)) :
     let ctx := context false input
     let err := Reply.throwLabel pos label msg
-    Derives ctx (.alt (.bind 12 "ps" (.call 19 17)) .eps) n env err ∧
-      Derives ctx (.alt (.call 31 17) .eps) n env err := by
+    Derives ctx (.alt (.bind 13 "ps" (.call 20 17)) .eps) n env err ∧
+      Derives ctx (.alt (.call 32 17) .eps) n env err := by
   let ctx := context false input
-  have annotation : Derives ctx (.call 19 17) n env (.throwLabel pos label msg) :=
-    Derives.call (ctx := ctx) (site := 19) (rule := 17) (env := env) (callee := env) (by rfl) bad
-  have fallback : Derives ctx (.call 31 17) n env (.throwLabel pos label msg) :=
-    Derives.call (ctx := ctx) (site := 31) (rule := 17) (env := env) (callee := env) (by rfl) bad
+  have annotation : Derives ctx (.call 20 17) n env (.throwLabel pos label msg) :=
+    Derives.call (ctx := ctx) (site := 20) (rule := 17) (env := env) (callee := env) (by rfl) bad
+  have fallback : Derives ctx (.call 32 17) n env (.throwLabel pos label msg) :=
+    Derives.call (ctx := ctx) (site := 32) (rule := 17) (env := env) (callee := env) (by rfl) bad
   exact ⟨.altLeft (Derives.bind annotation) (by simp), .altLeft fallback (by simp)⟩
 
 set_option maxRecDepth 8192 in
 theorem invariant2_declaration_parameter_throw (input : List Char) (start named params pos : Nat)
     (initial located nameEnv paramEnv : Env) (label : String) (msg : Option String)
-    (here : Derives (context false input) (.bind 9 "l" (.call 16 3)) start initial (.ok start located))
-    (name : Derives (context false input) (.bind 10 "n" (.call 17 8)) start located (.ok named nameEnv))
-    (templates : Derives (context false input) (.alt (.bind 11 "tps" (.call 18 14)) .eps)
+    (here : Derives (context false input) (.bind 10 "l" (.call 17 3)) start initial (.ok start located))
+    (name : Derives (context false input) (.bind 11 "n" (.call 18 8)) start located (.ok named nameEnv))
+    (templates : Derives (context false input) (.alt (.bind 12 "tps" (.call 19 14)) .eps)
       named nameEnv (.ok params paramEnv))
     (bad : Derives (context false input) translatedStrictParamList params paramEnv (.throwLabel pos label msg)) :
     Derives (context false input) translatedStrictDeclaration start initial (.throwLabel pos label msg) := by
@@ -465,22 +465,22 @@ theorem invariant1_declaration_name (pre : List Char) (c : Char) (cs : List Char
     let n := (c :: cs).length
     let located := bindHere env
     let text := c :: cs.takeWhile CharRule.identChar.accepts
-    Derives ctx (.bind 9 "l" (.call 16 3)) n env (.ok n located) ∧
-      Derives ctx (.bind 10 "n" (.call 17 8)) n located
+    Derives ctx (.bind 10 "l" (.call 17 3)) n env (.ok n located) ∧
+      Derives ctx (.bind 11 "n" (.call 18 8)) n located
         (.ok (cs.dropWhile CharRule.identChar.accepts).length ((located.put "n" text).putDepth "n" 0)) := by
   let ctx := context false (pre ++ c :: cs)
   let n := (c :: cs).length
   have here : Derives ctx (ctx.rules 3) n env (.ok n {env with resultDepth := 0}) := Derives.eps
-  have called : Derives ctx (.call 16 3) n env (.ok n {env with resultDepth := 0}) :=
+  have called : Derives ctx (.call 17 3) n env (.ok n {env with resultDepth := 0}) :=
     Derives.call (callee := env) (by rfl) here
-  have position := Derives.bind (site := 9) (name := "l") called
+  have position := Derives.bind (site := 10) (name := "l") called
   simp only [bindResult, matchedText, Nat.sub_self, List.take_zero] at position
   refine ⟨position, ?_⟩
   have parsed := invariant1_strict_identifier pre (c :: cs) (bindHere env)
   simp only [valid, ite_true] at parsed
-  have name := Derives.call (ctx := ctx) (site := 17) (rule := 8) (env := bindHere env)
+  have name := Derives.call (ctx := ctx) (site := 18) (rule := 8) (env := bindHere env)
     (callee := bindHere env) (by rfl) parsed
-  have bound := Derives.bind (site := 10) (name := "n") name
+  have bound := Derives.bind (site := 11) (name := "n") name
   change Derives ctx _ _ _ (.ok _ (((bindHere env).put "n"
     (matchedText (pre ++ c :: cs) (c :: cs).length (cs.dropWhile CharRule.identChar.accepts).length)).putDepth "n" 0)) at bound
   rw [invariant1_identifier_capture] at bound
@@ -488,19 +488,19 @@ theorem invariant1_declaration_name (pre : List Char) (c : Char) (cs : List Char
 
 set_option maxRecDepth 8192 in
 private theorem templates_before_parameters (pre xs : List Char) (env : Env) :
-    Derives (context false (pre ++ '(' :: xs)) (.alt (.bind 11 "tps" (.call 18 14)) .eps)
+    Derives (context false (pre ++ '(' :: xs)) (.alt (.bind 12 "tps" (.call 19 14)) .eps)
       ('(' :: xs).length env (.ok ('(' :: xs).length {env with resultDepth := 0}) := by
   let ctx := context false (pre ++ '(' :: xs)
-  have term : ctx.terms 20 = some (.lit ['<']) := rfl
+  have term : ctx.terms 21 = some (.lit ['<']) := rfl
   have miss : ConcreteTerminal.terminalOracle (.lit ['<']) ctx.input ('(' :: xs).length = none := by
     change ConcreteTerminal.terminalOracle _ (pre ++ '(' :: xs) _ = _
     rw [ConcreteTerminal.invariant1_oracle_suffix]
     rfl
-  have failed : runFuel ctx 1 (.terminal 20) ('(' :: xs).length env = some .fail := by
+  have failed : runFuel ctx 1 (.terminal 21) ('(' :: xs).length env = some .fail := by
     simp only [runFuel, term, miss]
   have body : Derives ctx (ctx.rules 14) ('(' :: xs).length env .fail :=
     .seqCarryFail (invariant1_runFuel_sound failed)
-  have call : Derives ctx (.call 18 14) ('(' :: xs).length env .fail :=
+  have call : Derives ctx (.call 19 14) ('(' :: xs).length env .fail :=
     Derives.call (callee := env) (by rfl) body
   exact .altRetry (Derives.bind call) .eps
 

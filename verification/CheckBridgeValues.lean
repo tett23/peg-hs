@@ -683,13 +683,13 @@ variable {u : HsSet String} {lu : List String}
 open CheckTranslated (Peg_Grammar_Types_countedItems)
 
 theorem bindingErrors_eq (hu : SetEq u lu) (w : Bool) (is : List Item) :
-    CheckTranslated.altErrors.bindingErrors_496 w u (eItems is) = (CheckGroups.bindingErrors w lu is).map eDiag := by
+    CheckTranslated.altErrors.bindingErrors_582 w u (eItems is) = (CheckGroups.bindingErrors w lu is).map eDiag := by
   rw [eItems_map]
   induction is with
   | nil => rfl
   | cons i is ih =>
     obtain ⟨l, b, e⟩ := i
-    simp only [CheckTranslated.altErrors.bindingErrors_496, HsList.concatMap, List.map_cons, List.flatMap_cons,
+    simp only [CheckTranslated.altErrors.bindingErrors_582, HsList.concatMap, List.map_cons, List.flatMap_cons,
       CheckGroups.bindingErrors] at ih ⊢
     rw [ih, List.map_append]
     congr 1
@@ -728,8 +728,8 @@ theorem valuesOf_map (xs : List (String × Loc)) (k : String) :
     split <;> simp [ih]
 
 theorem duplicateErrors_eq (is : List Item) :
-    CheckTranslated.altErrors.duplicateErrors_509 (eItems is) = (CheckGroups.duplicateErrors is).map eDiag := by
-  simp only [CheckTranslated.altErrors.duplicateErrors_509]
+    CheckTranslated.altErrors.duplicateErrors_595 (eItems is) = (CheckGroups.duplicateErrors is).map eDiag := by
+  simp only [CheckTranslated.altErrors.duplicateErrors_595]
   erw [dupInput_eq]
   rw [toList_fromListWith, List.map_map]
   simp only [CheckGroups.duplicateErrors, CheckGroups.secondOccurrences, HsList.concatMap, List.flatMap_map,
@@ -757,14 +757,14 @@ theorem eq_ofNat_zero (n : Nat) : HsBase.eq (Int.ofNat n) 0 = (n == 0) := eq_ofN
 theorem omissionErrors_eq (hu : SetEq u lu) {d v k : HsSet String} {ld lv lk : List String}
     (hd : SetEq d ld) (hv : SetEq v lv) (hk : SetEq k lk) (ty : String → String) (r : CheckGroups.Rule)
     (a : CheckGroups.Alt) :
-    CheckTranslated.altErrors.omissionErrors_513 u d v k (eRule ty r) (eAlt a) =
+    CheckTranslated.altErrors.omissionErrors_599 u d v k (eRule ty r) (eAlt a) =
       (CheckGroups.omissionErrors lu ld lv lk r a).map eDiag := by
   have hany : ∀ L : List String, HsList.any (fun x => HsSet.member x k) L = L.any (lk.contains ·) := by
     intro L; simp only [HsList.any]; congr; funext x; exact hk x
   have hlen : HsList.length (Peg_Grammar_Types_countedItems (2 * CheckTranslated.itemsSize (eItems a.items) + 2) u
       (eItems a.items)) = Int.ofNat (CheckGroups.countedItems lu a.items).length := by
     rw [countedItems_call hu, eItems_map]; simp [HsList.length]
-  simp only [CheckTranslated.altErrors.omissionErrors_513, CheckGroups.omissionErrors, ruleName_eRule,
+  simp only [CheckTranslated.altErrors.omissionErrors_599, CheckGroups.omissionErrors, ruleName_eRule,
     altAction_eAlt, altItems_eAlt, altLoc_eAlt]
   cases a.action with
   | some _ => rfl
@@ -776,27 +776,27 @@ theorem omissionErrors_eq (hu : SetEq u lu) {d v k : HsSet String} {ld lv lk : L
     all_goals first | rfl | simp [eDiag, CheckGroups.diag, HsText.append]
 
 theorem groupErrors_item (w : Bool) (i : TItem) :
-    CheckTranslated.altErrors.groupErrors_527 w u i =
-      CheckTranslated.altErrors.exprGroupErrors_528 w u (CheckTranslated.Item.itemExpr i) := by
-  simp [CheckTranslated.altErrors.groupErrors_527]
+    CheckTranslated.altErrors.groupErrors_613 w u i =
+      CheckTranslated.altErrors.exprGroupErrors_614 w u (CheckTranslated.Item.itemExpr i) := by
+  simp [CheckTranslated.altErrors.groupErrors_613]
 
 mutual
 theorem exprGroupErrors_eq (hu : SetEq u lu) (w : Bool) : ∀ e : Expr,
-    CheckTranslated.altErrors.exprGroupErrors_528 w u (eExpr e) = (CheckGroups.groupExprErrs w lu e).map eDiag
+    CheckTranslated.altErrors.exprGroupErrors_614 w u (eExpr e) = (CheckGroups.groupExprErrs w lu e).map eDiag
   | .lit .. | .cls .. | .any | .pred .. | .ref .. | .template .. => by
-    simp [eExpr, CheckTranslated.altErrors.exprGroupErrors_528, CheckGroups.groupExprErrs]
+    simp [eExpr, CheckTranslated.altErrors.exprGroupErrors_614, CheckGroups.groupExprErrs]
   | .star x | .plus x | .opt x | .and x | .not x | .capture x | .discard x | .label _ x _ => by
-    simp only [eExpr, CheckTranslated.altErrors.exprGroupErrors_528, CheckGroups.groupExprErrs]
+    simp only [eExpr, CheckTranslated.altErrors.exprGroupErrors_614, CheckGroups.groupExprErrs]
     exact exprGroupErrors_eq hu w x
   | .group alts => by
-    simp only [eExpr, CheckTranslated.altErrors.exprGroupErrors_528, CheckGroups.groupExprErrs, HsList.concatMap,
+    simp only [eExpr, CheckTranslated.altErrors.exprGroupErrors_614, CheckGroups.groupExprErrs, HsList.concatMap,
       HsList.append]
     exact altsGroupErrors_eq hu w alts
 termination_by e => sizeOf e
 decreasing_by all_goals simp_wf <;> omega
 theorem altsGroupErrors_eq (hu : SetEq u lu) (w : Bool) : ∀ alts : List (List Item),
-    (eAlts alts).flatMap (fun is => CheckTranslated.altErrors.bindingErrors_496 w u is ++
-        is.flatMap (CheckTranslated.altErrors.groupErrors_527 w u)) =
+    (eAlts alts).flatMap (fun is => CheckTranslated.altErrors.bindingErrors_582 w u is ++
+        is.flatMap (CheckTranslated.altErrors.groupErrors_613 w u)) =
       (CheckGroups.groupExprErrs.alts w lu alts).map eDiag
   | [] => by simp [eAlts, CheckGroups.groupExprErrs.alts]
   | a :: as => by
@@ -805,7 +805,7 @@ theorem altsGroupErrors_eq (hu : SetEq u lu) (w : Bool) : ∀ alts : List (List 
 termination_by as => sizeOf as
 decreasing_by all_goals simp_wf <;> omega
 theorem itemsGroupErrors_eq (hu : SetEq u lu) (w : Bool) : ∀ is : List Item,
-    (eItems is).flatMap (CheckTranslated.altErrors.groupErrors_527 w u) =
+    (eItems is).flatMap (CheckTranslated.altErrors.groupErrors_613 w u) =
       (CheckGroups.groupExprErrs.items w lu is).map eDiag
   | [] => by simp [eItems, CheckGroups.groupExprErrs.items]
   | (l, b, e) :: is => by
@@ -822,7 +822,7 @@ theorem altErrors_eq (hu : SetEq u lu) {d v k : HsSet String} {ld lv lk : List S
     (hd : SetEq d ld) (hv : SetEq v lv) (hk : SetEq k lk) (w : Bool) (ty : String → String)
     (r : CheckGroups.Rule) :
     CheckTranslated.altErrors w u d v k (eRule ty r) = (CheckGroups.altErrors w lu ld lv lk r).map eDiag := by
-  simp only [CheckTranslated.altErrors, CheckTranslated.altErrors.alt_491, CheckGroups.altErrors, ruleAlts_eRule,
+  simp only [CheckTranslated.altErrors, CheckTranslated.altErrors.alt_577, CheckGroups.altErrors, ruleAlts_eRule,
     HsList.concatMap, HsList.append, List.flatMap_map, List.map_flatMap]
   congr 1
   funext a

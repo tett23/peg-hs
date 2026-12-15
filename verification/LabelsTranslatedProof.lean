@@ -109,43 +109,43 @@ theorem pAlts_map (xs : List (List TItem)) : pAlts xs = xs.map pItems := by
 
 mutual
 theorem strip_expr (e : TExpr) :
-    pExpr (LabelsTranslated.stripLabels.expr_1019 e) = PegHs.LabelCheck.stripExpr (pExpr e) := by
+    pExpr (LabelsTranslated.stripLabels.expr_1016 e) = PegHs.LabelCheck.stripExpr (pExpr e) := by
   cases e with
   | EGroup alts =>
-    rw [LabelsTranslated.stripLabels.expr_1019]
+    rw [LabelsTranslated.stripLabels.expr_1016]
     simp only [pExpr, PegHs.LabelCheck.stripExpr]
     congr 1
     exact strip_alts alts
   | ELabel l x n =>
-    rw [LabelsTranslated.stripLabels.expr_1019]
+    rw [LabelsTranslated.stripLabels.expr_1016]
     simp only [pExpr, PegHs.LabelCheck.stripExpr]
     exact strip_expr x
   | EDiscard x | EStar x | EPlus x | EOpt x | EAnd x | ENot x | ECapture x =>
-    rw [LabelsTranslated.stripLabels.expr_1019]
+    rw [LabelsTranslated.stripLabels.expr_1016]
     simp only [pExpr, PegHs.LabelCheck.stripExpr]
     rw [strip_expr x]
   | _ =>
-    rw [LabelsTranslated.stripLabels.expr_1019] <;> simp [pExpr, PegHs.LabelCheck.stripExpr]
+    rw [LabelsTranslated.stripLabels.expr_1016] <;> simp [pExpr, PegHs.LabelCheck.stripExpr]
 termination_by sizeOf e
 theorem strip_items (is : List TItem) :
-    pItems (is.map LabelsTranslated.stripLabels.item_1018) = PegHs.LabelCheck.stripItems (pItems is) := by
+    pItems (is.map LabelsTranslated.stripLabels.item_1015) = PegHs.LabelCheck.stripItems (pItems is) := by
   match is with
   | [] => simp [pItems, PegHs.LabelCheck.stripItems]
   | .Item l b x :: rest =>
     simp only [List.map, pItems, pItem, PegHs.LabelCheck.stripItems]
-    rw [LabelsTranslated.stripLabels.item_1018]
+    rw [LabelsTranslated.stripLabels.item_1015]
     simp only [LabelsTranslated.Item.itemLoc, LabelsTranslated.Item.itemBind,
       LabelsTranslated.Item.itemExpr, pItem]
     rw [strip_expr x, strip_items rest]
 termination_by sizeOf is
 theorem strip_alts (alts : List (List TItem)) :
-    pAlts (alts.map (fun a => a.map (fun i => LabelsTranslated.stripLabels.item_1018 i))) =
+    pAlts (alts.map (fun a => a.map (fun i => LabelsTranslated.stripLabels.item_1015 i))) =
       PegHs.LabelCheck.stripAlts (pAlts alts) := by
   match alts with
   | [] => simp [pAlts, PegHs.LabelCheck.stripAlts]
   | a :: rest =>
     simp only [List.map, pAlts, PegHs.LabelCheck.stripAlts]
-    have h : pItems (a.map (fun i => LabelsTranslated.stripLabels.item_1018 i)) =
+    have h : pItems (a.map (fun i => LabelsTranslated.stripLabels.item_1015 i)) =
         PegHs.LabelCheck.stripItems (pItems a) := strip_items a
     rw [h, strip_alts rest]
 termination_by sizeOf alts
@@ -164,14 +164,14 @@ theorem hsElem_contains (x : String) (xs : List String) : HsList.elem x xs = xs.
       rw [h1, h2]
 
 theorem recovery_go (seen : List String) (rs : List (LabelsTranslated.Located String)) :
-    (LabelsTranslated.stripLabels.go_1009 seen rs).map pLocated =
+    (LabelsTranslated.stripLabels.go_1006 seen rs).map pLocated =
       PegHs.LabelCheck.recoveryGo seen (rs.map pLocated) := by
   induction rs generalizing seen with
-  | nil => rw [LabelsTranslated.stripLabels.go_1009]; simp [PegHs.LabelCheck.recoveryGo]
+  | nil => rw [LabelsTranslated.stripLabels.go_1006]; simp [PegHs.LabelCheck.recoveryGo]
   | cons r rs ih =>
     cases r with
     | Located l x =>
-      rw [LabelsTranslated.stripLabels.go_1009]
+      rw [LabelsTranslated.stripLabels.go_1006]
       simp only [LabelsTranslated.Located.unLoc, List.map, pLocated, PegHs.LabelCheck.recoveryGo,
         hsElem_contains]
       split <;> simp_all [pLocated]
@@ -181,7 +181,7 @@ theorem start_name (g : LabelsTranslated.Grammar) :
       | (some s, _) => LabelsTranslated.Located.unLoc s
       | (none, r :: _) => LabelsTranslated.Rule.ruleName r
       | _ => "") = PegHs.LabelCheck.startName (pGrammar g) := by
-  rcases g with ⟨_, _, _, start, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, rules⟩
+  rcases g with ⟨_, _, _, start, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, rules⟩
   cases start with
   | some s => cases s; simp [LabelsTranslated.Grammar.grammarStart, PegHs.LabelCheck.startName, pGrammar, pLocated, LabelsTranslated.Located.unLoc]
   | none =>
@@ -193,7 +193,7 @@ theorem start_name (g : LabelsTranslated.Grammar) :
 
 theorem strip_rule (r : LabelsTranslated.Rule) :
     pRule (LabelsTranslated.Rule.Rule r.ruleName r.ruleLoc r.ruleParams r.ruleTemplateParams r.ruleType
-        r.ruleAnnotation (r.ruleAlts.map (fun a => LabelsTranslated.stripLabels.alt_1017 a))) =
+        r.ruleAnnotation (r.ruleAlts.map (fun a => LabelsTranslated.stripLabels.alt_1014 a))) =
       { pRule r with alts := (pRule r).alts.map (fun a => { a with items := PegHs.LabelCheck.stripItems a.items }) } := by
   cases r with
   | Rule n l ps tps ty ann alts =>
@@ -204,9 +204,9 @@ theorem strip_rule (r : LabelsTranslated.Rule) :
     intro a _
     cases a with
     | Alt l is act con =>
-      simp only [Function.comp, LabelsTranslated.stripLabels.alt_1017, pAlt, LabelsTranslated.Alt.altLoc,
+      simp only [Function.comp, LabelsTranslated.stripLabels.alt_1014, pAlt, LabelsTranslated.Alt.altLoc,
         LabelsTranslated.Alt.altItems]
-      have h : pItems (is.map (fun i => LabelsTranslated.stripLabels.item_1018 i)) =
+      have h : pItems (is.map (fun i => LabelsTranslated.stripLabels.item_1015 i)) =
           PegHs.LabelCheck.stripItems (pItems is) := strip_items is
       rw [h]
 
@@ -218,7 +218,7 @@ theorem recovers_snd (recovers : List (LabelsTranslated.Located String × Labels
 
 theorem strip_rules (rules : List LabelsTranslated.Rule) :
     (HsList.concatMap (fun r => [LabelsTranslated.Rule.Rule r.ruleName r.ruleLoc r.ruleParams r.ruleTemplateParams
-        r.ruleType r.ruleAnnotation (r.ruleAlts.map (fun a => LabelsTranslated.stripLabels.alt_1017 a))]) rules).map pRule =
+        r.ruleType r.ruleAnnotation (r.ruleAlts.map (fun a => LabelsTranslated.stripLabels.alt_1014 a))]) rules).map pRule =
       (rules.map pRule).map (fun r => { r with alts := r.alts.map (fun a => { a with items := PegHs.LabelCheck.stripItems a.items }) }) := by
   induction rules with
   | nil => rfl
@@ -235,8 +235,8 @@ theorem entries_unLoc (entries : List (LabelsTranslated.Located String)) :
 /-- The translated `stripLabels` is the model's, under the projection. -/
 theorem stripLabels_translated (g : LabelsTranslated.Grammar) :
     pGrammar (LabelsTranslated.stripLabels g) = PegHs.LabelCheck.stripLabels (pGrammar g) := by
-  rcases g with ⟨md, imps, lib, start, entries, ex, env, tab, nomemo, langs, syn, toks, triv, inl, recovers,
-    safe, expects, messages, der, verb, rules⟩
+  rcases g with ⟨md, imps, lib, start, entries, ex, env, tab, nomemo, nomemoRepeats, langs, syn, toks,
+    highlights, triv, inl, recovers, safe, expects, messages, der, verb, rules⟩
   have hr := recovers_snd recovers
   have hu := strip_rules rules
   have he := entries_unLoc entries
@@ -247,6 +247,7 @@ theorem stripLabels_translated (g : LabelsTranslated.Grammar) :
     LabelsTranslated.Grammar.grammarImports, LabelsTranslated.Grammar.grammarLibrary,
     LabelsTranslated.Grammar.grammarExports, LabelsTranslated.Grammar.grammarEnv,
     LabelsTranslated.Grammar.grammarTabstop, LabelsTranslated.Grammar.grammarNoMemo,
+    LabelsTranslated.Grammar.grammarNoMemoRepeats, LabelsTranslated.Grammar.grammarHighlights,
     LabelsTranslated.Grammar.grammarLanguages, LabelsTranslated.Grammar.grammarSyntax,
     LabelsTranslated.Grammar.grammarTokens, LabelsTranslated.Grammar.grammarTrivia,
     LabelsTranslated.Grammar.grammarInline, LabelsTranslated.Grammar.grammarExpects,
@@ -285,7 +286,7 @@ theorem stripLabelsAs_translated (m : String) (g : LabelsTranslated.Grammar) :
 as it is: it does not remove labels inside template arguments (README L4). -/
 theorem stripLabels_template_args (l : LabelsTranslated.Loc) (n : String) (as : List TExpr)
     (vs : List (LabelsTranslated.Located String)) :
-    LabelsTranslated.stripLabels.expr_1019 (.ETemplate l n as vs) = .ETemplate l n as vs := by
-  rw [LabelsTranslated.stripLabels.expr_1019] <;> simp
+    LabelsTranslated.stripLabels.expr_1016 (.ETemplate l n as vs) = .ETemplate l n as vs := by
+  rw [LabelsTranslated.stripLabels.expr_1016] <;> simp
 
 end PegHs.LabelsTranslatedProof

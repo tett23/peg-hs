@@ -6,18 +6,21 @@ the printed text to GHC terminal IDs (ADR 0097 invariant 3).
 
 `PExpr` is the printing tree of exprCodeU for the expressions without user
 code: `.`, a rule reference without arguments, a literal, a character class,
-the ten wrappers (`*`, `+`, `?` with and without a value, `&`, `!`, `$`,
-`~`), and a group whose alternatives are do blocks of item statements ending
-in `PegPrelude.pure ()` or `PegPrelude.pure v`. `render` is its text, as
-exprCodeU, wrap, doBlock, itemStmt and passThroughOf print it, with
-Literal.encodeLiteral for `hsString` and Literal.encodeEndpoint for `showT`
-on a character. The choices that need the grammar's analysis (`many` or
-`skipMany`, which statement form an item gets, the fresh names) are fields of
-the tree; check-render-printing.sh builds the tree from the real Env and
-compares `render` with exprCodeU's text.
+the six wrappers (`?` with and without a value, `&`, `!`, `$`, `~`), the
+repetitions (`*` and `+`, root ADR 0140: the memoised form with its slot and
+the counted form), and a group whose alternatives are do blocks of item
+statements ending in `PegPrelude.pure ()` or `PegPrelude.pure v`. `render` is
+its text, as exprCodeU, wrap, repetition, slotOf, doBlock, itemStmt and
+passThroughOf print it, with Literal.encodeLiteral for `hsString` and
+Literal.encodeEndpoint for `showT` on a character. The choices that need the
+grammar's analysis (`many` or `skipMany`, whether a repetition is memoised,
+its number and name, which statement form an item gets, the fresh names) are
+fields of the tree; check-render-printing.sh builds the tree from the real Env
+and compares `render` with exprCodeU's text.
 
 `lexModel` is a total lexer for the characters that `render` prints:
-identifiers and qualified identifiers, the reserved ids `do` and `_`, the
+identifiers and qualified identifiers, the qualified operator `PegPrelude..`
+of the slots, the reserved ids `do` and `_`, the
 reserved op `<-`, string and character literals, and the special characters
 `( ) [ ] , ; { }`. Its classes follow GHC 9.10.3's Lexer.x; a word it does not
 know (another reserved word of reservedWordsFM, an operator other than `<-`,
@@ -111,8 +114,13 @@ def qualifiedVar (w : List Char) : Bool :=
   | some (m, v) => conChars m && plainVar v
 
 -- The token of a word of non-break characters.
+-- `PegPrelude..`, the composition of a slot (root ADR 0140): Lexer.x's
+-- @qvarsym, ITqvarsym, the terminal QVARSYM.
+def composeOp : List Char := "PegPrelude..".toList
+
 def wordToken (w : List Char) : Option Symbol :=
   if w == ['d', 'o'] then some (.terminal 125)
+  else if w == composeOp then some (.terminal 123)
   else if w == ['_'] then some (.terminal 2)
   else if w == ['<', '-'] then some (.terminal 82)
   else if plainVar w then some (.terminal 117)
@@ -304,7 +312,9 @@ theorem plainVar_token {w : List Char} (h : plainVar w = true) :
     intro eq; subst eq; revert h; decide
   have notArrow : w ≠ ['<', '-'] := by
     intro eq; subst eq; revert h; decide
-  simp [wordToken, notDo, notWild, notArrow, h]
+  have notCompose : w ≠ composeOp := by
+    intro eq; subst eq; revert h; decide
+  simp [wordToken, notDo, notWild, notArrow, notCompose, h]
 
 theorem closed_var {s : String} (h : plainVar s.toList = true) :
     Closed s [.terminal 117] := by
@@ -439,15 +449,11 @@ theorem clean_endpoint (c : Char) :
 /-! ## The printing tree of exprCodeU -/
 
 inductive Wrapper where
-  | many | skipMany | many1 | skipMany1 | optional | skipOptional
+  | optional | skipOptional
   | andP | notP | capture | voidP
   deriving DecidableEq, Repr
 
 def Wrapper.name : Wrapper → String
-  | .many => "PegRt.many"
-  | .skipMany => "PegRt.skipMany"
-  | .many1 => "PegRt.many1"
-  | .skipMany1 => "PegRt.skipMany1"
   | .optional => "PegRt.optional"
   | .skipOptional => "PegRt.skipOptional"
   | .andP => "PegRt.andP"
@@ -468,6 +474,11 @@ inductive PExpr where
   | lit (value source : String)
   | cls (ranges : List (Char × Char)) (source : String)
   | wrap (f : Wrapper) (inner : PExpr)
+  -- A repetition (root ADR 0140): its loop, the slot of a memoised one (the
+  -- key of the arguments, the rule and the number of the repetition), its
+  -- name and the expression repeated.
+  | rep (f : Peg.Verification.RenderExpression.Loop) (slot : Option (Bool × String × Nat))
+      (name : String) (inner : PExpr)
   | group (first : Alt) (rest : Alts)
   deriving Repr
 
@@ -511,6 +522,12 @@ def render : PExpr → String
   | .cls rs s => "PegRt.cls [" ++ String.intercalate ", " (rs.map rangeText) ++ "] " ++
       Peg.Verification.encodeLiteral s
   | .wrap f e => f.name ++ " (" ++ render e ++ ")"
+  | .rep f (some (key, rule, k)) n e =>
+    "PegRt." ++ f.name ++ "Memo " ++ Peg.Verification.RenderExpression.renderSlot rule k key ++ " " ++
+      Peg.Verification.encodeLiteral n ++ " (" ++ render e ++ ")"
+  | .rep f none n e =>
+    "PegRt." ++ f.name ++ " (PegRt.iteration " ++ Peg.Verification.encodeLiteral n ++ " (" ++
+      render e ++ "))"
   | .group a as => "PegRt.choice [" ++ (doOpen ++ renderBody a ++ doClose) ++
       renderAlts as ++ "]"
 
@@ -544,6 +561,11 @@ def Final.tokens : Final → List Symbol
   | .unit => [t 121, t 107, t 108]
   | .var _ => [t 121, t 117]
 
+-- The slot of a memoised repetition: `(`, the slot function (applied to
+-- `peg'key` with arguments), QVARSYM, the variable of the slot, `)`.
+def slotTokens (key : Bool) : List Symbol :=
+  if key then [t 107, t 121, t 117, t 123, t 117, t 108] else [t 107, t 121, t 123, t 117, t 108]
+
 mutual
 def tokens : PExpr → List Symbol
   | .any => [t 121]
@@ -551,6 +573,9 @@ def tokens : PExpr → List Symbol
   | .lit _ _ => [t 121, t 130, t 130]
   | .cls rs _ => [t 121, t 105] ++ rangeTokens rs ++ [t 106, t 130]
   | .wrap _ e => [t 121, t 107] ++ tokens e ++ [t 108]
+  | .rep _ (some (key, _, _)) _ e =>
+    [t 121] ++ slotTokens key ++ [t 130, t 107] ++ tokens e ++ [t 108]
+  | .rep _ none _ e => [t 121, t 107, t 121, t 130, t 107] ++ tokens e ++ [t 108, t 108]
   | .group a as => [t 121, t 105] ++ ([t 125, t 101] ++ bodyTokens a ++ [t 102]) ++
       altsTokens as ++ [t 106]
 
@@ -583,6 +608,10 @@ def valid : PExpr → Bool
   | .lit _ _ => true
   | .cls _ _ => true
   | .wrap _ e => valid e
+  | .rep _ slot _ e =>
+    (match slot with
+      | some (_, rule, _) => rule.toList.all RenderExpressionLexer.idTail
+      | none => true) && valid e
   | .group a as => validBody a && validAlts as
 
 def validAlts : Alts → Bool
@@ -686,6 +715,75 @@ theorem block_closed {a : Alt} (body : Closed (renderBody a) (bodyTokens a)) :
   have h := (show Clean doOpen [t 125, t 101] by decide).append close
   simpa [blockTokens, List.append_assoc] using h
 
+/-! ### The repetitions (root ADR 0140) -/
+
+theorem loop_closed (f : Peg.Verification.RenderExpression.Loop) :
+    Closed ("PegRt." ++ f.name) [t 121] := by
+  cases f <;> exact closedB_sound (by decide)
+
+theorem loopMemo_closed (f : Peg.Verification.RenderExpression.Loop) :
+    Closed ("PegRt." ++ f.name ++ "Memo") [t 121] := by
+  cases f <;> exact closedB_sound (by decide)
+
+theorem digit_idTail (k : Nat) : ∀ c ∈ (toString k).toList, RenderExpressionLexer.idTail c = true := by
+  intro c member
+  have digit := Nat.isDigit_of_mem_toDigits (by decide : 0 < 10) (by decide : 10 ≤ 10)
+    (show c ∈ Nat.toDigits 10 k from by simpa [Nat.repr] using member)
+  have small : c.toNat < 128 := by
+    simp only [Char.isDigit, Bool.and_eq_true, decide_eq_true_eq] at digit
+    have h9 : c.val ≤ '9'.val := digit.2
+    have : c.val.toNat ≤ 57 := by simpa [UInt32.le_iff_toNat_le] using h9
+    show c.val.toNat < 128
+    omega
+  have all : ∀ n : Fin 128, (Char.ofNat n.val).isDigit = true →
+      RenderExpressionLexer.idTail (Char.ofNat n.val) = true := by decide
+  simpa using all ⟨c.toNat, small⟩ (by simpa using digit)
+
+-- The variable of a slot, `peg'rep'<rule>'<k>`, is a VARID.
+theorem repVar_plainVar (rule : String) (k : Nat)
+    (h : rule.toList.all RenderExpressionLexer.idTail = true) :
+    plainVar (Peg.Verification.RenderExpression.renderRepVar rule k).toList = true := by
+  have ap : '\'' ∈ (Peg.Verification.RenderExpression.renderRepVar rule k).toList := by
+    simp [Peg.Verification.RenderExpression.renderRepVar, String.toList_append]
+  have chars : (Peg.Verification.RenderExpression.renderRepVar rule k).toList =
+      'p' :: ("eg'rep'".toList ++ rule.toList ++ ['\''] ++ (toString k).toList) := by
+    simp [Peg.Verification.RenderExpression.renderRepVar, String.toList_append]
+  have tail : ("eg'rep'".toList ++ rule.toList ++ ['\''] ++ (toString k).toList).all
+      RenderExpressionLexer.idTail = true := by
+    simp only [List.all_append, Bool.and_eq_true]
+    refine ⟨⟨⟨by decide, h⟩, by decide⟩, ?_⟩
+    simpa [List.all_eq_true] using digit_idTail k
+  simp only [plainVar, reserved_no_apostrophe ap, Bool.not_false, Bool.and_true]
+  rw [chars]
+  simp only [varChars, tail, Bool.and_true]
+  decide
+
+theorem repVar_closed (rule : String) (k : Nat) (h : rule.toList.all RenderExpressionLexer.idTail = true) :
+    Closed (Peg.Verification.RenderExpression.renderRepVar rule k) [t 117] :=
+  closed_var (repVar_plainVar rule k h)
+
+-- The text after the head of a memoised repetition: its slot, name and body.
+theorem slot_rest_closed (key : Bool) (rule : String) (k : Nat) (n : String) (inner : String)
+    (ts : List Symbol) (h : rule.toList.all RenderExpressionLexer.idTail = true)
+    (body : Closed (inner ++ ")") (ts ++ [t 108])) :
+    Closed ((if key then " (PegRt.repArgSlot peg'key PegPrelude.. " else " (PegRt.repSlot PegPrelude.. ") ++
+        (Peg.Verification.RenderExpression.renderRepVar rule k ++
+          (") " ++ (Peg.Verification.encodeLiteral n ++ (" (" ++ (inner ++ ")"))))))
+      (slotTokens key ++ [t 130, t 107] ++ ts ++ [t 108]) := by
+  have tailC : Closed (") " ++ (Peg.Verification.encodeLiteral n ++ (" (" ++ (inner ++ ")"))))
+      ([t 108] ++ ([t 130] ++ ([t 107] ++ (ts ++ [t 108])))) :=
+    (show Clean ") " [t 108] by decide).append ((clean_literal n).append
+      ((show Clean " (" [t 107] by decide).append body))
+  have starts : StartsBreak (") " ++ (Peg.Verification.encodeLiteral n ++ (" (" ++ (inner ++ ")")))) :=
+    StartsBreak.append _ (startsBreakB_sound (by decide))
+  have varC := (repVar_closed rule k h).append starts tailC
+  cases key
+  · have whole := (show Clean " (PegRt.repSlot PegPrelude.. " [t 107, t 121, t 123] by decide).append varC
+    simpa [slotTokens, List.append_assoc] using whole
+  · have whole := (show Clean " (PegRt.repArgSlot peg'key PegPrelude.. " [t 107, t 121, t 117, t 123]
+      by decide).append varC
+    simpa [slotTokens, List.append_assoc] using whole
+
 mutual
 theorem render_closed : (e : PExpr) → valid e = true → Closed (render e) (tokens e)
   | .any, _ => closedB_sound (by decide)
@@ -706,6 +804,43 @@ theorem render_closed : (e : PExpr) → valid e = true → Closed (render e) (to
     have e1 : render (.wrap f e) = f.name ++ (" (" ++ (render e ++ ")")) := by
       simp [render, String.append_assoc]
     have e2 : tokens (.wrap f e) = [t 121] ++ ([t 107] ++ (tokens e ++ [t 108])) := by
+      simp [tokens]
+    rw [e1, e2]
+    exact whole
+  | .rep f (some (key, rule, k)) n e, h => by
+    have hv : rule.toList.all RenderExpressionLexer.idTail = true ∧ valid e = true := by
+      simp only [valid, Bool.and_eq_true] at h; exact h
+    have inner : Closed (render e ++ ")") (tokens e ++ [t 108]) :=
+      (render_closed e hv.2).append (startsBreakB_sound (by decide)) (closedB_sound (by decide))
+    have rest := slot_rest_closed key rule k n (render e) (tokens e) hv.1 inner
+    have whole := (loopMemo_closed f).append
+      (StartsBreak.append _ (by cases key <;> exact startsBreakB_sound (by decide))) rest
+    have e1 : render (.rep f (some (key, rule, k)) n e) =
+        ("PegRt." ++ f.name ++ "Memo") ++
+          ((if key then " (PegRt.repArgSlot peg'key PegPrelude.. " else " (PegRt.repSlot PegPrelude.. ") ++
+          (Peg.Verification.RenderExpression.renderRepVar rule k ++
+            (") " ++ (Peg.Verification.encodeLiteral n ++ (" (" ++ (render e ++ ")")))))) := by
+      cases key <;> simp only [render, Peg.Verification.RenderExpression.renderSlot, String.append_assoc,
+        Bool.false_eq_true, ite_false, ite_true] <;> rfl
+    have e2 : tokens (.rep f (some (key, rule, k)) n e) =
+        [t 121] ++ (slotTokens key ++ [t 130, t 107] ++ tokens e ++ [t 108]) := by
+      simp [tokens, List.append_assoc]
+    rw [e1, e2]
+    exact whole
+  | .rep f none n e, h => by
+    have he : valid e = true := by simp only [valid, Bool.and_eq_true] at h; exact h.2
+    have inner : Closed (render e ++ "))") (tokens e ++ [t 108, t 108]) :=
+      (render_closed e he).append (startsBreakB_sound (by decide)) (closedB_sound (by decide))
+    have rest := (show Clean " (PegRt.iteration " [t 107, t 121] by decide).append
+      ((clean_literal n).append ((show Clean " (" [t 107] by decide).append inner))
+    have whole := (loop_closed f).append
+      (StartsBreak.append _ (startsBreakB_sound (by decide))) rest
+    have e1 : render (.rep f none n e) =
+        ("PegRt." ++ f.name) ++ (" (PegRt.iteration " ++ (Peg.Verification.encodeLiteral n ++
+          (" (" ++ (render e ++ "))")))) := by
+      simp only [render, String.append_assoc]
+    have e2 : tokens (.rep f none n e) =
+        [t 121] ++ ([t 107, t 121] ++ ([t 130] ++ ([t 107] ++ (tokens e ++ [t 108, t 108])))) := by
       simp [tokens]
     rw [e1, e2]
     exact whole
@@ -899,6 +1034,49 @@ theorem final_statement (f : Final) :
     simpa [Final.tokens] using
       RenderPrimitiveStatement.pure_value_statement RenderDeclarationsGHC.varid_argument
 
+-- Parser.y 524, 523, 525, 528, 520 and the operator chain 749, 756, 783,
+-- 786: `a PegPrelude.. b` of two function applications is an expression.
+theorem compose_texp {a b : List Symbol}
+    (ha : Derives productions [.nonterminal 217] a) (hb : Derives productions [.nonterminal 217] b) :
+    Derives productions [.nonterminal 229] (a ++ [t 123] ++ b) := by
+  have left : Derives productions [.nonterminal 212] a :=
+    one (id := 523) (child := 214) (by decide) (one (id := 528) (by decide) ha)
+  have right : Derives productions [.nonterminal 213] b :=
+    one (id := 525) (child := 214) (by decide) (one (id := 528) (by decide) hb)
+  have sym : Derives productions [.nonterminal 310] [t 123] :=
+    Derives.production (pre := []) (post := []) (id := 786) (rhs := [.terminal 123])
+      (by decide) (.refl _)
+  have op : Derives productions [.nonterminal 295] [t 123] :=
+    one (id := 749) (child := 298) (by decide) (one (id := 756) (child := 308) (by decide)
+      (one (id := 783) (by decide) sym))
+  have r524 : productions 524 = some
+      (212, [.nonterminal 212, .nonterminal 295, .nonterminal 213]) := by decide
+  have s1 := derives_post [.nonterminal 295, .nonterminal 213] left
+  have s2 := derives_pre a (derives_post [.nonterminal 213] op)
+  have s3 := derives_pre (a ++ [t 123]) right
+  have assembled : Derives productions [.nonterminal 212, .nonterminal 295, .nonterminal 213]
+      (a ++ [t 123] ++ b) := by
+    have s1' : Derives productions [.nonterminal 212, .nonterminal 295, .nonterminal 213]
+        (a ++ [.nonterminal 295, .nonterminal 213]) := by simpa using s1
+    have s2' : Derives productions (a ++ [.nonterminal 295, .nonterminal 213])
+        (a ++ [t 123] ++ [.nonterminal 213]) := by simpa [List.append_assoc] using s2
+    exact trans (trans s1' s2') (by simpa [List.append_assoc] using s3)
+  have infixed : Derives productions [.nonterminal 212] (a ++ [t 123] ++ b) := by
+    simpa using (Derives.production (pre := []) (post := []) r524 assembled)
+  exact exp_to_texp (one (id := 520) (by decide) infixed)
+
+theorem slot_argument (key : Bool) :
+    Derives productions [.nonterminal 218] (slotTokens key) := by
+  have var : Derives productions [.nonterminal 217] [t 117] :=
+    one (id := 536) (by decide) RenderDeclarationsGHC.varid_argument
+  cases key
+  · have h := RenderExpressionGHC.parenthesized (compose_texp RenderExpressionGHC.qualified_function var)
+    simpa [slotTokens, List.append_assoc] using h
+  · have f := RenderExpressionGHC.application RenderExpressionGHC.qualified_function
+      RenderDeclarationsGHC.varid_argument
+    have h := RenderExpressionGHC.parenthesized (compose_texp f var)
+    simpa [slotTokens, List.append_assoc] using h
+
 mutual
 theorem expr_derives : (e : PExpr) → valid e = true →
     Derives productions [.nonterminal 211] (tokens e)
@@ -919,6 +1097,20 @@ theorem expr_derives : (e : PExpr) → valid e = true →
     simpa [tokens, List.append_assoc] using RenderExpressionGHC.fexp_to_exp
       (RenderExpressionGHC.application_parenthesized RenderExpressionGHC.qualified_function
         (exp_to_texp (expr_derives e he)))
+  | .rep _ (some (key, _, _)) _ e, h => by
+    have he : valid e = true := by simp only [valid, Bool.and_eq_true] at h; exact h.2
+    have f1 := RenderExpressionGHC.application RenderExpressionGHC.qualified_function (slot_argument key)
+    have f2 := RenderExpressionGHC.application f1 RenderExpressionGHC.string_argument
+    simpa [tokens, List.append_assoc] using RenderExpressionGHC.fexp_to_exp
+      (RenderExpressionGHC.application_parenthesized f2 (exp_to_texp (expr_derives e he)))
+  | .rep _ none _ e, h => by
+    have he : valid e = true := by simp only [valid, Bool.and_eq_true] at h; exact h.2
+    have iter := RenderExpressionGHC.application_parenthesized
+      (RenderExpressionGHC.application RenderExpressionGHC.qualified_function
+        RenderExpressionGHC.string_argument) (exp_to_texp (expr_derives e he))
+    simpa [tokens, List.append_assoc] using RenderExpressionGHC.fexp_to_exp
+      (RenderExpressionGHC.application_parenthesized RenderExpressionGHC.qualified_function
+        (exp_to_texp (RenderExpressionGHC.fexp_to_exp iter)))
   | .group a .nil, h => by
     have ha : validBody a = true := by simpa [valid, validAlts] using h
     have block := RenderExpressionGHC.aexp_to_texp
@@ -1042,6 +1234,22 @@ theorem intercalate_alts : (as : Alts) → (x : String) →
 theorem render_wrap (f : Wrapper) (e : PExpr) :
     render (.wrap f e) = Peg.Verification.RenderExpression.renderWrap f.name (render e) := by
   simp [render, Peg.Verification.RenderExpression.renderWrap]
+
+-- exprCodeU's repetitions (root ADR 0140): the slot is
+-- RenderExpression.renderSlot, and the two forms are those of
+-- RenderExpression.renderRepetition with Literal.encodeLiteral for `hsString`.
+theorem render_rep_memo (f : Peg.Verification.RenderExpression.Loop) (key : Bool) (rule : String)
+    (k : Nat) (n : String) (e : PExpr) :
+    render (.rep f (some (key, rule, k)) n e) =
+      "PegRt." ++ f.name ++ "Memo " ++ Peg.Verification.RenderExpression.renderSlot rule k key ++ " " ++
+        Peg.Verification.encodeLiteral n ++ " (" ++ render e ++ ")" := by
+  simp [render]
+
+theorem render_rep_counted (f : Peg.Verification.RenderExpression.Loop) (n : String) (e : PExpr) :
+    render (.rep f none n e) =
+      "PegRt." ++ f.name ++ " (PegRt.iteration " ++ Peg.Verification.encodeLiteral n ++ " (" ++
+        render e ++ "))" := by
+  simp [render]
 
 -- exprCodeU's groups: RenderExpression.renderChoice of renderDo blocks.
 theorem render_group (a : Alt) (as : Alts) :

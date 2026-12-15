@@ -292,7 +292,9 @@ leanModule cs =
       ++ concat (zipWith def [0 :: Int ..] cs)
       ++ ["def cases : List (String × Grammar) :=", "  " ++ list [pair (str (T.pack n)) ("case" ++ show i) | (i, (n, _)) <- zip [0 :: Int ..] cs]]
   where
-    def i (_, g) = ["def case" ++ show i ++ " : Grammar :=", "  " ++ gram g, ""]
+    -- The literals of the large conformance grammars nest deeper than
+    -- Lean's default recursion depth.
+    def i (_, g) = ["set_option maxRecDepth 100000 in", "def case" ++ show i ++ " : Grammar :=", "  " ++ gram g, ""]
     gram g =
       "{ module := " ++ lloc (grammarModule g)
         ++ ", start := " ++ maybe "none" (\s -> "(some " ++ lloc s ++ ")") (grammarStart g)

@@ -10,8 +10,11 @@ A model of `resolveImports` in packages/peg-grammar/src/Peg/Grammar/Import.hs
 * `zipWith library [1 ..] (grammarImports root)` (`readAll`, `readLibrary`);
 * `partitionEithers` and `sortOn diagLoc (concat errs)` (`partition`,
   `List.mergeSort`, which is stable like `sortOn`);
-* `merge`, `duplicates`, `kept` and `reachable` (`merge`,
-  `duplicateDiagnostics`, `kept`, `reachable`).
+* `merge`, `duplicates`, `missingHighlights`, `kept` and `reachable`
+  (`merge`, `duplicateDiagnostics`, `missingHighlights`, `kept`,
+  `reachable`);
+* `resolveHighlightImports`, which appends the rule names of `%highlight` to
+  the roots of `kept` (`resolveHighlight`, root ADR 0140).
 
 verification/check-import-resolution.sh pins those source spans and runs
 ImportResolutionProbe.hs, which runs `resolveImports` on root and library
@@ -28,7 +31,9 @@ Inputs of the model, not modelled here (premises):
 * `inFile`, `relocate`, `noSuchFile`, `notALibrary`, `duplicate`,
   `missingModule`: the diagnostics and relocations built by the Haskell code.
 * `locationLE`: `(<=)` on `diagLoc`, the derived order of `Loc`.
-* `directiveNames`: `directiveRules root`.
+* `directiveNames`: `directiveRules root`; `highlights`: the locations and
+  rule names of `grammarHighlights root`; `missing`: the diagnostic of
+  `missingHighlights`.
 * For `invariant2_resolve_error_nonempty`: the diagnostics of a failed
   `parseTops` and a failed `assemble` are nonempty (hypotheses
   `parseNonempty` and `assembleNonempty`).
@@ -238,25 +243,50 @@ def kept (name : R → String) (file : R → Nat) (refs : R → List String)
     (rootRules : List R) (directiveNames : List String) (rules : List R) (r : R) : Bool :=
   file r == 0 || (reachable name refs rules (rootRules.map name ++ directiveNames)).contains (name r)
 
--- `merge rules`.
+-- `missingHighlights rules` (root ADR 0140): a rule name of `%highlight`
+-- that no rule of `rules` defines.
+def missingHighlights (name : R → String) (missing : L → String → D)
+    (highlights : List (L × String)) (rules : List R) : List D :=
+  (highlights.filter fun h => !(rules.map name).contains h.2).map fun h => missing h.1 h.2
+
+-- `merge rules`: the duplicates and the missing highlights, sorted by
+-- location (`sortOn diagLoc`, stable like `List.mergeSort`).
 def merge (name : R → String) (file : R → Nat) (refs : R → List String) (duplicate : R → D)
+    (missing : L → String → D) (locationLE : D → D → Bool) (highlights : List (L × String))
     (rootRules : List R) (directiveNames : List String) (rules : List R) :
     Except (List D) (List R) :=
-  match duplicateDiagnostics name duplicate [] rules with
+  match duplicateDiagnostics name duplicate [] rules ++
+      missingHighlights name missing highlights rules with
   | [] => .ok (rules.filter (kept name file refs rootRules directiveNames rules))
-  | ds => .error ds
+  | ds => .error (ds.mergeSort locationLE)
 
--- `resolveImports root texts`.
+-- `resolveImports root texts` (`resolveImportsWith (const [])`); the names
+-- that `retained root` adds are already appended to `directiveNames`.
 def resolve (isLibrary : Bool) (missingModule : D) (rootRules : List R)
-    (directiveNames : List String) (imports : List (L × String))
+    (directiveNames : List String) (highlights : List (L × String)) (imports : List (L × String))
     (lookupLibrary : String → Library D R) (inFile : Nat → D → D) (relocate : Nat → R → R)
-    (noSuchFile notALibrary : L → String → D) (locationLE : D → D → Bool)
+    (noSuchFile notALibrary : L → String → D) (missing : L → String → D)
+    (locationLE : D → D → Bool)
     (name : R → String) (file : R → Nat) (refs : R → List String) (duplicate : R → D) :
     Except (List D) (List R) :=
   if isLibrary then .error [missingModule] else
     match partition (readAll inFile relocate noSuchFile notALibrary lookupLibrary 1 imports) with
-    | ([], libs) => merge name file refs duplicate rootRules directiveNames (rootRules ++ libs.flatten)
+    | ([], libs) => merge name file refs duplicate missing locationLE highlights rootRules
+        directiveNames (rootRules ++ libs.flatten)
     | (errs, _) => .error (errs.flatten.mergeSort locationLE)
+
+-- `resolveHighlightImports root texts` (root ADR 0140): `resolve` with the
+-- rule names of `%highlight` appended to the directive names.
+def resolveHighlight (isLibrary : Bool) (missingModule : D) (rootRules : List R)
+    (directiveNames : List String) (highlights : List (L × String)) (imports : List (L × String))
+    (lookupLibrary : String → Library D R) (inFile : Nat → D → D) (relocate : Nat → R → R)
+    (noSuchFile notALibrary : L → String → D) (missing : L → String → D)
+    (locationLE : D → D → Bool)
+    (name : R → String) (file : R → Nat) (refs : R → List String) (duplicate : R → D) :
+    Except (List D) (List R) :=
+  resolve isLibrary missingModule rootRules (directiveNames ++ highlights.map Prod.snd) highlights
+    imports lookupLibrary inFile relocate noSuchFile notALibrary missing locationLE
+    name file refs duplicate
 
 /-! Theorems -/
 
@@ -335,15 +365,17 @@ theorem readAll_error_nonempty (inFile : Nat → D → D) (relocate : Nat → R 
 -- Invariant 2: a rejection has at least one diagnostic (and, being `.error`,
 -- no grammar).
 theorem invariant2_resolve_error_nonempty (isLibrary : Bool) (missingModule : D)
-    (rootRules : List R) (directiveNames : List String) (imports : List (L × String))
+    (rootRules : List R) (directiveNames : List String) (highlights : List (L × String))
+    (imports : List (L × String))
     (lookupLibrary : String → Library D R) (inFile : Nat → D → D) (relocate : Nat → R → R)
-    (noSuchFile notALibrary : L → String → D) (locationLE : D → D → Bool)
+    (noSuchFile notALibrary : L → String → D) (missing : L → String → D)
+    (locationLE : D → D → Bool)
     (name : R → String) (file : R → Nat) (refs : R → List String) (duplicate : R → D)
     (parseNonempty : ∀ p ds, lookupLibrary p = .parseError ds → ds ≠ [])
     (assembleNonempty : ∀ p ds, lookupLibrary p = .assemblyError ds → ds ≠ [])
     (ds : List D)
-    (failed : resolve isLibrary missingModule rootRules directiveNames imports lookupLibrary
-      inFile relocate noSuchFile notALibrary locationLE name file refs duplicate = .error ds) :
+    (failed : resolve isLibrary missingModule rootRules directiveNames highlights imports lookupLibrary
+      inFile relocate noSuchFile notALibrary missing locationLE name file refs duplicate = .error ds) :
     ds ≠ [] := by
   unfold resolve at failed
   split at failed
@@ -359,7 +391,10 @@ theorem invariant2_resolve_error_nonempty (isLibrary : Bool) (missingModule : D)
       unfold merge at failed
       split at failed
       · cases failed
-      · cases failed; assumption
+      · rename_i notNil
+        cases failed
+        intro hnil
+        exact notNil (by simpa [List.length_mergeSort] using congrArg List.length hnil)
     | cons e es =>
       simp only at failed
       cases failed
@@ -374,24 +409,28 @@ theorem invariant2_resolve_error_nonempty (isLibrary : Bool) (missingModule : D)
 
 -- Invariant 2: each rejection condition of ADR 0092 rejects.
 theorem invariant2_library_root_rejected (missingModule : D)
-    (rootRules : List R) (directiveNames : List String) (imports : List (L × String))
+    (rootRules : List R) (directiveNames : List String) (highlights : List (L × String))
+    (imports : List (L × String))
     (lookupLibrary : String → Library D R) (inFile : Nat → D → D) (relocate : Nat → R → R)
-    (noSuchFile notALibrary : L → String → D) (locationLE : D → D → Bool)
+    (noSuchFile notALibrary : L → String → D) (missing : L → String → D)
+    (locationLE : D → D → Bool)
     (name : R → String) (file : R → Nat) (refs : R → List String) (duplicate : R → D) :
-    resolve true missingModule rootRules directiveNames imports lookupLibrary
-      inFile relocate noSuchFile notALibrary locationLE name file refs duplicate =
+    resolve true missingModule rootRules directiveNames highlights imports lookupLibrary
+      inFile relocate noSuchFile notALibrary missing locationLE name file refs duplicate =
       .error [missingModule] := by
   simp [resolve]
 
 theorem invariant2_failed_import_rejected (missingModule : D)
-    (rootRules : List R) (directiveNames : List String) (imports : List (L × String))
+    (rootRules : List R) (directiveNames : List String) (highlights : List (L × String))
+    (imports : List (L × String))
     (lookupLibrary : String → Library D R) (inFile : Nat → D → D) (relocate : Nat → R → R)
-    (noSuchFile notALibrary : L → String → D) (locationLE : D → D → Bool)
+    (noSuchFile notALibrary : L → String → D) (missing : L → String → D)
+    (locationLE : D → D → Bool)
     (name : R → String) (file : R → Nat) (refs : R → List String) (duplicate : R → D)
     (failing : ∃ x ∈ readAll inFile relocate noSuchFile notALibrary lookupLibrary 1 imports,
       ∃ es, x = .error es) :
-    ∃ ds, resolve false missingModule rootRules directiveNames imports lookupLibrary
-      inFile relocate noSuchFile notALibrary locationLE name file refs duplicate = .error ds := by
+    ∃ ds, resolve false missingModule rootRules directiveNames highlights imports lookupLibrary
+      inFile relocate noSuchFile notALibrary missing locationLE name file refs duplicate = .error ds := by
   have notNil : (partition (readAll inFile relocate noSuchFile notALibrary lookupLibrary 1
       imports)).1 ≠ [] := by
     intro h
@@ -407,28 +446,54 @@ theorem invariant2_failed_import_rejected (missingModule : D)
   | nil => exact absurd rfl notNil
   | cons e es => exact ⟨_, rfl⟩
 
-theorem invariant2_merge_ok_iff (name : R → String) (file : R → Nat) (refs : R → List String)
-    (duplicate : R → D) (rootRules : List R) (directiveNames : List String) (rules : List R) :
-    (∃ out, merge name file refs duplicate rootRules directiveNames rules = .ok out) ↔
-      (rules.map name).Nodup := by
-  have scan := invariant2_duplicate_scan name duplicate [] rules
-  unfold merge
-  split <;> simp_all
+-- `missingHighlights` is empty exactly when every rule name of `%highlight`
+-- is defined.
+theorem missingHighlights_nil (name : R → String) (missing : L → String → D)
+    (highlights : List (L × String)) (rules : List R) :
+    missingHighlights name missing highlights rules = [] ↔ ∀ h ∈ highlights, h.2 ∈ rules.map name := by
+  simp [missingHighlights, List.filter_eq_nil_iff]
 
--- Invariant 2: acceptance is exactly no library root, every import read, and
--- no name defined twice; the grammar then keeps the rules of `kept`.
+-- Root ADR 0140 restates this with the highlights: `merge` succeeds exactly
+-- when no name is defined twice and every rule name of `%highlight` is defined.
+theorem invariant2_merge_ok_iff (name : R → String) (file : R → Nat) (refs : R → List String)
+    (duplicate : R → D) (missing : L → String → D) (locationLE : D → D → Bool)
+    (highlights : List (L × String)) (rootRules : List R) (directiveNames : List String)
+    (rules : List R) :
+    (∃ out, merge name file refs duplicate missing locationLE highlights rootRules directiveNames
+        rules = .ok out) ↔
+      (rules.map name).Nodup ∧ ∀ h ∈ highlights, h.2 ∈ rules.map name := by
+  have scan := invariant2_duplicate_scan name duplicate [] rules
+  have miss := missingHighlights_nil name missing highlights rules
+  unfold merge
+  constructor
+  · rintro ⟨out, h⟩
+    split at h
+    · rename_i hnil
+      obtain ⟨h1, h2⟩ := List.append_eq_nil_iff.mp hnil
+      exact ⟨(scan.mp h1).1, miss.mp h2⟩
+    · cases h
+  · rintro ⟨nd, hs⟩
+    rw [scan.mpr ⟨nd, by simp⟩, miss.mpr hs]
+    exact ⟨_, rfl⟩
+
+-- Invariant 2: acceptance is exactly no library root, every import read, no
+-- name defined twice and (root ADR 0140) every rule name of `%highlight`
+-- defined; the grammar then keeps the rules of `kept`.
 theorem invariant2_resolve_ok_iff (isLibrary : Bool) (missingModule : D)
-    (rootRules : List R) (directiveNames : List String) (imports : List (L × String))
+    (rootRules : List R) (directiveNames : List String) (highlights : List (L × String))
+    (imports : List (L × String))
     (lookupLibrary : String → Library D R) (inFile : Nat → D → D) (relocate : Nat → R → R)
-    (noSuchFile notALibrary : L → String → D) (locationLE : D → D → Bool)
+    (noSuchFile notALibrary : L → String → D) (missing : L → String → D)
+    (locationLE : D → D → Bool)
     (name : R → String) (file : R → Nat) (refs : R → List String) (duplicate : R → D)
     (out : List R) :
-    resolve isLibrary missingModule rootRules directiveNames imports lookupLibrary
-      inFile relocate noSuchFile notALibrary locationLE name file refs duplicate = .ok out ↔
+    resolve isLibrary missingModule rootRules directiveNames highlights imports lookupLibrary
+      inFile relocate noSuchFile notALibrary missing locationLE name file refs duplicate = .ok out ↔
       isLibrary = false ∧
       ∃ libs : List (List R), readAll inFile relocate noSuchFile notALibrary lookupLibrary 1 imports =
           libs.map Except.ok ∧
         ((rootRules ++ libs.flatten).map name).Nodup ∧
+        (∀ h ∈ highlights, h.2 ∈ (rootRules ++ libs.flatten).map name) ∧
         out = (rootRules ++ libs.flatten).filter
           (kept name file refs rootRules directiveNames (rootRules ++ libs.flatten)) := by
   cases isLibrary
@@ -443,17 +508,23 @@ theorem invariant2_resolve_ok_iff (isLibrary : Bool) (missingModule : D)
         rw [hp] at eq
         refine ⟨libs, eq, ?_⟩
         have scan := invariant2_duplicate_scan name duplicate [] (rootRules ++ libs.flatten)
+        have miss := missingHighlights_nil name missing highlights (rootRules ++ libs.flatten)
         unfold merge at h
         split at h
-        · cases h; exact ⟨(scan.mp ‹_›).1, rfl⟩
+        · rename_i hnil
+          cases h
+          obtain ⟨h1, h2⟩ := List.append_eq_nil_iff.mp hnil
+          exact ⟨(scan.mp h1).1, miss.mp h2, rfl⟩
         · cases h
       · cases h
-    · rintro ⟨libs, rfl, nodup, rfl⟩
+    · rintro ⟨libs, rfl, nodup, hs, rfl⟩
       rw [partition_map_ok]
       simp only
       have scan := invariant2_duplicate_scan name duplicate [] (rootRules ++ libs.flatten)
+      have miss := missingHighlights_nil name missing highlights (rootRules ++ libs.flatten)
       unfold merge
-      rw [scan.mpr ⟨nodup, by simp⟩]
+      rw [scan.mpr ⟨nodup, by simp⟩, miss.mpr hs]
+      rfl
   · simp [resolve]
 
 -- Every rule of the root is kept, and a library rule is kept when the root
@@ -470,6 +541,75 @@ theorem invariant2_kept_named (name : R → String) (file : R → Nat) (refs : R
   have := go_pending name refs rules [] _ _ named
   simp [kept, reachable, this]
 
+-- Root ADR 0140 I2: `resolveHighlightImports` succeeds under the same
+-- condition as `resolveImports`; it keeps, besides, the rules that the
+-- `%highlight` names reach.
+theorem adr0140_i2_resolve_highlight_ok_iff (isLibrary : Bool) (missingModule : D)
+    (rootRules : List R) (directiveNames : List String) (highlights : List (L × String))
+    (imports : List (L × String))
+    (lookupLibrary : String → Library D R) (inFile : Nat → D → D) (relocate : Nat → R → R)
+    (noSuchFile notALibrary : L → String → D) (missing : L → String → D)
+    (locationLE : D → D → Bool)
+    (name : R → String) (file : R → Nat) (refs : R → List String) (duplicate : R → D)
+    (out : List R) :
+    resolveHighlight isLibrary missingModule rootRules directiveNames highlights imports
+      lookupLibrary inFile relocate noSuchFile notALibrary missing locationLE name file refs
+      duplicate = .ok out ↔
+      isLibrary = false ∧
+      ∃ libs : List (List R), readAll inFile relocate noSuchFile notALibrary lookupLibrary 1 imports =
+          libs.map Except.ok ∧
+        ((rootRules ++ libs.flatten).map name).Nodup ∧
+        (∀ h ∈ highlights, h.2 ∈ (rootRules ++ libs.flatten).map name) ∧
+        out = (rootRules ++ libs.flatten).filter
+          (kept name file refs rootRules (directiveNames ++ highlights.map Prod.snd)
+            (rootRules ++ libs.flatten)) := by
+  unfold resolveHighlight
+  exact invariant2_resolve_ok_iff isLibrary missingModule rootRules
+    (directiveNames ++ highlights.map Prod.snd) highlights imports lookupLibrary inFile relocate
+    noSuchFile notALibrary missing locationLE name file refs duplicate out
+
 end
+
+/-! The rows of the boundary table of root ADR 0140 for I2, on `merge` with
+concrete types: a rule is its name, file and references, a location is a
+line, and a diagnostic is a line and a message. -/
+
+abbrev ExRule := String × Nat × List String
+
+def exMerge (highlights : List (Nat × String)) (directiveNames : List String)
+    (rootRules libRules : List ExRule) : Except (List (Nat × String)) (List ExRule) :=
+  merge (R := ExRule) (L := Nat) (·.1) (·.2.1) (·.2.2)
+    (fun r => (0, "duplicate definition of " ++ r.1))
+    (fun l n => (l, "undefined rule " ++ n ++ " in %highlight"))
+    (fun a b => a.1 ≤ b.1) highlights rootRules directiveNames (rootRules ++ libRules)
+
+def exRoot : List ExRule := [("Start", 0, [])]
+def exLibrary : List ExRule := [("Foo", 1, [])]
+
+-- `Foo` is in the library and not reached from the root: `resolveImports`
+-- succeeds and drops it.
+theorem adr0140_i2_highlight_from_library :
+    exMerge [(3, "Foo")] [] exRoot exLibrary = .ok exRoot := by
+  simp [exMerge, merge, missingHighlights, duplicateDiagnostics, kept, reachable, reachableGo, exRoot,
+    exLibrary, refsOf, lookupRule]
+
+-- The same input with `Foo` among the directive names
+-- (`resolveHighlightImports`) keeps it.
+theorem adr0140_i2_highlight_retained :
+    exMerge [(3, "Foo")] ["Foo"] exRoot exLibrary = .ok (exRoot ++ exLibrary) := by
+  simp [exMerge, merge, missingHighlights, duplicateDiagnostics, kept, reachable, reachableGo, exRoot,
+    exLibrary, refsOf, lookupRule]
+
+-- Neither the root nor the library defines `Foo`.
+theorem adr0140_i2_highlight_missing :
+    exMerge [(3, "Foo")] [] exRoot [] = .error [(3, "undefined rule Foo in %highlight")] := by
+  simp [exMerge, merge, missingHighlights, duplicateDiagnostics, exRoot]
+
+-- A duplicate and a missing highlight are both reported, in the order of
+-- their locations.
+theorem adr0140_i2_errors_sorted :
+    exMerge [(3, "Foo")] [] exRoot [("Start", 1, [])] =
+      .error [(0, "duplicate definition of Start"), (3, "undefined rule Foo in %highlight")] := by
+  simp [exMerge, merge, missingHighlights, duplicateDiagnostics, exRoot]
 
 end PegHs.ImportResolution

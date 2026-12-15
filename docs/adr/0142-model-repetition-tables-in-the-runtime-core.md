@@ -1,6 +1,6 @@
 # ADR 0142: 実行時の中核のモデルに、繰り返しの表を足す
 
-Status: accepted-pending
+Status: accepted
 
 ## 文脈
 
