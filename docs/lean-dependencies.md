@@ -133,11 +133,11 @@ I6 は定理ではなく、check-translate-selfhosted.sh の変異（`Comment` �
 | `unP_monotone`、`fmapP_monotone`、`evalBody_monotone` (TranslatedRuntimeCore、生成) | 上の「`partial_fixpoint` の単調性」 | `suffixesSuffix`、`suffixesStep` の定義 |
 | `RuntimeCoreProof.SlotStoreOnly` (:190、構造体) | スロットの前提 R1。引くことは世界を変えず、入れることはストアだけを変える | `suffixes_outcome` |
 | `RuntimeCoreProof.repSlot_storeOnly`、`repArgSlot_storeOnly` (:194、:198) | `StoreOnly` な表のスロットは `SlotStoreOnly` である | `suffixes_outcome` を `repSlot` と `repArgSlot` に使うとき |
-| `RuntimeCoreProof.suffixes_outcome` (:205) (sorry) | `Strict`、`cfgMemo` が入っていること、`suffixesStep` の `BodySpec`、`SlotStoreOnly`、`w.logs = []` の下で、スロットが項目を持たないか、エラーの切片が空で評価と同じ項目を持つとき、`suffixes` は `Outcome` を満たす | I2、`invariant1_memo_runs` の `.star` |
-| `RuntimeCoreProof.suffixes_miss_stores` (:218) (sorry) | 表のスロットで項目が無い位置を評価すると、その項目を入れる | I3、`invariant1_memo_runs` の `.star` |
+| `RuntimeCoreProof.suffixes_outcome` (:205) | `Strict`、`cfgMemo` が入っていること、`suffixesStep` の `BodySpec`、`SlotStoreOnly`、`w.logs = []` の下で、スロットが項目を持たないか、エラーの切片が空で評価と同じ項目を持つとき、`suffixes` は `Outcome` を満たす | I2、`invariant1_memo_runs` の `.star` |
+| `RuntimeCoreProof.suffixes_miss_stores` (:218) | 表のスロットで項目が無い位置を評価すると、その項目を入れる | I3、`invariant1_memo_runs` の `.star` |
 | `RuntimeCoreProof.manyMemo_off`、`skipManyMemo_off` (:231、:236) | I1 の二つの半分 | I1 |
 | `RuntimeCoreProof.invariant1_translated_manyMemo_step` (:511) | `invariant1_translated_many_step` に当たる `manyMemo` の一歩。`suffixesStep` は、ラベルの送出をそのまま返し、入力を読んだ成功では値を残りの `manyMemo` の前に置き、ほかは空の列を返す | I4 の値（FileTops の値との対応） |
-| `SelfHostedRuntime.remAt_off` (SelfHostedRuntime.lean:509) (sorry) | `rem ≤ input.length` なら `remAt input (off input rem) = rem` | `invariant1_exec_agrees` の `.star` |
+| `SelfHostedRuntime.remAt_off` (SelfHostedRuntime.lean:509) | `rem ≤ input.length` なら `remAt input (off input rem) = rem` | `invariant1_exec_agrees` の `.star` |
 
 ### 依存図
 
@@ -152,7 +152,7 @@ flowchart TB
     quot["Quot.sound"]
   end
   mono["unP_monotone / fmapP_monotone / evalBody_monotone"]
-  defs["suffixesSuffix / suffixesStep / manyMemo / skipManyMemo（定義）(sorry)"]
+  defs["suffixesSuffix / suffixesStep / manyMemo / skipManyMemo（定義）"]
   slot["repSlot_storeOnly / repArgSlot_storeOnly"]
   outcome["suffixes_outcome"]
   stores["suffixes_miss_stores"]
