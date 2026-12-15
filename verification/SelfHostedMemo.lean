@@ -873,6 +873,206 @@ theorem star_step (strict : Strict c) {a : Body} {F g : Nat} (hg : g ≤ F)
       refine ⟨Throw (off input p) l m, w1, ?_, ⟨rfl, rfl, rfl⟩, i1⟩
       simp [st_bind, saveErrors_strict strict.recover, unP, e1, resOf]
 
+/-- What `manyGo` returns with the values `acc` collected before, against the
+model's reply to the rest of the repetition. -/
+def ManyRes (input : List Char) (rem : Nat) (acc : List (Nat × Env)) : Res (List (Nat × Env)) → Reply → Prop
+  | Ok j xs, reply => ∃ ys, xs = acc.reverse ++ ys ∧ RepRes input rem (Ok j (ys.foldr repCons repNil)) reply
+  | Fail, reply => RepRes input rem Fail reply
+  | Throw t l m, reply => RepRes input rem (Throw t l m) reply
+
+theorem manyRes_cons {rem rest : Nat} {next : Env} {acc : List (Nat × Env)} {R : Res (List (Nat × Env))}
+    {reply : Reply} (h : ManyRes input rest ((rest, next) :: acc) R reply) :
+    ManyRes input rem acc R (shiftReply next.resultDepth reply) := by
+  cases R with
+  | Ok j xs =>
+    obtain ⟨ys, hx, hy⟩ := h
+    refine ⟨(rest, next) :: ys, by simp [hx], ?_⟩
+    exact repRes_cons (R := Ok j (ys.foldr repCons repNil)) hy
+  | Fail => exact repRes_cons (R := Fail) h
+  | Throw t l m => exact repRes_cons (R := Throw t l m) h
+
+theorem countEval_strict (strict : Strict c) (name : Text) (i : Nat) (w : World Tables) :
+    countEval c name i w = some ((), w) := by
+  simp [countEval, when, strict.count]
+
+/-- The loop of `many` of the iteration. -/
+theorem star_many (strict : Strict c) {a : Body} {F : Nat}
+    (ih : ∀ rem env reply, rem ≤ input.length → runFuel (context false input) F a rem env = some reply →
+      RunsM input (execM (context false input) F a rem env) c (off input rem) (resOf input reply))
+    (nb : binders a = []) (chk : starChecked metaCalls a = true) {env0 : Env} (h0 : env0.resultDepth = 0) :
+    ∀ g, g ≤ F → ∀ rem reply acc, rem ≤ input.length →
+      runFuel (context false input) g (.starLoop a) rem env0 = some reply →
+      RunsSome input (fun c i => manyGo (iteration "rep" (starIter (context false input) F a env0)) c i acc) c
+        (off input rem) (fun R => ManyRes input rem acc R reply)
+  | 0, _, _, _, _, _, hr => by simp [runFuel] at hr
+  | g + 1, hg, rem, reply, acc, hrem, hr => by
+    have leave := (LoopBindings.invariant1_meta_loops_bind_nothing input).leave
+    intro w hw
+    simp only [runFuel] at hr
+    cases ha : runFuel (context false input) g a rem env0 with
+    | none => rw [ha] at hr; cases hr
+    | some ra =>
+      rw [ha] at hr
+      have hp : RunsM input (starIter (context false input) F a env0) c (off input rem) (resOf input ra) := by
+        have := ih rem env0 ra hrem (invariant1_fuel_stable _ (by omega) ha)
+        intro w' hw'
+        obtain ⟨w2, e2, i2⟩ := this w' hw'
+        exact ⟨w2, by simp only [starIter]; rw [show (context false input).input = input from rfl,
+          remAt_off hrem]; exact e2, i2⟩
+      obtain ⟨w1, e1, i1⟩ := hp w hw
+      have it : iteration "rep" (starIter (context false input) F a env0) c (off input rem) w =
+          some (resOf input ra, w1) := by
+        simp only [iteration, st_bind, countEval_strict strict, Option.bind_some, unP, e1]
+      show ∃ r w', manyGo (iteration "rep" (starIter (context false input) F a env0)) c (off input rem) acc w =
+        some (r, w') ∧ ManyRes input rem acc r reply ∧ Inv input w'
+      rw [manyGo]
+      cases ra with
+      | ok rest next =>
+        have le := rest_le ha
+        by_cases lt : rest < rem
+        · simp only [lt, ↓reduceIte] at hr
+          have fr := LoopBindings.invariant1_bindfree_frame _ leave g a rem env0 rest next nb ha
+          have envEq : { next with resultDepth := max env0.resultDepth next.resultDepth } =
+              { env0 with resultDepth := next.resultDepth } := by
+            rw [fr]; simp [env_set_set, h0]
+          rw [envEq, star_shift chk nb g rest env0 next.resultDepth, env_zero h0] at hr
+          cases h1 : runFuel (context false input) g (.starLoop a) rest env0 with
+          | none => rw [h1] at hr; cases hr
+          | some reply1 =>
+            rw [h1] at hr
+            simp only [Option.map_some, Option.some.injEq] at hr
+            subst hr
+            obtain ⟨R', w2, e2, g2, i2⟩ :=
+              star_many strict ih nb chk h0 g (by omega) rest reply1 ((rest, next) :: acc) (by omega) h1 w1 i1
+            have gt : off input rem < off input rest := (off_lt_iff le hrem).mpr lt
+            refine ⟨R', w2, ?_, manyRes_cons g2, i2⟩
+            simp only [st_bind, saveErrors_strict strict.recover, Option.bind_some, unP, it, resOf, gt,
+              ↓reduceIte]
+            exact e2
+        · simp only [lt, ↓reduceIte] at hr
+          have ngt : ¬ off input rem < off input rest := fun g' => lt ((off_lt_iff le hrem).mp g')
+          refine ⟨Ok (off input rem) acc.reverse, w1, ?_, ?_, i1⟩
+          · simp [st_bind, saveErrors_strict strict.recover, unP, it, resOf, ngt]
+          · simp only [Option.some.injEq] at hr; subst hr
+            exact ⟨[], by simp, rfl, rfl, h0.symm⟩
+      | fail =>
+        simp only [Option.some.injEq] at hr; subst hr
+        refine ⟨Ok (off input rem) acc.reverse, w1, ?_, ⟨[], by simp, rfl, rfl, h0.symm⟩, i1⟩
+        simp [st_bind, saveErrors_strict strict.recover, unP, it, resOf]
+      | throwLabel p l m =>
+        simp only [Option.some.injEq] at hr; subst hr
+        refine ⟨Throw (off input p) l m, w1, ?_, ⟨rfl, rfl, rfl⟩, i1⟩
+        simp [st_bind, saveErrors_strict strict.recover, unP, it, resOf]
+
+/-- With memoisation off, the repetition is `many` of the iteration. -/
+theorem star_unmemo (strict : Strict c) {a : Body} {F : Nat}
+    (ih : ∀ rem env reply, rem ≤ input.length → runFuel (context false input) F a rem env = some reply →
+      RunsM input (execM (context false input) F a rem env) c (off input rem) (resOf input reply))
+    (chk : starChecked metaCalls a = true) (nb : binders a = []) {env0 : Env} (h0 : env0.resultDepth = 0)
+    {g rem : Nat} {reply : Reply} (hg : g ≤ F) (hrem : rem ≤ input.length)
+    (hr : runFuel (context false input) g (.starLoop a) rem env0 = some reply) :
+    RunsSome input (starUnmemoised (context false input) F a env0) c (off input rem)
+      (fun R => RepRes input rem R reply) := by
+  intro w hw
+  obtain ⟨R, w1, e1, g1, i1⟩ := star_many strict ih nb chk h0 g hg rem reply [] hrem hr w hw
+  refine ⟨Res.map (List.foldr repCons repNil) R, w1, ?_, ?_, i1⟩
+  · have e1' : many (iteration "rep" (starIter (context false input) F a env0)) c (off input rem) w =
+        some (R, w1) := e1
+    simp only [starUnmemoised, fmapP, st_bind, e1', Option.bind_some]
+    cases R <;> rfl
+  · cases R with
+    | Ok j xs =>
+      obtain ⟨ys, hx, hy⟩ := g1
+      simp at hx; subst hx; exact hy
+    | Fail => exact g1
+    | Throw t l m => exact g1
+
+/-- The suffixes of a repetition in `execM`, with the repetition table. -/
+theorem star_suffix (strict : Strict c) {a : Body} {F : Nat}
+    (ih : ∀ rem env reply, rem ≤ input.length → runFuel (context false input) F a rem env = some reply →
+      RunsM input (execM (context false input) F a rem env) c (off input rem) (resOf input reply))
+    (chk : starChecked metaCalls a = true) (nb : binders a = []) {env0 : Env} (h0 : env0.resultDepth = 0) :
+    ∀ g, g ≤ F → ∀ rem reply, rem ≤ input.length →
+      runFuel (context false input) g (.starLoop a) rem env0 = some reply →
+      RunsSome input (repP (starSel a env0) (starIter (context false input) F a env0)) c (off input rem)
+        (fun R => RepRes input rem R reply)
+  | 0, _, _, _, _, hr => by simp [runFuel] at hr
+  | g + 1, hg, rem, reply, hrem, hr => by
+    have sub : ∀ rest reply1, rest < rem →
+        runFuel (context false input) g (.starLoop a) rest env0 = some reply1 →
+        RunsSome input (repP (starSel a env0) (starIter (context false input) F a env0)) c (off input rest)
+          (fun R => RepRes input rest R reply1) :=
+      fun rest reply1 lt h1 => star_suffix strict ih chk nb h0 g (by omega) rest reply1 (by omega) h1
+    have step := star_step strict (by omega : g ≤ F) ih chk nb h0 hrem sub hr
+    intro w hw
+    show ∃ r w', suffixesSuffix repCons repNil (starUnmemoised (context false input) F a env0)
+      (starSel a env0) "rep" (starIter (context false input) F a env0) c (off input rem) w = some (r, w') ∧
+      RepRes input rem r reply ∧ Inv input w'
+    rw [suffixesSuffix]
+    cases hm : cfgMemo (ctxConfig c)
+    · simp only [hm, Bool.not_false, ↓reduceIte, unP]
+      exact star_unmemo strict ih chk nb h0 hg hrem hr w hw
+    · cases hl : (w.store.rep a (off input rem)) >>= M.lookup env0 with
+      | some e =>
+        obtain ⟨m, hm1, hm2⟩ := Option.bind_eq_some_iff.mp hl
+        obtain ⟨w1, e1, hs, hlg⟩ := replay_keeps_rep (c := c) e w
+        refine ⟨repEntryRes e, w1, ?_, ?_, inv_of input hw hs hlg⟩
+        · simp only [hm, Bool.not_true, Bool.false_eq_true, ↓reduceIte, st_bind, st_map, starSel,
+            repArgSlot, readSTRef, repRef, storeRef, IM.lookup, Option.map_some, Option.bind_some]
+          rw [hl]; exact e1
+        · obtain ⟨rem', hrem', hoff, same⟩ := hw.1.2.2 a _ m env0 e hm1 hm2
+          have := off_inj hrem hrem' hoff
+          subst this
+          exact same (g + 2) reply (by
+            show runFuel (context false input) (g + 1) (.starLoop a) rem { env0 with resultDepth := 0 } = some reply
+            rw [env_zero h0]; exact hr)
+      | none =>
+        obtain ⟨r, f, errs, d, w1, e1, g1, i1⟩ := evalBody_runsSome strict (T.pack "rep") step w hw
+        let E : Entry RepValue := Entry.Entry r f errs d
+        let w2 : World Tables := { w1 with store := { w1.store with
+          rep := updBody w1.store.rep a
+            (IM.insertWith M.union (off input rem) (M.singleton env0 E) (w1.store.rep a)) } }
+        refine ⟨r, w2, ?_, g1, ?_, i1.2⟩
+        · simp only [hm, Bool.not_true, Bool.false_eq_true, ↓reduceIte, st_bind, st_map, starSel,
+            repArgSlot, readSTRef, repRef, storeRef, IM.lookup, Option.map_some, Option.bind_some]
+          rw [hl]
+          simp only [st_bind, Option.bind_some, e1]
+          simp [modifySTRef', bumpEntries_off strict, logUndo_nil, i1.2, w2, E]
+        · refine ⟨fun rule' i e' h => i1.1.1 rule' i e' h, fun rule' i m k e' h1 h2 => i1.1.2.1 rule' i m k e' h1 h2, ?_⟩
+          intro a' i m k' e' h1 h2
+          simp only [w2, updBody] at h1
+          by_cases ha : a' = a
+          · subst ha
+            simp only [↓reduceIte, IM.insertWith] at h1
+            by_cases hi : i = off input rem
+            · subst hi
+              simp only [↓reduceIte, Option.some.injEq] at h1
+              subst h1
+              by_cases hk : k' = env0
+              · subst hk
+                have e2 : e' = E := by
+                  revert h2
+                  cases w1.store.rep a' (off input rem) <;> simp [M.union, M.singleton]
+                  all_goals intro h; exact h.symm
+                subst e2
+                refine ⟨rem, hrem, rfl, fun fuel reply' run => ?_⟩
+                have run0 : runFuel (context false input) (g + 2) (.star a') rem k' = some reply := by
+                  show runFuel (context false input) (g + 1) (.starLoop a') rem { k' with resultDepth := 0 } = some reply
+                  rw [env_zero h0]; exact hr
+                have := invariant1_result_unique _ run run0
+                subst this
+                exact g1
+              · have old : ∃ m0, w1.store.rep a' (off input rem) = some m0 ∧ m0 k' = some e' := by
+                  revert h2
+                  cases w1.store.rep a' (off input rem) <;>
+                    simp [M.union, M.singleton, hk]
+                obtain ⟨m0, hm0, hk0⟩ := old
+                exact i1.1.2.2 a' _ m0 k' e' hm0 hk0
+            · simp only [hi, ↓reduceIte] at h1
+              exact i1.1.2.2 a' i m k' e' h1 h2
+          · simp only [ha, ↓reduceIte] at h1
+            exact i1.1.2.2 a' i m k' e' h1 h2
+
 /-- The tables do not change the result: at every fuel at which the model
 returns a reply, the run with the tables returns the corresponding result,
 from every world whose tables are coherent, and keeps them coherent. -/
@@ -1055,9 +1255,46 @@ theorem invariant1_memo_runs (on : OnInput c input) (strict : Strict c) :
         simp only [execM]
         cases ra <;> simp only [Option.some.injEq] at hr <;> subst hr <;> exact IA
     | star a =>
-      -- Root ADR 0142: `execM` runs the repetition with `repP` and the
-      -- repetition table; the skeleton leaves this case to the review.
-      sorry
+      have p3 : starChecked metaCalls a = true ∧ (binders a).isEmpty = true ∧ plainCalls metaCalls a = true := by
+        simpa [plainCalls, Bool.and_eq_true, Bool.and_assoc] using plain
+      have nb : binders a = [] := List.isEmpty_iff.mp p3.2.1
+      have hr' : runFuel (context false input) fuel (.starLoop a) rem { env with resultDepth := 0 } =
+          some reply := hr
+      have ihA : ∀ rem' env' reply', rem' ≤ input.length →
+          runFuel (context false input) fuel a rem' env' = some reply' →
+          RunsM input (execM (context false input) fuel a rem' env') c (off input rem') (resOf input reply') :=
+        fun rem' env' reply' h1 h2 => ih a rem' env' reply' p3.2.2 h1 h2
+      have S := star_suffix strict ihA p3.1 nb (env0 := { env with resultDepth := 0 }) rfl fuel (Nat.le_refl _)
+        rem reply hrem hr'
+      have leave := (LoopBindings.invariant1_meta_loops_bind_nothing input).leave
+      intro w hw
+      obtain ⟨R, w1, e1, g1, i1⟩ := S w hw
+      refine ⟨w1, ?_, i1⟩
+      have e1' : repP (starSel a { env with resultDepth := 0 })
+          (starIter (context false input) fuel a { env with resultDepth := 0 }) c (off input rem) w =
+          some (R, w1) := e1
+      show fmapP (fun v : RepValue => (v.1.getD rem, { env with resultDepth := v.2 }))
+        (repP (starSel a { env with resultDepth := 0 })
+          (starIter (context false input) fuel a { env with resultDepth := 0 })) c (off input rem) w =
+        some (resOf input reply, w1)
+      simp only [fmapP, st_bind, e1', Option.bind_some]
+      cases R with
+      | Ok j v =>
+        cases reply with
+        | ok rest e' =>
+          obtain ⟨h1, h2, h3⟩ := g1
+          have fr := LoopBindings.invariant1_bindfree_frame _ leave fuel (.starLoop a) rem _ rest e'
+            (by simp [binders, nb]) hr'
+          rw [env_set_set] at fr
+          simp [resOf, h1, h2, h3, ← fr]
+        | fail => exact g1.elim
+        | throwLabel _ _ _ => exact g1.elim
+      | Fail => cases reply <;> first | exact g1.elim | rfl
+      | Throw t l m =>
+        cases reply with
+        | throwLabel p' l' m' => obtain ⟨h1, h2, h3⟩ := g1; subst h1 h2 h3; rfl
+        | ok _ _ => exact g1.elim
+        | fail => exact g1.elim
     | starLoop a =>
       have loopA : (binders a).isEmpty = true ∧ plainCalls metaCalls a = true := by
         have p := plain
