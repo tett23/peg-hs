@@ -26,7 +26,8 @@ def names (xs : List String) : String :=
   ",".intercalate ((xs.eraseDups.mergeSort (fun a b => decide (a ≤ b))).map esc)
 
 def diags (tag : String) (ds : List Diagnostic) : List String :=
-  ds.map fun d => tag ++ " " ++ showL d.loc ++ " " ++ esc d.msg
+  -- `Diagnostic l m` renders the parts with `lineColumn` (root ADR 0138).
+  ds.map fun d => tag ++ " " ++ showL d.loc ++ " " ++ esc (PegHs.LabelCheck.renderMessage PegHs.LabelCheck.lineColumn d.msg)
 
 def oracle (d : Data) : Oracle :=
   { classes := ⟨d.units, d.unknown, d.generated, d.dataTypes⟩

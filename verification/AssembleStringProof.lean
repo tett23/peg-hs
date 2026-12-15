@@ -95,39 +95,39 @@ theorem number_ofChar (hs : List Char) (h : ∀ c ∈ hs, hexDigit c = true) (n 
 
 
 theorem go_nil (S : List (HsChar × HsChar)) (l : Loc) (acc : List HsChar) :
-    tOut (decodeString.go_158 S l acc []) = .error () := by
-  rw [decodeString.go_158.eq_def]; rfl
+    tOut (decodeString.go_169 S l acc []) = .error () := by
+  rw [decodeString.go_169.eq_def]; rfl
 
 theorem escape_nil (S : List (HsChar × HsChar)) (back l : Loc) (acc : List HsChar) :
-    tOut (decodeString.escape_164 S back l acc []) = .error () := by
-  rw [decodeString.escape_164.eq_def]; rfl
+    tOut (decodeString.escape_175 S back l acc []) = .error () := by
+  rw [decodeString.escape_175.eq_def]; rfl
 
 theorem unicode_nil (S : List (HsChar × HsChar)) (back l : Loc) (acc : List HsChar) :
-    tOut (decodeString.unicode_171 S back l acc []) = .error () := by
-  rw [decodeString.unicode_171.eq_def]; rfl
+    tOut (decodeString.unicode_182 S back l acc []) = .error () := by
+  rw [decodeString.unicode_182.eq_def]; rfl
 
 theorem go_cons (S : List (HsChar × HsChar)) (l : Loc) (acc : List HsChar) (c : Char) (cs : List Char) :
-    decodeString.go_158 S l acc (HsChar.ofChar c :: cs.map HsChar.ofChar) =
+    decodeString.go_169 S l acc (HsChar.ofChar c :: cs.map HsChar.ofChar) =
       if c = '"' then .ok (HsText.pack acc.reverse, cs.map HsChar.ofChar)
       else if c = '\\' then
-        decodeString.escape_164 S l (decodeString.next__157 l (HsChar.ofNat 92)) acc (cs.map HsChar.ofChar)
-      else decodeString.go_158 S (decodeString.next__157 l (HsChar.ofChar c)) (HsChar.ofChar c :: acc)
+        decodeString.escape_175 S l (decodeString.next__168 l (HsChar.ofNat 92)) acc (cs.map HsChar.ofChar)
+      else decodeString.go_169 S (decodeString.next__168 l (HsChar.ofChar c)) (HsChar.ofChar c :: acc)
         (cs.map HsChar.ofChar) := by
-  rw [decodeString.go_158.eq_def]
+  rw [decodeString.go_169.eq_def]
   simp only [eq_ofChar_lit _ 34 (by decide), eq_ofChar_lit _ 92 (by decide), HsList.reverse]
   by_cases h1 : c = '"' <;> by_cases h2 : c = '\\' <;> simp_all
 
 theorem escape_cons (S : List (HsChar × HsChar)) (back l : Loc) (acc : List HsChar) (c : Char)
     (cs : List Char) :
-    tOut (decodeString.escape_164 S back l acc (HsChar.ofChar c :: cs.map HsChar.ofChar)) =
+    tOut (decodeString.escape_175 S back l acc (HsChar.ofChar c :: cs.map HsChar.ofChar)) =
       if c = 'u' then
-        tOut (decodeString.unicode_171 S back (decodeString.next__157 l (HsChar.ofNat 117)) acc
+        tOut (decodeString.unicode_182 S back (decodeString.next__168 l (HsChar.ofNat 117)) acc
           (cs.map HsChar.ofChar))
       else match HsList.lookup (HsChar.ofChar c) S with
-        | some d => tOut (decodeString.go_158 S (decodeString.next__157 l (HsChar.ofChar c)) (d :: acc)
+        | some d => tOut (decodeString.go_169 S (decodeString.next__168 l (HsChar.ofChar c)) (d :: acc)
             (cs.map HsChar.ofChar))
         | none => .error () := by
-  rw [decodeString.escape_164.eq_def]
+  rw [decodeString.escape_175.eq_def]
   simp only [eq_ofChar_lit _ 117 (by decide)]
   by_cases h1 : c = 'u'
   · simp [h1]
@@ -137,13 +137,13 @@ theorem escape_cons (S : List (HsChar × HsChar)) (back l : Loc) (acc : List HsC
 
 theorem unicode_cons (S : List (HsChar × HsChar)) (back l : Loc) (acc : List HsChar) (c : Char)
     (cs : List Char) :
-    tOut (decodeString.unicode_171 S back l acc (HsChar.ofChar c :: cs.map HsChar.ofChar)) =
+    tOut (decodeString.unicode_182 S back l acc (HsChar.ofChar c :: cs.map HsChar.ofChar)) =
       if c = '{' then
         match cs.dropWhile hexDigit with
         | [] => .error ()
         | c2 :: more =>
           if c2 = '}' ∧ cs.takeWhile hexDigit ≠ [] ∧ hexNumber 0 (cs.takeWhile hexDigit) ≤ 1114111 then
-            tOut (decodeString.go_158 S (decodeString.next__157 (advanceLoc (decodeString.next__157 l
+            tOut (decodeString.go_169 S (decodeString.next__168 (advanceLoc (decodeString.next__168 l
                 (HsChar.ofNat 123)) (HsText.pack ((cs.takeWhile hexDigit).map HsChar.ofChar)))
                 (HsChar.ofNat 125))
               (HsChar.ofNat (hexNumber 0 (cs.takeWhile hexDigit)) :: acc) (more.map HsChar.ofChar))
@@ -152,7 +152,7 @@ theorem unicode_cons (S : List (HsChar × HsChar)) (back l : Loc) (acc : List Hs
   have hn := number_ofChar (cs.takeWhile hexDigit)
     (fun x hx => List.all_eq_true.mp List.all_takeWhile x hx) 0
   simp only [Int.natCast_zero] at hn
-  rw [decodeString.unicode_171.eq_def]
+  rw [decodeString.unicode_182.eq_def]
   simp only [eq_ofChar_lit _ 123 (by decide), span_hex]
   by_cases hc : c = '{'
   · have hc' : c = Char.ofNat 123 := hc
@@ -204,11 +204,11 @@ model's states plain, escaped and brace. -/
 theorem decode_agree (S : List (HsChar × HsChar))
     (hS : ∀ c, HsList.lookup (HsChar.ofChar c) S = (simpleEscape c).map HsChar.ofChar) (n : Nat) :
     ∀ cs : List Char, cs.length ≤ n → ∀ (l back : Loc) (acc : List HsChar),
-      tOut (decodeString.go_158 S l acc (cs.map HsChar.ofChar)) =
+      tOut (decodeString.go_169 S l acc (cs.map HsChar.ofChar)) =
           mOut (finishDecode (cs.foldl decodeStep (.plain (acc.reverse.map HsText.toChar)))) ∧
-      tOut (decodeString.escape_164 S back l acc (cs.map HsChar.ofChar)) =
+      tOut (decodeString.escape_175 S back l acc (cs.map HsChar.ofChar)) =
           mOut (finishDecode (cs.foldl decodeStep (.escaped (acc.reverse.map HsText.toChar)))) ∧
-      tOut (decodeString.unicode_171 S back l acc (cs.map HsChar.ofChar)) =
+      tOut (decodeString.unicode_182 S back l acc (cs.map HsChar.ofChar)) =
           mOut (finishDecode (cs.foldl decodeStep (.brace (acc.reverse.map HsText.toChar)))) := by
   induction n with
   | zero =>
@@ -351,7 +351,7 @@ theorem stringArg_eq (d : String) (l al : AssembleTranslated.Loc) (a : String) :
             obtain ⟨value, after⟩ := p'
             simp only at h1 h2
             subst h1 h2
-            simp only [HsEither.bind, strip_eq, toList_pack, null_eq, HsBase.not, stringArg.check_145]
+            simp only [HsEither.bind, strip_eq, toList_pack, null_eq, HsBase.not, stringArg.check_156]
             have he1 : (String.ofList (AssembleValidationHelpers.stripSpace (r.map HsText.toChar))).isEmpty =
                 (AssembleValidationHelpers.stripSpace (r.map HsText.toChar)).isEmpty := by
               rw [← null_eq]; simp [HsText.null]

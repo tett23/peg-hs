@@ -413,6 +413,15 @@ JSON の値は、次のように CBOR になる。
 peg-runtime の二つの関数は符号化処理を共有し、CBOR ライブラリに依存しない。
 peg-hs は CBOR を読む機能を持たない。
 
+### AST を作らない解析
+
+`peg-hs parse --interpret --no-ast` は、解析の JSON か CBOR を、構文エラーの有無によらず `ast` を `null` にして書き、AST を作る解析を走らせない（[ADR 0135](adr/0135-parse-without-the-ast-and-widen-the-allocation-area-in-libpeghs.md)）。
+CST と構文エラーだけを読むツールのためである。インタプリタの経路は、これが無いと、木とエラーを作る解析と、AST の値を作る解析とで、入力を 2 回読む。
+`--no-ast` を付けると、インタプリタの経路は `interpretRecover` だけで木とエラーを得る。
+`cst`、`errors`、終了コード、標準エラーは `--no-ast` が無いときと同じである。したがって出力が `--format json` や `cbor` と違うのは `ast` だけで、それも構文エラーが無いときだけである。
+`--interpret` が無いときと、`--format cst` を付けたときか `--format` が無いとき（`--format cst` の CST を書く）には、`--no-ast` は使い方の誤り（終了コード 2）である。
+出力は、[libpeghs](#文法のインタプリタの-c-のライブラリ) の形式 `PEGHS_JSON_CST` と `PEGHS_CBOR_CST` の値と同じである。
+
 ### 文法の C のライブラリ
 
 `peg-hs ffi [options] GRAMMAR.hpeg -o DIR` は、文法の C のライブラリの Haskell のソースを、ディレクトリ `DIR` に書く。C や Rust のプログラムが、プロセスを起動せずに関数呼び出しで[解析の CBOR](#解析の-cbor)を受け取るためである（[ADR 0111](adr/0111-c-library-of-a-grammar-for-ffi.md)）。
@@ -483,7 +492,7 @@ libpeghs は、文法のインタプリタを C のライブラリにしたも�
 ```c
 typedef struct peghs_grammar peghs_grammar;
 
-enum { PEGHS_JSON = 0, PEGHS_CBOR = 1 };
+enum { PEGHS_JSON = 0, PEGHS_CBOR = 1, PEGHS_JSON_CST = 2, PEGHS_CBOR_CST = 3 };
 
 int peghs_grammar_load(const uint8_t *request, size_t len, peghs_grammar **grammar,
                        uint8_t **diagnostics, size_t *diagnostics_len);
@@ -494,7 +503,9 @@ void peghs_free(uint8_t *bytes);
 const char *peghs_version(void);
 ```
 
-どの関数も、`pthread_once` で一度だけ、`-threaded` の GHC の RTS を、RTS のオプション `--install-signal-handlers=no` で `argv` を渡さずに初期化する。そのため、`SIGINT` などのシグナルのハンドラーは元のままである。
+どの関数も、`pthread_once` で一度だけ、`-threaded` の GHC の RTS を、RTS のオプション `--install-signal-handlers=no -A64m` で `argv` を渡さずに初期化する。そのため、`SIGINT` などのシグナルのハンドラーは元のままである。
+64 MB の割り当て領域は、`peg-hs` の実行ファイルの `-with-rtsopts=-A64m` と揃えたものである。既定の領域では、数百 MB を割り当てる解析で時間の約半分が GC になるので、それを減らす（[ADR 0135](adr/0135-parse-without-the-ast-and-widen-the-allocation-area-in-libpeghs.md)）。
+環境変数 `GHCRTS` はこのオプションの後に読まれ、上書きできる。たとえば `GHCRTS=-A4m` で領域を小さく戻せる。
 プログラムは `hs_init` と `hs_exit` を呼ばず、RTS は終了しない。
 
 `peghs_grammar_load` は、UTF-8 の JSON のオブジェクト `request` を読む。
@@ -504,6 +515,8 @@ wasm の `parse` と同じく、`grammar`（必須、文字列）、`entry`（�
 
 `peghs_parse` は、peg-runtime の `decodeInput` と同じく、先頭のバイト順マークを除いて入力を UTF-8 として読む。
 結果は、`peg-hs parse --interpret --ignore-predicates --format json`（同じ `--entry` を付ける）が同じ入力に書く一行から末尾の LF を除いたもの、または `--format cbor` が書くバイト列である。
+`PEGHS_JSON_CST` と `PEGHS_CBOR_CST` は、それに `--no-ast` を付けたものを返す（[AST を作らない解析](#ast-を作らない解析)）。`ast` は常に `null` で、AST を作る解析は走らない。戻り値、`cst`、`errors` は、同じ入力の `PEGHS_JSON` と `PEGHS_CBOR` のものと同じである。
+[ADR 0135](adr/0135-parse-without-the-ast-and-widen-the-allocation-area-in-libpeghs.md) より前のライブラリは形式 2 と 3 に -1 を返すので、プログラムはそれを見て `PEGHS_JSON` か `PEGHS_CBOR` に戻れる。
 
 | 関数 | 戻り値 | 場合 | 書くもの |
 | --- | --- | --- | --- |
@@ -517,7 +530,7 @@ wasm の `parse` と同じく、`grammar`（必須、文字列）、`entry`（�
 | どちらも | -2 | Haskell の例外 | なし |
 
 2 の理由は、`the request is not UTF-8`、`the request is not JSON`、`the request has no grammar`、`grammar is not a string`、`entry is not a string or null`、`imports is not an object of strings` のどれかである。
-引数が不正なのは、`grammar`、`out`、`out_len`、`diagnostics`、`diagnostics_len` のどれかが NULL のとき、長さが 0 でないのに `request` か `input` が NULL のとき、`format` が 0 と 1 のどちらでもないときである。
+引数が不正なのは、`grammar`、`out`、`out_len`、`diagnostics`、`diagnostics_len` のどれかが NULL のとき、長さが 0 でないのに `request` か `input` が NULL のとき、`format` が 0 から 3 のどれでもないときである。
 NULL で長さ 0 の `request` は空の要求として 2 を返し、NULL で長さ 0 の `input` は空の入力である。
 書いた領域にはその長さも書く。領域は NUL で終わらず、戻り値にかかわらず `peghs_free` で放す。
 `peghs_free(NULL)` と `peghs_grammar_free(NULL)` は何もしない。
@@ -540,10 +553,40 @@ Windows、musl、`wasm32` のものは作らない。
 
 CI は、Linux と macOS で二つのライブラリを作り、それぞれで `packages/peg-clib/test/` の C のプログラムを動かす（`scripts/test-peghs.sh`）。
 その結果を、`packages/peg-codegen/test/fixtures/` の文法、`packages/peg-codegen/test/random/Differential.txt` の 50 の入口、`packages/peg-clib/test/inputs/` の入力で、`peg-hs parse --interpret --ignore-predicates` の結果と比べる。
-境界の入力、不正な引数、最初の呼び出しを同時にする 8 つのスレッド、スタックが 256 KiB のスレッドでの 100,000 段の入れ子の入力、`SIGINT` のハンドラーも確かめる。
+同じ文法と入力で、`PEGHS_JSON_CST` と `PEGHS_CBOR_CST` を、`PEGHS_JSON` と `PEGHS_CBOR` とも、`peg-hs parse --interpret --ignore-predicates --no-ast` とも比べる。
+境界の入力、不正な引数、最初の呼び出しを同時にする 8 つのスレッド、スタックが 256 KiB のスレッドでの 100,000 段の入れ子の入力、`SIGINT` のハンドラー、`GHCRTS` が無いときの 64 MiB の割り当て領域も確かめる。
 結果は `packages/peg-clib/test/expected/` に置き、wasm のテストは、`"predicates": "ignore"` の `parse` をそれと比べる。
 [examples/peghs-c](../examples/peghs-c) は、C のプログラムを静的ライブラリとも動的ライブラリともリンクし、`lib/shared/` の写しから動かす。
 Linux では、TOML と CommonMark の適合性テストの正しい入力の全てで `peghs_parse` が 0 か 1 を返し、Lua の 34 の入力の全てで 0 を返すことを確かめる。Lua の文法は、警告なしで読める（`scripts/conformance-peghs.sh`、[ADR 0114](adr/0114-conformance-of-six-languages-with-the-interpreter.md)）。
+
+### mimoid でコンパイルしたパーサー
+
+生成したパーサーは、musl や `wasm32` などに出力するコンパイラのバックエンド [mimoid](https://github.com/tett23/mimoid) でコンパイルできる。プログラムは、GHC の実行時システムなしで文法のパーサーを使える（[ADR 0136](adr/0136-compile-generated-parsers-with-mimoid.md)）。
+この経路は、`%syntax` とラベルを持つ文法、つまり `peg-hs gen` が `parseSyntaxRecover` を定義する文法に限る（[ADR 0137](adr/0137-name-kinds-and-limit-the-mimoid-entry-to-grammars-with-labels.md)）。
+今の mimoid は peg-runtime も生成したモジュールもコンパイルできないので、この経路ではまだパーサーができない。
+
+このパーサーの入口は `Peg.Runtime.Entry` の `parseCborCst` で、文法によらない。
+
+```haskell
+parseCborCst
+  :: (Text -> (SyntaxNode, [SyntaxError]))  -- parseSyntaxRecover of the generated module
+  -> (SyntaxKind -> Text)                   -- nameOfSyntaxKind of the generated module
+  -> ByteString                             -- the input, in UTF-8
+  -> (Int, ByteString)
+```
+
+`parseCborCst` は、同じ入力に対する [libpeghs](#文法のインタプリタの-c-のライブラリ) の `PEGHS_CBOR_CST` の符号とバイト列を返す。構文エラーが無ければ 0、あれば 1、UTF-8 でない入力には 2 とエラーの値を返す。
+先頭のバイト順マークは読み飛ばす。
+`scripts/gen-entry-binding.sh GENERATED.hs` は、生成したモジュールの束縛のモジュール `PegHsEntry` を書く。その `peghs_parse_cbor_cst :: ByteString -> (Int, ByteString)` は、生成したモジュールの二つの関数を `parseCborCst` に渡す。
+
+`scripts/build-mimoid-parser.sh GRAMMAR.hpeg OUT.mcor` は、文法のモジュール（`parseSyntaxRecover` と `nameOfSyntaxKind` だけを持つ）と束縛のモジュールを作り、peg-runtime のモジュールとともに `mimoid-hs --emit mcor` で一つの MCOR にする。MCOR は、ターゲットによらない mimoid の中間表現である。
+使う `mimoid-hs` は `MIMOID_HS` で指定し、スクリプトが受け付ける一つの版の mimoid のものでなければならない。その版のコミットは `scripts/build-mimoid-parser.sh --mimoid-rev` が出す。
+同じ文法と同じ版からは、同じバイト列ができる。
+mimoid がパーサーをコンパイルできるようになるまで、スクリプトは `mimoid-hs` の出力を示して失敗する。
+
+CI は、`packages/peg-codegen/test/fixtures/` と `packages/peg-clib/test/grammars/` の文法のうち `%syntax` とラベルを持つものそれぞれで `parseCborCst` を GHC でコンパイルする。`packages/peg-clib/test/inputs/` の入力で、符号とバイト列が `peg-hs parse --interpret --ignore-predicates --no-ast --format cbor` と同じであり、UTF-8 でない入力では libpeghs と同じであることを確かめる（`scripts/test-entry-parity.sh`）。
+`mimoid-parser` のジョブは、受け付ける版の `mimoid-hs` を作り、これらの文法と Emet の文法の MCOR を作る。2 回作ったものが同じバイト列であることを確かめ（`scripts/test-mimoid-reproducible.sh`）、mimoid でコンパイルしたパーサーを同じ方法で libpeghs と比べる（`scripts/test-entry-parity.sh --mimoid`）。
+このジョブは結果を報告するだけで、プルリクエストを止めない。
 
 ### 文法ファイルの道具
 
@@ -580,7 +623,7 @@ Linux では、TOML と CommonMark の適合性テストの正しい入力の全
 エディタの支援として、リポジトリの `editors/` に次のものを置く。
 
 - **ハイライトの指定**：`%highlight` は規則の種類を文法に記録する。文法を読むときに、種類と規則の名前を確かめ、同じ規則の重複を検出する。ハイライト用の取り込みは別に解決するので、取り込んだ規則への指定は生成するパーサーに影響しない（[ADR 0124](adr/0124-generate-highlighting-definitions.md)）
-- **ハイライトの生成**。 `peg-hs highlight --format ranges --input FILE` は、UTF-8 のバイト位置と種類を出す。候補を定義順に試し、アクションと束縛を除き、意味の述語を近似する。ラベル付き失敗では候補の照合を打ち切り、次の候補へ進む。`--format textmate` は、TextMate の文法を生成する。行をまたぐ読み取りがありうる語、空の範囲に当たりうる規則、ラベル付き失敗を外すと挙動が変わりうる規則は診断を出す。推測した規則を変換できない場合は警告を出して除外する。囲みの閉じがまだなければ、TextMate は文書の末尾まで色を付けることがある。[ADR 0124](adr/0124-generate-highlighting-definitions.md) と [ADR 0130](adr/0130-limit-textmate-equivalence-to-supported-inputs.md) を参照。
+- **ハイライトの生成**。 `peg-hs highlight --format ranges --input FILE` は、UTF-8 のバイト位置と種類を出す。候補を定義順に試し、アクションと束縛を除き、意味の述語を近似する。ラベル付き失敗では候補の照合を打ち切り、次の候補へ進む。`--format textmate` は、TextMate の文法を生成する。行をまたぐ読み取りがありうる語、空の範囲に当たりうる規則、ラベル付き失敗を外すと挙動が変わりうる規則は診断を出す。推測した規則を変換できない場合は警告を出して除外する。囲みの閉じがまだなければ、TextMate は文書の末尾まで色を付けることがある。`--format tree-sitter` は、字句の水準の tree-sitter の文法をディレクトリ (既定は `tree-sitter-NAME/`) に書く。中身は `grammar.js`、外部のスキャナーの `src/scanner.c`、`queries/highlights.scm`、`queries/injections.scm`、`tree-sitter.json` である。スキャナーは `--format ranges` と同じ意味で規則を照合するので、TextMate に変換できない規則も出力する。種類ごとにノードを作り、入れ子の範囲は入れ子のノードにし、`embed` の規則の中身はその言語として埋め込む。peg-hs は `src/parser.c` を書かないので、そのディレクトリで `tree-sitter generate` を動かす。[ADR 0124](adr/0124-generate-highlighting-definitions.md) と [ADR 0130](adr/0130-limit-textmate-equivalence-to-supported-inputs.md) を参照。
 - **シンタックスハイライト**：TextMate と tree-sitter の文法。`%import` の引数はパスとして区別し、tree-sitter では `@string.special.path`、TextMate では `string.other.path.hpeg` とする（[ADR 0092](adr/0092-import-rules-from-other-grammars.md)）。アクションや verbatim ブロックの中の Haskell の断片は、Haskell の文法に任せて色を付ける（[ADR 0034](adr/0034-syntax-highlighting.md)）。tree-sitter の文法は、verbatim ブロックの中身を `peg-hs gen` と同じ境界で読む（[ADR 0045](adr/0045-fixes-before-v0-1-0.md)）。括弧、アクションと verbatim ブロックの区切り、束縛の `:`、雛形の引数の `,`、ラベルの `^` にも色を付け、指示の引数は、規則の名前、ラベル、モジュールの名前、言語拡張の名前を区別する。capture の名前は nvim-treesitter と Helix の慣用に合わせる（[ADR 0069](adr/0069-richer-highlighting-and-format-on-save.md)）。構築子の名前（`@名前`）と `%deriving` のクラスの名前も区別する。tree-sitter では構築子の名前を `@constructor`、クラスを `@type`、`@` を `@punctuation.special` とし、TextMate では VS Code の Haskell の文法の構築子とクラスの scope（`constant.other`、`storage.type`）に合わせる（[ADR 0075](adr/0075-generated-types-for-rules-without-actions.md)）
 - **折り畳み、字下げ、名前の定義と参照**：tree-sitter の問い合わせ。型注釈と定義をまとめた規則、verbatim ブロック、複数行のアクションを畳み、続きの選択肢の行を定義の `<-` の桁に字下げする。規則の定義と参照、束縛を名前の定義と参照とする（[ADR 0069](adr/0069-richer-highlighting-and-format-on-save.md)）
 - **semantic tokens**：言語サーバーが、規則、束縛、ラベルなどの種類を返す（[ADR 0035](adr/0035-language-server.md)）。指示の引数の規則の名前は `function`、ラベルは `decorator`、`%module` の引数は `namespace` とし、括弧や区切りには返さない（[ADR 0069](adr/0069-richer-highlighting-and-format-on-save.md)）。構築子の名前は `enumMember`、`%deriving` のクラスの名前は `type` とする（[ADR 0075](adr/0075-generated-types-for-rules-without-actions.md)）

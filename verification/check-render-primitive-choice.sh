@@ -13,9 +13,9 @@ if grep -Fq 'sorryAx' "$scratch/RenderPrimitiveChoice.log"; then
 fi
 
 cat > "$scratch/RenderPrimitiveChoice.expected" <<'SOURCE'
-    , "  " <> memoCall <> "\n    (" <> expectWrap <> treeWrap <> "PegRt.choice\n      [ " <> T.intercalate "\n      , " alts <> "\n      ])" <> treeClose <> expectClose
+    , keyLet <> "  " <> memoCall <> "\n    (" <> expectWrap <> treeWrap <> "PegRt.choice\n      [ " <> T.intercalate "\n      , " alts <> "\n      ])" <> treeClose <> expectClose
 SOURCE
-sed -n '/^    , "  " <> memoCall /p' \
+sed -n '/^    , keyLet <> "  " <> memoCall /p' \
   packages/peg-codegen/src/Peg/Codegen.hs > "$scratch/RenderPrimitiveChoice.actual"
 diff -u "$scratch/RenderPrimitiveChoice.expected" "$scratch/RenderPrimitiveChoice.actual"
 

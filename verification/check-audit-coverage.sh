@@ -26,6 +26,7 @@ cat > "$work/generators" <<'TABLE'
 ExtractCallOrder.hs CallTables
 ExtractConcreteTerminals.hs ConcreteTables
 ExtractFile.hs FileTrees
+ExtractRuntimeCore.hs TranslatedRuntimeCore
 ExtractSemanticClasses.hs GhcPredicates
 ExtractSignatures.hs ExtractedSignatures
 extract-happy-trace.awk DerivationPeg DerivationPegSyntax DerivationExtensions DerivationOneAction

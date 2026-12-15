@@ -34,12 +34,17 @@ warning on the standard error, and the exit status is the same as without warnin
 a grammar may accept inputs that the compiled parser rejects, and reject inputs that it
 accepts.
 
+With --no-ast, which needs --interpret and --format json or cbor, the AST is not parsed,
+and is null in the JSON and the CBOR whether there are syntax errors or not. The CST, the
+syntax errors and the exit status are the same as without it.
+
 options:
   --format ast|cst|all|json|cbor what to show (default: ast, or cst with --interpret)
   --entry RULE              parse with a rule of %entry instead of the start rule
   --ghc-arg ARG             pass ARG to ghc, such as -isrc (repeatable)
   --interpret               parse by interpreting the grammar, without ghc, and show the CST, the JSON or the CBOR
   --ignore-predicates       with --interpret, ignore the predicates that the interpreter cannot evaluate
+  --no-ast                  with --interpret and --format json or cbor, write null for the AST without parsing it
   -h, --help                show this help
 
 examples:
@@ -57,3 +62,5 @@ examples:
       write the same value as --format json as CBOR
   peg-hs parse --interpret --ignore-predicates --format json Lua.hpeg in.lua
       interpret a grammar whose predicates are Haskell code, ignoring them
+  peg-hs parse --interpret --no-ast --format cbor Expr.hpeg input.txt
+      write the CST and the syntax errors as CBOR, without the AST

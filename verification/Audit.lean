@@ -19,6 +19,7 @@ import EnvironmentFuel
 import EnvironmentDerivation
 import EnvironmentActual
 import MetaExecution
+import NomemoSuffix
 import VerbatimRule
 import PrefixReplay
 import WindowReplay
@@ -382,6 +383,7 @@ def auditedModules : List Lean.Name := [
   `MetagrammarPredicates,
   `NestedBindings,
   `NoArgInputReads,
+  `NomemoSuffix,
   `Nullable,
   `ParameterPredicates,
   `Parsing,

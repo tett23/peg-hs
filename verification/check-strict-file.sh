@@ -42,7 +42,7 @@ fi
 grep -Fq 'unsupported or missing generated rule File' "$work/dropped-file-items.log"
 
 # A different but supported call still translates; it must lose the File derivation.
-sed "/^peg'rule'File =$/,/^$/s/PegRt.many (peg'rule'TopItem)/PegRt.many (peg'rule'Ws)/" \
+sed "/^peg'rule'File =$/,/^$/s/\"File\*1\" (peg'rule'TopItem)/\"File*1\" (peg'rule'Ws)/" \
   "$source" > "$work/ChangedStrictFile.hs"
 runghc-9.10.3 -Werror ExtractSelfHostedFile.hs "$work/ChangedStrictFile.hs" > "$work/ChangedStrictFile.lean"
 cat >> "$work/ChangedStrictFile.lean" <<'LEAN'

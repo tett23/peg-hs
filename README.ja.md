@@ -542,7 +542,7 @@ int peghs_grammar_load(const uint8_t *request, size_t len, peghs_grammar **gramm
                        uint8_t **diagnostics, size_t *diagnostics_len);
 void peghs_grammar_free(peghs_grammar *grammar);
 int peghs_parse(const peghs_grammar *grammar, const uint8_t *input, size_t len,
-                int format, uint8_t **out, size_t *out_len); /* PEGHS_JSON or PEGHS_CBOR */
+                int format, uint8_t **out, size_t *out_len); /* PEGHS_JSON, PEGHS_CBOR, PEGHS_JSON_CST or PEGHS_CBOR_CST */
 void peghs_free(uint8_t *bytes);
 const char *peghs_version(void);
 ```
@@ -802,6 +802,7 @@ peg-hs parse --interpret grammar/Calc.hpeg input.txt
 - ほかの形の述語を含む文法と、述語の読む引数にほかの形の実引数を渡す文法は、その述語と実引数ごとに位置つきの誤りになる。`--interpret` を外せば、コンパイルして解析できる。インタプリタは、そうした述語を成功とも失敗ともみなさない
 - `%env` の文法は、述語が `_env` を読まなければ `--interpret` で扱える
 - `--ignore-predicates`（`--interpret` と合わせてだけ使う）は、インタプリタが評価できない述語で文法を拒まずに、その述語を無視する。無視した述語は入力を読まずに成功し、警告 `the predicate &{ e } is ignored` を出す（[ADR 0113](docs/adr/0113-c-library-of-the-grammar-interpreter.md)）。受けいれる入力が増えることも、正しい入力を拒むこともある。そうした述語の無い文法では、出力は変わらない
+- `--no-ast`（`--interpret` と、`--format json` か `cbor` と合わせてだけ使う）は、AST を作る解析を走らせずに、AST を `null` として書く。CST と構文エラーだけを読むツールのためである。CST、構文エラー、終了コードは変わらない（[ADR 0135](docs/adr/0135-parse-without-the-ast-and-widen-the-allocation-area-in-libpeghs.md)）
 
 `--format json` は、Haskell 以外の言語の道具から読めるよう、CST、AST、構文の誤りを一行の JSON にして書き、`--interpret` の有無によらず同じ JSON を書く（[ADR 0105](docs/adr/0105-json-output-of-the-parse-command.md)）。誤りから回復して解析し、構文の誤りがあれば終了状態 1 で終わる。AST は型注釈とアクションのない規則の値を持ち、Haskell を評価しないと決まらない値は `null` になる。
 

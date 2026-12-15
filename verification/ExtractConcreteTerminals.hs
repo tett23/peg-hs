@@ -288,6 +288,14 @@ envAlternatives names messages currentRule alts = do
           put s { envActions = (currentRule, maybe "" unLoc (altAction alt), action) : envActions s }
           pure ("(.action " ++ show site ++ " " ++ body ++ ")")
 
+-- A rule whose value is the text it reads: one alternative, no action, and a
+-- body that is a single unbound `$(...)` (root ADR 0141).
+textRule :: Rule -> Bool
+textRule r = case ruleAlts r of
+  [alt] | Nothing <- altAction alt, [item] <- altItems alt,
+          Nothing <- itemBind item, ECapture _ <- itemExpr item -> True
+  _ -> False
+
 alternatives :: M.Map T.Text Int -> [[Item]] -> Build String
 alternatives names alts = do
   parts <- traverse (fmap (chain "seq" ".eps") . traverse (project names . itemExpr)) alts
@@ -456,6 +464,8 @@ emit index g = do
         "def ruleParameters : Array (List String) := #[" ++
           intercalate ", " ["[" ++ intercalate ", " (map (renderString . paramName) (ruleParams r)) ++ "]"
             | r <- rs] ++ "]",
+        "def textRules : List Nat := [" ++
+          intercalate ", " [show i | (i, r) <- zip [0 :: Int ..] rs, textRule r] ++ "]",
         "def environmentBodyTable : Array PegHs.EnvironmentEval.Body := #[\n" ++
           intercalate ",\n" environmentBodies ++ "]",
         "def environmentBody (n : Nat) := environmentBodyTable[n]?.getD (.terminal 0)",

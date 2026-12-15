@@ -31,6 +31,8 @@ done
 # and proved equal to LabelCheckModel (LabelsTranslatedProof, LabelsBridge,
 # LabelsBridgeSim, LabelsBridgeCheck).
 ./check-translate-labels.sh "$work"
+# The pattern synonym Peg.Grammar.Diagnostic and diagLoc (root ADR 0138).
+./check-translate-diagnostic.sh "$work"
 ./check-uppercase.sh "$work"
 ./check-translate-infinite-head.sh "$work"
 ./check-translate-template-state.sh "$work"
@@ -106,6 +108,7 @@ mkdir "$work/meta-cases"
   lean -DwarningAsError=true -o "$work/PredicateBindings.olean" PredicateBindings.lean &&
   ./check-env-projection.sh "$work" &&
   lean -DwarningAsError=true -o "$work/MetaExecution.olean" MetaExecution.lean &&
+  lean -DwarningAsError=true -o "$work/NomemoSuffix.olean" NomemoSuffix.lean &&
   lean -DwarningAsError=true -o "$work/ScopedEnv.olean" ScopedEnv.lean &&
   lean -DwarningAsError=true -o "$work/LoopBindings.olean" LoopBindings.lean &&
   lean -DwarningAsError=true -o "$work/EnvRunCongruence.olean" EnvRunCongruence.lean &&

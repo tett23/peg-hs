@@ -2,14 +2,39 @@
 module Main (main) where
 
 import Control.Monad (forM_, guard, unless)
-import Data.Char (isDigit, isSpace, ord)
+import Data.Char (isAlphaNum, isDigit, isSpace, ord)
 import Data.List (intercalate, sort, stripPrefix, tails)
 import System.Environment (getArgs)
 import System.Exit (die)
 import Text.ParserCombinators.ReadP
 
+-- The generated code memoises every repetition in a table of its own (root
+-- ADRs 0122 and 0142):
+--   PegRt.manyMemo (PegRt.repSlot PegPrelude.. peg'rep'R'k) "R*k" (e)
+-- with PegRt.repArgSlot peg'key in a rule with the depth argument, and
+-- PegRt.skipManyMemo in the same form. The tokens PegRt.many and
+-- PegRt.skipMany read these forms; the table and the name must name the
+-- same repetition. The repeated expression follows, as for many.
 token :: String -> ReadP ()
-token s = skipSpaces >> string s >> pure ()
+token s
+  | s == "PegRt.many" = repetition "PegRt.manyMemo"
+  | s == "PegRt.skipMany" = repetition "PegRt.skipManyMemo"
+  | otherwise = plainToken s
+
+plainToken :: String -> ReadP ()
+plainToken s = skipSpaces >> string s >> pure ()
+
+repetition :: String -> ReadP ()
+repetition combinator = do
+  mapM_ plainToken [combinator, "("]
+  plainToken "PegRt.repSlot" +++ (plainToken "PegRt.repArgSlot" >> plainToken "peg'key")
+  mapM_ plainToken ["PegPrelude..", "peg'rep'"]
+  rule <- munch1 isAlphaNum
+  _ <- char '\''
+  k <- munch1 isDigit
+  plainToken ")"
+  name <- quoted
+  guard (name == rule ++ "*" ++ k)
 
 quoted :: ReadP String
 quoted = skipSpaces >> readS_to_P reads
@@ -19,17 +44,24 @@ leanString s = "(String.ofList [" ++ intercalate ", " ["Char.ofNat " ++ show (or
 
 -- Call sites are numbered by occurrence; targets are resolved against the
 -- rule names accepted here. The independent metagrammar extraction checks IDs.
+ruleNumbers :: [(String, String)]
+ruleNumbers =
+  [("TopItem","1"), ("TopOne","2"), ("Here","3"), ("Ws","4"), ("SpaceChar","5"),
+    ("Comment","6"), ("InlineSp","7"), ("Ident","8"), ("IdentStart","9"), ("IdentChar","10"), ("Verbatim","11"), ("Directive","12"), ("Declaration","13"),
+    ("TemplateParams","14"), ("TemplateParam","15"), ("TypeText","16"),
+    ("ParamList","17"), ("ParamChunks","18"), ("ParamChunk","19"), ("Alts","20"),
+    ("MoreAlt","21"), ("Alt","22"), ("Constructor","23"), ("Item","24"), ("DeclStart","25"), ("Binding","26"), ("PrefixE","27"), ("Labeled","28"), ("LabelPart","29"), ("SuffixE","30"), ("PostOps","31"), ("PostOp","32"), ("Primary","33"), ("TemplateArgs","34"), ("TemplateArg","35"), ("CallArgs","36"),
+    ("Lit1","39"), ("Lit2","40"), ("ClassLit","43"), ("GroupAlts","37"), ("MoreGroup","38"), ("PredCode","47"), ("Action","46"), ("Escape","41"), ("EscapeBody","42"), ("ClassItem","44"), ("ClassChar","45"), ("ActionCode","50"), ("ArgChunks","48"), ("ArgChunk","49"), ("ArgCode","51"), ("HsPart","52"), ("HsParen","53"), ("HsNested","54"), ("HsInner","55"),
+    ("HsString","56"), ("HsChar","57"), ("HsIdent","58")]
+
+-- The rules after Directive in source order.
+afterDirective :: String -> Bool
+afterDirective name = maybe False (\n -> (read n :: Int) > 12) (lookup name ruleNumbers)
+
 call :: Int -> ReadP String
 call site = do
   token "peg'rule'"
-  target <- choice [string name >> pure number | (name, number) <-
-    [("TopItem","1"), ("TopOne","2"), ("Here","3"), ("Ws","4"), ("SpaceChar","5"),
-     ("Comment","6"), ("InlineSp","7"), ("Ident","8"), ("IdentStart","9"), ("IdentChar","10"), ("Verbatim","11"), ("Directive","12"), ("Declaration","13"),
-     ("TemplateParams","14"), ("TemplateParam","15"), ("TypeText","16"),
-     ("ParamList","17"), ("ParamChunks","18"), ("ParamChunk","19"), ("Alts","20"),
-     ("MoreAlt","21"), ("Alt","22"), ("Constructor","23"), ("Item","24"), ("DeclStart","25"), ("Binding","26"), ("PrefixE","27"), ("Labeled","28"), ("LabelPart","29"), ("SuffixE","30"), ("PostOps","31"), ("PostOp","32"), ("Primary","33"), ("TemplateArgs","34"), ("TemplateArg","35"), ("CallArgs","36"),
-     ("Lit1","39"), ("Lit2","40"), ("ClassLit","43"), ("GroupAlts","37"), ("MoreGroup","38"), ("PredCode","47"), ("Action","46"), ("Escape","41"), ("EscapeBody","42"), ("ClassItem","44"), ("ClassChar","45"), ("ActionCode","50"), ("ArgChunks","48"), ("ArgChunk","49"), ("ArgCode","51"), ("HsPart","52"), ("HsParen","53"), ("HsNested","54"), ("HsInner","55"),
-     ("HsString","56"), ("HsChar","57"), ("HsIdent","58")]]
+  target <- choice [string name >> pure number | (name, number) <- ruleNumbers]
   pure ("(.call " ++ show site ++ " " ++ target ++ ")")
 
 production :: ReadP String
@@ -191,21 +223,59 @@ directiveRule = do
   message <- quoted
   mapM_ token ["PegPrelude.Nothing", "("]
   name <- call 13
-  mapM_ token [")", ";", "PegPrelude.pure", "peg'v0", "}", "]", ";", "_", "<-"]
-  space <- call 14
+  -- The optional suffix of %nomemo-repeat (root ADR 0141): the predicate on
+  -- the name, then the captured '-repeat' that no identifier character follows.
+  mapM_ token [")", ";", "PegPrelude.pure", "peg'v0", "}", "]", ";", "suffix", "<-", "PegRt.optional", "(",
+    "PegRt.choice", "[", "do", "{", "PegRt.predicate", "(", "\\_col", "->"]
+  embedded ["n", "==", "T.pack", "\"nomemo\""]
+  mapM_ token [")", ";", "peg'v1", "<-", "PegRt.capture", "(", "PegRt.choice", "[", "do", "{"]
+  literal "-repeat"
+  mapM_ token [";", "PegRt.notP", "("]
+  identChar <- call 14
+  mapM_ token [")", ";", "PegPrelude.pure", "()", "}", "]", ")", ";", "PegPrelude.pure", "peg'v1", "}", "]", ")",
+    ";", "_", "<-"]
+  space <- call 15
   mapM_ token [";", "al", "<-"]
-  argLoc <- call 15
+  argLoc <- call 16
   mapM_ token [";", "raw", "<-", "PegRt.capture", "(", "PegRt.skipMany", "(",
     "PegRt.choice", "[", "do", "{", "PegRt.notP", "("]
   literal "\n"
   mapM_ token [")", ";", "PegRt.anyChar", ";", "PegPrelude.pure", "()", "}", "]", ")", ")",
     ";", "_span", "<-", "PegRt.spanFrom", "peg'start", ";", "PegPrelude.pure", "("]
-  embedded ["TDirective", "l", "n", "al", "(", "directiveArg", "n", "raw", ")"]
+  -- The name of the directive is the identifier and the suffix, if any.
+  embedded ["let", "name", "=", "n", "<>", "maybe", "T.empty", "id", "suffix", "in",
+    "TDirective", "l", "name", "al", "(", "directiveArg", "name", "raw", ")"]
   mapM_ token [")", "}", "]", ")"]
-  let body = ".bind 8 \"raw\" (.capture (.star (.seq (.notAhead (.terminal 13)) (.terminal 14))))"
+  let body = ".bind 9 \"raw\" (.capture (.star (.seq (.notAhead (.terminal 14)) (.terminal 15))))"
       labelled = "(.label " ++ leanString label ++ " (some " ++ leanString message ++ ") " ++ name ++ ")"
+      suffix = "(.alt (.bind 7 \"suffix\" (.seq (.predicate 3) (.capture (.seq (.terminal 13) (.notAhead " ++
+        identChar ++ "))))) .eps)"
   pure (".seq (.bind 5 \"l\" " ++ loc ++ ") (.seq (.terminal 12) (.seq (.bind 6 \"n\" " ++ labelled ++
-    ") (.seq " ++ space ++ " (.seq (.bind 7 \"al\" " ++ argLoc ++ ") (" ++ body ++ ")))))")
+    ") (.seq " ++ suffix ++ " (.seq " ++ space ++ " (.seq (.bind 8 \"al\" " ++ argLoc ++ ") (" ++ body ++ "))))))")
+
+-- The suffix of Directive (root ADR 0141) added a binder (7), a predicate (3),
+-- a terminal (13) and a call site (14) to the sites of the metagrammar, which
+-- are numbered in source order. The parsers of the rules after Directive name
+-- their sites as before the suffix; this shifts those numbers.
+shiftAfterDirective :: String -> String
+shiftAfterDirective = go
+  where
+    go s | Just (kind, rest) <- site s =
+      let (digits, more) = span isDigit rest
+          n = read digits :: Int
+          n' = if n >= threshold kind then n + 1 else n
+       in kind ++ show n' ++ go more
+    go (c : cs) = c : go cs
+    go [] = []
+    site s = case [(k, r) | k <- [".bind ", ".call ", ".terminal ", ".predicate "], Just r <- [stripPrefix k s],
+                            take 1 r /= "", all isDigit (take 1 r)] of
+      x : _ -> Just x
+      [] -> Nothing
+    threshold k = case k of
+      ".bind " -> 7
+      ".call " -> 14
+      ".terminal " -> 13
+      _ -> 3
 
 declarationRule :: ReadP String
 declarationRule = do
@@ -445,9 +515,13 @@ depthCall site argument = do
   mapM_ token [")", ")"]
   pure child
 
+-- A rule with the depth argument and a repetition names the key of its
+-- repetition tables (root ADRs 0122 and 0142).
 depthHeader :: String -> ReadP ()
-depthHeader name = mapM_ token ["peg'rule'" ++ name, "d", "=", "PegRt.memoArg",
-  "peg'memo'" ++ name, show name, "d", "(", "PegRt.choice", "["]
+depthHeader name = do
+  mapM_ token ["peg'rule'" ++ name, "d", "="]
+  optional (mapM_ token ["let", "peg'key", "=", "d", "in"])
+  mapM_ token ["PegRt.memoArg", "peg'memo'" ++ name, show name, "d", "(", "PegRt.choice", "["]
 
 ignoredCallBranch :: Int -> ReadP String
 ignoredCallBranch site = do
@@ -1148,9 +1222,10 @@ main = do
     \(name, parser) -> case [unlines (l : takeWhile (not . all isSpace) rest) |
         l : rest <- tails source, l == "peg'rule'" ++ name ++ (if name `elem` ["Item", "PrefixE", "Labeled", "LabelPart", "SuffixE", "PostOps", "PostOp", "GroupAlts", "MoreGroup", "TemplateArgs", "TemplateArg", "Primary"] then " d =" else " =")] of
       [body] | [(expr, "")] <- readP_to_S (parser <* skipSpaces <* eof) body ->
-        putStrLn ("def translatedStrict" ++ name ++ " : EnvironmentEval.Body := " ++ expr)
+        putStrLn ("def translatedStrict" ++ name ++ " : EnvironmentEval.Body := " ++
+          (if afterDirective name then shiftAfterDirective expr else expr))
       _ -> die ("unsupported or missing generated rule " ++ name)
-  -- production accepts only the return of the binder from PegRt.many.
+  -- production accepts only the return of the binder from PegRt.manyMemo.
   -- directiveRule verifies the constructor and both uses of the name.
   putStrLn "def translatedLocatedDirective (build : ι → String → ι → String → α) (argument : String → List Char → List Char) (loc : ι) (name : String) (argLoc : ι) (raw : List Char) : α := build loc name argLoc (String.ofList (argument name raw))"
   -- The validation projection erases both locations.

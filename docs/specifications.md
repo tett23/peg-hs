@@ -410,6 +410,15 @@ The caller manages buffering and closes the handle.
 peg-runtime implements both functions with a shared encoder and has no CBOR library dependency.
 peg-hs has no CBOR reader.
 
+### Parses without the AST
+
+`peg-hs parse --interpret --no-ast` writes the JSON or the CBOR of a parse with `null` for `ast`, whether there are syntax errors or not, and does not parse the AST ([ADR 0135](adr/0135-parse-without-the-ast-and-widen-the-allocation-area-in-libpeghs.md)).
+It is for the tools that read only the CST and the syntax errors: the interpreter path otherwise parses the input twice, once for the tree and the errors and once for the value of the AST.
+With `--no-ast`, the interpreter path gets the tree and the errors with `interpretRecover` alone.
+`cst`, `errors`, the exit status and the standard error are those without `--no-ast`, so the output differs from that of `--format json` or `cbor` only in `ast`, and only when there are no syntax errors.
+`--no-ast` is a usage error (exit status 2) without `--interpret`, and with `--format cst` or without `--format` (which writes the CST of `--format cst`).
+The output is the same as that of the formats `PEGHS_JSON_CST` and `PEGHS_CBOR_CST` of [libpeghs](#c-library-of-the-grammar-interpreter).
+
 ### C library of a grammar
 
 `peg-hs ffi [options] GRAMMAR.hpeg -o DIR` writes the Haskell sources of a C library of a grammar to the directory `DIR`, so that a program in C or Rust can get the CBOR of [CBOR of a parse](#cbor-of-a-parse) by a function call, without starting a process ([ADR 0111](adr/0111-c-library-of-a-grammar-for-ffi.md)).
@@ -480,7 +489,7 @@ The header `include/peghs.h` declares the following, and does not include `HsFFI
 ```c
 typedef struct peghs_grammar peghs_grammar;
 
-enum { PEGHS_JSON = 0, PEGHS_CBOR = 1 };
+enum { PEGHS_JSON = 0, PEGHS_CBOR = 1, PEGHS_JSON_CST = 2, PEGHS_CBOR_CST = 3 };
 
 int peghs_grammar_load(const uint8_t *request, size_t len, peghs_grammar **grammar,
                        uint8_t **diagnostics, size_t *diagnostics_len);
@@ -491,7 +500,9 @@ void peghs_free(uint8_t *bytes);
 const char *peghs_version(void);
 ```
 
-Each function starts the threaded GHC runtime once, with `pthread_once`, with the RTS option `--install-signal-handlers=no` and no `argv`, so the handlers of signals such as `SIGINT` stay as they were.
+Each function starts the threaded GHC runtime once, with `pthread_once`, with the RTS options `--install-signal-handlers=no -A64m` and no `argv`, so the handlers of signals such as `SIGINT` stay as they were.
+With the default allocation area, the garbage collector takes about half the time of a parse that allocates hundreds of megabytes; the area of 64 MB, the same as that of the `peg-hs` executable (`-with-rtsopts=-A64m`), reduces that time ([ADR 0135](adr/0135-parse-without-the-ast-and-widen-the-allocation-area-in-libpeghs.md)).
+The environment variable `GHCRTS` is read after these options and overrides them, so `GHCRTS=-A4m`, for example, makes the area smaller again.
 The program does not call `hs_init` or `hs_exit`, and the runtime is not stopped.
 
 `peghs_grammar_load` reads `request`, a JSON object in UTF-8.
@@ -501,6 +512,8 @@ With `entry`, the grammar parses from that rule of `%entry` instead of the start
 
 `peghs_parse` reads the input as UTF-8 after a byte order mark at the start, as `decodeInput` of peg-runtime does.
 The result is the line that `peg-hs parse --interpret --ignore-predicates --format json` (with the same `--entry`) writes for the same input without the LF at the end, or the bytes that `--format cbor` writes.
+`PEGHS_JSON_CST` and `PEGHS_CBOR_CST` give the same with `--no-ast` ([Parses without the AST](#parses-without-the-ast)): `ast` is always `null` and the AST is not parsed, and the return value, `cst` and `errors` are those of `PEGHS_JSON` and `PEGHS_CBOR` for the same input.
+A library from before [ADR 0135](adr/0135-parse-without-the-ast-and-widen-the-allocation-area-in-libpeghs.md) returns -1 for the formats 2 and 3, and a program may then fall back to `PEGHS_JSON` or `PEGHS_CBOR`.
 
 | Function | Value | Case | Written |
 | --- | --- | --- | --- |
@@ -514,7 +527,7 @@ The result is the line that `peg-hs parse --interpret --ignore-predicates --form
 | both | -2 | A Haskell exception | nothing |
 
 The reason of 2 is one of `the request is not UTF-8`, `the request is not JSON`, `the request has no grammar`, `grammar is not a string`, `entry is not a string or null` and `imports is not an object of strings`.
-An argument is invalid when `grammar`, `out`, `out_len`, `diagnostics` or `diagnostics_len` is NULL, when `request` or `input` is NULL with a length other than 0, or when `format` is neither 0 nor 1.
+An argument is invalid when `grammar`, `out`, `out_len`, `diagnostics` or `diagnostics_len` is NULL, when `request` or `input` is NULL with a length other than 0, or when `format` is not one of 0 to 3.
 A `request` of NULL and length 0 is the empty request, and gives 2; an `input` of NULL and length 0 is the empty input.
 The lengths of the outputs are written with them; the outputs do not end with NUL, and are freed with `peghs_free` whatever the value.
 `peghs_free(NULL)` and `peghs_grammar_free(NULL)` do nothing.
@@ -537,10 +550,40 @@ Windows, musl and `wasm32` are not built.
 
 CI builds both libraries on Linux and macOS, and runs the C programs of `packages/peg-clib/test/` with each (`scripts/test-peghs.sh`).
 They compare the results with those of `peg-hs parse --interpret --ignore-predicates` for the grammars of `packages/peg-codegen/test/fixtures/`, the 50 entries of `packages/peg-codegen/test/random/Differential.txt` and the inputs of `packages/peg-clib/test/inputs/`.
-They also check the boundary inputs, the invalid arguments, eight threads that make the first calls at once, an input nested 100,000 deep on a stack of 256 KiB, and the handler of `SIGINT`.
+For the same grammars and inputs, they compare `PEGHS_JSON_CST` and `PEGHS_CBOR_CST` with `PEGHS_JSON` and `PEGHS_CBOR`, and with `peg-hs parse --interpret --ignore-predicates --no-ast`.
+They also check the boundary inputs, the invalid arguments, eight threads that make the first calls at once, an input nested 100,000 deep on a stack of 256 KiB, the handler of `SIGINT`, and the allocation area of 64 MiB without `GHCRTS`.
 The results are kept in `packages/peg-clib/test/expected/`, and the tests of the wasm compare its `parse` with `"predicates": "ignore"` with them.
 [examples/peghs-c](../examples/peghs-c) links a C program with the static and the dynamic library, and runs it from a copy of `lib/shared/`.
 On Linux, `peghs_parse` returns 0 or 1 for every valid input of the conformance tests of TOML and CommonMark, and 0 for every one of the 34 inputs of Lua, whose grammar loads without warnings (`scripts/conformance-peghs.sh`, [ADR 0114](adr/0114-conformance-of-six-languages-with-the-interpreter.md)).
+
+### Parsers compiled with mimoid
+
+A generated parser can be compiled with [mimoid](https://github.com/tett23/mimoid), a compiler backend that targets musl and `wasm32` among others, so that a program gets the parser of a grammar without the GHC runtime ([ADR 0136](adr/0136-compile-generated-parsers-with-mimoid.md)).
+The path is limited to grammars with `%syntax` and labels, the grammars for which `peg-hs gen` defines `parseSyntaxRecover` ([ADR 0137](adr/0137-name-kinds-and-limit-the-mimoid-entry-to-grammars-with-labels.md)).
+mimoid does not compile peg-runtime and the generated modules yet, so the path does not produce a parser today.
+
+The entry of such a parser is `parseCborCst` of `Peg.Runtime.Entry`, which does not depend on the grammar.
+
+```haskell
+parseCborCst
+  :: (Text -> (SyntaxNode, [SyntaxError]))  -- parseSyntaxRecover of the generated module
+  -> (SyntaxKind -> Text)                   -- nameOfSyntaxKind of the generated module
+  -> ByteString                             -- the input, in UTF-8
+  -> (Int, ByteString)
+```
+
+It returns the code and the bytes of `PEGHS_CBOR_CST` of [libpeghs](#c-library-of-the-grammar-interpreter) for the same input: 0 without syntax errors, 1 with them, and 2 with the error value for an input that is not UTF-8.
+A byte order mark at the start is skipped.
+`scripts/gen-entry-binding.sh GENERATED.hs` writes the binding module `PegHsEntry` of a generated module, whose `peghs_parse_cbor_cst :: ByteString -> (Int, ByteString)` passes the two functions of the module to `parseCborCst`.
+
+`scripts/build-mimoid-parser.sh GRAMMAR.hpeg OUT.mcor` generates the module of the grammar (with only `parseSyntaxRecover` and `nameOfSyntaxKind`) and the binding module, and compiles them with the modules of peg-runtime by `mimoid-hs --emit mcor` into one MCOR, mimoid's intermediate representation that does not depend on the target.
+`MIMOID_HS` names the `mimoid-hs` to use, which must be that of the one version of mimoid that the script supports; `scripts/build-mimoid-parser.sh --mimoid-rev` prints the commit of that version.
+The same grammar and the same versions give the same bytes.
+Until mimoid can compile the parser, the script fails with the output of `mimoid-hs`.
+
+CI compiles `parseCborCst` with GHC, with each grammar with `%syntax` and labels of `packages/peg-codegen/test/fixtures/` and `packages/peg-clib/test/grammars/`, and checks that the code and the bytes are those of `peg-hs parse --interpret --ignore-predicates --no-ast --format cbor` on the inputs of `packages/peg-clib/test/inputs/`, and those of libpeghs for the inputs that are not UTF-8 (`scripts/test-entry-parity.sh`).
+The job `mimoid-parser` builds `mimoid-hs` at the supported version, builds the MCOR of those grammars and of the grammar of Emet, checks that two builds give the same bytes (`scripts/test-mimoid-reproducible.sh`), and compares the parsers compiled with mimoid with libpeghs in the same way (`scripts/test-entry-parity.sh --mimoid`).
+The job only reports its result and does not block a pull request.
 
 ### Tools for grammar files
 
@@ -577,7 +620,7 @@ The style of formatting is fixed to one, so formatting on every save is the defa
 As editor support, the following are in `editors/` of the repository.
 
 - **Highlight annotations**: `%highlight` records the category of a rule in the grammar. The grammar reader validates category names, duplicate annotations and rule names. Highlighting uses its own imported-rule set, so annotations on imported rules do not alter the generated parser ([ADR 0124](adr/0124-generate-highlighting-definitions.md))
-- **Generated highlighting**. `peg-hs highlight --format ranges --input FILE` writes UTF-8 byte offsets and categories. It tries candidates in definition order, strips actions and bindings, and applies the documented approximation to semantic predicates. A labelled failure ends the candidate and proceeds to the next candidate. `--format textmate` generates a TextMate grammar. It diagnoses matches that may read across lines, match empty input, or change behaviour when a labelled failure is erased. An inferred rule that cannot be emitted is skipped with a warning. When a delimiter is still missing, TextMate can color an open region to the end of the document. See [ADR 0124](adr/0124-generate-highlighting-definitions.md) and [ADR 0130](adr/0130-limit-textmate-equivalence-to-supported-inputs.md).
+- **Generated highlighting**. `peg-hs highlight --format ranges --input FILE` writes UTF-8 byte offsets and categories. It tries candidates in definition order, strips actions and bindings, and applies the documented approximation to semantic predicates. A labelled failure ends the candidate and proceeds to the next candidate. `--format textmate` generates a TextMate grammar. It diagnoses matches that may read across lines, match empty input, or change behaviour when a labelled failure is erased. An inferred rule that cannot be emitted is skipped with a warning. When a delimiter is still missing, TextMate can color an open region to the end of the document. `--format tree-sitter` writes a lexical tree-sitter grammar to a directory (`tree-sitter-NAME/` by default): `grammar.js`, an external scanner `src/scanner.c`, `queries/highlights.scm`, `queries/injections.scm` and `tree-sitter.json`. The scanner matches the rules with the same semantics as `--format ranges`, so it also emits the rules that TextMate cannot. Each category is a node, a nested range is a nested node, and the content of an `embed` rule is injected as its language. peg-hs does not write `src/parser.c`; run `tree-sitter generate` in the directory. See [ADR 0124](adr/0124-generate-highlighting-definitions.md) and [ADR 0130](adr/0130-limit-textmate-equivalence-to-supported-inputs.md).
 - **Syntax highlighting**: TextMate and tree-sitter grammars. The argument of `%import` is distinguished as a path: `@string.special.path` in tree-sitter and `string.other.path.hpeg` in TextMate ([ADR 0092](adr/0092-import-rules-from-other-grammars.md)). Haskell fragments inside actions and verbatim blocks are colored by the Haskell grammar ([ADR 0034](adr/0034-syntax-highlighting.md)). The tree-sitter grammar reads the content of verbatim blocks with the same boundaries as `peg-hs gen` ([ADR 0045](adr/0045-fixes-before-v0-1-0.md)). Brackets, the delimiters of actions and verbatim blocks, the `:` of bindings, the `,` of template arguments, and the `^` of labels are colored too, and the arguments of directives distinguish rule names, labels, module names, and names of language extensions. The names of captures follow the conventions of nvim-treesitter and Helix ([ADR 0069](adr/0069-richer-highlighting-and-format-on-save.md)). Constructor names (`@name`) and the class names of `%deriving` are distinguished too. In tree-sitter, constructor names are `@constructor`, classes are `@type`, and `@` is `@punctuation.special`; in TextMate, they follow the scopes of constructors and classes of the Haskell grammar of VS Code (`constant.other`, `storage.type`) ([ADR 0075](adr/0075-generated-types-for-rules-without-actions.md))
 - **Folding, indentation, definitions and references of names**: tree-sitter queries. They fold a rule with its type annotation and definition together, verbatim blocks, and multi-line actions, and they indent the lines of continued alternatives to the column of the `<-` of the definition. Rule definitions, rule references, and bindings are marked as definitions and references of names ([ADR 0069](adr/0069-richer-highlighting-and-format-on-save.md))
 - **semantic tokens**: the language server returns the kinds of rules, bindings, labels, and so on ([ADR 0035](adr/0035-language-server.md)). Rule names in the arguments of directives are `function`, labels are `decorator`, and the argument of `%module` is `namespace`; nothing is returned for brackets and delimiters ([ADR 0069](adr/0069-richer-highlighting-and-format-on-save.md)). Constructor names are `enumMember`, and the class names of `%deriving` are `type` ([ADR 0075](adr/0075-generated-types-for-rules-without-actions.md))

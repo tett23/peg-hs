@@ -119,6 +119,14 @@ Since v0.1.0-rc9:
   usage error
   ([ADR 0113](https://github.com/tett23/peg-hs/blob/main/docs/adr/0113-c-library-of-the-grammar-interpreter.md)).
 
+Since v0.1.0-rc10:
+
+- `peg-hs parse --interpret --no-ast`: with `--format json` or `cbor`,
+  write `null` for the AST without parsing it; the CST, the syntax errors
+  and the exit status are unchanged. Without `--interpret`, and with
+  `--format cst`, the flag is a usage error
+  ([ADR 0135](https://github.com/tett23/peg-hs/blob/main/docs/adr/0135-parse-without-the-ast-and-widen-the-allocation-area-in-libpeghs.md)).
+
 ### Changed
 
 Since v0.1.0-rc1:

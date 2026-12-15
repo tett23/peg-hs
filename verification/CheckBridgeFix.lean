@@ -42,28 +42,28 @@ theorem string_null (t : String) : HsText.null t = t.isEmpty := by
   simp [HsText.null, List.isEmpty_iff, String.isEmpty_iff]
 
 theorem exprNullableWith_go (rec : HsMap String String) (kt : HsSet String) (e : CheckTranslated.Expr) :
-    CheckTranslated.exprNullableWith rec kt e = CheckTranslated.exprNullableWith.go_409 rec kt e := by
+    CheckTranslated.exprNullableWith rec kt e = CheckTranslated.exprNullableWith.go_495 rec kt e := by
   rw [CheckTranslated.exprNullableWith]
 
 mutual
 theorem go409_e {rec : HsMap String String} {lrec : CheckGroups.Recovery} {kt : HsSet String}
     {km : List String} (hr : RecRel rec lrec) (hk : SetEq kt km) :
-    ∀ e : Expr, CheckTranslated.exprNullableWith.go_409 rec kt (eExpr e) =
+    ∀ e : Expr, CheckTranslated.exprNullableWith.go_495 rec kt (eExpr e) =
       CheckGroups.exprNullableWith lrec km e
   | .lit t w => by
-    simp [eExpr, CheckTranslated.exprNullableWith.go_409, CheckGroups.exprNullableWith, string_null]
+    simp [eExpr, CheckTranslated.exprNullableWith.go_495, CheckGroups.exprNullableWith, string_null]
   | .cls .. | .any | .star _ | .opt _ | .and _ | .not _ | .pred .. | .template .. => by
-    simp [eExpr, CheckTranslated.exprNullableWith.go_409, CheckGroups.exprNullableWith]
+    simp [eExpr, CheckTranslated.exprNullableWith.go_495, CheckGroups.exprNullableWith]
   | .ref l n as => by
-    simp [eExpr, CheckTranslated.exprNullableWith.go_409, CheckGroups.exprNullableWith, hk n]
+    simp [eExpr, CheckTranslated.exprNullableWith.go_495, CheckGroups.exprNullableWith, hk n]
   | .group alts => by
-    simp only [eExpr, CheckTranslated.exprNullableWith.go_409, CheckGroups.exprNullableWith]
+    simp only [eExpr, CheckTranslated.exprNullableWith.go_495, CheckGroups.exprNullableWith]
     exact altsNullable_e hr hk alts
   | .plus x | .capture x | .discard x => by
-    simp only [eExpr, CheckTranslated.exprNullableWith.go_409, CheckGroups.exprNullableWith]
+    simp only [eExpr, CheckTranslated.exprNullableWith.go_495, CheckGroups.exprNullableWith]
     exact go409_e hr hk x
   | .label l x n => by
-    simp only [eExpr, CheckTranslated.exprNullableWith.go_409, CheckGroups.exprNullableWith,
+    simp only [eExpr, CheckTranslated.exprNullableWith.go_495, CheckGroups.exprNullableWith,
       go409_e hr hk x, hr n, HsBase.or]
     cases findLast lrec n with
     | none => simp [HsBase.maybe]
@@ -98,36 +98,36 @@ end
 mutual
 theorem elc_e {rec : HsMap String String} {lrec : CheckGroups.Recovery} {kt : HsSet String}
     {km : List String} (hr : RecRel rec lrec) (hk : SetEq kt km) :
-    ∀ e : Expr, CheckTranslated.leftCalls.exprLeftCalls_457 rec kt (eExpr e) =
+    ∀ e : Expr, CheckTranslated.leftCalls.exprLeftCalls_543 rec kt (eExpr e) =
       CheckGroups.exprLeftCalls lrec km e
   | .ref l n as => by
-    simp [eExpr, CheckTranslated.leftCalls.exprLeftCalls_457, CheckGroups.exprLeftCalls]
+    simp [eExpr, CheckTranslated.leftCalls.exprLeftCalls_543, CheckGroups.exprLeftCalls]
   | .lit .. | .cls .. | .any | .pred .. | .template .. => by
-    simp [eExpr, CheckTranslated.leftCalls.exprLeftCalls_457, CheckGroups.exprLeftCalls]
+    simp [eExpr, CheckTranslated.leftCalls.exprLeftCalls_543, CheckGroups.exprLeftCalls]
   | .group alts => by
-    simp only [eExpr, CheckTranslated.leftCalls.exprLeftCalls_457, CheckGroups.exprLeftCalls]
+    simp only [eExpr, CheckTranslated.leftCalls.exprLeftCalls_543, CheckGroups.exprLeftCalls]
     exact elcAlts_e hr hk alts
   | .star x | .plus x | .opt x | .and x | .not x | .capture x | .discard x => by
-    simp only [eExpr, CheckTranslated.leftCalls.exprLeftCalls_457, CheckGroups.exprLeftCalls]
+    simp only [eExpr, CheckTranslated.leftCalls.exprLeftCalls_543, CheckGroups.exprLeftCalls]
     exact elc_e hr hk x
   | .label l x n => by
-    simp only [eExpr, CheckTranslated.leftCalls.exprLeftCalls_457, CheckGroups.exprLeftCalls,
+    simp only [eExpr, CheckTranslated.leftCalls.exprLeftCalls_543, CheckGroups.exprLeftCalls,
       elc_e hr hk x, hr n, HsList.append]
     cases findLast lrec n <;> simp [HsBase.maybe, HsList.pure]
 
 theorem go453_e {rec : HsMap String String} {lrec : CheckGroups.Recovery} {kt : HsSet String}
     {km : List String} (hr : RecRel rec lrec) (hk : SetEq kt km) :
-    ∀ is : List Item, CheckTranslated.leftCalls.go_453 rec kt (eItems is) =
+    ∀ is : List Item, CheckTranslated.leftCalls.go_539 rec kt (eItems is) =
       CheckGroups.exprLeftCalls.go lrec km is
-  | [] => by simp [eItems, CheckTranslated.leftCalls.go_453, CheckGroups.exprLeftCalls.go]
+  | [] => by simp [eItems, CheckTranslated.leftCalls.go_539, CheckGroups.exprLeftCalls.go]
   | (l, b, e) :: is => by
-    simp only [eItems, CheckTranslated.leftCalls.go_453, CheckGroups.exprLeftCalls.go,
+    simp only [eItems, CheckTranslated.leftCalls.go_539, CheckGroups.exprLeftCalls.go,
       CheckTranslated.Item.itemExpr, HsList.append, exprNullableWith_go]
     rw [elc_e hr hk e, go409_e hr hk e, go453_e hr hk is]
 
 theorem elcAlts_e {rec : HsMap String String} {lrec : CheckGroups.Recovery} {kt : HsSet String}
     {km : List String} (hr : RecRel rec lrec) (hk : SetEq kt km) :
-    ∀ as : List (List Item), HsList.concatMap (fun a => CheckTranslated.leftCalls.go_453 rec kt a) (eAlts as) =
+    ∀ as : List (List Item), HsList.concatMap (fun a => CheckTranslated.leftCalls.go_539 rec kt a) (eAlts as) =
       CheckGroups.exprLeftCalls.alts lrec km as
   | [] => by simp [eAlts, HsList.concatMap, CheckGroups.exprLeftCalls.alts]
   | a :: as => by
@@ -171,35 +171,35 @@ theorem exprNullable_e {kt : HsSet String} {km : List String} (hk : SetEq kt km)
 
 mutual
 theorem exprErrs_e {kt : HsSet String} {km : List String} (hk : SetEq kt km) :
-    ∀ (l : Loc) (e : Expr), CheckTranslated.repetitionErrors.exprErrs_430 kt (eLoc l) (eExpr e) =
+    ∀ (l : Loc) (e : Expr), CheckTranslated.repetitionErrors.exprErrs_516 kt (eLoc l) (eExpr e) =
       (CheckGroups.repExprErrs km l e).map eDiag
   | l, .star x | l, .plus x => by
-    simp only [eExpr, CheckTranslated.repetitionErrors.exprErrs_430,
-      CheckTranslated.repetitionErrors.rep_441, CheckGroups.repExprErrs, exprNullable_e hk x,
+    simp only [eExpr, CheckTranslated.repetitionErrors.exprErrs_516,
+      CheckTranslated.repetitionErrors.rep_527, CheckGroups.repExprErrs, exprNullable_e hk x,
       exprErrs_e hk l x]
     cases CheckGroups.exprNullable km x <;> simp [eDiag, CheckGroups.diag]
   | l, .opt x | l, .and x | l, .not x | l, .capture x | l, .discard x | l, .label _ x _ => by
-    simp only [eExpr, CheckTranslated.repetitionErrors.exprErrs_430, CheckGroups.repExprErrs]
+    simp only [eExpr, CheckTranslated.repetitionErrors.exprErrs_516, CheckGroups.repExprErrs]
     exact exprErrs_e hk l x
   | l, .group alts => by
-    simp only [eExpr, CheckTranslated.repetitionErrors.exprErrs_430, CheckGroups.repExprErrs]
+    simp only [eExpr, CheckTranslated.repetitionErrors.exprErrs_516, CheckGroups.repExprErrs]
     exact altsErrs_e hk alts
   | l, .lit .. | l, .cls .. | l, .any | l, .ref .. | l, .pred .. | l, .template .. => by
-    simp [eExpr, CheckTranslated.repetitionErrors.exprErrs_430, CheckGroups.repExprErrs]
+    simp [eExpr, CheckTranslated.repetitionErrors.exprErrs_516, CheckGroups.repExprErrs]
 
 theorem seqErrs_e {kt : HsSet String} {km : List String} (hk : SetEq kt km) :
-    ∀ is : List Item, CheckTranslated.repetitionErrors.seqErrs_429 kt (eItems is) =
+    ∀ is : List Item, CheckTranslated.repetitionErrors.seqErrs_515 kt (eItems is) =
       (CheckGroups.repExprErrs.seq km is).map eDiag
-  | [] => by simp [eItems, CheckTranslated.repetitionErrors.seqErrs_429, HsList.concatMap,
+  | [] => by simp [eItems, CheckTranslated.repetitionErrors.seqErrs_515, HsList.concatMap,
       CheckGroups.repExprErrs.seq]
   | (l, b, e) :: is => by
     have h2 := seqErrs_e hk is
-    simp only [CheckTranslated.repetitionErrors.seqErrs_429, HsList.concatMap] at h2 ⊢
+    simp only [CheckTranslated.repetitionErrors.seqErrs_515, HsList.concatMap] at h2 ⊢
     simp only [eItems, List.flatMap_cons, h2, CheckGroups.repExprErrs.seq, List.map_append]
     rw [← exprErrs_e hk l e]; rfl
 
 theorem altsErrs_e {kt : HsSet String} {km : List String} (hk : SetEq kt km) :
-    ∀ as : List (List Item), HsList.concatMap (fun a => CheckTranslated.repetitionErrors.seqErrs_429 kt a) (eAlts as) =
+    ∀ as : List (List Item), HsList.concatMap (fun a => CheckTranslated.repetitionErrors.seqErrs_515 kt a) (eAlts as) =
       (CheckGroups.repExprErrs.alts km as).map eDiag
   | [] => by simp [eAlts, HsList.concatMap, CheckGroups.repExprErrs.alts]
   | a :: as => by
@@ -279,10 +279,10 @@ def stepT (rec : HsMap String String) (rules : List CheckTranslated.Rule) (known
 
 theorem go393_succ (fuel : Nat) (rec : HsMap String String) (rules : List CheckTranslated.Rule)
     (known : HsSet String) :
-    CheckTranslated.nullableRulesWith.go_393 (fuel + 1) rec rules known =
+    CheckTranslated.nullableRulesWith.go_479 (fuel + 1) rec rules known =
       if HsBase.eq (stepT rec rules known) known then known
-      else CheckTranslated.nullableRulesWith.go_393 fuel rec rules (stepT rec rules known) := by
-  rw [CheckTranslated.nullableRulesWith.go_393]; rfl
+      else CheckTranslated.nullableRulesWith.go_479 fuel rec rules (stepT rec rules known) := by
+  rw [CheckTranslated.nullableRulesWith.go_479]; rfl
 
 theorem stepT_e (ty : String → String) {rec : HsMap String String} {lrec : CheckGroups.Recovery}
     (hr : RecRel rec lrec) (rules : List CheckGroups.Rule) {kt : HsSet String} {km : List String}
@@ -312,7 +312,7 @@ theorem go393_e (ty : String → String) {rec : HsMap String String} {lrec : Che
     (hr : RecRel rec lrec) (rules : List CheckGroups.Rule) :
     ∀ (km : List String) (h : PegHs.LabelCheck.Sub km (CheckGroups.nullStepWith lrec rules km))
       (kt : HsSet String) (n : Nat), SetEq kt km → missingOf rules km + 2 ≤ n →
-      SetEq (CheckTranslated.nullableRulesWith.go_393 n rec (rules.map (eRule ty)) kt)
+      SetEq (CheckTranslated.nullableRulesWith.go_479 n rec (rules.map (eRule ty)) kt)
         (CheckGroups.nullableGoWith lrec rules km h) := by
   intro km h
   fun_induction CheckGroups.nullableGoWith lrec rules km h with
@@ -451,9 +451,9 @@ theorem findLast_rule_iff {rules : List CheckGroups.Rule} (hnd : (rules.map (·.
 theorem mem_edges_e (ty : String → String) {rec : HsMap String String} {lrec : CheckGroups.Recovery}
     (hr : RecRel rec lrec) {kt : HsSet String} {km : List String} (hk : SetEq kt km)
     (r : CheckGroups.Rule) (b : String) :
-    b ∈ CheckTranslated.leftRecursiveRules.edges_478 rec kt (eRule ty r) ↔
+    b ∈ CheckTranslated.leftRecursiveRules.edges_564 rec kt (eRule ty r) ↔
       b ∈ CheckGroups.edges lrec km r := by
-  simp only [CheckTranslated.leftRecursiveRules.edges_478, mem_toList,
+  simp only [CheckTranslated.leftRecursiveRules.edges_564, mem_toList,
     CheckTranslated.HsSet.mem_fromList, CheckGroups.edges, List.mem_eraseDups, HsList.concatMap,
     ruleAlts_e, List.flatMap_map, altItems_e, leftCalls_e hr hk]
 
@@ -464,9 +464,9 @@ theorem concatMap_single {α β : Type} (f : α → β) (l : List α) :
   | cons x xs ih => simp only [HsList.concatMap, List.flatMap_cons, List.map_cons] at ih ⊢; rw [ih]; rfl
 
 theorem cyclic_eq (rec : HsMap String String) (kt : HsSet String) :
-    CheckTranslated.leftRecursiveRules.cyclic_480 rec kt =
+    CheckTranslated.leftRecursiveRules.cyclic_566 rec kt =
       HsGraphProof.cyclicNames CheckTranslated.Rule.ruleName
-        (CheckTranslated.leftRecursiveRules.edges_478 rec kt) := by
+        (CheckTranslated.leftRecursiveRules.edges_564 rec kt) := by
   funext c
   cases c <;> rfl
 
@@ -488,13 +488,13 @@ theorem edge_iff (ty : String → String) {rec : HsMap String String} {lrec : Ch
     (hk : SetEq kt (CheckGroups.nullableRulesWith lrec rules))
     (hnd : (rules.map (·.name)).Nodup) (a b : String) :
     HsGraphProof.Edge (rules.map (eRule ty)) CheckTranslated.Rule.ruleName
-        (CheckTranslated.leftRecursiveRules.edges_478 rec kt) a b ↔
+        (CheckTranslated.leftRecursiveRules.edges_564 rec kt) a b ↔
       b ∈ CheckGroups.lrSucc lrec rules a := by
   unfold HsGraphProof.Edge
   have hnames : (rules.map (eRule ty)).map CheckTranslated.Rule.ruleName = rules.map (·.name) := by
     simp [List.map_map, Function.comp_def, ruleName_e]
   have hex : (∃ y ∈ rules.map (eRule ty), y.ruleName = a ∧
-        b ∈ CheckTranslated.leftRecursiveRules.edges_478 rec kt y) ↔
+        b ∈ CheckTranslated.leftRecursiveRules.edges_564 rec kt y) ↔
       ∃ r ∈ rules, r.name = a ∧ b ∈ CheckGroups.edges lrec (CheckGroups.nullableRulesWith lrec rules) r := by
     constructor
     · rintro ⟨y, hy, h1, h2⟩
@@ -712,13 +712,13 @@ theorem itemsRefs_names (is : List Item) :
 /-! ## Reachability in checkRules -/
 
 theorem rules_e (g : CheckGroups.Grammar) (ty : String → String) :
-    CheckTranslated.checkRules.rules_184 (eGrammar g ty) = g.rules.map (eRule ty) := rfl
+    CheckTranslated.checkRules.rules_251 (eGrammar g ty) = g.rules.map (eRule ty) := rfl
 
 theorem lookup_ruleMap (g : CheckGroups.Grammar) (ty : String → String) (n : String) :
-    HsMap.lookup n (CheckTranslated.checkRules.ruleMap_185 (eGrammar g ty)) =
+    HsMap.lookup n (CheckTranslated.checkRules.ruleMap_252 (eGrammar g ty)) =
       (CheckGroups.lookupRule g.rules n).map (eRule ty) := by
   have h := concatMap_single (fun r => (CheckTranslated.Rule.ruleName r, r)) (g.rules.map (eRule ty))
-  simp only [CheckTranslated.checkRules.ruleMap_185, rules_e]
+  simp only [CheckTranslated.checkRules.ruleMap_252, rules_e]
   rw [h, lookup_fromList, CheckGroups.lookupRule, ← findLast_map, List.map_map, List.map_map]
   rfl
 
@@ -734,9 +734,9 @@ theorem concatMap_names {γ δ : Type} (c : String → Bool) : ∀ L : List (γ 
 
 theorem next_e (g : CheckGroups.Grammar) (ty : String → String) {st : HsSet String}
     {seen : List String} (hk : SetEq st seen) (n : String) :
-    CheckTranslated.checkRules.next__256 st n (eGrammar g ty) =
+    CheckTranslated.checkRules.next__326 st n (eGrammar g ty) =
       (CheckGroups.callees g n).filter (fun m => !seen.contains m) := by
-  unfold CheckTranslated.checkRules.next__256 CheckGroups.callees
+  unfold CheckTranslated.checkRules.next__326 CheckGroups.callees
   rw [lookup_ruleMap]
   cases CheckGroups.lookupRule g.rules n with
   | none => simp [HsList.concatMap]
@@ -800,25 +800,25 @@ theorem reach_e (g : CheckGroups.Grammar) (ty : String → String) (univ : List 
     (hsucc : ∀ v, ∀ m ∈ CheckGroups.callees g v, m ∈ univ) :
     ∀ (seen ns es : List String) (st : HsSet String) (n : Nat), SetEq st seen →
       reachFuel univ (CheckGroups.refs g).length seen ns es ≤ n →
-      SetEq (CheckTranslated.checkRules.reach_253 n (eGrammar g ty) st ns es)
+      SetEq (CheckTranslated.checkRules.reach_323 n (eGrammar g ty) st ns es)
         (CheckGroups.reach univ (CheckGroups.callees g) seen ns es) := by
   intro seen ns es
   fun_induction CheckGroups.reach univ (CheckGroups.callees g) seen ns es with
   | case1 seen =>
     intro st n hk hn
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by unfold reachFuel at hn; omega⟩
-    rw [CheckTranslated.checkRules.reach_253]
+    rw [CheckTranslated.checkRules.reach_323]
     exact hk
   | case2 seen e es ih =>
     intro st n hk hn
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by unfold reachFuel at hn; omega⟩
-    rw [CheckTranslated.checkRules.reach_253]
+    rw [CheckTranslated.checkRules.reach_323]
     exact ih st m hk (by unfold reachFuel at hn ⊢; simp at hn ⊢; omega)
   | case3 seen n ns es next hnil ih =>
     intro st k hk hn
     obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by unfold reachFuel at hn; omega⟩
-    rw [CheckTranslated.checkRules.reach_253]
-    have hx : CheckTranslated.checkRules.next__256 st n (eGrammar g ty) = next := by
+    rw [CheckTranslated.checkRules.reach_323]
+    have hx : CheckTranslated.checkRules.next__326 st n (eGrammar g ty) = next := by
       rw [next_e g ty hk]; exact filter_univ hsucc
     rw [hx, hnil]
     have hk' := union_e hk []
@@ -827,8 +827,8 @@ theorem reach_e (g : CheckGroups.Grammar) (ty : String → String) (univ : List 
   | case4 seen n ns es next hnil ih =>
     intro st k hk hn
     obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by unfold reachFuel at hn; omega⟩
-    rw [CheckTranslated.checkRules.reach_253]
-    have hx : CheckTranslated.checkRules.next__256 st n (eGrammar g ty) = next := by
+    rw [CheckTranslated.checkRules.reach_323]
+    have hx : CheckTranslated.checkRules.next__326 st n (eGrammar g ty) = next := by
       rw [next_e g ty hk]; exact filter_univ hsucc
     rw [hx]
     obtain ⟨x, hxm⟩ := List.exists_mem_of_ne_nil _ hnil
@@ -843,14 +843,14 @@ theorem reach_e (g : CheckGroups.Grammar) (ty : String → String) (univ : List 
     exact ih _ m (union_e hk next) (by unfold reachFuel at hn ⊢; simp at hn ⊢; omega)
 
 theorem start_e (g : CheckGroups.Grammar) (ty : String → String) (fr : CheckGroups.Rule) :
-    CheckTranslated.checkRules.start_186 (eGrammar g ty) (eRule ty fr) = CheckGroups.startName g fr := by
-  unfold CheckTranslated.checkRules.start_186 CheckGroups.startName
+    CheckTranslated.checkRules.start_253 (eGrammar g ty) (eRule ty fr) = CheckGroups.startName g fr := by
+  unfold CheckTranslated.checkRules.start_253 CheckGroups.startName
   show HsBase.maybe fr.name CheckTranslated.Located.unLoc (g.start.map eLocated) = _
   cases g.start <;> rfl
 
 theorem roots_e (g : CheckGroups.Grammar) (ty : String → String) :
-    CheckTranslated.checkRules.roots_251 (eGrammar g ty) = CheckGroups.roots g := by
-  unfold CheckTranslated.checkRules.roots_251 CheckGroups.roots
+    CheckTranslated.checkRules.roots_321 (eGrammar g ty) = CheckGroups.roots g := by
+  unfold CheckTranslated.checkRules.roots_321 CheckGroups.roots
   have h := concatMap_single (fun p : CheckTranslated.Located String × CheckTranslated.Located String =>
     CheckTranslated.Located.unLoc p.2) (g.recovers.map ePair)
   simp only [List.map_map] at h
@@ -868,9 +868,9 @@ def reachBound (g : CheckGroups.Grammar) (fr : CheckGroups.Rule) : Nat :=
 /-- Item 6: the reachable rules of checkRules, from fuel `reachBound g fr` on. -/
 theorem reachable_e (g : CheckGroups.Grammar) (ty : String → String) (fr : CheckGroups.Rule)
     (n : Nat) (hn : reachBound g fr ≤ n) :
-    SetEq (CheckTranslated.checkRules.reachable_252 n (eGrammar g ty) (eRule ty fr))
+    SetEq (CheckTranslated.checkRules.reachable_322 n (eGrammar g ty) (eRule ty fr))
       (CheckGroups.reachable g fr) := by
-  unfold CheckTranslated.checkRules.reachable_252 CheckGroups.reachable
+  unfold CheckTranslated.checkRules.reachable_322 CheckGroups.reachable
   rw [start_e, roots_e]
   apply reach_e g ty _ (CheckGroups.callees_univ g fr)
   · intro x; exact member_fromList _ x
@@ -884,7 +884,7 @@ theorem reachable_e (g : CheckGroups.Grammar) (ty : String → String) (fr : Che
     omega
 
 theorem reachable_eventually (g : CheckGroups.Grammar) (ty : String → String) (fr : CheckGroups.Rule) :
-    Eventually (fun n => SetEq (CheckTranslated.checkRules.reachable_252 n (eGrammar g ty) (eRule ty fr))
+    Eventually (fun n => SetEq (CheckTranslated.checkRules.reachable_322 n (eGrammar g ty) (eRule ty fr))
       (CheckGroups.reachable g fr)) :=
   ⟨reachBound g fr, reachable_e g ty fr⟩
 
@@ -892,7 +892,7 @@ theorem reachable_eventually (g : CheckGroups.Grammar) (ty : String → String) 
 exactly when the start or a root reaches it through the callees. -/
 theorem member_reachable_iff (g : CheckGroups.Grammar) (ty : String → String) (fr : CheckGroups.Rule)
     (n : Nat) (hn : reachBound g fr ≤ n) (v : String) :
-    HsSet.member v (CheckTranslated.checkRules.reachable_252 n (eGrammar g ty) (eRule ty fr)) = true ↔
+    HsSet.member v (CheckTranslated.checkRules.reachable_322 n (eGrammar g ty) (eRule ty fr)) = true ↔
       CheckGroups.Reached (CheckGroups.callees g) (CheckGroups.startName g fr :: CheckGroups.roots g) v := by
   rw [reachable_e g ty fr n hn v, List.contains_iff_mem, CheckGroups.mem_reachable_iff]
 
@@ -924,8 +924,8 @@ theorem recRel_grammar (g : CheckGroups.Grammar) (ty : String → String) :
 with distinct names. -/
 theorem lr_e (g : CheckGroups.Grammar) (ty : String → String)
     (hnd : (g.rules.map (·.name)).Nodup) (n : Nat) (hn : g.rules.length + 2 ≤ n) :
-    SetEq (CheckTranslated.checkRules.lr_191 n (eGrammar g ty)) (CheckGroups.lrOf g) := by
-  unfold CheckTranslated.checkRules.lr_191 CheckGroups.lrOf
+    SetEq (CheckTranslated.checkRules.lr_258 n (eGrammar g ty)) (CheckGroups.lrOf g) := by
+  unfold CheckTranslated.checkRules.lr_258 CheckGroups.lrOf
   rw [rules_e]
   exact leftRecursiveRules_e ty (recRel_grammar g ty) g.rules hnd n hn
 

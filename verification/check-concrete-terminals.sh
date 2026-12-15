@@ -10,6 +10,17 @@ scratch=${1:?pass the verification scratch directory}
   packages/peg-grammar/grammar/PegSyntax.hpeg > "$scratch/ConcreteTables.lean"
 [ "$(grep -c '^namespace MetaTerminal[12]$' "$scratch/ConcreteTables.lean")" -eq 2 ]
 [ "$(grep -c '^-- counts ' "$scratch/ConcreteTables.lean")" -eq 2 ]
+[ "$(grep -c '^def textRules : List Nat := \[' "$scratch/ConcreteTables.lean")" -eq 2 ]
+# Root ADR 0141 I5: textRules lists exactly the rules with one alternative, no
+# action and a body that is a single unbound $(...). B carries an action, D has
+# two alternatives, E binds its capture and C captures nothing.
+printf '%s\n' '%module TextRules' 'File <- A B C D E' "A <- \$('a')" \
+  "B <- \$('b') { () }" "C <- 'c'" "D <- \$('d') / \$('e')" "E <- x:\$('f')" \
+  > "$scratch/TextRules.hpeg"
+"${CABAL:-cabal}" exec -v0 -- runghc-9.10.3 -package=peg-grammar -package=mtl \
+  verification/ExtractConcreteTerminals.hs "$scratch/TextRules.hpeg" > "$scratch/TextRules.lean"
+grep -qx 'def textRules : List Nat := \[1\]' "$scratch/TextRules.lean" ||
+  { echo 'I5: textRules of the small grammar is not [1]' >&2; exit 1; }
 (cd verification &&
   lean -DwarningAsError=true -o "$scratch/ConcreteTerminal.olean" ConcreteTerminal.lean &&
   lean -DwarningAsError=true -o "$scratch/TerminalCursor.olean" TerminalCursor.lean &&

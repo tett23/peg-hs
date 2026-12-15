@@ -15,11 +15,11 @@ theorem flatMap_congr_mem {α β : Type} (xs : List α) (f g : α → List β)
     exact ih (fun y member => same y (by simp [member]))
 
 theorem root_adr0097_i2_expr_bindings_refine (e : Expr) :
-    expandOnce.exprBinds_204 e = TemplateExpansionWhole.exprBinds (pExpr e) := by
+    expandOnce.exprBinds_205 e = TemplateExpansionWhole.exprBinds (pExpr e) := by
   refine (measure (fun x : Expr => sizeOf x)).wf.induction
-    (C := fun e => expandOnce.exprBinds_204 e = TemplateExpansionWhole.exprBinds (pExpr e)) e ?_
+    (C := fun e => expandOnce.exprBinds_205 e = TemplateExpansionWhole.exprBinds (pExpr e)) e ?_
   intro e ih
-  cases e <;> simp only [expandOnce.exprBinds_204, pExpr, TemplateExpansionWhole.exprBinds,
+  cases e <;> simp only [expandOnce.exprBinds_205, pExpr, TemplateExpansionWhole.exprBinds,
     exprChildren, HsList.concatMap, List.flatMap_nil, List.flatMap_cons, List.append_nil]
   all_goals first
     | rfl
@@ -34,7 +34,7 @@ theorem root_adr0097_i2_expr_bindings_refine (e : Expr) :
     simp only [List.flatMap_map]
     apply flatMap_congr_mem
     intro item inner
-    simp only [expandOnce.itemBinds_203, HsList.append]
+    simp only [expandOnce.itemBinds_204, HsList.append]
     rw [ih item.itemExpr (by
       have a := List.sizeOf_lt_of_mem outer
       have b := List.sizeOf_lt_of_mem inner
@@ -55,8 +55,8 @@ theorem root_adr0097_i2_expr_bindings_refine (e : Expr) :
       simp
       omega)
 theorem root_adr0097_i2_item_bindings_refine (i : Item) :
-    expandOnce.itemBinds_203 i = i.itemBind.toList ++ TemplateExpansionWhole.exprBinds (pExpr i.itemExpr) := by
-  rw [expandOnce.itemBinds_203, root_adr0097_i2_expr_bindings_refine]
+    expandOnce.itemBinds_204 i = i.itemBind.toList ++ TemplateExpansionWhole.exprBinds (pExpr i.itemExpr) := by
+  rw [expandOnce.itemBinds_204, root_adr0097_i2_expr_bindings_refine]
   cases i with
   | Item l bind e => cases bind <;> rfl
 
@@ -125,13 +125,13 @@ theorem root_adr0097_i2_alt_code_refines (a : Alt) :
 
 theorem root_adr0097_i2_body_names_refine (env : TemplateExpansionWhole.Env)
     (idents : ∀ code, env.idents code = haskellIdents code) (r : Rule) :
-    r.ruleParams.map Param.paramName ++ r.ruleAlts.flatMap expandOnce.altNames_202 =
+    r.ruleParams.map Param.paramName ++ r.ruleAlts.flatMap expandOnce.altNames_203 =
       TemplateExpansionWhole.bodyNames env (pRule r) := by
   simp only [TemplateExpansionWhole.bodyNames, pRule, List.map_map, List.flatMap_map]
   congr 1
   apply flatMap_congr_mem
   intro alt member
-  rw [expandOnce.altNames_202, root_adr0097_i2_alt_code_refines]
+  rw [expandOnce.altNames_203, root_adr0097_i2_alt_code_refines]
   simp only [HsList.append, HsList.concatMap, pAlt, pItems_map, List.flatMap_map]
   congr 1
   · apply flatMap_congr_mem

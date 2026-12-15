@@ -135,7 +135,7 @@ PublicGeneration.lean は、公開の入口を各段のモデルの合成とし�
 停止性は、各段のモデルが Lean の全域の定義であることから得る。
 Lean は、`partial def` と `partial_fixpoint` を使わない定義に停止の証明を求める。
 このディレクトリの `.lean` ファイルは `partial def` を使わない。
-`partial_fixpoint` は、ExtractRuntimeCore.hs が書き出すランタイムの `many` と `skipMany` だけが使い（前提 R6）、生成器の段のモデルは使わない。
+`partial_fixpoint` は、ExtractRuntimeCore.hs が書き出すランタイムの `many`、`skipMany` と、繰り返しの接尾辞の `suffixes`（root [ADR 0142](../docs/adr/0142-model-repetition-tables-in-the-runtime-core.md)）だけが使い（前提 R6）、生成器の段のモデルは使わない。
 停止の理由が自明でない段には、次の定理がある。
 
 - 構文解析: `recognizeFile`（TotalFile.lean:23）は、`invariant1_file_result` が返答の存在を示すので、燃料の探索が終わる。
@@ -259,7 +259,8 @@ FileTops.lean は次の定理を示す。
 
 [check-file-tops.sh](check-file-tops.sh) は、このモデルを実装に結びつける。
 生成した `File`、`TopItem`、`TopOne` がこの形であることは、GHC の構文木からの翻訳の上で SelfHostedTranslatedProof.lean が示す（「GHC の構文木からの翻訳」の節）。
-`many` が値を集める仕方は、翻訳した `many` についての `invariant1_translated_many_step`（RuntimeCoreProof.lean:386）が示す。
+生成した `File` は `TopItem*` の接尾辞をストアの表 `peg'rep'File'1` にメモ化する（`manyMemo`、root [ADR 0122](../docs/adr/0122-memoise-repetitions.md)）。
+`manyMemo` が値を集める仕方は、翻訳した `manyMemo` についての `invariant1_translated_manyMemo_step`（RuntimeCoreProof.lean）が示す（root [ADR 0142](../docs/adr/0142-model-repetition-tables-in-the-runtime-core.md)）。
 そのため、この規則の範囲と `many` を `git hash-object` で固定する検査は外した。
 次に、[FileTopsProbe.hs](FileTopsProbe.hs) が、`packages/` と `editors/` のすべての .hpeg ファイルと境界の入力について、実際の `parseTops` が返す `Top` の種類、順序、件数、位置を書き出す。
 [FileTopsProbe.lean](FileTopsProbe.lean) は、`runTops_sound` で `Tops` に結びつけた実行可能なモデルから同じものを書き出し、両者を比べる。
@@ -286,8 +287,9 @@ Lean のモデルはメモ化なしで動くので、その中には数分かか
 [SelfHostedRuntime.lean](SelfHostedRuntime.lean) は、自己ホストしたパーサーをこの翻訳の上で走らせる。
 `exec`（SelfHostedRuntime.lean:478）は、規則本体の各構成子を、ExtractSelfHostedFile.hs がその構成子を読み取る生成コードの組み合わせ子で実行する。
 連接は `bindP`、選択は `choice`、端末は `lit`、`cls`、`anyChar`、先読みは `andP` と `notP`、ラベルは `labeled` と `labeledMessage`、意味述語は `predicate`、規則の呼び出しは `nomemo` である。
-繰り返しは `manyGo` と `skipManyGo` と同じ形のループである。
-生成コードの `many` と `skipMany` は反復ごとに同じアクションを走らせるので、`exec` も各反復をループの始めの環境から走らせ、結果の深さだけを次の反復に渡す。
+繰り返しは `manyGo` と `skipManyGo` と同じ形のループで、モデルと同じく反復ごとに燃料を一つ使う。
+生成コードは繰り返しを `manyMemo` と `skipManyMemo` で走らせ（root [ADR 0122](../docs/adr/0122-memoise-repetitions.md)）、SelfHostedMemo.lean の `execM` がそれと同じく `suffixes` で走らせる（`repP`、root [ADR 0142](../docs/adr/0142-model-repetition-tables-in-the-runtime-core.md)）。
+`suffixes` の反復はどれも同じ燃料で走るので、`exec` をこの形にすると、燃料ごとにモデルと一致することが成り立たないからである。
 値は、モデルの残りの入力と環境である（前提 R7）。
 `predicate` は翻訳の対象でないので、check-runtime-core.sh がソースの行を照合する。
 `invariant1_exec_agrees`（SelfHostedRuntime.lean:564）は、燃料についての帰納法で、`exec` と導出の文脈での実行 `runFuel` が一致することを示す。
@@ -638,11 +640,14 @@ PublicGeneration.lean の `checkStage` は、この oracle（`oracleOf`）でモ
 外した結果からさらにすべてのラベルを消すと、入力からラベルを消したものに一致し、テンプレートの呼び出しがなければラベルは一つも残らない。
 `stripLabels_rules`、`stripLabels_fields`、`recoveryEntries_spec` は、規則、選択肢、要素の位置と束縛と順序が保たれ、`%recover`、`%safe`、`%message` が空になることを示す。
 また、回復の規則が、開始規則でも `%entry` でもなければ一度だけ入口に加わることも示す。
-`sites_labels` と `mem_labelWarnings`（LabelCheckTheorems.lean:416）は、警告が、`%safe` にない名前のラベルのうち判定が `safe` でないものにちょうど対応することを示す。
+`sites_labels` と `mem_labelWarnings`（LabelCheckTheorems.lean:424）は、警告が、`%safe` にない名前のラベルのうち判定が `safe` でないものにちょうど対応することを示す。
 そのとき、警告の位置はラベルを付けた式を持つ要素の位置であり、文言は「may reject valid input」か「cannot be checked」である。
+文言と判定の理由は、Haskell と同じ部品の列 `List MessagePart` で持つ（[root ADR 0138](../docs/adr/0138-keep-message-parts-in-the-lean-models.md)）。
+理由の中の位置は `place` のまま残り、表示する側が描画するまで文字列にならない。
+`adr0138_i5_render_matches_legacy` は、理由に位置を書く五か所のそれぞれで、`renderMessage lineColumn` で描画した理由が、位置を `showLoc` で連結していた以前の文字列に等しいことを示す。
 `verdict_ignores_other_labels` は、各ラベルをほかのラベルを外した文法と枠の上で判定することを示す（[ADR 0029](../docs/adr/0029-label-safety-implementation-deviations.md)、[ADR 0087](../docs/adr/0087-other-labels-do-not-change-the-label-check.md)、[ADR 0088](../docs/adr/0088-correct-the-second-example-of-adr-0087.md)）。
 `verdict_in_lookahead`、`verdict_unchecked_growing`、`ruleSucceeded_entry`、`ruleFailed_recovery` は、[ADR 0028](../docs/adr/0028-label-safety-check.md) の個々の場合を示す。
-不変条件 2 については、`labels_reject_with_diagnostic`（LabelCheckTheorems.lean:605）が、ラベルによる生成の失敗は `--Werror` のときだけ起き、そのとき警告が一件以上あることを示す。
+不変条件 2 については、`labels_reject_with_diagnostic`（LabelCheckTheorems.lean:676）が、ラベルによる生成の失敗は `--Werror` のときだけ起き、そのとき警告が一件以上あることを示す。
 
 ### GHC の構文木からの翻訳
 
@@ -698,7 +703,9 @@ do ブロックでもこの規則を使う。
 `GrammarCorr` は、翻訳の文法とモデルの文法が、検査の読む欄（開始規則、`%entry`、`%recover`、`%safe`、規則）で対応することを表す。
 燃料で翻訳した関数については、ある燃料から先のすべての燃料で等式が成り立つこと（`Eventually`）を示す。
 `labelWarnings_translated`（LabelsBridgeCheck.lean:1009）は、対応する二つの文法について、翻訳した `labelWarnings` が、モデルの `labelWarningsBy tKeyOf` の警告を埋め込んだものに等しいことを示す。
-`matchesEmpty_translated`（LabelsBridgeCheck.lean:1061）は、翻訳した `matchesEmpty` がモデルの `nullableExpr` に等しいことを示す。
+埋め込み `eDiag` は、文言の部品を一つずつ写す（`words` を `Words` に、`place` を `Place` に）。
+`adr0138_i4_label_warnings_parts_match` は、この等式から、翻訳した警告の文言がモデルの文言と部品の列として等しいことを導く（[root ADR 0138](../docs/adr/0138-keep-message-parts-in-the-lean-models.md) の I4）。
+`matchesEmpty_translated`（LabelsBridgeCheck.lean:1075）は、翻訳した `matchesEmpty` がモデルの `nullableExpr` に等しいことを示す。
 証明は、燃料ごとの `run` の一致（`run_corr`、LabelsBridgeCheck.lean:837）に、`run_terminates` と `run_mono` を合わせて判定の一致（`verdictOf_ev`、LabelsBridgeCheck.lean:852）を得る。
 文脈の表は燃料によらない（`context_stable`、LabelsBridgeCheck.lean:960）。
 公開の `labelSafeAt` の一致は示していない。
@@ -708,7 +715,7 @@ do ブロックでもこの規則を使う。
 `tKeyOf`（LabelsBridgeCheck.lean:245）は、翻訳した関数が `show` で作る文字列（規則 H7）である。
 LabelCheckTheorems.lean の警告の定理は、どの `keyOf` についても成り立つ。
 二つ目に、左再帰の分類は、翻訳と同じ `HsGraph.stronglyConnComp`（規則 H8）で強連結成分を求める。
-`scc_map`（LabelsBridge.lean:1941）は、この関数が頂点の名前の写像と可換であることを示し、`leftRecursion_e`（LabelsBridge.lean:2216）が分類の一致を示す。
+`scc_map`（LabelsBridge.lean:1945）は、この関数が頂点の名前の写像と可換であることを示し、`leftRecursion_e`（LabelsBridge.lean:2220）が分類の一致を示す。
 三つ目に、式の `==` を構造の等しさ `exprEq` にした（規則 H5）。
 H5、H7、H8 は、翻訳器が Haskell のライブラリに置く評価規則として残る。
 これらは、[ADR 0097](../docs/adr/0097-verify-hpeg-and-generated-haskell-in-lean.md) の 44 行目が記録を求める「Haskell の評価規則に置いた仮定」に当たる。
@@ -720,7 +727,7 @@ PublicGeneration.lean の `warningFor` は、モデルの `labelWarningsBy tKeyO
 規則の検査とラベルの警告の診断は、`checkDiag`（PublicGeneration.lean:520）が、モデルの診断の位置と文面を Haskell の `Diagnostic` にし、`DiagnosticText.text` で書く。
 `checkStage_translated`（PublicGeneration.lean:1144）は、規則名が重ならない文法では、十分な燃料で、`checkStage` の拒否の診断が、翻訳した `check` の診断を `DiagnosticText.text` で書いたものに等しいことを示す。
 `checkLibrary_text`（PublicGeneration.lean:1159）は `libraryErrors` が使う `checkLibrary` について、`warnings_text`（PublicGeneration.lean:1173）は `warningFor` の警告について、同じことを示す。
-`checkDiag_injective`（PublicGeneration.lean:1199）は、文字列がモデルの診断を一つに決めることを示す。
+`checkDiag_eq_iff`（PublicGeneration.lean）は、二つのモデルの診断の文字列が等しいことと、位置と描画した文言 (`LabelCheck.renderMessage LabelCheck.lineColumn`) が等しいことが同値であることを示す (root [ADR 0139](../docs/adr/0139-follow-message-parts-and-new-directives-in-the-stage-proofs.md))。
 
 [check-translate-labels.sh](check-translate-labels.sh) は、翻訳器を作り、`Labels.hs` を翻訳し、翻訳と証明を Lean で検査する。
 さらに、五つの変異で検査の強さを確かめる。
@@ -728,6 +735,12 @@ PublicGeneration.lean の `warningFor` は、モデルの `labelWarningsBy tKeyO
 次の三つの変更は、翻訳と型検査を通るが、証明で拒否される。
 `stripLabels` から `*` の場合を消した変更は LabelsTranslatedProof.lean が、最大のコードポイント `maxCode` を変えた変更は LabelsBridge.lean が、一致した要素の上限 `maxPrefix` を 9 にした変更は LabelsBridgeCheck.lean が拒否する。
 `Data.Char.isSpace` の表は、GHC 9.10.3 で作り直して HsPrelude.lean と照合する。
+
+`Peg.Grammar` の `Diagnostic` は、構築子 `DiagnosticWith Loc [MessagePart]` と、同じ名前の pattern synonym `Diagnostic` を持つ。
+翻訳器は、この pattern synonym を、診断を構築する位置に限って `DiagnosticWith l [Words m]` に展開して翻訳する（[root ADR 0138](../docs/adr/0138-keep-message-parts-in-the-lean-models.md)）。
+レコードセレクタ `diagLoc` は、型と一緒に宣言する射影 `Diagnostic.diagLoc`（`DiagnosticWith` の第一の欄）に写す。
+照合の位置の `Diagnostic` と `diagMessage` は文言を描画するので翻訳せず、翻訳を止める。
+[check-translate-diagnostic.sh](check-translate-diagnostic.sh) は、小さなモジュールを翻訳させ、この三つ（構築の展開、`diagLoc` の射影、照合の拒否）を確かめる。
 
 [check-translate-assemble.sh](check-translate-assemble.sh) は、同じ手順で `Assemble.hs` を翻訳し、翻訳と、AssembleTextProof、AssembleExportProof、AssembleStringProof、AssembleDirectiveProof、AssembleTranslatedProof の証明を Lean で検査する。
 変異は、ラベルの検査の最初の三つと同じ種類である。
@@ -748,7 +761,7 @@ PublicGeneration.lean の `warningFor` は、モデルの `labelWarningsBy tKeyO
 RuntimeCore.lean の `posAt` はオフセットだけを残す（前提 R4）が、`posAtPos_offset`（HsPegRuntime.lean:73）は、それが翻訳した位置のオフセットに等しいことを示す。
 
 [SelfHostedTranslatedProof.lean](SelfHostedTranslatedProof.lean) は、翻訳した開始規則の値の形を、どの燃料でも示す。
-`invariant1_translated_file_value`（SelfHostedTranslatedProof.lean:73）は、`File` が `Ws`、`many TopItem`、ラベル `top` の終端の検査の順に走り、`many` のリストを返すことを示す。
+`invariant1_translated_file_value`（SelfHostedTranslatedProof.lean:73）は、`File` が `Ws`、表 `peg'rep'File'1` のスロットでの `manyMemo` による `TopItem` の繰り返し、ラベル `top` の終端の検査の順に走り、`manyMemo` のリストを返すことを示す。
 `invariant1_translated_topItem_value`（SelfHostedTranslatedProof.lean:63）は、`TopItem` が後ろの `Ws` を読んで `TopOne` の値を返すことを示す。
 `invariant1_translated_topOne_value`（SelfHostedTranslatedProof.lean:54）は、`TopOne` が `Verbatim`、`Directive`、`Declaration` の順序付き選択であり、選んだ選択肢の値を返すことを示す。
 ほかの規則の値と、翻訳した規則が SelfHostedRuntime.lean の `exec` に等しいことは、まだ示していない（前提 R7、M3）。
@@ -779,8 +792,8 @@ PublicGeneration.lean は、この二つのモジュールが抽象の引数に�
 翻訳した `assemble` の値は、引数を介さずに定義で段の型へ移す。
 `ofAssemble`（PublicGeneration.lean）は、`assemble` が返す Haskell の `Grammar` を、欄ごとに `Grammar` へ写す。
 写し方は LabelsTranslatedProof.lean の `pGrammar` と同じで、`Int` の位置は自然数に、`Char` は LabelCheckModel の `HChar` に移す。
-診断は、[DiagnosticText.lean](DiagnosticText.lean) の `text` が、位置の三つの `Int` を十進で書いて `:` で区切り、その後に本文を続けた文字列にする。
-`loc` はその文字列から位置を読み戻し、`loc_text` は読み戻した位置が元の位置に等しいことを、`text_injective` は文字列が元の診断を一つに決めることを示す。
+診断は、[DiagnosticText.lean](DiagnosticText.lean) の `text` が、位置の三つの `Int` を十進で書いて `:` で区切り、その後に、部品の列を `renderMessage lineColumn` で描画した文言を続けた文字列にする (root [ADR 0139](../docs/adr/0139-follow-message-parts-and-new-directives-in-the-stage-proofs.md))。
+`loc` はその文字列から位置を読み戻し、`loc_text` は読み戻した位置が元の位置に等しいことを、`text_eq_iff` は文字列が等しいことと位置と描画した文言が等しいことが同値であることを示す。
 `resolveImports` の `sortOn diagLoc` に当たる `locationLE` は、`loc` で読んだ位置を、翻訳した `Loc` の導出した順序（規則 H11）で比べる。
 `text` が書いていない文字列（`failure` が返す `parseTops` の診断など）の位置は `Loc 0 0 0` とする。
 
@@ -1000,8 +1013,8 @@ GHC のパーサーとの一致を検証していない規則は、前提 G3〜G
 | R3 | `Text` は Unicode スカラー値の UTF-8 符号化とし、オフセットを 0 に正規化した Lean の `String` で写す。`T.pack` は恒等、`TU.lengthWord8` はバイト長、`TA.unsafeIndex` は範囲内のバイトの読み出し、`TU.iter` はバイト位置から始まるスカラー値の復号とする。 | RuntimeCore.lean:19 | check-concrete-terminals.sh（[CheckUtf8Runtime.hs](CheckUtf8Runtime.hs) が最後の二つを実ライブラリで確かめる） |
 | R4 | 位置はバイトオフセットのまま扱う。行と列への変換は [LineIndex.lean](LineIndex.lean) が別に証明する。 | RuntimeCore.lean:25 | check.sh（line-of.source と CheckLineIndex.hs） |
 | R5 | `ctxLogs` に積む取り消しの動作は消して写す。取り消しを実行する `endIteration` と、それを呼ぶ `memoLR` は翻訳しない。 | RuntimeCore.lean:27 | [check-memo-meta.sh](check-memo-meta.sh)（メタ文法のパーサーが `memoLR` を使わないことを確かめる） |
-| R6 | メモ化の定理は、回復と計数が無効であること、成長の反復が走っていないこと（`ctxLogs` が空）、規則本体が失敗の記録と依存を空にして始めたときに同じ結果を返すこと（`BodySpec`）、表の項目が本体を評価した結果に等しいこと（キャッシュの不変条件）を仮定に置く。`lit` の比較の繰り返しには、Lean の停止性の証明のために `k < n` の分岐を足す。`go 0` から呼ぶかぎり、足した分岐には到達しない。`many` と `skipMany` の定義には Lean の `partial_fixpoint` を使う。 | RuntimeCoreProof.lean:14、ExtractRuntimeCore.hs | check-runtime-core.sh（四つの行を消した変異を証明が拒否する）、check-memo-tables.sh |
-| R7 | 生成コードの値は Haskell の値と変数の束縛であり、`exec` と `execM` の値はモデルの残りの入力と環境である。`parseTops` が返す `[Top]` の中身は、前提 M3 のとおり特徴づけない。生成コードは GHC の構文木から SelfHostedTranslated に翻訳した（規則 X2、H14〜H16）が、翻訳した規則が `exec` と `execM` に値を含めて等しいことはまだ示していない。そのため、生成コードの組み合わせ子の並びが本体に対応することは、ExtractSelfHostedFile.hs の読み取り（前提 X1）に拠る。メモ表（SelfHostedMemo.lean）、本体の読み取りで落とす書き方（RuntimeForms.lean）、繰り返しの束縛の渡し方（LoopBindings.lean）は、前提から外れた。 | SelfHostedRuntime.lean:478（`exec`）、SelfHostedMemo.lean:79（`execM`） | check-strict-file.sh（ExtractSelfHostedFile.hs が生成コードの組み合わせ子の並びを照合する）、check-runtime-core.sh、check-file-tops.sh、check.sh の境界の入力の比較 |
+| R6 | メモ化の定理は、回復と計数が無効であること、成長の反復が走っていないこと（`ctxLogs` が空）、規則本体が失敗の記録と依存を空にして始めたときに同じ結果を返すこと（`BodySpec`）、表の項目が本体を評価した結果に等しいこと（キャッシュの不変条件）を仮定に置く。`lit` の比較の繰り返しには、Lean の停止性の証明のために `k < n` の分岐を足す。`go 0` から呼ぶかぎり、足した分岐には到達しない。`many` と `skipMany` の定義と、`suffixes` の局所の `suffix` と `step` を持ち上げた定義には、Lean の `partial_fixpoint` を使う。`suffix` の再帰は `evalBody` と `fmapP` を通るので、その単調性の補題（`evalBody_monotone`、`fmapP_monotone`、`unP_monotone`）を置く。繰り返しの表 `RepTable` と `RepArgTable` は値の型を引数に持ち、Haskell の `Entry Any` と `unsafeCoerce` を型つきの項目として扱う（root [ADR 0142](../docs/adr/0142-model-repetition-tables-in-the-runtime-core.md)）。 | RuntimeCoreProof.lean:14、ExtractRuntimeCore.hs | check-runtime-core.sh（四つの行を消した変異を証明が拒否する）、check-memo-tables.sh |
+| R7 | 生成コードの値は Haskell の値と変数の束縛であり、`exec` と `execM` の値はモデルの残りの入力と環境である。`parseTops` が返す `[Top]` の中身は、前提 M3 のとおり特徴づけない。生成コードは GHC の構文木から SelfHostedTranslated に翻訳した（規則 X2、H14〜H16）が、翻訳した規則が `exec` と `execM` に値を含めて等しいことはまだ示していない。そのため、生成コードの組み合わせ子の並びが本体に対応することは、ExtractSelfHostedFile.hs の読み取り（前提 X1）に拠る。メモ表（SelfHostedMemo.lean）、本体の読み取りで落とす書き方（RuntimeForms.lean）、繰り返しの束縛の渡し方（LoopBindings.lean）は、前提から外れた。繰り返しの表は、生成コードでは繰り返しごとに一つで、位置（`repSlot`）か位置と引数（`repArgSlot`）をキーにする。`execM` の表は、繰り返す本体ごとに一つで、位置と繰り返しの始めの環境をキーにする（root [ADR 0142](../docs/adr/0142-model-repetition-tables-in-the-runtime-core.md)）。 | SelfHostedRuntime.lean:478（`exec`）、SelfHostedMemo.lean:79（`execM`） | check-strict-file.sh（ExtractSelfHostedFile.hs が生成コードの組み合わせ子の並びを照合する）、check-runtime-core.sh、check-file-tops.sh、check.sh の境界の入力の比較 |
 
 ### 規則の検査、ラベル、テンプレート、import の前提
 

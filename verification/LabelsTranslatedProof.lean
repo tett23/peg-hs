@@ -235,8 +235,8 @@ theorem entries_unLoc (entries : List (LabelsTranslated.Located String)) :
 /-- The translated `stripLabels` is the model's, under the projection. -/
 theorem stripLabels_translated (g : LabelsTranslated.Grammar) :
     pGrammar (LabelsTranslated.stripLabels g) = PegHs.LabelCheck.stripLabels (pGrammar g) := by
-  rcases g with ⟨md, imps, lib, start, entries, ex, env, tab, nomemo, nomemoReps, langs, syn, toks, hls, triv, inl, recovers,
-    safe, expects, messages, der, verb, rules⟩
+  rcases g with ⟨md, imps, lib, start, entries, ex, env, tab, nomemo, nomemoRepeats, langs, syn, toks,
+    highlights, triv, inl, recovers, safe, expects, messages, der, verb, rules⟩
   have hr := recovers_snd recovers
   have hu := strip_rules rules
   have he := entries_unLoc entries

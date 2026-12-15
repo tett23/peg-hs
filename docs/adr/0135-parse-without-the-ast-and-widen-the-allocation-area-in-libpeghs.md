@@ -1,6 +1,6 @@
 # ADR 0135: libpeghs で AST を作らない解析を選べるようにし、割り当て領域を広げる
 
-Status: accepted-pending
+Status: accepted
 
 ## 文脈
 

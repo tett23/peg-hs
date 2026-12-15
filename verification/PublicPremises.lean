@@ -133,19 +133,29 @@ def lift (g : Grammar) (t : TemplateExpansionWhole.Grammar) : Grammar :=
     rules := t.rules.map Rule.lift }
 
 theorem toTemplate_lift (g : Grammar) (t : TemplateExpansionWhole.Grammar)
-    (start : t.start = (toTemplate g).start) : toTemplate (lift g t) = t := by
+    (start : t.start = (toTemplate g).start)
+    (nomemoRepeats : t.nomemoRepeats = (toTemplate g).nomemoRepeats) :
+    toTemplate (lift g t) = t := by
   cases t
-  simp only [toTemplate] at start
+  simp only [toTemplate] at start nomemoRepeats
   simp only [toTemplate, lift, List.map_map, Function.comp_def, located_unlocated,
-    Rule.toTemplate_lift, start]
+    Rule.toTemplate_lift, start, nomemoRepeats]
   simp only [List.map_id']
-  cases (by assumption : Bool) <;> simp
+  cases (by assumption : Bool) <;> simp_all
 
 /-! ## The model keeps the start directive -/
 
 theorem expandOnce_start {env : TemplateExpansionWhole.Env} {known : TemplateExpansionWhole.Known}
     {g g' : TemplateExpansionWhole.Grammar} (h : TemplateExpansionWhole.ExpandOnce env known g (.ok g')) :
     g'.start = g.start := by
+  cases h with
+  | plain => rfl
+  | expanded => rfl
+
+theorem expandOnce_nomemoRepeats {env : TemplateExpansionWhole.Env}
+    {known : TemplateExpansionWhole.Known} {g g' : TemplateExpansionWhole.Grammar}
+    (h : TemplateExpansionWhole.ExpandOnce env known g (.ok g')) :
+    g'.nomemoRepeats = g.nomemoRepeats := by
   cases h with
   | plain => rfl
   | expanded => rfl
@@ -161,6 +171,17 @@ theorem go_start {env : TemplateExpansionWhole.Env}
   | stop once _ => intro _ h; cases h; exact expandOnce_start once
   | next _ _ _ ih => exact ih
 
+theorem go_nomemoRepeats {env : TemplateExpansionWhole.Env}
+    {classify : TemplateExpansionWhole.Grammar → TemplateExpansionWhole.Known}
+    {g : TemplateExpansionWhole.Grammar} {k : Nat} {known : TemplateExpansionWhole.Known}
+    {r : Except (List TemplateSubstitution.Diagnostic) TemplateExpansionWhole.Grammar}
+    (h : TemplateExpansionWhole.Go env classify g k known r) :
+    ∀ g', r = .ok g' → g'.nomemoRepeats = g.nomemoRepeats := by
+  induction h with
+  | error => intro _ h; cases h
+  | stop once _ => intro _ h; cases h; exact expandOnce_nomemoRepeats once
+  | next _ _ _ ih => exact ih
+
 theorem expandTemplates_start {env : TemplateExpansionWhole.Env}
     {classify : TemplateExpansionWhole.Grammar → TemplateExpansionWhole.Known}
     {g g' : TemplateExpansionWhole.Grammar}
@@ -168,6 +189,15 @@ theorem expandTemplates_start {env : TemplateExpansionWhole.Env}
   cases h with
   | plain => rfl
   | passes _ go => exact go_start go g' rfl
+
+theorem expandTemplates_nomemoRepeats {env : TemplateExpansionWhole.Env}
+    {classify : TemplateExpansionWhole.Grammar → TemplateExpansionWhole.Known}
+    {g g' : TemplateExpansionWhole.Grammar}
+    (h : TemplateExpansionWhole.ExpandTemplates env classify g (.ok g')) :
+    g'.nomemoRepeats = g.nomemoRepeats := by
+  cases h with
+  | plain => rfl
+  | passes _ go => exact go_nomemoRepeats go g' rfl
 
 /-! ## Inputs that meet the premises -/
 
@@ -203,7 +233,7 @@ theorem modelExpand_refines (env : TemplateExpansionWhole.Env)
   generalize modelResult env classify g = r at spec ⊢
   cases r with
   | error ds => rfl
-  | ok t => exact toTemplate_lift g t (expandTemplates_start spec)
+  | ok t => exact toTemplate_lift g t (expandTemplates_start spec) (expandTemplates_nomemoRepeats spec)
 
 theorem modelInputs_expand {T : Type} (s : Inputs T) :
     (modelInputs s).expand = modelExpand templateEnv s.classify templateDiag := by

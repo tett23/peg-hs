@@ -40,6 +40,13 @@
 --   imports from the same source directory, as Lean inductive types, when a
 --   translated function's types reach them. A type that derives Eq gets
 --   Lean's derived BEq; equality at any other project type is rejected.
+-- - The pattern synonym Peg.Grammar.Diagnostic (root ADR 0138) only where it
+--   constructs a diagnostic: `Diagnostic l m` is the term of
+--   `DiagnosticWith l [Words m]`. Its record selector diagLoc is the
+--   projection `Diagnostic.diagLoc` of the first field of DiagnosticWith,
+--   declared with the type. A Diagnostic pattern and diagMessage, which
+--   render the message, are rejected; no other pattern synonym is
+--   translated.
 -- - Instances of Functor, Applicative and Monad declared in the module: each
 --   method is a definition; a use of the method at that type, and a do-block
 --   in that monad, call the definitions (with base's default methods).
@@ -62,9 +69,12 @@
 --   is rejected.
 -- - The runtime of generated parsers, Peg.Runtime.Internal: each name of the
 --   table `runtimeFunctions` is the definition of the same name of
---   HsPegRuntime.lean (rule H16), and its types `P`, `Table`, `ArgTable` and
---   `Span` those of the translated runtime; any other name of the module is
---   rejected. A do-block in `P` binds with its (>>=), also for (>>).
+--   HsPegRuntime.lean (rule H16), and its types `P`, `Table`, `ArgTable`,
+--   `RepTable`, `RepArgTable` and `Span` those of the translated runtime;
+--   any other name of the module is rejected. A repetition table, a field
+--   of the store, takes the type of its values from the one manyMemo or
+--   skipManyMemo that uses it (root ADR 0142). A do-block in `P` binds with
+--   its (>>=), also for (>>).
 -- - Hints: "extern MODULE:NAMESPACE" takes the types and functions of MODULE
 --   from an earlier translation in NAMESPACE; "import MODULE" imports a Lean
 --   module; "noncomputable section" wraps the translation in one.
@@ -84,7 +94,7 @@ import Data.Graph (SCC (..), stronglyConnComp)
 import Data.IORef
 import Data.List (intercalate, isPrefixOf, nub, sortOn)
 import qualified Data.Map.Strict as M
-import Data.Maybe (fromMaybe, isJust)
+import Data.Maybe (fromMaybe, isJust, isNothing, mapMaybe)
 import qualified Data.Set as S
 import GHC
 import GHC.Core.DataCon (dataConName, dataConOrigArgTys)
@@ -225,7 +235,14 @@ data G = G
   , gBefore :: M.Map String String -- Lean name without the line -> lemmas before the definition
   , gCaseVariables :: Bool -- a case of a local variable matches the variable (hint "case variables")
   , gExtern :: M.Map String String -- module -> namespace of its earlier translation
+  , gRepUses :: M.Map String [RepUse] -- store field -> the repetitions that use it (root ADR 0142)
+  , gRepField :: Maybe String -- the store field whose type is being translated
   }
+
+-- A call of manyMemo or skipManyMemo of the runtime that names a table of
+-- the store: the runtime function, and the type `a` of its parser
+-- `P r s a`, when the typechecker recorded it.
+data RepUse = RepUse String (Maybe Type)
 
 qual :: Name -> String
 qual n = modOf n ++ "." ++ occ n
@@ -246,7 +263,8 @@ leanType g ty0 = go ty0
       | TyConApp tc args <- ty, modOf (tyConName tc) == runtimeModule = do
           as' <- mapM go args
           let n = occ (tyConName tc)
-          maybe (badN ("the runtime type " ++ n ++ " outside the table")) pure (runtimeType n as')
+          value <- if n `elem` ["RepTable", "RepArgTable"] then (: []) <$> repValue g n else pure []
+          maybe (badN ("the runtime type " ++ n ++ " outside the table")) pure (runtimeType n (as' ++ value))
       | TyConApp tc _ <- ty, isTypeSynonymTyCon tc, Just ty' <- coreView ty = go ty'
       | (tvs@(_ : _), body) <- splitForAllTyCoVars ty = do
           b <- go body
@@ -465,6 +483,8 @@ library g m o mty = case o of
   -- Rule H17.
   "insertWith" | m `elem` ["Data.Map.Internal", "Data.Map.Strict.Internal"] -> Just "HsMap.insertWith"
   "notMember" | m == "Data.Set.Internal" -> Just "HsSet.notMember"
+  -- Rule H17: the sets of code names of Peg.Grammar.Check's ruleRepetitions.
+  f | m == "Data.Set.Internal", f `elem` ["unions", "disjoint"] -> Just ("HsSet." ++ f)
   f | text, f `elem` ["lines", "isPrefixOf"] -> Just ("HsText." ++ f)
   "stronglyConnComp" | m == "Data.Graph" -> Just "HsGraph.stronglyConnComp"
   "toUpper" | m == "GHC.Unicode" -> Just "HsChar.toUpper"
@@ -523,6 +543,9 @@ runtimeType n as = case (n, as) of
   ("P", [r, s, a]) -> Just (appT "PegHs.RuntimeCore.P" [r, s, a])
   ("Table", [s, a]) -> Just (appT "PegHs.RuntimeCore.Table" [s, a])
   ("ArgTable", [s, k, a]) -> Just (appT "PegHs.RuntimeCore.ArgTable" [s, k, a])
+  -- The type of the values, the last argument, comes from repValue.
+  ("RepTable", [s, a]) -> Just (appT "PegHs.RuntimeCore.RepTable" [s, a])
+  ("RepArgTable", [s, k, a]) -> Just (appT "PegHs.RuntimeCore.RepArgTable" [s, k, a])
   ("Span", []) -> Just "PegHs.GeneratedRuntimeForms.Span"
   _ -> Nothing
   where
@@ -532,7 +555,52 @@ runtimeFunctions :: [String]
 runtimeFunctions =
   [ "choice", "lit", "cls", "anyChar", "many", "skipMany", "optional", "skipOptional", "andP", "notP"
   , "labeled", "labeledMessage", "memo", "memoArg", "capture", "predicate", "withCol", "getOffset", "spanFrom"
+  , "manyMemo", "skipManyMemo", "repSlot", "repArgSlot"
   ]
+
+-- The type of the values of a repetition table of the store (root ADR
+-- 0142). The runtime's RepTable and RepArgTable do not record it; the model
+-- has it as a parameter. It is taken from the single manyMemo (a list of the
+-- values of its parser) or skipManyMemo (Unit) that uses the field; a table
+-- outside a field of the store, or a field that no repetition or several
+-- repetitions use, stops the translation.
+repValue :: G -> String -> X String
+repValue g n = case gRepField g of
+  Nothing -> badN ("the runtime type " ++ n ++ " outside a field of the store")
+  Just f -> case M.findWithDefault [] f (gRepUses g) of
+    [RepUse "manyMemo" (Just a)] -> do
+      a' <- leanType g {gRepField = Nothing} a
+      pure ("(List " ++ a' ++ ")")
+    [RepUse "skipManyMemo" _] -> pure "Unit"
+    [RepUse o Nothing] -> badN ("no type for the parser of the " ++ o ++ " of the repetition table " ++ f)
+    uses -> badN ("the repetition table " ++ f ++ " is used by " ++ show (length uses) ++ " repetitions, not one")
+
+-- The calls of manyMemo and skipManyMemo in a module, by the names of the
+-- module that their first argument (the slot) mentions. A call that is not
+-- applied to its three arguments counts as a use without a type.
+repUsesOf :: String -> M.Map RealSrcSpan Type -> HsGroup GhcRn -> M.Map String [RepUse]
+repUsesOf modName exprTypes grp =
+  M.fromListWith (flip (++))
+    [ (occ m, [RepUse o (elemType as)])
+    | (o, as) <- calls grp
+    , sel : _ <- [as]
+    , m <- nub (namesIn sel)
+    , modOf m == modName
+    , not (isInternalName m)
+    ]
+  where
+    calls :: Data a => a -> [(String, [LHsExpr GhcRn])]
+    calls x = case cast x of
+      Just (e :: LHsExpr GhcRn)
+        | (L _ (HsVar _ (L _ n)), as) <- spine e
+        , modOf n == runtimeModule
+        , occ n `elem` ["manyMemo", "skipManyMemo"] ->
+            (occ n, as) : concatMap calls as
+      _ -> concat (gmapQ calls x)
+    elemType as = case as of
+      [_, _, L l _] | RealSrcSpan r _ <- locA l, Just t <- M.lookup r exprTypes
+                    , Just (_, [_, _, a]) <- splitTyConApp_maybe t -> Just a
+      _ -> Nothing
 
 runtimeName :: String -> Maybe String
 runtimeName o
@@ -610,7 +678,9 @@ app f as = "(" ++ unwords (f : as) ++ ")"
 expr :: G -> Scope -> LHsExpr GhcRn -> X String
 expr g sc (L l e) = case e of
   HsVar _ (L nl n) -> saturate g sc (locA nl) n []
-  HsRecSel _ fo -> field g (locA l) (occ (foExt fo))
+  HsRecSel _ fo
+    | qual (foExt fo) == "Peg.Grammar.diagLoc" -> diagLocProjection g (locA l)
+    | otherwise -> field g (locA l) (occ (foExt fo))
   HsApp {} -> do
     let (f, as) = spine (L l e)
     case (f, as) of
@@ -772,7 +842,7 @@ isBase n = modOf n `elem` ["GHC.Base"]
 -- spine, so that a translated function is not eta-expanded first.
 exprApplied :: G -> Scope -> LHsExpr GhcRn -> [String] -> X String
 exprApplied g sc e extra = case spine e of
-  (L _ (HsVar _ (L nl n)), as) | not (occ n `elem` [".", "$"] && isBase n) -> do
+  (L _ (HsVar _ (L nl n)), as) | not (occ n `elem` [".", "$"] && isBase n), not (enumeratedZip n as) -> do
     as' <- mapM (expr g sc) as
     saturate g sc (locA nl) n (as' ++ extra)
   (L _ (HsPar _ inner), []) -> exprApplied g sc inner extra
@@ -783,6 +853,14 @@ exprApplied g sc e extra = case spine e of
   _ -> do
     e' <- expr g sc e
     pure (app e' extra)
+
+-- `zip [n ..] xs` and `zipWith f [n ..] xs`, which expr translates as a
+-- whole (rule H17).
+enumeratedZip :: Name -> [LHsExpr GhcRn] -> Bool
+enumeratedZip z as = "GHC." `isPrefixOf` modOf z && case (occ z, as) of
+  ("zip", [L _ (ArithSeq _ Nothing (From _)), _]) -> True
+  ("zipWith", [_, L _ (ArithSeq _ Nothing (From _)), _]) -> True
+  _ -> False
 
 spine :: LHsExpr GhcRn -> (LHsExpr GhcRn, [LHsExpr GhcRn])
 spine = go []
@@ -837,10 +915,42 @@ field g sp f = case M.lookup f (gFields g) of
 conInfo :: G -> SrcSpan -> Name -> X ConInfo
 conInfo g sp n = maybe (bad sp ("the constructor " ++ qual n)) pure (M.lookup (qual n) (gCons g))
 
+-- The pattern synonym Peg.Grammar.Diagnostic (root ADR 0138): where it
+-- constructs a diagnostic, Diagnostic l m is DiagnosticWith l [Words m].
+-- Its matching side renders the message and is not translated: a pattern
+-- stops in conInfo, and diagMessage is not a known name.
+grammarDiagnostic :: G -> SrcSpan -> [String] -> X String
+grammarDiagnostic g sp as = do
+  let con c = maybe (bad sp ("the name Peg.Grammar.Diagnostic without the constructor " ++ c)) (pure . ciLean) (M.lookup c (gCons g))
+  with <- con "Peg.Grammar.DiagnosticWith"
+  wordsC <- con "Peg.Grammar.Words"
+  extra <- mapM (const (fresh g)) [1 .. 2 - min 2 (length as)]
+  let build (l : m : rest) = app with [l, "[" ++ app wordsC [m] ++ "]"] `app'` rest
+      build _ = error "grammarDiagnostic: two arguments"
+  pure $ case extra of
+    [] -> build as
+    _ -> "(fun " ++ unwords extra ++ " => " ++ build (as ++ extra) ++ ")"
+
+-- The record selector diagLoc of the pattern synonym Peg.Grammar.Diagnostic
+-- (root ADR 0138): the projection of the first field of DiagnosticWith,
+-- which emitTypes declares.
+diagLocProjection :: G -> SrcSpan -> X String
+diagLocProjection g sp = case M.lookup "Peg.Grammar.DiagnosticWith" (gCons g) of
+  Just ci -> pure (ciType ci ++ ".diagLoc")
+  Nothing -> bad sp "the name Peg.Grammar.diagLoc without the constructor Peg.Grammar.DiagnosticWith"
+
 -- A translated function applied to fewer arguments than its equations take
 -- is eta-expanded, so that Lean's termination checker sees each call.
 saturate :: G -> Scope -> SrcSpan -> Name -> [String] -> X String
-saturate g sc sp n as = do
+saturate g sc sp n as
+  | qual n == "Peg.Grammar.Diagnostic" = grammarDiagnostic g sp as
+  | qual n == "Peg.Grammar.diagLoc" = do
+      f <- diagLocProjection g sp
+      pure (app' f as)
+  | otherwise = saturate'' g sc sp n as
+
+saturate'' :: G -> Scope -> SrcSpan -> Name -> [String] -> X String
+saturate'' g sc sp n as = do
   f <- var g sc sp n
   case (f, as) of
     -- Composition and application are applied in place, so that the
@@ -1439,7 +1549,7 @@ emitTypes g = do
         if null new
           then pure seen
           else do
-            forM_' new $ \tc -> forM_' (tyConDataCons tc) $ \dc -> mapM_ (leanType g . scaledThing) (dataConOrigArgTys dc)
+            forM_' new $ \tc -> forM_' (tyConDataCons tc) $ \dc -> fieldTypes g dc
             loop (S.union seen (S.fromList [qual (tyConName tc) | tc <- new]))
   _ <- loop S.empty
   tcs <- M.filter (\tc -> not (M.member (modOf (tyConName tc)) (gExtern g))) <$> io (readIORef (gTyCons g))
@@ -1456,7 +1566,7 @@ emitTypes g = do
           header = unwords (tname : ["(" ++ p ++ " : Type)" | p <- params])
           self = if null params then tname else "(" ++ unwords (tname : params) ++ ")"
       cons <- forM (tyConDataCons tc) $ \dc -> do
-        args <- mapM (leanType g . scaledThing) (dataConOrigArgTys dc)
+        args <- fieldTypes g dc
         pure ("  | " ++ sanitize (occ (dataConName dc)) ++ " : " ++ concatMap (++ " → ") args ++ self)
       pure ("inductive " ++ header ++ " where\n" ++ unlines cons)
     let eqs = [tc | tc <- group, S.member (qual (tyConName tc)) (gEqTypes g)]
@@ -1474,17 +1584,41 @@ emitTypes g = do
           self = let q = gNamespace g ++ "." ++ tname in if null params then q else "(" ++ unwords (q : params) ++ ")"
           implicit = concat ["{" ++ p ++ " : Type} " | p <- params]
           n = length fs
-      tys <- mapM (leanType g . scaledThing) (dataConOrigArgTys dc)
+      tys <- fieldTypes g dc
       when (not (null fs) && length (tyConDataCons tc) /= 1) (badN ("a record with several constructors: " ++ tname))
       pure
         [ "def " ++ tname ++ "." ++ sanitize f ++ " " ++ implicit ++ ": " ++ self ++ " → " ++ t ++ "\n  | " ++ gNamespace g ++ "." ++ tname ++ "." ++ sanitize (occ (dataConName dc)) ++ " " ++ unwords [if j == i then "x" else "_" | j <- [0 .. n - 1]] ++ " => x\n"
             ++ "theorem " ++ tname ++ "." ++ sanitize f ++ "_sizeOf " ++ implicit ++ (if null params then "" else concat ["[SizeOf " ++ p' ++ "] " | p' <- params]) ++ "(r : " ++ self ++ ") : sizeOf (" ++ tname ++ "." ++ sanitize f ++ " r) < sizeOf r := by\n  cases r; simp only [" ++ tname ++ "." ++ sanitize f ++ "]; first | omega | (simp; done) | (simp; omega)\n"
         | (i, (f, t)) <- zip [0 ..] (zip fs tys)
         ]
+    -- The record selector diagLoc of the pattern synonym
+    -- Peg.Grammar.Diagnostic: the first field of DiagnosticWith (root ADR
+    -- 0138).
+    diagLocs <- fmap concat $ forM [tc | tc <- group, qual (tyConName tc) == "Peg.Grammar.Diagnostic"] $ \tc ->
+      fmap concat $ forM [dc | dc <- tyConDataCons tc, occ (dataConName dc) == "DiagnosticWith"] $ \dc -> do
+        tys <- mapM (leanType g . scaledThing) (dataConOrigArgTys dc)
+        let tname = sanitize (occ (tyConName tc))
+            self = gNamespace g ++ "." ++ tname
+        case tys of
+          t : rest ->
+            pure
+              [ "def " ++ tname ++ ".diagLoc : " ++ self ++ " → " ++ t ++ "\n  | " ++ self ++ ".DiagnosticWith x" ++ concatMap (const " _") rest ++ " => x\n"
+                  ++ "theorem " ++ tname ++ ".diagLoc_sizeOf (r : " ++ self ++ ") : sizeOf (" ++ tname ++ ".diagLoc r) < sizeOf r := by\n  cases r; simp only [" ++ tname ++ ".diagLoc]; first | omega | (simp; done) | (simp; omega)\n"
+              ]
+          [] -> badN "DiagnosticWith without fields"
     let body = if length group > 1 then ["mutual\n" ++ concat decls ++ "end\n"] else decls
-    pure (body ++ [inh ++ "\n"] ++ map (++ "\n") beq ++ accessors)
+    pure (body ++ [inh ++ "\n"] ++ map (++ "\n") beq ++ accessors ++ diagLocs)
   where
     forM_' xs f = mapM_ f xs
+
+-- The types of the fields of a constructor; a field of a record is known by
+-- its name, for the type of the values of a repetition table (repValue).
+fieldTypes :: G -> DataCon -> X [String]
+fieldTypes g dc =
+  sequence
+    (zipWith (\f t -> leanType g {gRepField = f} t)
+      (map (Just . occ . flSelector) (dataConFieldLabels dc) ++ repeat Nothing)
+      (map scaledThing (dataConOrigArgTys dc)))
 
 tyConsOf :: Type -> [String]
 tyConsOf t = case splitTyConApp_maybe (expandTypeSynonyms t) of
@@ -1702,8 +1836,23 @@ run libdir srcdir file namespace hintsFile roots = do
         , cls : tyc : _ <- [ws]
         , L l b@FunBind {fun_id = L _ n} <- bagToList bs
         ]
+  -- A root MODULE.NAME names a top-level function of a module that the
+  -- file imports (root ADR 0140); it is translated under its own name. Any
+  -- other root with a dot is OUTER.LOCAL, a local function of a top-level
+  -- function of the file.
+  let qualifiedRoot r = case break (== '.') (reverse r) of
+        (f, '.' : m) | not (null f), S.member (reverse m) projectMods, reverse m /= modName -> Just (reverse m, reverse f)
+        _ -> Nothing
+      isLocalRoot r = '.' `elem` r && isNothing (qualifiedRoot r)
+      qualifiedRoots = mapMaybe qualifiedRoot roots
   -- Reachable top-level functions from the roots, and instance methods.
-  rootBinds <- forM roots $ \r -> maybe (die ("no top-level function " ++ r)) pure (M.lookup (takeWhile (/= '.') r) topByOcc)
+  rootBinds <- forM roots $ \r -> case qualifiedRoot r of
+    Just (m, f) -> case [x | x@(n, _, _) <- otherBinds, modOf n == m, occ n == f] of
+      [x] -> pure x
+      _ -> die ("no top-level function " ++ r)
+    Nothing -> maybe (die ("no top-level function " ++ r)) pure (M.lookup (takeWhile (/= '.') r) topByOcc)
+  forM_ qualifiedRoots $ \(m, f) ->
+    when (M.member f topByOcc) (die ("the root " ++ m ++ "." ++ f ++ " has the name of a function of " ++ modName))
   let topKeys = M.fromList [(nkey n, x) | x@(n, _, _) <- topBinds ++ otherBinds]
       reach seen [] = seen
       reach seen ((n, b, sp) : rest)
@@ -1740,6 +1889,7 @@ run libdir srcdir file namespace hintsFile roots = do
       leanNameOf n outer = case outer of
         Nothing
           | modOf n == modName -> sanitize (occ n)
+          | (modOf n, occ n) `elem` qualifiedRoots -> sanitize (occ n)
           | otherwise -> sanitize (map (\c -> if c == '.' then '_' else c) (modOf n) ++ "_" ++ occ n)
         Just o -> leanNameOf o Nothing ++ "." ++ sanitize (occ n) ++ "_" ++ show (srcLine n)
       srcLine n = case nameSrcSpan n of
@@ -1772,10 +1922,13 @@ run libdir srcdir file namespace hintsFile roots = do
             )
           | (n, b, sp, outer) <- allBinds
           ]
-      selected r d = if '.' `elem` r
-        then any (\(n, _, _, outer) -> nkey n == nkey (dName d) &&
+      selected r d = case qualifiedRoot r of
+        Just (m, f) -> modOf (dName d) == m && occ (dName d) == f
+          && any (\(n, _, _, outer) -> nkey n == nkey (dName d) && isNothing outer) allBinds
+        Nothing -> if isLocalRoot r
+         then any (\(n, _, _, outer) -> nkey n == nkey (dName d) &&
           maybe False (\owner -> occ owner ++ "." ++ occ n == r) outer) allBinds
-        else occ (dName d) == r
+         else occ (dName d) == r
       selectedKeys = [nkey (dName d) | d <- M.elems allDefs, any (`selected` d) roots]
       rootClosure seen [] = seen
       rootClosure seen (k : ks)
@@ -1787,7 +1940,7 @@ run libdir srcdir file namespace hintsFile roots = do
                 ++ [nkey n | usesInstanceSyntax (dBind d), (_, _, n, _, _) <- instBinds]
                 ++ ks)
       wanted = rootClosure S.empty selectedKeys
-      defs = if any (elem '.') roots
+      defs = if any isLocalRoot roots
         then M.filterWithKey (\k _ -> S.member k wanted) allDefs
         else allDefs
       -- Instance methods by (tycon head, method).
@@ -1823,7 +1976,7 @@ run libdir srcdir file namespace hintsFile roots = do
   -- the copy being translated.
   unless (all (\r -> any (selected r) (M.elems allDefs)) roots)
     (die "no matching function root")
-  forM_ [r | r <- roots, '.' `elem` r] $ \r ->
+  forM_ [r | r <- roots, isLocalRoot r] $ \r ->
     unless (length (filter (selected r) (M.elems allDefs)) == 1)
       (die ("ambiguous local function root " ++ r))
   types <- pure (foldr (\(_, _, n, _, _) m -> case instMethodType n of
@@ -1928,6 +2081,8 @@ run libdir srcdir file namespace hintsFile roots = do
           , gBefore = before
           , gCaseVariables = caseVariables
           , gExtern = externs
+          , gRepUses = repUsesOf modName exprTypes renamed
+          , gRepField = Nothing
           }
   -- Types: collect the type constructors of every definition's type first,
   -- so that constructors and fields are known while translating bodies.
