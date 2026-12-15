@@ -1,6 +1,6 @@
 # ADR 0126: 有界左再帰とラベルの安全性の Lean 証明を命題のレビューと証明の二段に分ける
 
-Status: superseded-pending [{"part":"第一段で固定する命題のラベルの安全性","by":["docs/adr/0131-separate-caught-and-uncaught-label-proof-obligations.md"],"kind":"replace"}]
+Status: superseded [{"part":"第一段で固定する命題のラベルの安全性","by":["docs/adr/0131-separate-caught-and-uncaught-label-proof-obligations.md"],"kind":"replace"}]
 
 ## 文脈
 
