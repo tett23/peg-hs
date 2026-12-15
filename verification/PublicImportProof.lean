@@ -225,13 +225,15 @@ theorem adr0140_i7_in_file_relocates (i : Int) (l : AssembleTranslated.Loc)
       .DiagnosticWith (toFile i l) (parts.map fun
         | .Place q => .Place (toFile i q)
         | .Words t => .Words t) := by
-  sorry
+  obtain ⟨f, line, col⟩ := l
+  simp only [ImportTranslated.inFile, AssembleTranslated.relocateDiagnostic, toFile,
+    AssembleTranslated.Loc.locLine, AssembleTranslated.Loc.locColumn]
+  congr 1
 
 /-- The row of the boundary table of root ADR 0140 for I7. -/
 theorem adr0140_i7_row :
     ImportTranslated.inFile 2
         (.DiagnosticWith (.Loc 0 3 4) [.Words "undefined rule ", .Place (.Loc 0 5 6), .Words "."]) =
       .DiagnosticWith (.Loc 2 3 4) [.Words "undefined rule ", .Place (.Loc 2 5 6), .Words "."] := by
-  sorry
-
+  rfl
 end PegHs.PublicGeneration.ImportProof
