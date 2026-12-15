@@ -236,4 +236,5 @@ theorem adr0140_i7_row :
         (.DiagnosticWith (.Loc 0 3 4) [.Words "undefined rule ", .Place (.Loc 0 5 6), .Words "."]) =
       .DiagnosticWith (.Loc 2 3 4) [.Words "undefined rule ", .Place (.Loc 2 5 6), .Words "."] := by
   rfl
+
 end PegHs.PublicGeneration.ImportProof
