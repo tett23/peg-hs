@@ -492,8 +492,7 @@ functions =
 
 -- The monotonicity of the parsers that the recursion of `suffixes` passes
 -- through (root ADR 0142): `partial_fixpoint` proves the lifted `suffix` and
--- `step` monotone in their recursive calls with these lemmas. The skeleton
--- states them; their proofs follow the review of the skeleton.
+-- `step` monotone in their recursive calls with these lemmas.
 monotoneFmap :: [String]
 monotoneFmap =
   [ ""
@@ -501,13 +500,17 @@ monotoneFmap =
   , "@[partial_fixpoint_monotone]"
   , "theorem unP_monotone {ρ σ α γ : Type} [PartialOrder γ] (p : γ → P ρ σ α) (h : monotone p)"
   , "    (c : Ctx ρ) (i : Nat) : monotone (fun g => unP (p g) c i) := by"
-  , "  sorry"
+  , "  unfold unP"
+  , "  exact monotone_apply i _ (monotone_apply c _ h)"
   , ""
   , "open Lean.Order in"
   , "@[partial_fixpoint_monotone]"
   , "theorem fmapP_monotone {ρ σ α β γ : Type} [PartialOrder γ] (f : α → β) (p : γ → P ρ σ α)"
   , "    (h : monotone p) : monotone (fun g => fmapP f (p g)) := by"
-  , "  sorry" ]
+  , "  unfold fmapP"
+  , "  apply monotone_of_monotone_apply; intro c"
+  , "  apply monotone_of_monotone_apply; intro i"
+  , "  exact monotone_bind _ _ _ (monotone_apply i _ (monotone_apply c _ h)) (monotone_const _)" ]
 
 monotoneEvalBody :: [String]
 monotoneEvalBody =
@@ -516,7 +519,8 @@ monotoneEvalBody =
   , "@[partial_fixpoint_monotone]"
   , "theorem evalBody_monotone {ρ σ α γ : Type} [PartialOrder γ] (c : Ctx ρ) (name : Text) (i : Nat)"
   , "    (body : γ → P ρ σ α) (h : monotone body) : monotone (fun g => evalBody c name i (body g)) := by"
-  , "  sorry" ]
+  , "  unfold evalBody"
+  , "  repeat' (first | monotonicity | exact monotone_apply _ _ h)" ]
 
 -- The memoised repetitions of root ADR 0122, as root ADR 0142 models them.
 -- RepTable and RepArgTable are in RuntimeCore.lean with the type of their
