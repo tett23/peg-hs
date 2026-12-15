@@ -3,17 +3,17 @@
 - 調べたコミット: `c4cff14`（Lean のコードを最後に変えたコミット）
 - Lean のバージョン: Lean (version 4.36.0, arm64-apple-darwin24.6.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
 - 範囲: root [ADR 0138](adr/0138-keep-message-parts-in-the-lean-models.md) の変更で触った verification/ のモジュールのうち、今のソースでビルドできたもの（LabelCheckModel、CheckGroupsModel、LabelCheckTheorems、LabelsBridge、LabelsBridgeSim、LabelsBridgeCheck、TemplateSubstitutionBridge、TemplateIdentifiersProof、CodeLexerProof、TemplateBindingsProof、TemplateGuardProof、TemplateSizeProof、TemplatesTranslatedProof）。ビルドできなかったモジュールは「未確認の範囲」に書く。
-- 更新した日付: 2026-12-15（「root [ADR 0142](adr/0142-model-repetition-tables-in-the-runtime-core.md) の骨組み」の節を足した。この節はコミット 7dc91f2 の上の骨組みの変更で調べた。「root [ADR 0139](adr/0139-follow-message-parts-and-new-directives-in-the-stage-proofs.md) の定理」の節はコミット 38eee44 で調べた。ほかの節は 2026-12-14 のまま）
+- 更新した日付: 2026-12-15（「root [ADR 0142](adr/0142-model-repetition-tables-in-the-runtime-core.md) の定理」の節を足した。この節はコミット 4ea70cc で調べた。「root [ADR 0139](adr/0139-follow-message-parts-and-new-directives-in-the-stage-proofs.md) の定理」の節はコミット 38eee44 で調べた。ほかの節は 2026-12-14 のまま）
 
 この文書は lean-dependencies スキルの手順で、ビルドした `.olean` から宣言、定理間の参照、公理への依存を取り出して作った。
 範囲の外のモジュールの定理への参照は、図と表に載せない。
 
-## root [ADR 0142](adr/0142-model-repetition-tables-in-the-runtime-core.md) の骨組み
+## root [ADR 0142](adr/0142-model-repetition-tables-in-the-runtime-core.md) の定理
 
 この節は、root [ADR 0142](adr/0142-model-repetition-tables-in-the-runtime-core.md) で足した定義と定理を書く。
-骨組みは承認を受け、`sorry` を証明に置き換えている。
-`.star` の場合を残した `invariant1_exec_agrees` と `invariant1_memo_runs` だけに「(sorry)」が残る（「残る `sorry`」を見よ）。
-図の実線は、証明した定理では証明が使う定理を、残る二つでは使う予定の定理を表す。
+骨組みは承認を受け、すべての `sorry` を証明に置き換えた。
+`exec` と `execM` の形は、骨組みの後に指示者の判断で変えた（「厳密なファイルのパーサの `exec`」を見よ）。
+図の実線は、証明が使う定理を表す。
 ほかの節は、この節の定理を含まない。
 
 ### 公理
@@ -88,29 +88,33 @@ theorem evalBody_monotone {ρ σ α γ : Type} [PartialOrder γ] (c : Ctx ρ) (n
 
 三つとも証明した。`evalBody_monotone` は `evalBody` を展開して `monotonicity` と `monotone_apply` で、`fmapP_monotone` は `monotone_bind` で示す。
 
-#### 厳密なファイルのパーサの `exec`
+#### 厳密なファイルのパーサの `exec` と `execM`
 
-`SelfHostedRuntime.exec` は、`.star a` を `suffixes` で走らせる（`repP`）。
-`exec` は規則の呼び出しに `nomemo` を使うのと同じく、何も保たないスロット `noSlot` を使う。
-生成コードの繰り返しはどの位置でも同じパーサーを走らせるので、反復は繰り返しの始めの環境から、結果の深さを 0 にして、その位置の残りの入力 `remAt I.input i` で走らせる。
-接尾辞の値 `RepValue` は、最後の反復が終わった残りの入力と、反復の結果の深さの最大である。
+ADR は `exec` の繰り返しを `suffixes` で動かすと書くが、`SelfHostedRuntime.exec` の `.star` はモデルのループ（`manyGo` の形）のままにした。
+モデルの `.starLoop` は反復ごとに燃料を一つ使うが、`suffixes` の反復はどれも同じ燃料で走るので、燃料ごとの一致を述べる `invariant1_exec_agrees`（I5）が成り立たなくなるからである。
+生成コードと同じく `suffixes` で繰り返しを走らせるのは `SelfHostedMemo.execM` で、モデルが応答を返すときの一致を `invariant1_memo_runs` が示す。
 
 ```lean
 abbrev RepValue := Option Nat × Nat
 def repCons (r : Nat × Env) (rest : RepValue) : RepValue := (some (rest.1.getD r.1), max r.2.resultDepth rest.2)
 def repNil : RepValue := (none, 0)
-def noSlot : RepSlot σ RepValue := ⟨fun _ => pure none, fun _ _ => pure (), fun _ => pure ()⟩
 noncomputable def remAt (input : List Char) (i : Nat) : Nat  -- off の逆
 noncomputable def repP (sel : ρ → RepSlot σ RepValue) (p : P ρ σ (Nat × Env)) : P ρ σ RepValue :=
   suffixes repCons repNil (fmapP (List.foldr repCons repNil) (many (iteration "rep" p))) sel "rep" p
 
+-- execM
 | .star a =>
   fmapP (fun v => (v.1.getD rem, { env with resultDepth := v.2 }))
-    (repP (fun _ => noSlot) (fun c i => exec I fuel a (remAt I.input i) { env with resultDepth := 0 } c i))
+    (repP (fun _ => repArgSlot { env with resultDepth := 0 } (repRef a))
+      (fun c i => execM I fuel a (remAt I.input i) { env with resultDepth := 0 } c i))
 ```
 
-`SelfHostedMemo.execM` は、同じ形で、ストアの繰り返しの表 `Tables.rep : Body → IntMap (Map Nat (Entry RepValue))` を `repArgSlot env.depth (repRef a)` で使う。
-`Coherent` に、繰り返しの表の項目が、その位置から走らせた `.star a` のモデルの応答に `SameRep` で合うことを足す。
+`execM` の繰り返しの表は `Tables.rep : Body → IntMap (Map Env (Entry RepValue))` で、繰り返す本体ごとに一つ、位置と繰り返しの始めの環境をキーにする。
+生成コードは繰り返しごとに一つの表を持ち、位置（`repSlot`）か位置と引数（`repArgSlot`）をキーにする。この違いは前提 R7 に書いた。
+各反復は、繰り返しの始めの環境から結果の深さを 0 にして走る。
+モデルは前の反復までの結果の深さを渡すので、反復の応答が渡された結果の深さに依らないことが要る。
+`plainCalls` は、繰り返しの本体に `starChecked`（`ScopedEnv.check` を `kStar` から走らせ、結果の深さが分かって終わること）を求める。
+厳密なメタ文法の 27 の繰り返しの本体はどれもこれを満たし、`rules_plainCalls` が `decide +kernel` で確かめる。
 
 ### 結論の定理
 
@@ -121,8 +125,8 @@ noncomputable def repP (sel : ρ → RepSlot σ RepValue) (p : P ρ σ (Nat × E
 | `RuntimeCoreProof.adr0142_i3_suffixes_stores` (:261) | I3。`suffixes_miss_stores` と同じ命題 |
 | `RuntimeCoreProof.adr0142_i1_off_runs_many`、`adr0142_i2_empty_slot_evaluates`、`adr0142_i2_second_call_replays`、`adr0142_i3_empty_match_stores`、`adr0142_i2_label_passes` (:850-878) | 境界の表の行。`List Unit` の表が一つのストア、`defaultConfig` の文脈、空の世界で `manyMemo` を走らせる |
 | `SelfHostedTranslatedProof.invariant1_translated_file_value` (SelfHostedTranslatedProof.lean:77) | I4。命題を述べ直した。`File` は `Ws`、表 `peg'rep'File'1` のスロットでの `HsPegRt.manyMemo` による `TopItem` の繰り返し、ラベル `top` の終端の検査の順に走り、`manyMemo` のリストを返す |
-| `SelfHostedRuntime.invariant1_exec_agrees` (SelfHostedRuntime.lean:612) (sorry) | I5。命題は変えない。`.star` の場合を `sorry` にした |
-| `SelfHostedMemo.invariant1_memo_runs` (SelfHostedMemo.lean:642) (sorry) | 命題は変えない。`.star` の場合を `sorry` にした |
+| `SelfHostedRuntime.invariant1_exec_agrees` (SelfHostedRuntime.lean:636) | I5。命題も証明も変えない |
+| `SelfHostedMemo.invariant1_memo_runs` (SelfHostedMemo.lean:1086) | 命題は変えない。`.star` の場合を `star_suffix` で示す |
 
 I6 は定理ではなく、check-translate-selfhosted.sh の変異（`Comment` の繰り返しが `peg'rep'Ws'1` を使う）で確かめる。
 
@@ -137,11 +141,15 @@ I6 は定理ではなく、check-translate-selfhosted.sh の変異（`Comment` �
 | `RuntimeCoreProof.suffixes_miss_stores` (:218) | 表のスロットで項目が無い位置を評価すると、その項目を入れる | I3、`invariant1_memo_runs` の `.star` |
 | `RuntimeCoreProof.manyMemo_off`、`skipManyMemo_off` (:231、:236) | I1 の二つの半分 | I1 |
 | `RuntimeCoreProof.invariant1_translated_manyMemo_step` (:511) | `invariant1_translated_many_step` に当たる `manyMemo` の一歩。`suffixesStep` は、ラベルの送出をそのまま返し、入力を読んだ成功では値を残りの `manyMemo` の前に置き、ほかは空の列を返す | I4 の値（FileTops の値との対応） |
-| `SelfHostedRuntime.remAt_off` (SelfHostedRuntime.lean:509) | `rem ≤ input.length` なら `remAt input (off input rem) = rem` | `invariant1_exec_agrees` の `.star` |
+| `SelfHostedRuntime.remAt_off` (SelfHostedRuntime.lean:524) | `rem ≤ input.length` なら `remAt input (off input rem) = rem` | `star_step`、`star_many` |
+| `SelfHostedMemo.star_iter_rel` (SelfHostedMemo.lean:704) | `starChecked` な本体は、結果の深さだけが違う二つの環境から、結果の深さの等しい関係した応答を返す（`ScopedEnv.invariant1_scope_sound`） | `star_shift` |
+| `SelfHostedMemo.star_shift` (:735) | 結果の深さ `M` から始めたモデルのループは、0 から始めたときの応答の結果の深さを `M` 以上に上げたものを返す | `star_step`、`star_many` |
+| `SelfHostedMemo.star_step`、`star_many`、`star_unmemo`、`star_suffix` (:816-998) | `execM` の接尾辞の一歩、メモ化を切ったときの `many`、表を使う接尾辞が、モデルのループの応答と `RepRes` で合い、表の整合を保つ | `invariant1_memo_runs` の `.star` |
+| `SelfHostedMemo.evalBody_runsSome` (:332) | `evalBody_runsM` の、結果を述語で述べる形 | `star_suffix` |
 
 ### 依存図
 
-実線は、矢印の先の定理が元の定理を使う予定であることを表す。
+実線は、矢印の先の定理が元の定理を使うことを表す。
 点線は公理への依存である。
 
 ```mermaid
@@ -164,8 +172,10 @@ flowchart TB
   rows["境界の表の五つの行"]
   filev["invariant1_translated_file_value"]
   remat["remAt_off"]
-  exec["invariant1_exec_agrees (sorry)"]
-  memo["invariant1_memo_runs (sorry)"]
+  shift["star_iter_rel / star_shift"]
+  suffix["star_step / star_many / star_unmemo / star_suffix"]
+  scope["ScopedEnv.invariant1_scope_sound"]
+  memo["invariant1_memo_runs"]
   propext -.-> outcome
   choice -.-> outcome
   quot -.-> outcome
@@ -184,34 +194,20 @@ flowchart TB
   stores --> rows
   off --> rows
   step --> filev
-  outcome --> exec
-  remat --> exec
-  exec --> memo
-  outcome --> memo
-  stores --> memo
-  classDef sorry fill:#fdd,stroke:#c00
-  class exec,memo sorry
+  defs --> suffix
+  scope --> shift
+  shift --> suffix
+  remat --> suffix
+  suffix --> memo
 ```
-
-`invariant1_exec_agrees` と `invariant1_memo_runs` を使う既存の定理（`invariant1_runtime_file`、`invariant1_runtimeResult`、`invariant1_runtimeStart_eq`、`invariant1_runtime_runParser`、`invariant1_memo_exec_same`、`invariant1_memo_file`、`invariant1_memo_runtimeResult`、`invariant1_memo_runParser` など）は、命題も証明も変えないが、`sorry` に感染する。
-TranslatedRuntimeCore の `suffixes` を通るので、`HsPegRt.manyMemo` を含む SelfHostedTranslated の規則を使う定理も感染する。
-
-### 残る `sorry`
-
-`exec` の `.star` を `suffixes` で走らせる形では、`invariant1_exec_agrees` の命題（燃料ごとの一致、`none` どうしを含む）は成り立たない。
-モデルの `.starLoop` は反復ごとに燃料を一つ使うが、`suffixes` の反復はどれも同じ燃料の本体を走らせるので、モデルが燃料切れで `none` を返す入力で、`exec` は結果を返すからである。
-I5 を今の命題で保つには、`exec` の `.star` を元のループに戻し、`suffixes` は `execM` だけで走らせる。
-命題を「モデルが応答を返すとき」に弱める方法もある。
-どちらにするかは指示者の判断を待つ。
 
 ### ビルドの範囲
 
-骨組みは、作業用の構成で `-DwarningAsError=true` を外してコンパイルした。
-RuntimeCore、TranslatedRuntimeCore（生成）、RuntimeCoreProof、TranslatedRuntimeForms、HsPegRuntime、SelfHostedTranslated（生成）、SelfHostedTranslatedProof、SelfHostedRuntime、SelfHostedMemo は、`declaration uses sorry` の警告のほかに警告もエラーも無くコンパイルできた。
-SelfHostedRuntime の依存のうち MetagrammarPredicates と PredicateBindings は、今のソースでは `decide +kernel` が通らない（root [ADR 0141](adr/0141-classify-the-nomemo-suffix-predicate-in-the-metagrammar-proofs.md) の範囲）ので、作業用の写しでその証明を `sorry` にしてコンパイルした。
-SelfHostedMemo の `runsSome_memo_plain` と `runsSome_memo_arg` は、`Coherent` に三つめの成分が増えたので、成分の取り出しを書き換えた。命題は変えていない。
-厳密なファイルのパーサの `Directive` は、`%nomemo-repeat` の接尾辞の述語（root [ADR 0141](adr/0141-classify-the-nomemo-suffix-predicate-in-the-metagrammar-proofs.md)）のため ExtractSelfHostedFile.hs が読めず、SelfHostedFileProof は確かめていない。
-ほかの 58 の規則の抽出は、root [ADR 0122](adr/0122-memoise-repetitions.md) の前の SelfHosted.hs (8f0276c^) を前の抽出器で読んだ結果と一致した。
+コミット 4ea70cc で、Lean 4.36.0 と `-DwarningAsError=true` で RuntimeCore、TranslatedRuntimeCore（生成）、RuntimeCoreProof、SelfHostedTranslatedProof、SelfHostedRuntime、SelfHostedMemo を警告もエラーも無くコンパイルした。
+`#print axioms` の閉包に `sorryAx` は無い。
+厳密なファイルのパーサでは、`Directive` の `%nomemo-repeat` の接尾辞（root [ADR 0141](adr/0141-classify-the-nomemo-suffix-predicate-in-the-metagrammar-proofs.md)）を ExtractSelfHostedFile.hs が読み、TranslatedStrictFile と SelfHostedFileProof は通った。
+その後の StrictComment、StrictParameterGuards、DirectiveSuccess、DirectiveAssembly、DirectiveSequence、DirectiveSourceDiagnostic は、命題に書いた場所の番号が接尾辞で一つずつずれたので通らない。これらは命題を変える必要があり、指示者の判断を待つ。
+
 ## root [ADR 0141](adr/0141-classify-the-nomemo-suffix-predicate-in-the-metagrammar-proofs.md) の定理
 
 この節は、root [ADR 0141](adr/0141-classify-the-nomemo-suffix-predicate-in-the-metagrammar-proofs.md) で足した定理と、場合を足した定理の依存関係を書く。
