@@ -73,6 +73,9 @@ structure Grammar where
   entries : List (Location × String)
   recovers : List (Location × String)
   nomemo : List (Location × String)
+  -- The rule names of %nomemo-repeat (root ADR 0140); the repetition numbers
+  -- are not read by expandTemplates.
+  nomemoRepeats : List (Location × String)
   tokens : List (Location × String)
   trivia : List (Location × String)
   inline : List (Location × String)
@@ -417,7 +420,7 @@ inductive Drain (c : Ctx) : State → List Rule → State → Prop where
 def directiveErrors (g : Grammar) : List Diagnostic :=
   let templates := templatesOf g
   let named := [("start", g.start), ("entry", g.entries), ("recover", g.recovers), ("nomemo", g.nomemo),
-    ("token", g.tokens), ("trivia", g.trivia), ("inline", g.inline), ("expect", g.expects)]
+    ("nomemo-repeat", g.nomemoRepeats), ("token", g.tokens), ("trivia", g.trivia), ("inline", g.inline), ("expect", g.expects)]
   let byName := ascending ((g.rules.filter isTemplate).map Rule.name)
   (named.flatMap fun dn => (dn.2.filter fun ln => (templates ln.2).isSome).map fun ln =>
     (ln.1, "the template " ++ ln.2 ++ " cannot be named in %" ++ dn.1)) ++
@@ -1329,7 +1332,38 @@ theorem expandTemplates_whole (env : Env) (classify : Grammar → Known) (g : Gr
       obtain ⟨_, e⟩ := go_pass go
       exact expandOnce_accepted e
 
+/-- Root ADR 0140 I1: a template named in `%nomemo-repeat` is reported by
+`directiveErrors` with the message of the other directives. -/
+theorem adr0140_i1_template_nomemo_repeat (g : Grammar) (l : Location) (n : String)
+    (named : (l, n) ∈ g.nomemoRepeats) (template : (templatesOf g n).isSome) :
+    (l, "the template " ++ n ++ " cannot be named in %nomemo-repeat") ∈ directiveErrors g := by
+  unfold directiveErrors
+  apply List.mem_append_left
+  rw [List.mem_flatMap]
+  refine ⟨("nomemo-repeat", g.nomemoRepeats), by simp, ?_⟩
+  rw [List.mem_map]
+  refine ⟨(l, n), List.mem_filter.mpr ⟨named, template⟩, ?_⟩
+  simp only [String.append_assoc]
+  rfl
+
+/-- The row of the boundary table of root ADR 0140 for I1: the template
+`T<x>` with `%nomemo-repeat T 1`. -/
+def adr0140_i1_grammar : Grammar :=
+  { rules := [{ name := "T", location := ⟨0, 2, 1⟩, params := [], templateParams := [("x", none)],
+                type := "()", alts := [{ items := [(none, .ref ⟨0, 2, 9⟩ "x" [])], action := none }] }]
+    start := [], entries := [], recovers := [], nomemo := [],
+    nomemoRepeats := [(⟨0, 1, 16⟩, "T")],
+    tokens := [], trivia := [], inline := [], expects := [], syntaxMode := false }
+
+theorem adr0140_i1_template_row :
+    directiveErrors adr0140_i1_grammar =
+      [(⟨0, 1, 16⟩, "the template T cannot be named in %nomemo-repeat")] := by
+  simp [directiveErrors, adr0140_i1_grammar, templatesOf, lookupLast, isTemplate, ascending,
+    List.eraseDups_cons, List.mergeSort_singleton]
+
 end PegHs.TemplateExpansionWhole
 
 #print axioms PegHs.TemplateExpansionWhole.expandTemplates_whole
 #print axioms PegHs.TemplateExpansionWhole.expandTemplatesRun_sound
+#print axioms PegHs.TemplateExpansionWhole.adr0140_i1_template_nomemo_repeat
+#print axioms PegHs.TemplateExpansionWhole.adr0140_i1_template_row

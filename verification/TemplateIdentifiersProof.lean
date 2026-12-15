@@ -18,27 +18,27 @@ theorem root_adr0097_i2_identifier_split_preserves_text (t : String) :
   · rename_i nonempty
     split
     · rename_i first
-      rcases pieces : HsText.span identifierSplit.isIdent_294 t with ⟨a, b⟩
+      rcases pieces : HsText.span identifierSplit.isIdent_295 t with ⟨a, b⟩
       dsimp only
       simp only [HsText.concat, String.join_cons]
-      have smaller := HsText.span_shrinks identifierSplit.isIdent_294 t
+      have smaller := HsText.span_shrinks identifierSplit.isIdent_295 t
         (by simpa using nonempty) first
       rw [pieces] at smaller
       change a ++ HsText.concat (identifierSplit b) = t
       rw [ih b smaller]
-      simpa [pieces] using HsText.span_append identifierSplit.isIdent_294 t
+      simpa [pieces] using HsText.span_append identifierSplit.isIdent_295 t
     · rename_i first
-      rcases pieces : HsText.«break» identifierSplit.isIdent_294 t with ⟨a, b⟩
+      rcases pieces : HsText.«break» identifierSplit.isIdent_295 t with ⟨a, b⟩
       dsimp only
       simp only [HsText.concat, String.join_cons]
-      have smaller := HsText.break_shrinks identifierSplit.isIdent_294 t
+      have smaller := HsText.break_shrinks identifierSplit.isIdent_295 t
         (by simpa using nonempty) (by simpa using first)
       rw [pieces] at smaller
       change a ++ HsText.concat (identifierSplit b) = t
       rw [ih b smaller]
-      have append : (HsText.«break» identifierSplit.isIdent_294 t).1 ++
-          (HsText.«break» identifierSplit.isIdent_294 t).2 = t :=
-        HsText.span_append (fun c => !identifierSplit.isIdent_294 c) t
+      have append : (HsText.«break» identifierSplit.isIdent_295 t).1 ++
+          (HsText.«break» identifierSplit.isIdent_295 t).2 = t :=
+        HsText.span_append (fun c => !identifierSplit.isIdent_295 c) t
       simpa [pieces] using append
 
 theorem root_adr0097_i2_instance_type_fields (a b : Rule) (tys : List (Option String))

@@ -17,11 +17,11 @@
 #    the functions of its header, and the functions of Peg.Grammar.Assemble
 #    from the translation of check-translate-assemble.sh.
 #
-# Mutants: three changes of SelfHosted.hs outside the translator's subset (a
+# Mutants: four changes of SelfHosted.hs outside the translator's subset (a
 # tuple section, a runtime function outside the table, a library function
-# outside the table) stop the translation; two changes that translate and
-# compile (TopOne's alternatives reordered, File returning no items) are
-# rejected by the proof.
+# outside the table, a repetition table used by two repetitions) stop the
+# translation; two changes that translate and compile (TopOne's alternatives
+# reordered, File returning no items) are rejected by the proof.
 set -eu
 
 cd "$(dirname "$0")/.."
@@ -109,6 +109,10 @@ mutant "/^peg'rule'File =\$/,/^\$/s/PegRt.notP (PegRt.anyChar)/PegRt.notP (PegRt
 untranslated 'a runtime function outside its table' 'Peg.Runtime.Internal.voidP outside the runtime table'
 mutant "s/^firstChar = T.foldr const ' '\$/firstChar = T.foldl (flip const) ' '/" library
 untranslated 'a library function outside its table' 'unsupported: the name Data.Text.foldl'
+# root ADR 0142 I6: the type of the values of a repetition table comes from
+# the one repetition that uses it.
+mutant "s/peg'rep'Comment'1)/peg'rep'Ws'1)/" shared-table
+untranslated 'a repetition table used by two repetitions' 'repetitions, not one'
 unproved() {
   translate "$work/mutant" > "$work/mutant/SelfHostedTranslated.lean"
   mkdir -p "$work/mutant/olean"

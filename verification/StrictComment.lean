@@ -61,9 +61,9 @@ private theorem line_loop (input suffix pre : List Char) (env : Env)
       simpa using next
 
 theorem invariant1_directive_argument_scan (pre xs : List Char) (env : Env) :
-    Derives (context false (pre ++ xs)) (.capture (.star (.seq (.notAhead (.terminal 13)) (.terminal 14))))
+    Derives (context false (pre ++ xs)) (.capture (.star (.seq (.notAhead (.terminal 14)) (.terminal 15))))
       xs.length env (.ok (xs.dropWhile (· != '\n')).length {env with resultDepth := 0}) :=
-  .capture (.star (line_loop _ xs pre _ (newline := 13) (anyChar := 14) rfl rfl rfl rfl))
+  .capture (.star (line_loop _ xs pre _ (newline := 14) (anyChar := 15) rfl rfl rfl rfl))
 
 theorem invariant1_strict_comment (pre text : List Char) (env : Env) :
     let input := pre ++ '#' :: text

@@ -148,6 +148,7 @@ structure Grammar where
   start : Option (Loc × String)
   entries : List (Loc × String)
   noMemo : List (Loc × String)
+  noMemoRepeats : List ((Loc × String) × Int) := []
   languages : List (Loc × String)
   syntaxLoc : Option Loc
   tokens : List (Loc × String)
@@ -253,6 +254,9 @@ def toTemplate (g : Grammar) : TemplateExpansionWhole.Grammar where
   entries := g.entries.map located
   recovers := g.recovers.map (fun p => located p.2)
   nomemo := g.noMemo.map located
+  -- The model does not carry `%nomemo-repeat` (root ADR 0139), so the view
+  -- of TemplateExpansionWhole (root ADR 0140) has none.
+  nomemoRepeats := []
   tokens := g.tokens.map located
   trivia := g.trivia.map located
   inline := g.inline.map located
@@ -318,8 +322,10 @@ def aPair (p : Located String × Located String) : (Loc × String) × (Loc × St
 
 /-- The grammar that the translated `assemble` returns, as `Grammar`. -/
 def ofAssemble : AssembleTranslated.Grammar → Grammar
-  | .Grammar m imps lib st ents exps env tab noMemo langs syn toks triv inl recs safe expects msgs
-      derivs verb rules =>
+  -- `grammarNoMemoRepeats` and `grammarHighlights` (root ADR 0139: the model
+  -- does not state their values) are not read.
+  | .Grammar m imps lib st ents exps env tab noMemo nmr langs syn toks _ triv inl recs safe expects
+      msgs derivs verb rules =>
     { module := aLocated m
       imports := imps.map fun | .Located l p => (aLoc l, HsText.pack p)
       library := lib.map aLoc
@@ -329,6 +335,7 @@ def ofAssemble : AssembleTranslated.Grammar → Grammar
       env := env.map aLocated
       tabstop := tab.map aLocated
       noMemo := noMemo.map aLocated
+      noMemoRepeats := nmr.map fun p => (aLocated p.1, p.2)
       languages := langs.map aLocated
       syntaxLoc := syn.map aLoc
       tokens := toks.map aLocated
@@ -444,7 +451,7 @@ def Rule.relocate (i : Nat) (r : Rule) : Rule :=
 -- directiveRules: the rules named by the directives of a grammar.
 def directiveNames (g : Grammar) : List String :=
   g.start.toList.map (·.2)
-    ++ (g.entries ++ g.noMemo ++ g.tokens ++ g.trivia ++ g.inline).map (·.2)
+    ++ (g.entries ++ g.noMemo ++ g.noMemoRepeats.map (·.1) ++ g.tokens ++ g.trivia ++ g.inline).map (·.2)
     ++ g.recovers.map (·.2.2)
     ++ g.expects.map (·.1.2)
 
@@ -465,8 +472,9 @@ translated `inFile`. -/
 
 def hLoc (l : Loc) : AssembleTranslated.Loc := .Loc l.file l.line l.col
 
+-- `Diagnostic l m` constructs `DiagnosticWith l [Words m]` (root ADR 0138).
 def diagnostic (l : AssembleTranslated.Loc) (m : String) : String :=
-  DiagnosticText.text (.Diagnostic l m)
+  DiagnosticText.text (.DiagnosticWith l [.Words m])
 
 -- `Left [Diagnostic (Loc 0 1 1) "missing %module directive"]`
 def libraryRoot : String := diagnostic (.Loc 0 1 1) "missing %module directive"
@@ -478,6 +486,10 @@ def noSuchFile (l : Loc) (p : String) : String :=
 -- `Diagnostic l (T.pack p <> " is not a library: it has no %library directive")`
 def notALibrary (l : Loc) (p : String) : String :=
   diagnostic (hLoc l) (p ++ " is not a library: it has no %library directive")
+
+-- `Diagnostic l ("undefined rule " <> name <> " in %highlight")`
+def missingHighlight (l : Loc) (name : String) : String :=
+  diagnostic (hLoc l) ("undefined rule " ++ name ++ " in %highlight")
 
 -- `Diagnostic (ruleLoc r) ("duplicate definition of " <> ruleName r)` of duplicates
 def duplicate (r : Rule) : String :=
@@ -512,13 +524,13 @@ def templateDiag (d : TemplateSubstitution.Diagnostic) : String :=
   diagnostic (.Loc d.1.file d.1.line d.1.col) d.2
 
 -- The diagnostics of `check`, `checkLibrary` and `labelWarnings`: the
--- Haskell `Diagnostic` of the location and the message of the model's
--- diagnostic, written by `DiagnosticText.text` as those of resolveImports
--- are. `checkStage_translated`, `checkLibrary_text` and `warnings_text` show
+-- Haskell `Diagnostic` of the location and the rendered message of the
+-- model's diagnostic (`renderMessage lineColumn`, root ADR 0139), written by
+-- `DiagnosticText.text` as those of resolveImports are. `checkStage_translated`, `checkLibrary_text` and `warnings_text` show
 -- that they are the diagnostics that the translated Check.hs and Labels.hs
 -- return, written by `DiagnosticText.text`.
 def checkDiag (d : LabelCheck.Diagnostic) : String :=
-  diagnostic (hLoc d.loc) d.msg
+  diagnostic (hLoc d.loc) (LabelCheck.renderMessage LabelCheck.lineColumn d.msg)
 
 /-! ## The inputs of the stages -/
 
@@ -623,9 +635,9 @@ noncomputable def lookupLibrary (s : Inputs T) (p : String) : ImportResolution.L
       else .notLibrary
 
 noncomputable def resolve (s : Inputs T) (g : Grammar) : Except Diagnostics Grammar :=
-  match ImportResolution.resolve g.library.isSome libraryRoot g.rules (directiveNames g)
-      g.imports (lookupLibrary s) inFile Rule.relocate noSuchFile notALibrary locationLE
-      Rule.name (fun r => r.loc.file) Rule.refs duplicate with
+  match ImportResolution.resolve g.library.isSome libraryRoot g.rules (directiveNames g) []
+      g.imports (lookupLibrary s) inFile Rule.relocate noSuchFile notALibrary missingHighlight
+      locationLE Rule.name (fun r => r.loc.file) Rule.refs duplicate with
   | .error ds => .error ds
   | .ok rs => .ok { g with rules := rs }
 
@@ -759,7 +771,7 @@ theorem resolve_error_nonempty (s : Inputs T) (g : Grammar) (ds : Diagnostics)
   split at h
   · rename_i es he
     cases h
-    exact ImportResolution.invariant2_resolve_error_nonempty _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+    exact ImportResolution.invariant2_resolve_error_nonempty _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
       (lookupLibrary_parse_nonempty s) (lookupLibrary_assemble_nonempty s) _ he
   · cases h
 
@@ -1009,8 +1021,8 @@ def toTranslated (g : Grammar) : LabelsTranslated.Grammar :=
   .Grammar (eLocated g.module) (g.imports.map fun p => .Located (eLoc p.1) (p.2.toList.map HsChar.ofChar))
     (g.library.map eLoc) (g.start.map eLocated) (g.entries.map eLocated) (g.exports.map eLocated)
     (g.env.map eLocated) (g.tabstop.map fun p => .Located (eLoc p.1) p.2)
-    (g.noMemo.map eLocated) (g.languages.map eLocated) (g.syntaxLoc.map eLoc) (g.tokens.map eLocated)
-    (g.trivia.map eLocated) (g.inline.map eLocated) (g.recovers.map fun p => (eLocated p.1, eLocated p.2))
+    (g.noMemo.map eLocated) [] (g.languages.map eLocated) (g.syntaxLoc.map eLoc) (g.tokens.map eLocated)
+    [] (g.trivia.map eLocated) (g.inline.map eLocated) (g.recovers.map fun p => (eLocated p.1, eLocated p.2))
     (g.safe.map eLocated) (g.expects.map fun p => (eLocated p.1, eLocated p.2))
     (g.messages.map fun p => (eLocated p.1, eLocated p.2))
     (g.derivingClasses.map fun p => .Located (eLoc p.1) (p.2.map eLocated)) (g.verbatim.map eLocated)
@@ -1122,21 +1134,77 @@ Peg.Grammar, each in the types of its own translation. `ofCheckDiag` and
 `ofLabelsDiag` carry it to the types of AssembleTranslated, which
 `DiagnosticText.text` writes. -/
 
+def ofCheckLoc : CheckTranslated.Loc → AssembleTranslated.Loc
+  | .Loc f l c => .Loc f l c
+
+def ofCheckPart : CheckTranslated.MessagePart → AssembleTranslated.MessagePart
+  | .Words t => .Words t
+  | .Place p => .Place (ofCheckLoc p)
+
 def ofCheckDiag : CheckTranslated.Diagnostic → AssembleTranslated.Diagnostic
-  | .Diagnostic (.Loc f l c) m => .Diagnostic (.Loc f l c) m
+  | .DiagnosticWith l ps => .DiagnosticWith (ofCheckLoc l) (ps.map ofCheckPart)
+
+def ofLabelsLoc : LabelsTranslated.Loc → AssembleTranslated.Loc
+  | .Loc f l c => .Loc f l c
+
+def ofLabelsPart : LabelsTranslated.MessagePart → AssembleTranslated.MessagePart
+  | .Words t => .Words t
+  | .Place p => .Place (ofLabelsLoc p)
 
 def ofLabelsDiag : LabelsTranslated.Diagnostic → AssembleTranslated.Diagnostic
-  | .Diagnostic (.Loc f l c) m => .Diagnostic (.Loc f l c) m
+  | .DiagnosticWith l ps => .DiagnosticWith (ofLabelsLoc l) (ps.map ofLabelsPart)
+
+theorem render_words (m : String) :
+    DiagnosticText.renderMessage DiagnosticText.lineColumn [.Words m] = m := by
+  simp [DiagnosticText.renderMessage]
+
+/-- `lineColumn` of Peg.Grammar on a location of the model is
+`LabelCheck.lineColumn`. -/
+theorem lineColumn_hLoc (l : LabelCheck.Loc) :
+    DiagnosticText.lineColumn (hLoc l) = LabelCheck.lineColumn l := by
+  simp only [hLoc, DiagnosticText.lineColumn, LabelCheck.lineColumn,
+    ← DiagnosticText.ofList_intChars_ofNat]
+  simp [String.ofList_append, String.append_assoc]
+
+theorem render_check (ps : List LabelCheck.MessagePart) :
+    DiagnosticText.renderMessage DiagnosticText.lineColumn (ps.map (ofCheckPart ∘ CheckBridge.ePart)) =
+      LabelCheck.renderMessage LabelCheck.lineColumn ps := by
+  simp only [DiagnosticText.renderMessage, LabelCheck.renderMessage, List.map_map]
+  congr 1
+  apply List.map_congr_left
+  intro p _
+  cases p with
+  | words t => rfl
+  | place l => exact lineColumn_hLoc l
+
+theorem render_labels (ps : List LabelCheck.MessagePart) :
+    DiagnosticText.renderMessage DiagnosticText.lineColumn ((LabelsBridge.eParts ps).map ofLabelsPart) =
+      LabelCheck.renderMessage LabelCheck.lineColumn ps := by
+  simp only [DiagnosticText.renderMessage, LabelCheck.renderMessage, LabelsBridge.eParts, List.map_map]
+  congr 1
+  apply List.map_congr_left
+  intro p _
+  cases p with
+  | words t => rfl
+  | place l => exact lineColumn_hLoc l
 
 /-- `checkDiag` writes the model's diagnostic as the Haskell `Diagnostic`
 that the translated Check.hs returns for it (CheckBridge.eDiag). -/
 theorem checkDiag_check (d : LabelCheck.Diagnostic) :
-    DiagnosticText.text (ofCheckDiag (CheckBridge.eDiag d)) = checkDiag d := rfl
+    DiagnosticText.text (ofCheckDiag (CheckBridge.eDiag d)) = checkDiag d := by
+  unfold checkDiag diagnostic
+  refine DiagnosticText.text_eq_iff.mpr ⟨rfl, ?_⟩
+  simp only [CheckBridge.eDiag, ofCheckDiag, DiagnosticText.diagParts, List.map_map, render_words]
+  exact render_check d.msg
 
 /-- `checkDiag` writes the model's diagnostic as the Haskell `Diagnostic`
 that the translated Labels.hs returns for it (LabelsBridge.eDiag). -/
 theorem checkDiag_labels (d : LabelCheck.Diagnostic) :
-    DiagnosticText.text (ofLabelsDiag (LabelsBridge.eDiag d)) = checkDiag d := rfl
+    DiagnosticText.text (ofLabelsDiag (LabelsBridge.eDiag d)) = checkDiag d := by
+  unfold checkDiag diagnostic
+  refine DiagnosticText.text_eq_iff.mpr ⟨rfl, ?_⟩
+  simp only [LabelsBridge.eDiag, ofLabelsDiag, DiagnosticText.diagParts, render_words]
+  exact render_labels d.msg
 
 /-- `checkStage` rejects with the diagnostics of the translated `check`,
 written by `DiagnosticText.text`, at every fuel from some bound on, when the
@@ -1165,7 +1233,9 @@ theorem checkLibrary_text (g : Grammar) (hnodup : ((toCheck g).rules.map (·.nam
   refine ⟨N, fun n hn => ?_⟩
   dsimp only
   rw [hN n hn, List.map_map]
-  rfl
+  congr 1
+  funext d
+  exact checkDiag_check d
 
 /-- The warnings that `warningFor` writes are those of the translated
 `labelWarnings`, written by `DiagnosticText.text`, at every fuel from some
@@ -1178,7 +1248,9 @@ theorem warnings_text (g : Grammar) :
   refine ⟨N, fun n hn => ?_⟩
   dsimp only
   rw [hN n hn, List.map_map]
-  rfl
+  congr 1
+  funext d
+  exact checkDiag_labels d
 
 end Translated
 
@@ -1189,22 +1261,39 @@ theorem checkDiag_loc (d : LabelCheck.Diagnostic) : DiagnosticText.loc (checkDia
   rw [DiagnosticText.loc_text]
   rfl
 
-theorem checkDiag_message (d : LabelCheck.Diagnostic) : DiagnosticText.message (checkDiag d) = d.msg := by
+theorem checkDiag_message (d : LabelCheck.Diagnostic) :
+    DiagnosticText.message (checkDiag d) = LabelCheck.renderMessage LabelCheck.lineColumn d.msg := by
   unfold checkDiag diagnostic
   rw [DiagnosticText.message_text]
-  rfl
+  exact render_words _
 
-/-- Two diagnostics of the model with the same text are equal: `checkDiag`
-loses nothing of the location and the message. -/
-theorem checkDiag_injective {d e : LabelCheck.Diagnostic} (h : checkDiag d = checkDiag e) : d = e := by
-  unfold checkDiag diagnostic at h
-  have hd := DiagnosticText.text_injective h
+/-- Root ADR 0139 replaces `checkDiag_injective`: two diagnostics of the model
+have the same text exactly when their locations and rendered messages are
+equal. -/
+theorem checkDiag_eq_iff {d e : LabelCheck.Diagnostic} :
+    checkDiag d = checkDiag e ↔ d.loc = e.loc ∧
+      LabelCheck.renderMessage LabelCheck.lineColumn d.msg =
+      LabelCheck.renderMessage LabelCheck.lineColumn e.msg := by
+  unfold checkDiag diagnostic
+  rw [DiagnosticText.text_eq_iff]
+  simp only [AssembleTranslated.Diagnostic.diagLoc, DiagnosticText.diagParts, render_words]
   obtain ⟨⟨f, l, c⟩, m⟩ := d
   obtain ⟨⟨f', l', c'⟩, m'⟩ := e
-  simp only [hLoc, AssembleTranslated.Diagnostic.Diagnostic.injEq, AssembleTranslated.Loc.Loc.injEq,
-    Int.ofNat_inj] at hd
-  obtain ⟨⟨rfl, rfl, rfl⟩, rfl⟩ := hd
-  rfl
+  simp only [hLoc, AssembleTranslated.Loc.Loc.injEq, LabelCheck.Loc.mk.injEq]
+  constructor <;> rintro ⟨⟨h1, h2, h3⟩, h4⟩ <;> exact ⟨⟨by omega, by omega, by omega⟩, h4⟩
+
+/-- Root ADR 0139 I3. -/
+theorem adr0139_i3_check_diag_eq_iff {d e : LabelCheck.Diagnostic} :
+    checkDiag d = checkDiag e ↔ d.loc = e.loc ∧
+      LabelCheck.renderMessage LabelCheck.lineColumn d.msg =
+      LabelCheck.renderMessage LabelCheck.lineColumn e.msg :=
+  checkDiag_eq_iff
+
+/-- Root ADR 0139, the row "`[.words "ab"]` and `[.words "a", .words "b"]`
+at one location" (I3). -/
+theorem adr0139_i3_split_words_same_check_diag (l : LabelCheck.Loc) :
+    checkDiag ⟨l, [.words "ab"]⟩ = checkDiag ⟨l, [.words "a", .words "b"]⟩ :=
+  checkDiag_eq_iff.mpr ⟨rfl, by simp [LabelCheck.renderMessage]⟩
 
 end PegHs.PublicGeneration
 
@@ -1226,4 +1315,5 @@ end PegHs.PublicGeneration
 #print axioms PegHs.PublicGeneration.checkStage_translated
 #print axioms PegHs.PublicGeneration.checkLibrary_text
 #print axioms PegHs.PublicGeneration.warnings_text
-#print axioms PegHs.PublicGeneration.checkDiag_injective
+#print axioms PegHs.PublicGeneration.checkDiag_eq_iff
+#print axioms PegHs.PublicGeneration.adr0139_i3_check_diag_eq_iff

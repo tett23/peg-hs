@@ -109,14 +109,14 @@ theorem E_ofList (cs : List Char) : codes (String.ofList cs) = cs.map HsChar.ofC
   simp [codes]
 
 theorem tokens_eq (cs : List Char) :
-    AssembleTranslated.isExportItem.tokens_525 (cs.map HsChar.ofChar) = (tokens cs).map codes :=
+    AssembleTranslated.isExportItem.tokens_587 (cs.map HsChar.ofChar) = (tokens cs).map codes :=
   match cs with
   | [] => by
-    rw [AssembleTranslated.isExportItem.tokens_525.eq_def]
+    rw [AssembleTranslated.isExportItem.tokens_587.eq_def]
     rfl
   | c :: cs => by
-    show AssembleTranslated.isExportItem.tokens_525 (HsChar.ofChar c :: cs.map HsChar.ofChar) = _
-    rw [AssembleTranslated.isExportItem.tokens_525.eq_def]
+    show AssembleTranslated.isExportItem.tokens_587 (HsChar.ofChar c :: cs.map HsChar.ofChar) = _
+    rw [AssembleTranslated.isExportItem.tokens_587.eq_def]
     simp only [space_tab_eq]
     by_cases hs : (c == ' ' || c == '\t') = true
     · simp only [hs, ite_true, tokens_eq cs, tokens, tokensGo, flush, List.isEmpty_nil, List.nil_append]
@@ -155,16 +155,16 @@ decreasing_by
 
 /-! ## Names and operators -/
 
-theorem exportIdent_eq (s : String) : AssembleTranslated.isExportItem.exportIdent_508 s = exportIdent s := by
-  simp only [AssembleTranslated.isExportItem.exportIdent_508, exportIdent, HsBase.and, HsBase.not,
+theorem exportIdent_eq (s : String) : AssembleTranslated.isExportItem.exportIdent_570 s = exportIdent s := by
+  simp only [AssembleTranslated.isExportItem.exportIdent_570, exportIdent, HsBase.and, HsBase.not,
     isValidIdent_eq, startsWithModifier_eq]
 
 theorem notElem_eq {α : Type} [BEq α] (x : α) (xs : List α) : HsList.notElem x xs = !HsList.elem x xs := rfl
 
 theorem unqualifiedName_eq (options : List String) (s : String) :
-    AssembleTranslated.isExportItem.unqualifiedName_509 (recursiveDoEnabled options) (arrowsEnabled options) s =
+    AssembleTranslated.isExportItem.unqualifiedName_571 (recursiveDoEnabled options) (arrowsEnabled options) s =
       unqualifiedName options s := by
-  simp only [AssembleTranslated.isExportItem.unqualifiedName_509, unqualifiedName, HsBase.and, HsBase.not,
+  simp only [AssembleTranslated.isExportItem.unqualifiedName_571, unqualifiedName, HsBase.and, HsBase.not,
     exportIdent_eq, extensionKeyword_eq, reservedWords_eq, notElem_eq, elem_eq_contains, Bool.and_assoc]
 
 theorem null_codes (s : String) : HsList.null (codes s) = s.isEmpty := by
@@ -189,9 +189,9 @@ theorem lit_arrowOps : [[HsChar.ofNat 45, HsChar.ofNat 60], [HsChar.ofNat 62, Hs
   decide
 
 theorem isOperator_eq (options : List String) (op : String) :
-    AssembleTranslated.isExportItem.isOperator_520 (arrowsEnabled options) (codes op) = isOperator options op := by
-  simp only [AssembleTranslated.isExportItem.isOperator_520, isOperator, HsBase.and, HsBase.not, HsBase.or,
-    null_codes, lit_reservedOps, lit_arrowOps, notElem_codes, AssembleTranslated.isExportItem.isSymbolChar_523,
+    AssembleTranslated.isExportItem.isOperator_582 (arrowsEnabled options) (codes op) = isOperator options op := by
+  simp only [AssembleTranslated.isExportItem.isOperator_582, isOperator, HsBase.and, HsBase.not, HsBase.or,
+    null_codes, lit_reservedOps, lit_arrowOps, notElem_codes, AssembleTranslated.isExportItem.isSymbolChar_585,
     lit_symbols, HsList.all]
   simp only [codes, List.all_map, Function.comp_def, elem_ofChar, Bool.and_assoc]
 
@@ -202,9 +202,9 @@ theorem breakOnEnd_dot (n : List Char) :
   simp [HsText.breakOnEnd, dot, breakOnList_single, breakOnEndDot]
 
 theorem isQualifiedName_eq (options : List String) (n : String) :
-    AssembleTranslated.isExportItem.isQualifiedName_513 (recursiveDoEnabled options) (arrowsEnabled options) (codes n) =
+    AssembleTranslated.isExportItem.isQualifiedName_575 (recursiveDoEnabled options) (arrowsEnabled options) (codes n) =
       isQualifiedName options n := by
-  unfold AssembleTranslated.isExportItem.isQualifiedName_513 isQualifiedName
+  unfold AssembleTranslated.isExportItem.isQualifiedName_575 isQualifiedName
   rw [pack_codes, ← String.ofList_toList (s := n), breakOnEnd_dot, String.toList_ofList]
   cases breakOnEndDot n.toList with
   | mk q nm =>
@@ -220,9 +220,9 @@ theorem isQualifiedName_eq (options : List String) (n : String) :
       rfl
 
 theorem isTypeName_eq (options : List String) (n : String) :
-    AssembleTranslated.isExportItem.isTypeName_511 (recursiveDoEnabled options) (arrowsEnabled options) (codes n) =
+    AssembleTranslated.isExportItem.isTypeName_573 (recursiveDoEnabled options) (arrowsEnabled options) (codes n) =
       isTypeName options n := by
-  unfold AssembleTranslated.isExportItem.isTypeName_511 isTypeName
+  unfold AssembleTranslated.isExportItem.isTypeName_573 isTypeName
   have dot : (fun c => HsBase.ne (HsChar.ofChar c) (HsChar.ofNat 46)) = (· != '.') := by
     funext c
     have := eq_ofChar_lit c 46 (by decide)
@@ -252,9 +252,9 @@ theorem lit_keywords : [[HsChar.ofNat 116, HsChar.ofNat 121, HsChar.ofNat 112, H
       HsChar.ofNat 110]] = ["type", "pattern"].map codes := by decide
 
 theorem member_eq (options : List String) (ts : List String) :
-    AssembleTranslated.isExportItem.member_504 (recursiveDoEnabled options) (arrowsEnabled options) (ts.map codes) =
+    AssembleTranslated.isExportItem.member_566 (recursiveDoEnabled options) (arrowsEnabled options) (ts.map codes) =
       (exportMember options ts).map (List.map codes) := by
-  unfold AssembleTranslated.isExportItem.member_504
+  unfold AssembleTranslated.isExportItem.member_566
   unfold exportMember
   match ts with
   | x :: y :: z :: rest =>
@@ -267,9 +267,9 @@ theorem member_eq (options : List String) (ts : List String) :
   | [x, y] => simp [pack_codes, unqualifiedName_eq, exportMemberName]
 
 theorem names_eq (options : List String) (ts : List String) :
-    AssembleTranslated.isExportItem.names_498 (recursiveDoEnabled options) (arrowsEnabled options) (ts.map codes) =
+    AssembleTranslated.isExportItem.names_560 (recursiveDoEnabled options) (arrowsEnabled options) (ts.map codes) =
       (exportNames options ts).map (List.map codes) := by
-  rw [AssembleTranslated.isExportItem.names_498.eq_def, exportNames, member_eq]
+  rw [AssembleTranslated.isExportItem.names_560.eq_def, exportNames, member_eq]
   split
   · rename_i hm
     rw [hm]
@@ -349,9 +349,9 @@ theorem exportPlainNamed_three (options : List String) (a b c : String) :
   · rfl
 
 theorem plain_eq (options : List String) (ts : List String) :
-    AssembleTranslated.isExportItem.plain_491 (recursiveDoEnabled options) (arrowsEnabled options) (ts.map codes) =
+    AssembleTranslated.isExportItem.plain_553 (recursiveDoEnabled options) (arrowsEnabled options) (ts.map codes) =
       (exportPlain options ts).map (List.map codes) := by
-  unfold AssembleTranslated.isExportItem.plain_491
+  unfold AssembleTranslated.isExportItem.plain_553
   rcases ts with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | ⟨d, rest⟩⟩⟩⟩
   · rfl
   · simp [isQualifiedName_eq, exportPlain, exportPlainNamed, exportPlainList, exportPlainSingle]
@@ -375,9 +375,9 @@ theorem plain_eq (options : List String) (ts : List String) :
     all_goals simp_all
 
 theorem item_eq (options : List String) (ts : List String) :
-    AssembleTranslated.isExportItem.item_486 (recursiveDoEnabled options) (arrowsEnabled options) (ts.map codes) =
+    AssembleTranslated.isExportItem.item_548 (recursiveDoEnabled options) (arrowsEnabled options) (ts.map codes) =
       (exportItem options ts).map (List.map codes) := by
-  unfold AssembleTranslated.isExportItem.item_486
+  unfold AssembleTranslated.isExportItem.item_548
   rcases ts with _ | ⟨k, _ | ⟨m, rest⟩⟩
   · exact plain_eq options []
   · have p1 := plain_eq options []

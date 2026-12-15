@@ -71,8 +71,8 @@ theorem pathChar_ofChar (c : Char) :
     simp [HsChar.isAscii, ofChar_val, h, n1, n2, n3]
 
 theorem part_eq (p : String) :
-    AssembleTranslated.isImportPath.part_446 p = DirectiveNames.pathPart p := by
-  unfold AssembleTranslated.isImportPath.part_446 DirectiveNames.pathPart
+    AssembleTranslated.isImportPath.part_508 p = DirectiveNames.pathPart p := by
+  unfold AssembleTranslated.isImportPath.part_508 DirectiveNames.pathPart
   simp only [HsText.all, pathChar_ofChar]
   simp only [HsBase.and, HsBase.not, null_eq, HsList.notElem, List.any_cons, List.any_nil,
     Bool.or_false, Bool.not_or, bne, Bool.beq_comm (a := p), Bool.and_assoc]
@@ -94,11 +94,11 @@ theorem isDigit_iff (c : Char) : c.isDigit = decide (48 ≤ c.toNat ∧ c.toNat 
   simp [UInt32.le_iff_toNat_le]
 
 theorem tabstopStep_eq (acc : Nat) (c : Char) :
-    AssembleTranslated.positiveTabstop.step_425 (acc : Int) (HsChar.ofChar c) =
+    AssembleTranslated.positiveTabstop.step_487 (acc : Int) (HsChar.ofChar c) =
       (BoundedDecimal.checkedChar AssembleValidation.intMax acc c).map (fun n => (n : Int)) := by
   rw [BoundedDecimal.checkedChar_eq _ _ _ (by decide), isDigit_iff]
   have z : '0'.toNat = 48 := rfl
-  unfold AssembleTranslated.positiveTabstop.step_425
+  unfold AssembleTranslated.positiveTabstop.step_487
   by_cases h : 48 ≤ c.toNat ∧ c.toNat ≤ 57
   · have hd : HsChar.isDigit (HsChar.ofChar c) = true := by simp [HsChar.isDigit, ofChar_val, h]
     have hv : HsChar.digitToInt (HsChar.ofChar c) = ((c.toNat - 48 : Nat) : Int) := by
@@ -117,7 +117,7 @@ theorem tabstopStep_eq (acc : Nat) (c : Char) :
     simp [hd, h]
 
 theorem tabstopFold_eq (acc : Nat) (cs : List Char) :
-    HsMaybe.foldM AssembleTranslated.positiveTabstop.step_425 (acc : Int) (cs.map HsChar.ofChar) =
+    HsMaybe.foldM AssembleTranslated.positiveTabstop.step_487 (acc : Int) (cs.map HsChar.ofChar) =
       (cs.foldlM (BoundedDecimal.checkedChar AssembleValidation.intMax) acc).map (fun n => (n : Int)) := by
   induction cs generalizing acc with
   | nil => rfl
@@ -151,9 +151,9 @@ theorem positiveTabstop_isNone (t : String) :
 open AssembleTranslated in
 theorem finish_eq (start : Option Loc) (cur : List Char) (acc : List (Located String))
     (inv : start = none ↔ cur = []) :
-    ((splitExports.finish_548 start (cur.map HsChar.ofChar).reverse acc).reverse.map Located.unLoc) =
+    ((splitExports.finish_610 start (cur.map HsChar.ofChar).reverse acc).reverse.map Located.unLoc) =
       (acc.reverse.map Located.unLoc) ++ AssembleValidationHelpers.finish cur := by
-  unfold splitExports.finish_548 AssembleValidationHelpers.finish
+  unfold splitExports.finish_610 AssembleValidationHelpers.finish
   cases start with
   | none =>
     have : cur = [] := inv.mp rfl
@@ -166,33 +166,33 @@ theorem finish_eq (start : Option Loc) (cur : List Char) (acc : List (Located St
 open AssembleTranslated in
 theorem splitGo_eq (cs : List Char) (l : Loc) (d : Int) (start : Option Loc) (cur : List Char)
     (acc : List (Located String)) (inv : start = none ↔ cur = []) :
-    (splitExports.go_539 l (cs.map HsChar.ofChar) d start (cur.map HsChar.ofChar).reverse acc).map
+    (splitExports.go_601 l (cs.map HsChar.ofChar) d start (cur.map HsChar.ofChar).reverse acc).map
         Located.unLoc =
       AssembleValidationHelpers.splitGo cs d cur (acc.reverse.map Located.unLoc) := by
   induction cs generalizing l d start cur acc with
   | nil =>
-    simp only [List.map_nil, splitExports.go_539, AssembleValidationHelpers.splitGo]
+    simp only [List.map_nil, splitExports.go_601, AssembleValidationHelpers.splitGo]
     rw [← finish_eq start cur acc inv]
     rfl
   | cons c cs ih =>
     have e (n : Nat) (h : n.isValidChar) : (HsChar.ofNat n == HsChar.ofChar c) = (c == Char.ofNat n) := by
       rw [← eq_ofChar_lit c n h, HsBase.eq, Bool.beq_comm]
-    simp only [List.map_cons, splitExports.go_539, AssembleValidationHelpers.splitGo]
+    simp only [List.map_cons, splitExports.go_601, AssembleValidationHelpers.splitGo]
     rw [eq_ofChar_lit c 44 (by decide), eq_ofChar_lit c 32 (by decide)]
     simp only [HsBase.and, HsBase.eq, HsList.null, List.isEmpty_reverse, List.isEmpty_map, HsList.elem,
       List.any_cons, List.any_nil, Bool.or_false, HsInt.add, HsInt.sub, e 40 (by decide),
       e 91 (by decide), e 41 (by decide), e 93 (by decide)]
     by_cases h1 : (c == ',' && d == 0) = true
     · simp only [h1, ite_true]
-      have := ih (splitExports.adv_547 l) d none []
-        (splitExports.finish_548 start (cur.map HsChar.ofChar).reverse acc) (by simp)
+      have := ih (splitExports.adv_609 l) d none []
+        (splitExports.finish_610 start (cur.map HsChar.ofChar).reverse acc) (by simp)
       rw [finish_eq start cur acc inv] at this
       simpa using this
     · by_cases h2 : (c == ' ' && cur.isEmpty) = true
       · simp only [h1, h2, ite_true, ite_false, Bool.false_eq_true]
         exact ih _ _ start cur acc inv
       · simp only [h1, h2, ite_false, Bool.false_eq_true]
-        have := ih (splitExports.adv_547 l) (if (c == '(' || c == '[') = true then d + 1
+        have := ih (splitExports.adv_609 l) (if (c == '(' || c == '[') = true then d + 1
           else if (c == ')' || c == ']') = true then d - 1 else d)
           (HsBase.maybe (some l) some start) (cur ++ [c]) acc
           (by cases start <;> simp [HsBase.maybe])

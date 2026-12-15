@@ -633,6 +633,12 @@ def HsChar.ge (a b : HsChar) : Bool := decide (a.val ≥ b.val)
 
 def HsSet.notMember {α : Type} [BEq α] (x : α) (s : HsSet α) : Bool := !HsSet.member x s
 
+-- S.unions, as containers' foldl' union empty.
+def HsSet.unions {α : Type} [BEq α] (xs : List (HsSet α)) : HsSet α := xs.foldl HsSet.union HsSet.empty
+
+-- S.disjoint: no element in common.
+def HsSet.disjoint {α : Type} [BEq α] (a b : HsSet α) : Bool := HsSet.null (HsSet.intersection a b)
+
 def HsText.isPrefixOf (a b : String) : Bool := a.toList.isPrefixOf b.toList
 
 -- T.lines: the lines without their newlines; a last newline ends the last line.

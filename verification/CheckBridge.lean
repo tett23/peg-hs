@@ -120,14 +120,42 @@ def ePair (p : (Loc × String) × (Loc × String)) :
     CheckTranslated.Located String × CheckTranslated.Located String :=
   (eLocated p.1, eLocated p.2)
 
+/-- An import: its path as `FilePath`, a list of characters. -/
+def eImport (p : Loc × String) : CheckTranslated.Located (List HsChar) :=
+  .Located (eLoc p.1) (p.2.toList.map HsChar.ofChar)
+
+/-- A `%nomemo-repeat` directive: the rule name and the number (root ADR 0140). -/
+def eRepeat (p : Loc × String × Nat) : CheckTranslated.Located String × Int :=
+  (eLocated (p.1, p.2.1), Int.ofNat p.2.2)
+
+/-- A `%highlight` directive: `check` reads only its rule name, so the
+category is `HighlightKeyword` (root ADR 0140). -/
+def eHighlight (p : Loc × String) : CheckTranslated.Located String × CheckTranslated.HighlightClass :=
+  (eLocated p, .HighlightKeyword)
+
 def eGrammar (g : CheckGroups.Grammar) (ty : String → String) : CheckTranslated.Grammar :=
-  .Grammar (.Located noLoc "") [] (g.library.map eLoc) (g.start.map eLocated) (g.entries.map eLocated)
-    [] none none (g.noMemo.map eLocated) (g.languages.map eLocated) (g.syntaxLoc.map eLoc)
-    (g.tokens.map eLocated) (g.trivia.map eLocated) (g.inline.map eLocated) (g.recovers.map ePair)
+  .Grammar (.Located noLoc "") (g.imports.map eImport) (g.library.map eLoc) (g.start.map eLocated)
+    (g.entries.map eLocated)
+    [] none none (g.noMemo.map eLocated) (g.noMemoRepeats.map eRepeat) (g.languages.map eLocated)
+    (g.syntaxLoc.map eLoc)
+    (g.tokens.map eLocated) (g.highlights.map eHighlight) (g.trivia.map eLocated) (g.inline.map eLocated)
+    (g.recovers.map ePair)
     (g.safe.map eLocated) (g.expects.map ePair) (g.messages.map ePair) none
     (g.verbatim.map eLocated) (g.rules.map (eRule ty))
 
-def eDiag (d : Diagnostic) : CheckTranslated.Diagnostic := .Diagnostic (eLoc d.loc) d.msg
+def ePart : PegHs.LabelCheck.MessagePart → CheckTranslated.MessagePart
+  | .words t => .Words t
+  | .place l => .Place (eLoc l)
+
+@[simp] theorem ePart_words (t : String) : ePart (.words t) = .Words t := rfl
+
+@[simp] theorem ePart_place (l : Loc) : ePart (.place l) = .Place (eLoc l) := rfl
+
+def eDiag (d : Diagnostic) : CheckTranslated.Diagnostic := .DiagnosticWith (eLoc d.loc) (d.msg.map ePart)
+
+/-- `Diagnostic l m` of Peg.Grammar constructs `DiagnosticWith l [Words m]` (root ADR 0138). -/
+@[simp] theorem eDiag_diag (l : Loc) (m : String) :
+    eDiag (CheckGroups.diag l m) = .DiagnosticWith (eLoc l) [.Words m] := rfl
 
 /-! ## The oracle of the translation -/
 

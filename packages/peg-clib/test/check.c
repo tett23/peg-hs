@@ -254,8 +254,10 @@ static int boundary(const char *root, const char *loaddir)
     olen = 7;
     check(peghs_parse(g, (const uint8_t *)"1", 1, PEGHS_JSON, NULL, &olen) == -1 && olen == 7, "I8: out NULL gives -1");
     check(peghs_parse(g, (const uint8_t *)"1", 1, PEGHS_JSON, &out, NULL) == -1 && out == sentinel, "I8: out_len NULL gives -1");
-    check(peghs_parse(g, (const uint8_t *)"1", 1, 2, &out, &olen) == -1 && out == sentinel && olen == 7, "I8: format 2 gives -1");
-    check(peghs_parse(g, (const uint8_t *)"1", 1, -1, &out, &olen) == -1 && out == sentinel && olen == 7, "I8: format -1 gives -1");
+    check(peghs_parse(g, (const uint8_t *)"1", 1, 4, &out, &olen) == -1 && out == sentinel && olen == 7,
+          "ADR 0135 I5: format 4 gives -1 and writes nothing");
+    check(peghs_parse(g, (const uint8_t *)"1", 1, -1, &out, &olen) == -1 && out == sentinel && olen == 7,
+          "ADR 0135 I5: format -1 gives -1 and writes nothing");
     check(peghs_parse(NULL, (const uint8_t *)"1", 1, PEGHS_JSON, &out, &olen) == -1 && out == sentinel && olen == 7,
           "I8: grammar NULL gives -1");
     check(peghs_parse(g, NULL, 1, PEGHS_JSON, &out, &olen) == -1 && out == sentinel && olen == 7,

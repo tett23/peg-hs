@@ -11,6 +11,7 @@ def pGrammar (g : Grammar) : TemplateExpansionWhole.Grammar where
   entries := g.grammarEntries.map pLocated
   recovers := g.grammarRecovers.map (fun x => pLocated x.1)
   nomemo := g.grammarNoMemo.map pLocated
+  nomemoRepeats := g.grammarNoMemoRepeats.map (fun x => pLocated x.1)
   tokens := g.grammarTokens.map pLocated
   trivia := g.grammarTrivia.map pLocated
   inline := g.grammarInline.map pLocated
@@ -40,11 +41,11 @@ theorem callsAlts_any (alts : List (List TemplateExpansionWhole.Item)) :
   | cons items alts ih => simp [TemplateExpansionWhole.callsTemplateAlts, callsItems_any, ih]
 
 theorem root_adr0097_i2_template_call_expr_refines (e : Expr) :
-    callsTemplate.expr_478 e = TemplateExpansionWhole.callsTemplateExpr (pExpr e) := by
+    callsTemplate.expr_479 e = TemplateExpansionWhole.callsTemplateExpr (pExpr e) := by
   refine (measure (fun x : Expr => sizeOf x)).wf.induction
-    (C := fun e => callsTemplate.expr_478 e = TemplateExpansionWhole.callsTemplateExpr (pExpr e)) e ?_
+    (C := fun e => callsTemplate.expr_479 e = TemplateExpansionWhole.callsTemplateExpr (pExpr e)) e ?_
   intro e ih
-  cases e <;> simp only [callsTemplate.expr_478, pExpr, TemplateExpansionWhole.callsTemplateExpr]
+  cases e <;> simp only [callsTemplate.expr_479, pExpr, TemplateExpansionWhole.callsTemplateExpr]
   all_goals first
     | rfl
     | (apply ih; change sizeOf _ < sizeOf _; simp <;> omega)

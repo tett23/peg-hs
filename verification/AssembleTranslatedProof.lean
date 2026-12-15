@@ -313,36 +313,36 @@ def view (items : List Top) : List AssembleValidation.Top := items.map topView
 /-! ## The lists of assemble against the model's -/
 
 theorem directives_view (items : List Top) :
-    (assemble.directives_235 items).map (fun x => (x.2.1, x.2.2)) =
+    (assemble.directives_275 items).map (fun x => (x.2.1, x.2.2)) =
       AssembleValidation.directives (view items) := by
   induction items with
   | nil => rfl
   | cons t ts ih =>
-    cases t <;> simp_all [assemble.directives_235, HsList.concatMap, view, topView,
+    cases t <;> simp_all [assemble.directives_275, HsList.concatMap, view, topView,
       AssembleValidation.directives]
 
 theorem argLocs_view (items : List Top) :
-    (assemble.argLocs_236 items).map (fun x => (x.1, x.2.2)) =
+    (assemble.argLocs_276 items).map (fun x => (x.1, x.2.2)) =
       AssembleValidation.directives (view items) := by
   induction items with
   | nil => rfl
   | cons t ts ih =>
-    cases t <;> simp_all [assemble.argLocs_236, HsList.concatMap, view, topView,
+    cases t <;> simp_all [assemble.argLocs_276, HsList.concatMap, view, topView,
       AssembleValidation.directives]
 
 theorem imports_view (items : List Top) :
-    (assemble.imports_262 items).map (·.2.2) =
+    (assemble.imports_302 items).map (·.2.2) =
       AssembleValidation.args (AssembleValidation.directives (view items)) "import" := by
   induction items with
   | nil => rfl
   | cons t ts ih =>
-    cases t <;> simp_all [assemble.imports_262, HsList.concatMap, view, topView,
+    cases t <;> simp_all [assemble.imports_302, HsList.concatMap, view, topView,
       AssembleValidation.directives, AssembleValidation.args, HsBase.eq]
     split <;> simp_all
 
 theorem args_view (items : List Top) (n : String) :
     AssembleValidation.args (AssembleValidation.directives (view items)) n =
-      ((assemble.directives_235 items).filter (·.2.1 == n)).map (·.2.2) := by
+      ((assemble.directives_275 items).filter (·.2.1 == n)).map (·.2.2) := by
   rw [← directives_view]
   simp [AssembleValidation.args, List.filter_map, Function.comp_def]
 
@@ -351,12 +351,12 @@ theorem flatMap_single {α β : Type} (f : α → β) (xs : List α) :
   induction xs <;> simp_all
 
 theorem languageOptions_view (items : List Top) :
-    assemble.languageOptions_240 items = AssembleValidation.languageOptions (view items) := by
+    assemble.languageOptions_280 items = AssembleValidation.languageOptions (view items) := by
   unfold AssembleValidation.languageOptions
   induction items with
   | nil => rfl
   | cons t ts ih =>
-    cases t <;> simp_all [assemble.languageOptions_240, HsList.concatMap, view, topView,
+    cases t <;> simp_all [assemble.languageOptions_280, HsList.concatMap, view, topView,
       AssembleValidation.directives, AssembleValidation.args, HsBase.eq]
     rename_i n _ a
     by_cases h : n = "language"
@@ -365,21 +365,21 @@ theorem languageOptions_view (items : List Top) :
     · simp [h]
 
 theorem recursiveDoEnabled_view (items : List Top) :
-    assemble.recursiveDoEnabled_248 items =
+    assemble.recursiveDoEnabled_288 items =
       AssembleValidation.recursiveDoEnabled (AssembleValidation.languageOptions (view items)) := by
-  simp [assemble.recursiveDoEnabled_248, assemble.extensionEnabled_242, languageOptions_view,
+  simp [assemble.recursiveDoEnabled_288, assemble.extensionEnabled_282, languageOptions_view,
     foldl_step_eq, AssembleValidation.recursiveDoEnabled]
 
 theorem arrowsEnabled_view (items : List Top) :
-    assemble.arrowsEnabled_249 items =
+    assemble.arrowsEnabled_289 items =
       AssembleValidation.arrowsEnabled (AssembleValidation.languageOptions (view items)) := by
-  simp [assemble.arrowsEnabled_249, assemble.extensionEnabled_242, languageOptions_view,
+  simp [assemble.arrowsEnabled_289, assemble.extensionEnabled_282, languageOptions_view,
     foldl_step_eq, AssembleValidation.arrowsEnabled]
 
 theorem binderError_view (items : List Top) (name : String) :
-    (assemble.binderError_253 items name).isSome =
+    (assemble.binderError_293 items name).isSome =
       AssembleValidation.binderError (AssembleValidation.languageOptions (view items)) name := by
-  simp only [assemble.binderError_253, assemble.binderKeyword_250, recursiveDoEnabled_view,
+  simp only [assemble.binderError_293, assemble.binderKeyword_290, recursiveDoEnabled_view,
     arrowsEnabled_view, AssembleValidation.binderError, AssembleValidation.binderKeyword,
     extensionKeyword_eq, startsWithModifier_eq, reservedWords_eq, HsBase.or, HsBase.and, HsBase.ne,
     elem_eq_contains]
@@ -388,14 +388,14 @@ theorem binderError_view (items : List Top) (name : String) :
     cases hm : AssembleValidation.startsWithModifier name <;> simp_all [bne]
 
 theorem stringArgs_view (items : List Top) (d : String) :
-    (assemble.stringArgs_274 items d).map (fun x => stringOutcome x.2) =
+    (assemble.stringArgs_326 items d).map (fun x => stringOutcome x.2) =
       (AssembleValidation.stringResults (AssembleValidation.directives (view items)) d).map
         (·.mapError (fun _ => ())) := by
   rw [AssembleValidation.stringResults, args_view]
   induction items with
   | nil => rfl
   | cons t ts ih =>
-    cases t <;> simp_all [assemble.stringArgs_274, assemble.directives_235, HsList.concatMap,
+    cases t <;> simp_all [assemble.stringArgs_326, assemble.directives_275, HsList.concatMap,
       HsBase.eq, HsBase.not, null_eq]
     rename_i l n al a
     by_cases h : n = d
@@ -404,11 +404,11 @@ theorem stringArgs_view (items : List Top) (d : String) :
     · simp [h]
 
 theorem single_view (items : List Top) (n : String) :
-    (assemble.single_277 items n).map Located.unLoc =
+    (assemble.single_329 items n).map Located.unLoc =
       (AssembleValidation.args (AssembleValidation.directives (view items)) n).head? := by
   rw [args_view]
-  simp only [assemble.single_277]
-  induction assemble.directives_235 items with
+  simp only [assemble.single_329]
+  induction assemble.directives_275 items with
   | nil => rfl
   | cons x xs ih =>
     by_cases h : x.2.1 = n <;> simp_all [HsList.concatMap, HsBase.eq, Located.unLoc]
@@ -418,45 +418,45 @@ theorem single_view (items : List Top) (n : String) :
 
 mutual
 theorem nested_item (i : Item) :
-    (assemble.nestedItems_405 i).filterMap Item.itemBind = (itemTree i).names := by
+    (assemble.nestedItems_467 i).filterMap Item.itemBind = (itemTree i).names := by
   cases i with
   | Item l b e =>
-    rw [assemble.nestedItems_405]
+    rw [assemble.nestedItems_467]
     simp only [List.filterMap_cons, Item.itemBind, Item.itemExpr, itemTree, BindingTree.names, nested_expr e]
     cases b <;> rfl
 theorem nested_expr (e : Expr) :
-    (assemble.nestedExpr_406 e).filterMap Item.itemBind = (exprTree e).names := by
+    (assemble.nestedExpr_468 e).filterMap Item.itemBind = (exprTree e).names := by
   cases e with
   | EGroup gs =>
-    rw [assemble.nestedExpr_406]
+    rw [assemble.nestedExpr_468]
     simp only [HsList.concatMap, exprTree, BindingTree.names]
     exact nested_groups gs
   | ETemplate l n args vs =>
-    rw [assemble.nestedExpr_406]
+    rw [assemble.nestedExpr_468]
     simp only [HsList.concatMap, exprTree, BindingTree.names]
     exact nested_exprs args
   | EStar x | EPlus x | EOpt x | EAnd x | ENot x | ECapture x | EDiscard x | ELabel _ x _ =>
-    rw [assemble.nestedExpr_406]
+    rw [assemble.nestedExpr_468]
     simp only [exprTree, BindingTree.names]
     exact nested_expr x
   | ELit _ _ | EClass _ _ | EAny | ERef _ _ _ | EPred _ _ =>
-    simp [assemble.nestedExpr_406, exprTree, BindingTree.names]
+    simp [assemble.nestedExpr_468, exprTree, BindingTree.names]
 theorem nested_items (is : List Item) :
-    (is.flatMap assemble.nestedItems_405).filterMap Item.itemBind =
+    (is.flatMap assemble.nestedItems_467).filterMap Item.itemBind =
       (itemsTree is).flatMap BindingTree.names := by
   cases is with
   | nil => rfl
   | cons i is =>
     simp only [List.flatMap_cons, List.filterMap_append, itemsTree, nested_item i, nested_items is]
 theorem nested_groups (gs : List (List Item)) :
-    (gs.flatMap (fun g => g.flatMap assemble.nestedItems_405)).filterMap Item.itemBind =
+    (gs.flatMap (fun g => g.flatMap assemble.nestedItems_467)).filterMap Item.itemBind =
       (groupsTree gs).flatMap (fun items => items.flatMap BindingTree.names) := by
   cases gs with
   | nil => rfl
   | cons g gs =>
     simp only [List.flatMap_cons, List.filterMap_append, groupsTree, nested_items g, nested_groups gs]
 theorem nested_exprs (es : List Expr) :
-    (es.flatMap assemble.nestedExpr_406).filterMap Item.itemBind =
+    (es.flatMap assemble.nestedExpr_468).filterMap Item.itemBind =
       (exprsTree es).flatMap BindingTree.names := by
   cases es with
   | nil => rfl
@@ -492,17 +492,17 @@ def tnPairs (items : List Top) : List (String × Loc × List String) :=
     | _ => []
 
 theorem annots_def (items : List Top) :
-    assemble.annots_286 items = HsMap.fromListWith (HsBase.flip HsList.append) (annPairs items) := rfl
+    assemble.annots_338 items = HsMap.fromListWith (HsBase.flip HsList.append) (annPairs items) := rfl
 
 theorem defCounts_def (items : List Top) :
-    assemble.defCounts_289 items =
-      HsMap.fromListWith HsInt.add ((assemble.defs_287 items).map (fun x => (x.2.1, (1 : Int)))) := by
-  unfold assemble.defCounts_289
+    assemble.defCounts_341 items =
+      HsMap.fromListWith HsInt.add ((assemble.defs_339 items).map (fun x => (x.2.1, (1 : Int)))) := by
+  unfold assemble.defCounts_341
   congr 1
   simp [HsList.concatMap, flatMap_single]
 
 theorem defTemplateNames_def (items : List Top) :
-    assemble.defTemplateNames_288 items = HsMap.fromListWith (fun new _ => new) (tnPairs items) := rfl
+    assemble.defTemplateNames_340 items = HsMap.fromListWith (fun new _ => new) (tnPairs items) := rfl
 
 theorem combined_singletons {α : Type} (xs : List α) :
     HsMap.combined (HsBase.flip HsList.append) (xs.map (fun x => [x])) =
@@ -557,7 +557,7 @@ theorem annots_values (items : List Top) (n : String) :
     split <;> simp_all
 
 theorem annots_mem (items : List Top) (n : String) anns :
-    (n, anns) ∈ (assemble.annots_286 items).pairs ↔ annsNamed items n ≠ [] ∧ anns = annsNamed items n := by
+    (n, anns) ∈ (assemble.annots_338 items).pairs ↔ annsNamed items n ≠ [] ∧ anns = annsNamed items n := by
   rw [annots_def, HsMap.mem_fromListWith, annots_values, combined_singletons]
   by_cases h : annsNamed items n = []
   · simp [h]
@@ -565,26 +565,26 @@ theorem annots_mem (items : List Top) (n : String) anns :
     exact ⟨Eq.symm, Eq.symm⟩
 
 theorem annots_lookup (items : List Top) (n : String) :
-    HsMap.lookup n (assemble.annots_286 items) =
+    HsMap.lookup n (assemble.annots_338 items) =
       if annsNamed items n = [] then none else some (annsNamed items n) := by
   rw [annots_def, HsMap.lookup_fromListWith, annots_values, combined_singletons]
 
 theorem annots_member (items : List Top) (n : String) :
-    HsMap.member n (assemble.annots_286 items) = true ↔ annsNamed items n ≠ [] := by
+    HsMap.member n (assemble.annots_338 items) = true ↔ annsNamed items n ≠ [] := by
   rw [annots_def, HsMap.member_fromListWith, annots_values]
   simp
 
 theorem defs_values (items : List Top) (n : String) :
-    HsMap.valuesOf ((assemble.defs_287 items).map (fun x => (x.2.1, (1 : Int)))) n =
+    HsMap.valuesOf ((assemble.defs_339 items).map (fun x => (x.2.1, (1 : Int)))) n =
       (defsNamed items n).map (fun _ => 1) := by
   induction items with
   | nil => rfl
   | cons t ts ih =>
-    cases t <;> simp_all [HsMap.valuesOf, HsList.concatMap, defsNamed, assemble.defs_287]
+    cases t <;> simp_all [HsMap.valuesOf, HsList.concatMap, defsNamed, assemble.defs_339]
     split <;> simp_all
 
 theorem defCounts_mem (items : List Top) (n : String) (c : Int) :
-    (n, c) ∈ (assemble.defCounts_289 items).pairs ↔ defsNamed items n ≠ [] ∧ c = (defsNamed items n).length := by
+    (n, c) ∈ (assemble.defCounts_341 items).pairs ↔ defsNamed items n ≠ [] ∧ c = (defsNamed items n).length := by
   rw [defCounts_def, HsMap.mem_fromListWith, defs_values,
     combined_ones _ (by simp; intro _ _ _ _ h; exact h.symm)]
   by_cases h : defsNamed items n = []
@@ -594,7 +594,7 @@ theorem defCounts_mem (items : List Top) (n : String) (c : Int) :
     exact ⟨Eq.symm, Eq.symm⟩
 
 theorem defCounts_member (items : List Top) (n : String) :
-    HsMap.member n (assemble.defCounts_289 items) = true ↔ defsNamed items n ≠ [] := by
+    HsMap.member n (assemble.defCounts_341 items) = true ↔ defsNamed items n ≠ [] := by
   rw [defCounts_def, HsMap.member_fromListWith, defs_values]
   simp
 
@@ -607,16 +607,16 @@ theorem templateNames_values (items : List Top) (n : String) :
     split <;> simp_all
 
 theorem defTemplateNames_mem (items : List Top) (n : String) p :
-    (n, p) ∈ (assemble.defTemplateNames_288 items).pairs ↔ (defsNamed items n).getLast? = some p := by
+    (n, p) ∈ (assemble.defTemplateNames_340 items).pairs ↔ (defsNamed items n).getLast? = some p := by
   rw [defTemplateNames_def, HsMap.mem_fromListWith, templateNames_values, combined_last]
 
 theorem templateNamesOf_eq (items : List Top) (n : String) :
-    assemble.templateNamesOf_297 items n = ((defsNamed items n).getLast?.map (·.2)).getD [] := by
-  unfold assemble.templateNamesOf_297
+    assemble.templateNamesOf_349 items n = ((defsNamed items n).getLast?.map (·.2)).getD [] := by
+  unfold assemble.templateNamesOf_349
   rw [defTemplateNames_def, HsMap.lookup_fromListWith, templateNames_values, combined_last]
   cases (defsNamed items n).getLast? <;> rfl
 
-theorem known_eq : assemble.known_257 = AssembleValidation.known := rfl
+theorem known_eq : assemble.known_297 = AssembleValidation.known := rfl
 
 theorem notElem_eq_contains {α : Type} [BEq α] [LawfulBEq α] (x : α) (xs : List α) :
     HsList.notElem x xs = !xs.contains x := by
@@ -687,7 +687,7 @@ theorem zipFrom_take_iff {β : Type} (xs : List β) (g : β → String) (p : Str
     exact ⟨hm, hp⟩
 
 theorem string_ok (items : List Top) (d : String) :
-    (∀ x ∈ assemble.stringArgs_274 items d, x.2.toBool = true) ↔
+    (∀ x ∈ assemble.stringArgs_326 items d, x.2.toBool = true) ↔
       ∀ r ∈ AssembleValidation.stringResults (AssembleValidation.directives (view items)) d, r.toBool = true := by
   have h := stringArgs_view items d
   have outcome : ∀ r, (stringOutcome r).toBool = r.toBool := by
@@ -696,7 +696,7 @@ theorem string_ok (items : List Top) (d : String) :
     intro r; cases r <;> rfl
   constructor
   · intro hx r hr
-    have : r.mapError (fun _ => ()) ∈ (assemble.stringArgs_274 items d).map (fun x => stringOutcome x.2) := by
+    have : r.mapError (fun _ => ()) ∈ (assemble.stringArgs_326 items d).map (fun x => stringOutcome x.2) := by
       rw [h]; exact List.mem_map_of_mem hr
     obtain ⟨x, hx', e⟩ := List.mem_map.mp this
     rw [← mapError, ← e, outcome]
@@ -717,7 +717,7 @@ def okName (x : Loc × Except Diagnostic (Located String × Located String)) : O
 
 theorem parsedNames_eq (items : List Top) (d : String) :
     AssembleValidation.parsedNames (AssembleValidation.stringResults (AssembleValidation.directives (view items)) d) =
-      (assemble.stringArgs_274 items d).filterMap okName := by
+      (assemble.stringArgs_326 items d).filterMap okName := by
   have h := stringArgs_view items d
   let g : Except Unit String → Option String := fun r => match r with
     | .ok n => some n
@@ -770,11 +770,11 @@ theorem annsNamed_cons (t : AssembleTranslated.Top) (ts : List AssembleTranslate
 end
 
 theorem defs_view (items : List Top) :
-    (assemble.defs_287 items).map (·.2.1) = (AssembleValidation.definitions (view items)).map (·.1) := by
+    (assemble.defs_339 items).map (·.2.1) = (AssembleValidation.definitions (view items)).map (·.1) := by
   induction items with
   | nil => rfl
   | cons t ts ih =>
-    cases t <;> simp_all [assemble.defs_287, HsList.concatMap, view_cons, topView,
+    cases t <;> simp_all [assemble.defs_339, HsList.concatMap, view_cons, topView,
       definitions_definition, definitions_annotation, definitions_directive, definitions_verbatim]
 
 theorem defsNamed_length (items : List Top) (n : String) :
@@ -788,13 +788,13 @@ theorem defsNamed_length (items : List Top) (n : String) :
     by_cases h : n' = n <;> simp [h, ih] <;> omega
 
 theorem defsFilter_length (items : List Top) (n : String) :
-    ((assemble.defs_287 items).filter (fun x => decide (x.2.1 = n))).length = (defsNamed items n).length := by
+    ((assemble.defs_339 items).filter (fun x => decide (x.2.1 = n))).length = (defsNamed items n).length := by
   induction items with
   | nil => rfl
   | cons t ts ih =>
-    have e : assemble.defs_287 (t :: ts) = (match t with
+    have e : assemble.defs_339 (t :: ts) = (match t with
         | .TDef l n _ alts => [(l, n, alts)]
-        | _ => []) ++ assemble.defs_287 ts := by
+        | _ => []) ++ assemble.defs_339 ts := by
       cases t <;> rfl
     rw [e, defsNamed_cons, List.filter_append, List.length_append, List.length_append, ih]
     cases t <;> simp
@@ -855,7 +855,7 @@ theorem annsNamed_mem (items : List Top) (n : String) l ps tps ty :
     · simp [h, Ne.symm h]
 
 theorem elems_annots_mem (items : List Top) anns :
-    anns ∈ HsMap.elems (assemble.annots_286 items) ↔ ∃ n, annsNamed items n ≠ [] ∧ anns = annsNamed items n := by
+    anns ∈ HsMap.elems (assemble.annots_338 items) ↔ ∃ n, annsNamed items n ≠ [] ∧ anns = annsNamed items n := by
   rw [HsMap.mem_elems]
   simp [annots_mem]
 
@@ -871,8 +871,8 @@ theorem annotationParams_mem (items : List Top) (name : String) :
     exact ⟨_, ht, by simpa [topView] using hn⟩
 
 theorem mem_defs (items : List Top) x :
-    x ∈ assemble.defs_287 items ↔ ∃ tns, Top.TDef x.1 x.2.1 tns x.2.2 ∈ items := by
-  simp only [assemble.defs_287, HsList.concatMap, List.mem_flatMap]
+    x ∈ assemble.defs_339 items ↔ ∃ tns, Top.TDef x.1 x.2.1 tns x.2.2 ∈ items := by
+  simp only [assemble.defs_339, HsList.concatMap, List.mem_flatMap]
   constructor
   · rintro ⟨t, ht, hx⟩
     cases t <;> simp at hx
@@ -883,10 +883,10 @@ theorem mem_defs (items : List Top) x :
 
 theorem definitionBinders_mem (items : List Top) (name : String) :
     name ∈ AssembleValidation.definitionBinders (view items) ↔
-      ∃ x ∈ assemble.defs_287 items, ∃ alt ∈ x.2.2, ∃ i ∈ (Alt.altItems alt).flatMap assemble.nestedItems_405,
+      ∃ x ∈ assemble.defs_339 items, ∃ alt ∈ x.2.2, ∃ i ∈ (Alt.altItems alt).flatMap assemble.nestedItems_467,
         Item.itemBind i = some name := by
   have e : ∀ alt : Alt, (∃ tree ∈ itemsTree alt.altItems, name ∈ tree.names) ↔
-      ∃ i ∈ (Alt.altItems alt).flatMap assemble.nestedItems_405, Item.itemBind i = some name := by
+      ∃ i ∈ (Alt.altItems alt).flatMap assemble.nestedItems_467, Item.itemBind i = some name := by
     intro alt
     rw [← List.mem_flatMap, ← nested_items, List.mem_filterMap]
   have d : ∀ t : Top, (name ∈ (match topView t with
@@ -949,7 +949,7 @@ theorem unique_getLast (items : List Top) (hu : ∀ n, (defsNamed items n).lengt
 
 theorem unique_templateNames (items : List Top) (hu : ∀ n, (defsNamed items n).length ≤ 1)
     (d : String × List String) (hd : d ∈ AssembleValidation.definitions (view items)) :
-    assemble.templateNamesOf_297 items d.1 = d.2 := by
+    assemble.templateNamesOf_349 items d.1 = d.2 := by
   obtain ⟨⟨l, tns⟩, hm, e⟩ := List.mem_map.mp ((mem_definitions items d).mp hd)
   simp only at e
   subst e
@@ -957,7 +957,7 @@ theorem unique_templateNames (items : List Top) (hu : ∀ n, (defsNamed items n)
   rfl
 
 theorem member_annots_eq (items : List Top) (n : String) :
-    HsMap.member n (assemble.annots_286 items) = (AssembleValidation.annotations (view items)).any (·.1 == n) := by
+    HsMap.member n (assemble.annots_338 items) = (AssembleValidation.annotations (view items)).any (·.1 == n) := by
   rw [Bool.eq_iff_iff, annots_member, ne_eq, ← List.length_eq_zero_iff, annsNamed_length, List.any_eq_true]
   rw [← ne_eq, ← Nat.pos_iff_ne_zero, List.count_pos_iff]
   simp
@@ -969,14 +969,14 @@ theorem isJust_eq {α : Type} (o : Option α) : HsMaybe.isJust o = o.isSome := b
   cases o <;> rfl
 
 theorem libraryLoc_isSome (items : List Top) :
-    (assemble.libraryLoc_259 items).isSome =
+    (assemble.libraryLoc_299 items).isSome =
       (AssembleValidation.directives (view items)).any (·.1 == "library") := by
   rw [← directives_view]
-  unfold assemble.libraryLoc_259
+  unfold assemble.libraryLoc_299
   simp only [HsList.concatMap, HsBase.eq]
   split
   · rename_i h
-    have : ∃ x ∈ assemble.directives_235 items, x.2.1 = "library" := by
+    have : ∃ x ∈ assemble.directives_275 items, x.2.1 = "library" := by
       have m : _ ∈ List.flatMap _ _ := h ▸ List.mem_cons_self
       simp only [List.mem_flatMap] at m
       obtain ⟨x, hx, hm⟩ := m
@@ -991,15 +991,15 @@ theorem libraryLoc_isSome (items : List Top) :
     simp [e] at this
 
 theorem moduleName_isSome (items : List Top) :
-    (assemble.moduleName_280 items).isSome = AssembleValidation.modulePresent (view items) := by
+    (assemble.moduleName_332 items).isSome = AssembleValidation.modulePresent (view items) := by
   have hs := single_view items "module"
   rw [args_view] at hs
-  unfold assemble.moduleName_280 AssembleValidation.modulePresent
+  unfold assemble.moduleName_332 AssembleValidation.modulePresent
   have hl := libraryLoc_isSome items
   rw [← directives_view] at hl ⊢
   simp only [List.any_map, Function.comp_def] at hl ⊢
   rw [Bool.eq_iff_iff, List.any_eq_true]
-  cases h : assemble.libraryLoc_259 items with
+  cases h : assemble.libraryLoc_299 items with
   | some l =>
     rw [h] at hl
     obtain ⟨x, hx, e⟩ := List.any_eq_true.mp hl.symm
@@ -1007,8 +1007,8 @@ theorem moduleName_isSome (items : List Top) :
     exact ⟨x, hx, by simp_all⟩
   | none =>
     rw [h] at hl
-    have hm : (assemble.single_277 items "module").isSome =
-        ((assemble.single_277 items "module").map Located.unLoc).isSome := by simp
+    have hm : (assemble.single_329 items "module").isSome =
+        ((assemble.single_329 items "module").map Located.unLoc).isSome := by simp
     simp only [hm, hs, List.isSome_head?, ne_eq, List.map_eq_nil_iff, List.filter_eq_nil_iff]
     constructor
     · intro hn
@@ -1023,15 +1023,15 @@ theorem moduleName_isSome (items : List Top) :
       simp_all
 
 theorem libraryErrors_nil_iff (items : List Top) :
-    assemble.libraryErrors_263 items = [] ↔
+    assemble.libraryErrors_303 items = [] ↔
       ((AssembleValidation.directives (view items)).any (·.1 == "library") = true →
         (AssembleValidation.directives (view items)).any (·.1 == "module") = false ∧
         (AssembleValidation.directives (view items)).filter
           (fun d => AssembleValidation.known.contains d.1 && !["library", "module"].contains d.1) = [] ∧
         ∀ t ∈ items, ∀ l b, t ≠ Top.TVerbatim l b) := by
   rw [← libraryLoc_isSome, ← directives_view]
-  unfold assemble.libraryErrors_263
-  cases h : assemble.libraryLoc_259 items with
+  unfold assemble.libraryErrors_303
+  cases h : assemble.libraryLoc_299 items with
   | none => simp
   | some l =>
     simp only [Option.isSome_some, forall_const, HsList.append, List.append_eq_nil_iff, HsList.concatMap,
@@ -1041,12 +1041,12 @@ theorem libraryErrors_nil_iff (items : List Top) :
         reduceCtorEq, imp_false, List.any_map, Function.comp_def, List.any_eq_false]
       constructor
       · intro hA y hy e
-        cases hf : (assemble.directives_235 items).filter (fun x => decide (x.2.1 = "module")) with
+        cases hf : (assemble.directives_275 items).filter (fun x => decide (x.2.1 = "module")) with
         | nil =>
           have := List.filter_eq_nil_iff.mp hf y hy
           simp_all
         | cons z zs =>
-          have hz : z ∈ (assemble.directives_235 items).filter (fun x => decide (x.2.1 = "module")) := by
+          have hz : z ∈ (assemble.directives_275 items).filter (fun x => decide (x.2.1 = "module")) := by
             rw [hf]; exact List.mem_cons_self
           exact hA z (by rw [hf]; simp) (by simpa using (List.mem_filter.mp hz).2)
       · intro hB x hx e
@@ -1056,9 +1056,250 @@ theorem libraryErrors_nil_iff (items : List Top) :
     · refine forall_congr' fun t => ?_
       cases t <;> simp
 
+/-! ## %highlight and %nomemo-repeat (root ADR 0139) -/
+
+def hlName : Except Diagnostic (Located String × HighlightClass) → Option String
+  | .ok (.Located _ n, _) => some n
+  | .error _ => none
+
+theorem lookup_isSome {β : Type} (k : String) (xs : List (String × β)) :
+    (HsList.lookup k xs).isSome = (xs.map Prod.fst).contains k := by
+  induction xs with
+  | nil => rfl
+  | cons p xs ih =>
+    obtain ⟨a, b⟩ := p
+    by_cases h : a = k
+    · subst h; simp [HsList.lookup]
+    · have : (a == k) = false := by simpa using h
+      simp only [HsList.lookup, this, Bool.false_eq_true, ite_false, ih, List.map_cons, List.contains_cons]
+      have : (k == a) = false := beq_false_of_ne (Ne.symm h)
+      simp [this]
+
+theorem hsChar_ofNat_lt {n : Nat} (h : n < 0x110000) : HsChar.ofNat n = ⟨n, h⟩ := by
+  simp [HsChar.ofNat, h]
+
+theorem isLanguageChar_eq (c : Char) :
+    highlightArg.isLanguageChar_207 (HsChar.ofChar c) = AssembleValidation.isLanguageChar c := by
+  have ha : ('a' ≤ c) ↔ 97 ≤ c.toNat := Iff.rfl
+  have hz : (c ≤ 'z') ↔ c.toNat ≤ 122 := Iff.rfl
+  have h0 : ('0' ≤ c) ↔ 48 ≤ c.toNat := Iff.rfl
+  have h9 : (c ≤ '9') ↔ c.toNat ≤ 57 := Iff.rfl
+  have hu : (c = '_') ↔ c.toNat = 95 := by
+    constructor
+    · rintro rfl; rfl
+    · intro h; exact Char.toNat_inj.mp h
+  simp only [highlightArg.isLanguageChar_207, AssembleValidation.isLanguageChar, HsChar.ge, HsChar.le,
+    HsChar.ofChar, hsChar_ofNat_lt (show 97 < 0x110000 by decide), hsChar_ofNat_lt (show 122 < 0x110000 by decide),
+    hsChar_ofNat_lt (show 48 < 0x110000 by decide), hsChar_ofNat_lt (show 57 < 0x110000 by decide),
+    hsChar_ofNat_lt (show 95 < 0x110000 by decide), HsBase.or, HsBase.and, HsBase.eq]
+  rw [Bool.eq_iff_iff]
+  simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, ha, hz, h0, h9, beq_iff_eq, hu]
+  simp only [HsChar.mk.injEq, ge_iff_le]
+  omega
+
+theorem highlightArg_name (l : Loc) (a : String) :
+    hlName (highlightArg l a) = AssembleValidation.highlightName a := by
+  unfold highlightArg AssembleValidation.highlightName
+  rw [words_eq]
+  generalize AssembleValidation.words a = ws
+  rcases ws with _ | ⟨w1, _ | ⟨w2, _ | ⟨w3, _ | ⟨w4, ws⟩⟩⟩⟩ <;> simp only [hlName]
+  · by_cases hv : AssembleValidation.validIdent w1 = true
+    · simp only [isValidIdent_eq, hv, ite_true, Bool.true_and]
+      have := lookup_isSome w2 [("keyword", HighlightClass.HighlightKeyword), ("string", HighlightClass.HighlightString),
+              ("comment", HighlightClass.HighlightComment), ("number", HighlightClass.HighlightNumber),
+              ("constant", HighlightClass.HighlightConstant), ("operator", HighlightClass.HighlightOperator),
+              ("punctuation", HighlightClass.HighlightPunctuation), ("type", HighlightClass.HighlightType),
+              ("function", HighlightClass.HighlightFunction), ("variable", HighlightClass.HighlightVariable)]
+      revert this
+      cases HsList.lookup w2 _ <;> intro this <;> simp [AssembleValidation.highlightKinds] at this ⊢
+      · exact this
+      · rcases this with h | h | h | h | h | h | h | h | h | h <;> simp [h]
+    · simp [isValidIdent_eq, hv]
+  · have hall : HsText.all (fun c => highlightArg.isLanguageChar_207 c) w3 =
+        w3.toList.all AssembleValidation.isLanguageChar := by
+      simp [HsText.all, isLanguageChar_eq]
+    rw [hall]
+    simp only [HsBase.eq, isValidIdent_eq]
+    cases h1 : (w2 == "embed") <;> cases h2 : AssembleValidation.validIdent w1 <;>
+      cases h3 : w3.toList.all AssembleValidation.isLanguageChar <;> simp
+
+def nmPair : Except Diagnostic (Located String × Int) → Option (String × Int)
+  | .ok (.Located _ n, k) => some (n, k)
+  | .error _ => none
+
+theorem char_isDigit (c : Char) : c.isDigit = decide (48 ≤ c.toNat ∧ c.toNat ≤ 57) := by
+  simp only [Char.isDigit, ge_iff_le, UInt32.le_iff_toNat_le, Char.toNat, Bool.decide_and]
+  rfl
+
+theorem isDigit_ofChar (c : Char) : HsChar.isDigit (HsChar.ofChar c) = c.isDigit := by
+  rw [char_isDigit]; rfl
+
+theorem repetitionDigit_ofChar (acc : Nat) (c : Char) :
+    assemble.repetitionDigit_323 (acc : Int) (HsChar.ofChar c) =
+      if c.isDigit then some ((acc * 10 + (c.toNat - 48) : Nat) : Int) else none := by
+  unfold assemble.repetitionDigit_323
+  rw [isDigit_ofChar]
+  by_cases hd : c.isDigit = true
+  · have h := hd
+    rw [char_isDigit] at h
+    simp only [decide_eq_true_eq] at h
+    have hd' : HsChar.isDigit (HsChar.ofChar c) = true := by rw [isDigit_ofChar]; exact hd
+    simp only [hd, ite_true, HsInt.add, HsInt.mul, HsInt.toInteger, HsChar.digitToInt, hd',
+      Option.some.injEq]
+    have e : ((c.toNat - 48 : Nat) : Int) = (c.toNat : Int) - 48 := Int.ofNat_sub h.1
+    simp only [Int.natCast_add, Int.natCast_mul, e, HsChar.ofChar, Int.ofNat_eq_natCast]
+    omega
+  · simp [hd]
+
+theorem foldM_digits (cs : List Char) (acc : Nat) :
+    HsMaybe.foldM (fun a c => assemble.repetitionDigit_323 a c) (acc : Int) (cs.map HsChar.ofChar) =
+      if cs.all Char.isDigit then some ((cs.foldl (fun a c => a * 10 + (c.toNat - 48)) acc : Nat) : Int)
+      else none := by
+  induction cs generalizing acc with
+  | nil => rfl
+  | cons c cs ih =>
+    simp only [List.map_cons, HsMaybe.foldM, List.all_cons, List.foldl_cons, repetitionDigit_ofChar]
+    by_cases hd : c.isDigit = true
+    · simp only [hd, ite_true, Bool.true_and]
+      exact ih _
+    · simp [hd]
+
+theorem noMemoRepeatArg_pair (l : Loc) (a : String) :
+    nmPair (assemble.noMemoRepeatArg_317 l a) =
+      (AssembleValidation.noMemoRepeatPair a).map (fun p => (p.1, (p.2 : Int))) := by
+  unfold assemble.noMemoRepeatArg_317 AssembleValidation.noMemoRepeatPair
+  rw [words_eq]
+  generalize AssembleValidation.words a = ws
+  rcases ws with _ | ⟨w1, _ | ⟨w2, _ | ⟨w3, ws⟩⟩⟩ <;> simp only [nmPair, Option.map]
+  simp only [HsText.unpack, isValidIdent_eq, AssembleValidation.decimalValue]
+  rw [show (0 : Int) = ((0 : Nat) : Int) from rfl, foldM_digits]
+  by_cases hv : AssembleValidation.validIdent w1 = true <;>
+    cases hd : w2.toList.all Char.isDigit <;> simp [hv, HsInt.gt]
+  by_cases hp : 0 < List.foldl (fun a c => a * 10 + (c.toNat - 48)) 0 w2.toList <;> simp [hp]
+
+theorem highlightArgs_map (items : List Top) :
+    (assemble.highlightArgs_314 items).map hlName =
+      (AssembleValidation.nonEmptyArgs (AssembleValidation.directives (view items)) "highlight").map
+        AssembleValidation.highlightName := by
+  rw [← argLocs_view]
+  unfold assemble.highlightArgs_314 AssembleValidation.nonEmptyArgs AssembleValidation.args
+  generalize assemble.argLocs_276 items = L
+  induction L with
+  | nil => rfl
+  | cons x L ih =>
+    obtain ⟨n, al, a⟩ := x
+    by_cases hn : n = "highlight"
+    · subst hn
+      by_cases ha : a.isEmpty = true
+      · simp_all [HsList.concatMap, HsBase.eq, HsBase.not, null_eq]
+      · simp_all [HsList.concatMap, HsBase.eq, HsBase.not, null_eq, highlightArg_name]
+    · simp_all [HsList.concatMap, HsBase.eq, HsBase.not, null_eq]
+
+theorem noMemoRepeatArgs_map (items : List Top) :
+    (assemble.noMemoRepeatArgs_316 items).map nmPair =
+      (AssembleValidation.nonEmptyArgs (AssembleValidation.directives (view items)) "nomemo-repeat").map
+        (fun a => (AssembleValidation.noMemoRepeatPair a).map (fun p => (p.1, (p.2 : Int)))) := by
+  rw [← directives_view]
+  unfold assemble.noMemoRepeatArgs_316 AssembleValidation.nonEmptyArgs AssembleValidation.args
+  generalize assemble.directives_275 items = L
+  induction L with
+  | nil => rfl
+  | cons x L ih =>
+    obtain ⟨l, n, a⟩ := x
+    by_cases hn : n = "nomemo-repeat"
+    · subst hn
+      by_cases ha : a.isEmpty = true
+      · simp_all [HsList.concatMap, HsBase.eq, HsBase.not, null_eq]
+      · simp_all [HsList.concatMap, HsBase.eq, HsBase.not, null_eq, noMemoRepeatArg_pair]
+    · simp_all [HsList.concatMap, HsBase.eq, HsBase.not, null_eq]
+
+theorem flatMap_eq_filterMap {α β : Type} (f : α → List β) (g : α → Option β)
+    (h : ∀ a, f a = (g a).toList) (ys : List α) : ys.flatMap f = ys.filterMap g := by
+  induction ys with
+  | nil => rfl
+  | cons y ys ih =>
+    rw [List.flatMap_cons, h, ih]
+    cases hg : g y <;> simp [hg]
+
+theorem filterMap_of_map {α β γ : Type} (f : α → Option γ) (g : β → Option γ) (xs : List α) (ys : List β)
+    (h : xs.map f = ys.map g) : xs.filterMap f = ys.filterMap g := by
+  have := congrArg (List.filterMap id) h
+  simpa [List.filterMap_map] using this
+
+theorem highlight_ok_iff (items : List Top) :
+    (∀ x ∈ assemble.highlightArgs_314 items, (hlName x).isSome) ↔
+      (AssembleValidation.nonEmptyArgs (AssembleValidation.directives (view items)) "highlight").filter
+        (fun a => (AssembleValidation.highlightName a).isNone) = [] := by
+  have hm := highlightArgs_map items
+  rw [List.filter_eq_nil_iff]
+  constructor
+  · intro h a ha
+    have : AssembleValidation.highlightName a ∈ (assemble.highlightArgs_314 items).map hlName := by
+      rw [hm]; exact List.mem_map_of_mem ha
+    obtain ⟨x, hx, e⟩ := List.mem_map.mp this
+    have := h x hx
+    rw [e] at this
+    simpa [Option.isSome_iff_ne_none] using this
+  · intro h x hx
+    have : hlName x ∈ (AssembleValidation.nonEmptyArgs (AssembleValidation.directives (view items)) "highlight").map
+        AssembleValidation.highlightName := by
+      rw [← hm]; exact List.mem_map_of_mem hx
+    obtain ⟨a, ha, e⟩ := List.mem_map.mp this
+    have := h a ha
+    rw [e] at this
+    simpa [Option.isSome_iff_ne_none] using this
+
+theorem noMemoRepeat_ok_iff (items : List Top) :
+    (∀ x ∈ assemble.noMemoRepeatArgs_316 items, (nmPair x).isSome) ↔
+      (AssembleValidation.nonEmptyArgs (AssembleValidation.directives (view items)) "nomemo-repeat").filter
+        (fun a => (AssembleValidation.noMemoRepeatPair a).isNone) = [] := by
+  have hm := noMemoRepeatArgs_map items
+  rw [List.filter_eq_nil_iff]
+  constructor
+  · intro h a ha
+    have : (AssembleValidation.noMemoRepeatPair a).map (fun p => (p.1, (p.2 : Int))) ∈
+        (assemble.noMemoRepeatArgs_316 items).map nmPair := by
+      rw [hm]; exact List.mem_map_of_mem (f := fun a => (AssembleValidation.noMemoRepeatPair a).map _) ha
+    obtain ⟨x, hx, e⟩ := List.mem_map.mp this
+    have := h x hx
+    rw [e] at this
+    simpa [Option.isSome_iff_ne_none] using this
+  · intro h x hx
+    have : nmPair x ∈ (AssembleValidation.nonEmptyArgs (AssembleValidation.directives (view items))
+        "nomemo-repeat").map (fun a => (AssembleValidation.noMemoRepeatPair a).map (fun p => (p.1, (p.2 : Int)))) := by
+      rw [← hm]; exact List.mem_map_of_mem hx
+    obtain ⟨a, ha, e⟩ := List.mem_map.mp this
+    have := h a ha
+    rw [← e]
+    simpa [Option.isSome_iff_ne_none] using this
+
+theorem highlight_dup_iff (items : List Top) :
+    (∀ i (h : i < (assemble.highlightArgs_314 items).length), ∀ b,
+        hlName (assemble.highlightArgs_314 items)[i] = some b →
+          b ∉ ((assemble.highlightArgs_314 items).take i).filterMap hlName) ↔
+      AssembleValidation.repeated ((AssembleValidation.nonEmptyArgs (AssembleValidation.directives (view items))
+        "highlight").filterMap AssembleValidation.highlightName) = [] := by
+  rw [repeated_nil_iff, ← filterMap_of_map _ _ _ _ (highlightArgs_map items), nodup_filterMap_iff]
+
+theorem noMemoRepeat_dup_iff (items : List Top) :
+    (∀ i (h : i < (assemble.noMemoRepeatArgs_316 items).length), ∀ b,
+        nmPair (assemble.noMemoRepeatArgs_316 items)[i] = some b →
+          b ∉ ((assemble.noMemoRepeatArgs_316 items).take i).filterMap nmPair) ↔
+      AssembleValidation.repeated ((AssembleValidation.nonEmptyArgs (AssembleValidation.directives (view items))
+        "nomemo-repeat").filterMap AssembleValidation.noMemoRepeatPair) = [] := by
+  rw [repeated_nil_iff, ← nodup_filterMap_iff]
+  have e := filterMap_of_map _ _ _ _ (noMemoRepeatArgs_map items)
+  rw [e, ← List.map_filterMap]
+  have inj : Function.Injective (fun p : String × Nat => (p.1, (p.2 : Int))) := by
+    intro p q hpq
+    simp only [Prod.mk.injEq] at hpq
+    exact Prod.ext hpq.1 (by omega)
+  unfold List.Nodup
+  rw [List.pairwise_map]
+  exact ⟨fun h => h.imp (fun hne e => hne (by rw [e])), fun h => h.imp (fun hne e => hne (inj e))⟩
 theorem errors_nil_iff (items : List Top) :
-    assemble.errors_298 items = [] ↔ AssembleValidation.violations (view items) = [] := by
-  simp only [assemble.errors_298, HsList.append, List.append_eq_nil_iff, HsList.concatMap,
+    assemble.errors_350 items = [] ↔ AssembleValidation.violations (view items) = [] := by
+  simp only [assemble.errors_350, HsList.append, List.append_eq_nil_iff, HsList.concatMap,
     List.flatMap_eq_nil_iff, AssembleValidation.violations, AssembleValidation.structuralViolations,
     AssembleValidation.binderViolations]
   delta AssembleValidation.otherViolations
@@ -1068,23 +1309,23 @@ theorem errors_nil_iff (items : List Top) :
   · intro h
     have hu : ∀ n, (defsNamed items n).length ≤ 1 := by
       intro n
-      have h21 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      have h21 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       apply Classical.byContradiction
       intro hlen
       have hne : defsNamed items n ≠ [] := by intro e; rw [e] at hlen; simp at hlen
-      have hm : (n, Int.ofNat (defsNamed items n).length) ∈ (assemble.defCounts_289 items).toList :=
+      have hm : (n, Int.ofNat (defsNamed items n).length) ∈ (assemble.defCounts_341 items).toList :=
         (HsMap.mem_toList _ _).mpr ((defCounts_mem items n _).mpr ⟨hne, rfl⟩)
       have T := h21 _ hm
       have hc : (Int.ofNat (defsNamed items n).length) > 1 := by simp; omega
       simp only [HsInt.gt, hc, decide_true, ite_true, HsBase.eq, beq_iff_eq, Prod.eta, flatMap_if_single,
         HsList.drop] at T
       have hl := defsFilter_length items n
-      generalize (assemble.defs_287 items).filter (fun x => decide (x.2.1 = n)) = L at T hl
+      generalize (assemble.defs_339 items).filter (fun x => decide (x.2.1 = n)) = L at T hl
       rcases L with _ | ⟨a, _ | ⟨b, rest⟩⟩
       · simp at hl; omega
       · simp at hl; omega
       · simp at T
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · have h1 := h.1
       clear h
       rw [← directives_view]; agree h1
@@ -1092,16 +1333,16 @@ theorem errors_nil_iff (items : List Top) :
       clear h
       rw [repeated_nil_iff, ← directives_view, List.filter_map, List.map_map]
       have key : ∀ n ∈ ["module", "start", "env", "tabstop", "syntax", "deriving", "library"],
-          ((assemble.directives_235 items).filter (fun x => decide (x.2.1 = n))).length ≤ 1 := by
+          ((assemble.directives_275 items).filter (fun x => decide (x.2.1 = n))).length ≤ 1 := by
         intro n hn
         have h := h2 n hn _ (List.mem_singleton_self _)
         simp only [HsBase.eq, beq_iff_eq, Prod.eta, flatMap_if_single, HsList.reverse] at h
         rw [← List.length_reverse]
         revert h
-        generalize ((assemble.directives_235 items).filter (fun x => decide (x.2.1 = n))).reverse = L
+        generalize ((assemble.directives_275 items).filter (fun x => decide (x.2.1 = n))).reverse = L
         rcases L with _ | ⟨a, _ | ⟨b, rest⟩⟩ <;> simp
-      have e : ∀ S : List String, ((assemble.directives_235 items).filter (fun x => S.contains x.2.1)).map (·.2.1) =
-          ((assemble.directives_235 items).map (·.2.1)).filter (fun n => S.contains n) := by
+      have e : ∀ S : List String, ((assemble.directives_275 items).filter (fun x => S.contains x.2.1)).map (·.2.1) =
+          ((assemble.directives_275 items).map (·.2.1)).filter (fun n => S.contains n) := by
         intro S; simp [List.filter_map, Function.comp_def]
       simp only [Function.comp_def, e, nodup_filter_contains]
       intro n hn
@@ -1140,7 +1381,7 @@ theorem errors_nil_iff (items : List Top) :
     · have h7 := h.2.2.2.2.2.2.1
       clear h
       rw [repeated_nil_iff, ← imports_view,
-        ← zipFrom_take_iff (assemble.imports_262 items) (·.2.2) DirectiveNames.validImportPath]
+        ← zipFrom_take_iff (assemble.imports_302 items) (·.2.2) DirectiveNames.validImportPath]
       intro x hx hp hm
       have h := h7 x hx
       simp only [isImportPath_eq, hp, elem_eq_contains, ite_true, ite_eq_right_iff, reduceCtorEq, imp_false,
@@ -1201,8 +1442,8 @@ theorem errors_nil_iff (items : List Top) :
     · have h13 := h.2.2.2.2.2.2.2.2.2.2.2.2.1
       clear h
       simp only [AssembleValidation.parseFailures, List.filterMap_eq_nil_iff, List.mem_append] at h13 ⊢
-      simp only [assemble.expects_275, assemble.messages_276] at h13
-      have ok : ∀ d ∈ ["expect", "message"], ∀ x ∈ assemble.stringArgs_274 items d, x.2.toBool = true := by
+      simp only [assemble.expects_327, assemble.messages_328] at h13
+      have ok : ∀ d ∈ ["expect", "message"], ∀ x ∈ assemble.stringArgs_326 items d, x.2.toBool = true := by
         intro d hd x hx
         have := h13 x (by simp at hd; rcases hd with rfl | rfl <;> simp [hx])
         obtain ⟨l, r⟩ := x
@@ -1213,14 +1454,14 @@ theorem errors_nil_iff (items : List Top) :
         cases a <;> simp_all [Except.toBool]
       · have := (string_ok items "message").mp (ok "message" (by simp)) a ha
         cases a <;> simp_all [Except.toBool]
-    · have h14 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+    · have h14 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       clear h
       rw [repeated_nil_iff, parsedNames_eq, nodup_filterMap_iff]
       intro i hi b hb hm
-      have T := h14 ("expect", "rule", assemble.expects_275 items) (by simp)
-        (i, (assemble.stringArgs_274 items "expect")[i]) ((mem_zipFrom _ _ _ _).mpr ⟨i, hi, by simp, rfl⟩)
-      simp only [assemble.expects_275] at T
-      generalize (assemble.stringArgs_274 items "expect")[i] = x at T hb
+      have T := h14 ("expect", "rule", assemble.expects_327 items) (by simp)
+        (i, (assemble.stringArgs_326 items "expect")[i]) ((mem_zipFrom _ _ _ _).mpr ⟨i, hi, by simp, rfl⟩)
+      simp only [assemble.expects_327] at T
+      generalize (assemble.stringArgs_326 items "expect")[i] = x at T hb
       obtain ⟨l, r⟩ := x
       rcases r with e | ⟨⟨al, n⟩, v⟩
       · simp [okName] at hb
@@ -1233,14 +1474,14 @@ theorem errors_nil_iff (items : List Top) :
         refine ⟨y, hy, ?_⟩
         obtain ⟨l', r'⟩ := y
         rcases r' with e | ⟨⟨al', m⟩, v'⟩ <;> simp_all [okName, Located.unLoc]
-    · have h14 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+    · have h14 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       clear h
       rw [repeated_nil_iff, parsedNames_eq, nodup_filterMap_iff]
       intro i hi b hb hm
-      have T := h14 ("message", "label", assemble.messages_276 items) (by simp)
-        (i, (assemble.stringArgs_274 items "message")[i]) ((mem_zipFrom _ _ _ _).mpr ⟨i, hi, by simp, rfl⟩)
-      simp only [assemble.messages_276] at T
-      generalize (assemble.stringArgs_274 items "message")[i] = x at T hb
+      have T := h14 ("message", "label", assemble.messages_328 items) (by simp)
+        (i, (assemble.stringArgs_326 items "message")[i]) ((mem_zipFrom _ _ _ _).mpr ⟨i, hi, by simp, rfl⟩)
+      simp only [assemble.messages_328] at T
+      generalize (assemble.stringArgs_326 items "message")[i] = x at T hb
       obtain ⟨l, r⟩ := x
       rcases r with e | ⟨⟨al, n⟩, v⟩
       · simp [okName] at hb
@@ -1253,18 +1494,18 @@ theorem errors_nil_iff (items : List Top) :
         refine ⟨y, hy, ?_⟩
         obtain ⟨l', r'⟩ := y
         rcases r' with e | ⟨⟨al', m⟩, v'⟩ <;> simp_all [okName, Located.unLoc]
-    · have h15 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+    · have h15 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       clear h
       rw [args_view]; agree h15
-    · have h16 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+    · have h16 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       clear h
       rw [← directives_view]; agree h16
-    · have h17 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+    · have h17 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       clear h
       have hs := single_view items "tabstop"
       have T := h17 _ (List.mem_singleton_self _)
-      unfold assemble.tabstop_283 at T
-      generalize assemble.single_277 items "tabstop" = o at hs T
+      unfold assemble.tabstop_335 at T
+      generalize assemble.single_329 items "tabstop" = o at hs T
       rcases o with _ | ⟨l, a⟩
       · simp only [Option.map_none] at hs
         rw [← hs]
@@ -1273,7 +1514,7 @@ theorem errors_nil_iff (items : List Top) :
         simp only [HsMaybe.fmap, List.flatMap_cons, List.flatMap_nil, List.append_nil] at T
         have := positiveTabstop_isNone a
         cases hp : positiveTabstop a <;> simp_all [Option.ne_none_iff_isSome]
-    · have h18 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+    · have h18 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       clear h
       rw [List.filterMap_eq_nil_iff]
       intro d hd
@@ -1290,7 +1531,7 @@ theorem errors_nil_iff (items : List Top) :
         obtain ⟨x, hx⟩ := T
         exact c.2 _ _ hx rfl
       · rfl
-    · have h25 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+    · have h25 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
       clear h
       rw [List.filterMap_eq_nil_iff]
       intro d hd
@@ -1298,7 +1539,7 @@ theorem errors_nil_iff (items : List Top) :
       obtain ⟨⟨l, tns⟩, hm, e⟩ := List.mem_map.mp ((mem_definitions items d).mp hd)
       simp only at e
       subst e
-      have hx : (d.1, (l, d.2)) ∈ (assemble.defTemplateNames_288 items).toList :=
+      have hx : (d.1, (l, d.2)) ∈ (assemble.defTemplateNames_340 items).toList :=
         (HsMap.mem_toList _ _).mpr ((defTemplateNames_mem items _ _).mpr (unique_getLast items hu _ _ _ hm))
       have T := h25 _ hx _ (List.mem_singleton_self _)
       rw [annots_lookup] at T
@@ -1308,7 +1549,55 @@ theorem errors_nil_iff (items : List Top) :
         simp only [hA, reduceCtorEq, ite_false] at T
         simp only [List.head?_cons, Option.map_some]
         simp_all [HsBase.ne]
-    · have h19 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+    · have hX := h.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      clear h
+      refine (highlight_ok_iff items).mp (fun x hx => ?_)
+      have := hX x hx
+      rcases x with d | ⟨⟨l, n⟩, c⟩
+      · simp at this
+      · rfl
+    · have hX := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      clear h
+      refine (highlight_dup_iff items).mp (fun i hi b hb => ?_)
+      have hm := hX (i, (assemble.highlightArgs_314 items)[i]) ((mem_zipFrom _ _ _ _).mpr ⟨i, hi, by simp, rfl⟩)
+      generalize (assemble.highlightArgs_314 items)[i] = x at hb hm
+      rcases x with d | ⟨⟨l, n⟩, c⟩
+      · simp [hlName] at hb
+      · simp only [hlName, Option.some.injEq] at hb
+        subst hb
+        intro hmem
+        simp [List.mem_flatMap, HsList.take] at hm
+        obtain ⟨v, hv, hvn⟩ := List.mem_filterMap.mp hmem
+        rcases v with _ | ⟨⟨l', n'⟩, c'⟩
+        · simp [hlName] at hvn
+        · simp only [hlName, Option.some.injEq] at hvn
+          subst hvn
+          exact hm _ hv (by simp)
+    · have hX := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      clear h
+      refine (noMemoRepeat_ok_iff items).mp (fun x hx => ?_)
+      have := hX x hx
+      rcases x with d | ⟨⟨l, n⟩, c⟩
+      · simp at this
+      · rfl
+    · have hX := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      clear h
+      refine (noMemoRepeat_dup_iff items).mp (fun i hi b hb => ?_)
+      have hm := hX (i, (assemble.noMemoRepeatArgs_316 items)[i]) ((mem_zipFrom _ _ _ _).mpr ⟨i, hi, by simp, rfl⟩)
+      generalize (assemble.noMemoRepeatArgs_316 items)[i] = x at hb hm
+      rcases x with d | ⟨⟨l, n⟩, c⟩
+      · simp [nmPair] at hb
+      · simp only [nmPair, Option.some.injEq] at hb
+        subst hb
+        intro hmem
+        simp [List.mem_flatMap, HsList.take] at hm
+        obtain ⟨v, hv, hvn⟩ := List.mem_filterMap.mp hmem
+        rcases v with _ | ⟨⟨l', n'⟩, c'⟩
+        · simp [nmPair] at hvn
+        · simp only [nmPair, Option.some.injEq, Prod.mk.injEq] at hvn
+          obtain ⟨rfl, rfl⟩ := hvn
+          exact hm _ hv (by simp)
+    · have h19 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       clear h
       rw [List.filter_eq_nil_iff]
       intro n hn
@@ -1323,7 +1612,7 @@ theorem errors_nil_iff (items : List Top) :
         have := (defCounts_member items n).mp T
         rw [ne_eq, ← List.length_eq_zero_iff, defsNamed_length] at this
         simpa [List.count_pos_iff] using Nat.pos_of_ne_zero this
-    · have h20 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+    · have h20 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       clear h
       rw [repeated_nil_iff, List.nodup_iff_count]
       intro n
@@ -1342,12 +1631,12 @@ theorem errors_nil_iff (items : List Top) :
       intro n
       rw [← defsNamed_length]
       exact hu n
-    · have h24 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+    · have h24 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       clear h
       rw [← defs_view, ← moduleName_isSome]
       simpa [HsList.null, isJust_eq, Option.isSome_iff_ne_none] using h24
-    · have h22 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-      have h23 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+    · have h22 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      have h23 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       clear h
       refine ⟨?_, ?_⟩
       · rw [List.filter_eq_nil_iff]
@@ -1357,30 +1646,30 @@ theorem errors_nil_iff (items : List Top) :
         have T := h23 (annsNamed items n) ((elems_annots_mem items _).mpr ⟨n, List.ne_nil_of_mem hm, rfl⟩)
           (l, ps, tps, ty) hm p hp _ (List.mem_singleton_self _)
         rw [← binderError_view]
-        cases hb : assemble.binderError_253 items p.paramName <;> simp_all
+        cases hb : assemble.binderError_293 items p.paramName <;> simp_all
       · rw [List.filter_eq_nil_iff]
         intro name hn
         obtain ⟨x, hx, alt, halt, i, hi, hb⟩ := (definitionBinders_mem items name).mp hn
         have T := h22 x hx alt halt i hi _ (List.mem_singleton_self _)
         rw [hb] at T
         rw [← binderError_view]
-        cases hb' : assemble.binderError_253 items name <;> simp_all
+        cases hb' : assemble.binderError_293 items name <;> simp_all
   · intro h
     have hu : ∀ n, (defsNamed items n).length ≤ 1 := by
-      have m25 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      have m25 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       rw [repeated_nil_iff, List.nodup_iff_count] at m25
       intro n
       rw [defsNamed_length]
       exact m25 n
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · have m1 := h.1
       clear h
       rw [← directives_view] at m1; agree m1
     · have m2 := h.2.1
       clear h
       rw [repeated_nil_iff, ← directives_view, List.filter_map, List.map_map] at m2
-      have e : ∀ S : List String, ((assemble.directives_235 items).filter (fun x => S.contains x.2.1)).map (·.2.1) =
-          ((assemble.directives_235 items).map (·.2.1)).filter (fun n => S.contains n) := by
+      have e : ∀ S : List String, ((assemble.directives_275 items).filter (fun x => S.contains x.2.1)).map (·.2.1) =
+          ((assemble.directives_275 items).map (·.2.1)).filter (fun n => S.contains n) := by
         intro S; simp [List.filter_map, Function.comp_def]
       simp only [Function.comp_def, e, nodup_filter_contains] at m2
       intro n hn x1 hx1
@@ -1389,10 +1678,10 @@ theorem errors_nil_iff (items : List Top) :
       have hk := m2 n hn
       simp only [List.filter_map, Function.comp_def, List.length_map] at hk
       simp only [HsBase.eq, beq_iff_eq, Prod.eta, flatMap_if_single, HsList.reverse]
-      have hl : ((assemble.directives_235 items).filter (fun x => decide (x.2.1 = n))).reverse.length ≤ 1 := by
+      have hl : ((assemble.directives_275 items).filter (fun x => decide (x.2.1 = n))).reverse.length ≤ 1 := by
         rw [List.length_reverse]; exact hk
       revert hl
-      generalize ((assemble.directives_235 items).filter (fun x => decide (x.2.1 = n))).reverse = L
+      generalize ((assemble.directives_275 items).filter (fun x => decide (x.2.1 = n))).reverse = L
       rcases L with _ | ⟨a, _ | ⟨b, rest⟩⟩ <;> simp
     · have m3 := h.2.2.1
       clear h
@@ -1419,7 +1708,7 @@ theorem errors_nil_iff (items : List Top) :
     · have m9 := h.2.2.2.2.2.2.2.2.1
       clear h
       rw [repeated_nil_iff, ← imports_view,
-        ← zipFrom_take_iff (assemble.imports_262 items) (·.2.2) DirectiveNames.validImportPath] at m9
+        ← zipFrom_take_iff (assemble.imports_302 items) (·.2.2) DirectiveNames.validImportPath] at m9
       intro x hx
       simp only [isImportPath_eq, elem_eq_contains, ite_eq_right_iff, reduceCtorEq, imp_false]
       intro hp hm
@@ -1470,7 +1759,7 @@ theorem errors_nil_iff (items : List Top) :
     · have m15 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       clear h
       simp only [AssembleValidation.parseFailures, List.filterMap_eq_nil_iff, List.mem_append] at m15
-      have ok : ∀ d ∈ ["expect", "message"], ∀ x ∈ assemble.stringArgs_274 items d, x.2.toBool = true := by
+      have ok : ∀ d ∈ ["expect", "message"], ∀ x ∈ assemble.stringArgs_326 items d, x.2.toBool = true := by
         intro d hd x hx
         simp at hd
         rcases hd with rfl | rfl
@@ -1478,7 +1767,7 @@ theorem errors_nil_iff (items : List Top) :
           have := m15 r (Or.inl hr); cases r <;> simp_all [Except.toBool]
         · refine (string_ok items "message").mpr (fun r hr => ?_) x hx
           have := m15 r (Or.inr hr); cases r <;> simp_all [Except.toBool]
-      simp only [List.mem_append, assemble.expects_275, assemble.messages_276]
+      simp only [List.mem_append, assemble.expects_327, assemble.messages_328]
       intro x hx
       have hok : x.2.toBool = true := by
         rcases hx with hx | hx
@@ -1486,6 +1775,62 @@ theorem errors_nil_iff (items : List Top) :
         · exact ok "message" (by simp) _ hx
       obtain ⟨l, r⟩ := x
       cases r <;> simp_all [Except.toBool]
+    · have hX := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      clear h
+      intro x hx
+      have := (highlight_ok_iff items).mpr hX x hx
+      rcases x with d | ⟨⟨l, n⟩, c⟩
+      · simp [hlName] at this
+      · rfl
+    · have hX := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      clear h
+      intro x hx
+      have := (noMemoRepeat_ok_iff items).mpr hX x hx
+      rcases x with d | ⟨⟨l, n⟩, c⟩
+      · simp [nmPair] at this
+      · rfl
+    · have hX := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      clear h
+      have hd := (noMemoRepeat_dup_iff items).mpr hX
+      intro x hx
+      obtain ⟨k, y⟩ := x
+      obtain ⟨i, hi, rfl, rfl⟩ := (mem_zipFrom _ _ _ _).mp hx
+      clear hx
+      generalize hy : (assemble.noMemoRepeatArgs_316 items)[i] = y
+      rcases y with d | ⟨⟨l, n⟩, c⟩
+      · rfl
+      · have hn := hd i hi (n, c) (by rw [hy]; rfl)
+        dsimp only
+        refine ite_eq_right_of_eq_false _ _ (eq_false (fun he => ?_))
+        apply hn
+        simp [List.mem_flatMap, HsList.take] at he
+        obtain ⟨v, hv, hnv⟩ := he
+        rcases v with _ | ⟨⟨l', n'⟩, c'⟩
+        · simp at hnv
+        · simp at hnv
+          obtain ⟨rfl, rfl⟩ := hnv
+          exact List.mem_filterMap.mpr ⟨_, hv, rfl⟩
+    · have hX := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      clear h
+      have hd := (highlight_dup_iff items).mpr hX
+      intro x hx
+      obtain ⟨k, y⟩ := x
+      obtain ⟨i, hi, rfl, rfl⟩ := (mem_zipFrom _ _ _ _).mp hx
+      clear hx
+      generalize hy : (assemble.highlightArgs_314 items)[i] = y
+      rcases y with d | ⟨⟨l, n⟩, c⟩
+      · rfl
+      · have hn := hd i hi n (by rw [hy]; rfl)
+        dsimp only
+        refine ite_eq_right_of_eq_false _ _ (eq_false (fun he => ?_))
+        apply hn
+        simp [List.mem_flatMap, HsList.take] at he
+        obtain ⟨v, hv, hnv⟩ := he
+        rcases v with _ | ⟨⟨l', n'⟩, c'⟩
+        · simp at hnv
+        · simp at hnv
+          subst hnv
+          exact List.mem_filterMap.mpr ⟨_, hv, rfl⟩
     · have m16 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       have m17 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       clear h
@@ -1493,12 +1838,12 @@ theorem errors_nil_iff (items : List Top) :
       intro x hx x1 hx1
       obtain ⟨k, l, r⟩ := x1
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-      have key : ∀ d, (∀ i (h : i < (assemble.stringArgs_274 items d).length) b,
-          okName (assemble.stringArgs_274 items d)[i] = some b →
-            b ∉ ((assemble.stringArgs_274 items d).take i).filterMap okName) →
-          (k, l, r) ∈ HsList.zipFrom 0 (assemble.stringArgs_274 items d) →
+      have key : ∀ d, (∀ i (h : i < (assemble.stringArgs_326 items d).length) b,
+          okName (assemble.stringArgs_326 items d)[i] = some b →
+            b ∉ ((assemble.stringArgs_326 items d).take i).filterMap okName) →
+          (k, l, r) ∈ HsList.zipFrom 0 (assemble.stringArgs_326 items d) →
           ∀ n al v, r = .ok (Located.Located al n, v) →
-            ∀ y ∈ HsList.take k (assemble.stringArgs_274 items d), okName y ≠ some n := by
+            ∀ y ∈ HsList.take k (assemble.stringArgs_326 items d), okName y ≠ some n := by
         intro d hd hk n al v e y hy hyn
         obtain ⟨i, hi, hk', hx'⟩ := (mem_zipFrom _ _ _ _).mp hk
         apply hd i hi n (by rw [← hx', e]; rfl)
@@ -1529,8 +1874,8 @@ theorem errors_nil_iff (items : List Top) :
       intro x hx
       rw [List.mem_singleton] at hx
       subst hx
-      unfold assemble.tabstop_283
-      generalize assemble.single_277 items "tabstop" = o at hs ⊢
+      unfold assemble.tabstop_335
+      generalize assemble.single_329 items "tabstop" = o at hs ⊢
       rcases o with _ | ⟨l, a⟩
       · rfl
       · simp only [Option.map_some, Located.unLoc] at hs
@@ -1554,7 +1899,7 @@ theorem errors_nil_iff (items : List Top) :
         · simp [ht]
         · exact absurd ⟨ht, hany⟩ M'
       · simp
-    · have m23 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+    · have m23 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       clear h
       rw [List.filter_eq_nil_iff] at m23
       intro x hx
@@ -1573,7 +1918,7 @@ theorem errors_nil_iff (items : List Top) :
       rcases L with _ | ⟨a, rest⟩
       · exact absurd rfl hne
       · simp [HsBase.not, hm]
-    · have m24 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+    · have m24 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       clear h
       rw [repeated_nil_iff, List.nodup_iff_count] at m24
       intro x hx
@@ -1583,7 +1928,7 @@ theorem errors_nil_iff (items : List Top) :
       rw [← annsNamed_length] at this
       generalize annsNamed items n = L at this hne
       rcases L with _ | ⟨a, _ | ⟨b, rest⟩⟩ <;> simp at this ⊢
-    · have m25 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+    · have m25 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       clear h
       rw [repeated_nil_iff, List.nodup_iff_count] at m25
       intro x hx
@@ -1595,7 +1940,7 @@ theorem errors_nil_iff (items : List Top) :
       intro hc
       simp at hc
       omega
-    · have m27 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+    · have m27 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
       clear h
       intro x hx alt halt i hi x2 hx2
       rw [List.mem_singleton] at hx2
@@ -1605,8 +1950,8 @@ theorem errors_nil_iff (items : List Top) :
       | some name =>
         have := List.filter_eq_nil_iff.mp m27.2 name ((definitionBinders_mem items name).mpr ⟨x, hx, alt, halt, i, hi, hb⟩)
         rw [← binderError_view] at this
-        cases hb' : assemble.binderError_253 items name <;> simp_all
-    · have m27 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+        cases hb' : assemble.binderError_293 items name <;> simp_all
+    · have m27 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
       clear h
       intro anns hanns a ha p hp x hx
       rw [List.mem_singleton] at hx
@@ -1617,8 +1962,8 @@ theorem errors_nil_iff (items : List Top) :
       have := List.filter_eq_nil_iff.mp m27.1 p.paramName
         ((annotationParams_mem items _).mpr ⟨l, n, ps, tps, ty, ht, p, hp, rfl⟩)
       rw [← binderError_view] at this
-      cases hb' : assemble.binderError_253 items p.paramName <;> simp_all
-    · have m26 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      cases hb' : assemble.binderError_293 items p.paramName <;> simp_all
+    · have m26 := h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
       clear h
       rw [← defs_view, ← moduleName_isSome] at m26
       simpa [HsList.null, isJust_eq, Option.isSome_iff_ne_none] using m26
@@ -1639,6 +1984,7 @@ theorem errors_nil_iff (items : List Top) :
         simp only [hA, List.head?_cons, Option.map_some] at M
         simp only [reduceCtorEq, ite_false]
         simp_all [HsBase.ne]
+
 
 /-! ## assemble against the model -/
 
@@ -1681,6 +2027,17 @@ theorem assemble_agrees (items : List Top) (g : Grammar) (h : assemble items = .
     AssembleValidation.assemble (view items) = .ok () :=
   (assemble_ok_iff items).mp ⟨g, h⟩
 
+/-! ## Root ADR 0139: I5 and I6 -/
+
+/-- I5: the model's `known` is the translated one. -/
+theorem adr0139_i5_known_eq : assemble.known_297 = AssembleValidation.known := rfl
+
+/-- I6: on every list of top-level items, the translated `assemble` accepts
+exactly when the model accepts, `%highlight` and `%nomemo-repeat` included. -/
+theorem adr0139_i6_assemble_accepts_iff (items : List Top) :
+    (∃ g, assemble items = .ok g) ↔ AssembleValidation.assemble (view items) = .ok () :=
+  assemble_ok_iff items
+
 theorem assemble_error_nonempty (items : List Top) (ds : List Diagnostic) (h : assemble items = .error ds) :
     ds ≠ [] := by
   unfold assemble at h
@@ -1700,5 +2057,7 @@ theorem assemble_error_nonempty (items : List Top) (ds : List Diagnostic) (h : a
 #print axioms assemble_ok_iff
 #print axioms assemble_agrees
 #print axioms assemble_error_nonempty
+#print axioms adr0139_i5_known_eq
+#print axioms adr0139_i6_assemble_accepts_iff
 
 end PegHs.AssembleTranslatedProof

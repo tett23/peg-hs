@@ -23,11 +23,14 @@ span() {
   actual=$(git hash-object "$work/span")
   [ "$actual" = "$2" ] || { echo "changed source span $1: $actual" >&2; exit 1; }
 }
-span '/^exprCodeU ::/,/^      pure (f <> " (" <> e <> ")")$/p' f7d526a42ae7bf687b5aabcf401c438f2baf478a
+# exprCodeU to the end of its repetition (root ADR 0140), and the state of
+# the repetition numbers that it reads.
+span '/^exprCodeU ::/,/^          else "PegRt." <> f <> " (PegRt.iteration " <> name <> " (" <> e <> "))"$/p' a1c35cd01bcee2ba02e19611a26cf02f540ec726
 span '/^itemStmt ::/,/^      else e$/p' fd3ee95a6fe7f76af715ac1b95f1e53e7b3635f4
 span '/^passThroughOf ::/,/^          pure (s : rest, v)$/p' c94f42ee0eb42df0aeafcc226ae59274ed8b4485
 span '/^doBlock ::/,/^doBlock stmts =/p' e909b59dee7b66c59cbb0fea655850b75e265ae9
-span '/^fresh ::/,/^fresh =/p' 11f9fc1529e483db64680a257039e7562db4128f
+span '/^fresh ::/,/^fresh =/p' 8406e10ed98c713064da4c15ff5250a563b658dd
+span '/^nextRepetition ::/,/^repetitionAt env k =/p' 60828261abda03e15201715a7ed98b6cfd0b2ed7
 span '/^ruleVar ::/,/^ruleVar n =/p' 149be80a6eaa923b3d72425db7fdc8415ea130a4
 span '/^showT ::/,/^hsString =/p' 9e8c6710cb645353d64931875cf9e310aed29c1b
 

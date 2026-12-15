@@ -34,7 +34,9 @@ mkdir -p "$work/build"
   cat "$work/build.log" >&2
   exit 1
 }
-roots="assemble toParam isValidIdent isIdentStart isIdentChar advanceLoc verbatimBody directiveArg directiveComment isImportPath isModuleName"
+# Peg.Grammar.relocateDiagnostic, a root of the module Assemble.hs imports,
+# is translated under its own name for ImportTranslated.inFile (root ADR 0140).
+roots="assemble toParam isValidIdent isIdentStart isIdentChar advanceLoc verbatimBody directiveArg directiveComment isImportPath isModuleName Peg.Grammar.relocateDiagnostic"
 translate() {
   # shellcheck disable=SC2086
   "$work/translate" "$libdir" "$1/peg-grammar/src" "$1/peg-grammar/src/Peg/Grammar/Assemble.hs" \
