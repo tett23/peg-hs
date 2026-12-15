@@ -287,10 +287,9 @@ Lean のモデルはメモ化なしで動くので、その中には数分かか
 [SelfHostedRuntime.lean](SelfHostedRuntime.lean) は、自己ホストしたパーサーをこの翻訳の上で走らせる。
 `exec`（SelfHostedRuntime.lean:478）は、規則本体の各構成子を、ExtractSelfHostedFile.hs がその構成子を読み取る生成コードの組み合わせ子で実行する。
 連接は `bindP`、選択は `choice`、端末は `lit`、`cls`、`anyChar`、先読みは `andP` と `notP`、ラベルは `labeled` と `labeledMessage`、意味述語は `predicate`、規則の呼び出しは `nomemo` である。
-繰り返しは、生成コードの `manyMemo` と `skipManyMemo` と同じく `suffixes` で走らせる（`repP`、root [ADR 0142](../docs/adr/0142-model-repetition-tables-in-the-runtime-core.md)）。
-`exec` は規則の呼び出しに `nomemo` を使うのと同じく、何も保たないスロット `noSlot` を使うので、接尾辞を毎回評価する。
-生成コードの繰り返しはどの位置でも同じパーサーを走らせるので、`exec` も各反復を繰り返しの始めの環境から、結果の深さを 0 にして、その位置の残りの入力（`remAt`）で走らせる。
-接尾辞の値は、最後の反復が終わった残りの入力と、反復の結果の深さの最大である（`RepValue`）。
+繰り返しは `manyGo` と `skipManyGo` と同じ形のループで、モデルと同じく反復ごとに燃料を一つ使う。
+生成コードは繰り返しを `manyMemo` と `skipManyMemo` で走らせ（root [ADR 0122](../docs/adr/0122-memoise-repetitions.md)）、SelfHostedMemo.lean の `execM` がそれと同じく `suffixes` で走らせる（`repP`、root [ADR 0142](../docs/adr/0142-model-repetition-tables-in-the-runtime-core.md)）。
+`suffixes` の反復はどれも同じ燃料で走るので、`exec` をこの形にすると、燃料ごとにモデルと一致することが成り立たないからである。
 値は、モデルの残りの入力と環境である（前提 R7）。
 `predicate` は翻訳の対象でないので、check-runtime-core.sh がソースの行を照合する。
 `invariant1_exec_agrees`（SelfHostedRuntime.lean:564）は、燃料についての帰納法で、`exec` と導出の文脈での実行 `runFuel` が一致することを示す。
@@ -1015,7 +1014,7 @@ GHC のパーサーとの一致を検証していない規則は、前提 G3〜G
 | R4 | 位置はバイトオフセットのまま扱う。行と列への変換は [LineIndex.lean](LineIndex.lean) が別に証明する。 | RuntimeCore.lean:25 | check.sh（line-of.source と CheckLineIndex.hs） |
 | R5 | `ctxLogs` に積む取り消しの動作は消して写す。取り消しを実行する `endIteration` と、それを呼ぶ `memoLR` は翻訳しない。 | RuntimeCore.lean:27 | [check-memo-meta.sh](check-memo-meta.sh)（メタ文法のパーサーが `memoLR` を使わないことを確かめる） |
 | R6 | メモ化の定理は、回復と計数が無効であること、成長の反復が走っていないこと（`ctxLogs` が空）、規則本体が失敗の記録と依存を空にして始めたときに同じ結果を返すこと（`BodySpec`）、表の項目が本体を評価した結果に等しいこと（キャッシュの不変条件）を仮定に置く。`lit` の比較の繰り返しには、Lean の停止性の証明のために `k < n` の分岐を足す。`go 0` から呼ぶかぎり、足した分岐には到達しない。`many` と `skipMany` の定義と、`suffixes` の局所の `suffix` と `step` を持ち上げた定義には、Lean の `partial_fixpoint` を使う。`suffix` の再帰は `evalBody` と `fmapP` を通るので、その単調性の補題（`evalBody_monotone`、`fmapP_monotone`、`unP_monotone`）を置く。繰り返しの表 `RepTable` と `RepArgTable` は値の型を引数に持ち、Haskell の `Entry Any` と `unsafeCoerce` を型つきの項目として扱う（root [ADR 0142](../docs/adr/0142-model-repetition-tables-in-the-runtime-core.md)）。 | RuntimeCoreProof.lean:14、ExtractRuntimeCore.hs | check-runtime-core.sh（四つの行を消した変異を証明が拒否する）、check-memo-tables.sh |
-| R7 | 生成コードの値は Haskell の値と変数の束縛であり、`exec` と `execM` の値はモデルの残りの入力と環境である。`parseTops` が返す `[Top]` の中身は、前提 M3 のとおり特徴づけない。生成コードは GHC の構文木から SelfHostedTranslated に翻訳した（規則 X2、H14〜H16）が、翻訳した規則が `exec` と `execM` に値を含めて等しいことはまだ示していない。そのため、生成コードの組み合わせ子の並びが本体に対応することは、ExtractSelfHostedFile.hs の読み取り（前提 X1）に拠る。メモ表（SelfHostedMemo.lean）、本体の読み取りで落とす書き方（RuntimeForms.lean）、繰り返しの束縛の渡し方（LoopBindings.lean）は、前提から外れた。繰り返しの表は、生成コードでは繰り返しごとに一つで、位置（`repSlot`）か位置と引数（`repArgSlot`）をキーにする。`execM` の表は、繰り返す本体ごとに一つで、位置と環境の深さをキーにする（root [ADR 0142](../docs/adr/0142-model-repetition-tables-in-the-runtime-core.md)）。 | SelfHostedRuntime.lean:478（`exec`）、SelfHostedMemo.lean:79（`execM`） | check-strict-file.sh（ExtractSelfHostedFile.hs が生成コードの組み合わせ子の並びを照合する）、check-runtime-core.sh、check-file-tops.sh、check.sh の境界の入力の比較 |
+| R7 | 生成コードの値は Haskell の値と変数の束縛であり、`exec` と `execM` の値はモデルの残りの入力と環境である。`parseTops` が返す `[Top]` の中身は、前提 M3 のとおり特徴づけない。生成コードは GHC の構文木から SelfHostedTranslated に翻訳した（規則 X2、H14〜H16）が、翻訳した規則が `exec` と `execM` に値を含めて等しいことはまだ示していない。そのため、生成コードの組み合わせ子の並びが本体に対応することは、ExtractSelfHostedFile.hs の読み取り（前提 X1）に拠る。メモ表（SelfHostedMemo.lean）、本体の読み取りで落とす書き方（RuntimeForms.lean）、繰り返しの束縛の渡し方（LoopBindings.lean）は、前提から外れた。繰り返しの表は、生成コードでは繰り返しごとに一つで、位置（`repSlot`）か位置と引数（`repArgSlot`）をキーにする。`execM` の表は、繰り返す本体ごとに一つで、位置と繰り返しの始めの環境をキーにする（root [ADR 0142](../docs/adr/0142-model-repetition-tables-in-the-runtime-core.md)）。 | SelfHostedRuntime.lean:478（`exec`）、SelfHostedMemo.lean:79（`execM`） | check-strict-file.sh（ExtractSelfHostedFile.hs が生成コードの組み合わせ子の並びを照合する）、check-runtime-core.sh、check-file-tops.sh、check.sh の境界の入力の比較 |
 
 ### 規則の検査、ラベル、テンプレート、import の前提
 

@@ -13,15 +13,22 @@ memoisation on. `SelfHostedRuntime.exec` calls `nomemo` instead. This module
 runs the same bodies with the tables (`execM`) and shows that the tables do
 not change the result.
 
-The generated code also keeps the suffixes of every repetition in a table of
-the store (`manyMemo` and `skipManyMemo`, root ADRs 0122 and 0142), and
-`exec` keeps none (`noSlot`); `execM` keeps them in repetition tables.
+The generated code also runs every repetition with `manyMemo` or
+`skipManyMemo`, which keep its suffixes in a table of the store (root ADRs
+0122 and 0142). `exec` runs a repetition as the model's loop; `execM` runs
+it with `suffixes` (`repP`) and repetition tables. Every iteration starts
+from the environment the repetition started from, with no result depth, at
+the remaining input of its offset (`remAt`), as the generated code runs the
+same parser at every offset; `starChecked` (a premise in `plainCalls`, which
+`ScopedEnv.check` decides on the rule table) makes the reply of an iteration
+independent of the result depth it starts from, and `star_shift` relates the
+suffixes to the model's loop.
 
 The store is `Tables`: one `IntMap` per rule for calls without arguments,
 one `IntMap` of `Map Nat` per rule for calls with an argument, and one
-`IntMap` of `Map Nat` per repeated body, keyed by the offset and the depth
-argument of the environment. (The generated code has one table per
-repetition, keyed by the offset with `repSlot`, and by the offset and the
+`IntMap` of `Map Env` per repeated body, keyed by the offset and the
+environment the repetition starts from. (The generated code has one table
+per repetition, keyed by the offset with `repSlot`, and by the offset and the
 argument with `repArgSlot` in a rule with the depth argument; premise R7
 records the difference.) They are refs
 into the store, as premise R1 has them, and their lens laws hold by
