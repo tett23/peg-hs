@@ -108,6 +108,7 @@ mkdir "$work/meta-cases"
   lean -DwarningAsError=true -o "$work/PredicateBindings.olean" PredicateBindings.lean &&
   ./check-env-projection.sh "$work" &&
   lean -DwarningAsError=true -o "$work/MetaExecution.olean" MetaExecution.lean &&
+  lean -DwarningAsError=true -o "$work/NomemoSuffix.olean" NomemoSuffix.lean &&
   lean -DwarningAsError=true -o "$work/ScopedEnv.olean" ScopedEnv.lean &&
   lean -DwarningAsError=true -o "$work/LoopBindings.olean" LoopBindings.lean &&
   lean -DwarningAsError=true -o "$work/EnvRunCongruence.olean" EnvRunCongruence.lean &&
