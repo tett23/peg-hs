@@ -303,22 +303,22 @@ data Peg'Store peg's = Peg'Store
   , peg'memo'ClassItem :: PegRt.Table peg's (())
   , peg'memo'ClassChar :: PegRt.Table peg's (())
   , peg'memo'Action :: PegRt.Table peg's (
-{-# LINE 203 "grammar/PegRules.hpeg" #-}
+{-# LINE 208 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 11 #-}Located Text
 {-# LINE 309 "src/Peg/Grammar/SelfHosted.hs" #-}
     )
   , peg'memo'PredCode :: PegRt.Table peg's (
-{-# LINE 206 "grammar/PegRules.hpeg" #-}
+{-# LINE 211 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 13 #-}Located Text
 {-# LINE 314 "src/Peg/Grammar/SelfHosted.hs" #-}
     )
   , peg'memo'ArgChunks :: PegRt.Table peg's (
-{-# LINE 209 "grammar/PegRules.hpeg" #-}
+{-# LINE 214 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 14 #-}[Located Text]
 {-# LINE 319 "src/Peg/Grammar/SelfHosted.hs" #-}
     )
   , peg'memo'ArgChunk :: PegRt.Table peg's (
-{-# LINE 213 "grammar/PegRules.hpeg" #-}
+{-# LINE 218 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 13 #-}Located Text
 {-# LINE 324 "src/Peg/Grammar/SelfHosted.hs" #-}
     )
@@ -1742,7 +1742,7 @@ peg'rule'ClassItem =
           ; PegPrelude.pure ()
           }])
           ; PegRt.labeledMessage "range" "the range is empty" PegPrelude.Nothing (PegRt.choice [do { PegRt.predicate (\_col -> 
-{-# LINE 167 "grammar/PegRules.hpeg" #-}
+{-# LINE 165 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 54 #-} nonEmptyRanges s 
 {-# LINE 1748 "src/Peg/Grammar/SelfHosted.hs" #-}
     )
@@ -1750,7 +1750,7 @@ peg'rule'ClassItem =
           }])
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
-{-# LINE 167 "grammar/PegRules.hpeg" #-}
+{-# LINE 165 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 83 #-} () 
 {-# LINE 1756 "src/Peg/Grammar/SelfHosted.hs" #-}
     )
@@ -1771,7 +1771,7 @@ peg'rule'ClassChar =
       ])
 
 peg'rule'Action :: PegRt.P (Peg'Store peg's) peg's (
-{-# LINE 203 "grammar/PegRules.hpeg" #-}
+{-# LINE 208 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 11 #-}Located Text
 {-# LINE 1777 "src/Peg/Grammar/SelfHosted.hs" #-}
     )
@@ -1787,7 +1787,7 @@ peg'rule'Action =
           }]
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
-{-# LINE 204 "grammar/PegRules.hpeg" #-}
+{-# LINE 209 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 51 #-} Located l c 
 {-# LINE 1793 "src/Peg/Grammar/SelfHosted.hs" #-}
     )
@@ -1795,7 +1795,7 @@ peg'rule'Action =
       ])
 
 peg'rule'PredCode :: PegRt.P (Peg'Store peg's) peg's (
-{-# LINE 206 "grammar/PegRules.hpeg" #-}
+{-# LINE 211 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 13 #-}Located Text
 {-# LINE 1801 "src/Peg/Grammar/SelfHosted.hs" #-}
     )
@@ -1810,7 +1810,7 @@ peg'rule'PredCode =
           }]
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
-{-# LINE 207 "grammar/PegRules.hpeg" #-}
+{-# LINE 212 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 49 #-} Located l c 
 {-# LINE 1816 "src/Peg/Grammar/SelfHosted.hs" #-}
     )
@@ -1818,7 +1818,7 @@ peg'rule'PredCode =
       ])
 
 peg'rule'ArgChunks :: PegRt.P (Peg'Store peg's) peg's (
-{-# LINE 209 "grammar/PegRules.hpeg" #-}
+{-# LINE 214 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 14 #-}[Located Text]
 {-# LINE 1824 "src/Peg/Grammar/SelfHosted.hs" #-}
     )
@@ -1831,7 +1831,7 @@ peg'rule'ArgChunks =
           ; rest <- peg'rule'ArgChunks
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
-{-# LINE 210 "grammar/PegRules.hpeg" #-}
+{-# LINE 215 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 45 #-} c : rest 
 {-# LINE 1837 "src/Peg/Grammar/SelfHosted.hs" #-}
     )
@@ -1841,7 +1841,7 @@ peg'rule'ArgChunks =
           ; PegRt.lit ")" "')'"
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
-{-# LINE 211 "grammar/PegRules.hpeg" #-}
+{-# LINE 216 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 29 #-} [c] 
 {-# LINE 1847 "src/Peg/Grammar/SelfHosted.hs" #-}
     )
@@ -1849,7 +1849,7 @@ peg'rule'ArgChunks =
       ])
 
 peg'rule'ArgChunk :: PegRt.P (Peg'Store peg's) peg's (
-{-# LINE 213 "grammar/PegRules.hpeg" #-}
+{-# LINE 218 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 13 #-}Located Text
 {-# LINE 1855 "src/Peg/Grammar/SelfHosted.hs" #-}
     )
@@ -1861,7 +1861,7 @@ peg'rule'ArgChunk =
           ; l <- peg'rule'Here
           ; c <- PegRt.capture (peg'rule'ArgCode)
           ; PegRt.labeledMessage "argument" "expected an argument" PegPrelude.Nothing (PegRt.choice [do { PegRt.predicate (\_col -> 
-{-# LINE 214 "grammar/PegRules.hpeg" #-}
+{-# LINE 219 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 37 #-} not (T.null (T.strip c)) 
 {-# LINE 1867 "src/Peg/Grammar/SelfHosted.hs" #-}
     )
@@ -1872,7 +1872,7 @@ peg'rule'ArgChunk =
           }])
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
-{-# LINE 214 "grammar/PegRules.hpeg" #-}
+{-# LINE 219 "grammar/PegRules.hpeg" #-}
  {-# COLUMN 94 #-} Located l c 
 {-# LINE 1878 "src/Peg/Grammar/SelfHosted.hs" #-}
     )
@@ -2031,15 +2031,15 @@ peg'rule'HsIdent =
       , do { peg'start <- PegRt.getOffset
           ; c <- PegRt.capture (PegRt.anyChar)
           ; PegRt.predicate (\_col -> 
-{-# LINE 249 "grammar/PegRules.hpeg" #-}
- {-# COLUMN 45 #-} isIdentChar (firstChar c) && firstChar c /= '\'' 
+{-# LINE 255 "grammar/PegRules.hpeg" #-}
+ {-# COLUMN 18 #-} isIdentChar (firstChar c) && firstChar c /= '\'' 
 {-# LINE 2037 "src/Peg/Grammar/SelfHosted.hs" #-}
     )
           ; _ <- PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'HsIdent'2) "HsIdent*2" (peg'rule'IdentChar)
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
-{-# LINE 249 "grammar/PegRules.hpeg" #-}
- {-# COLUMN 109 #-} () 
+{-# LINE 255 "grammar/PegRules.hpeg" #-}
+ {-# COLUMN 82 #-} () 
 {-# LINE 2044 "src/Peg/Grammar/SelfHosted.hs" #-}
     )
           }

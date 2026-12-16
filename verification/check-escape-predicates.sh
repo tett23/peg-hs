@@ -9,4 +9,4 @@ actual=$({
   sed -n '/^tokens ::/,/^nonEmptyRanges item =/{ /^--[[:space:]]/!p; }' "$support"
   sed -n '/^Escape <-/,/^ClassChar <-/p' "$grammar"
 } | shasum -a 256 | cut -d ' ' -f 1)
-[ "$actual" = a5561d3530ff3b64827183d9e84dd87c2021cb5d63e91a42dd4bea3b103ba746 ] || { echo "review escape predicates for $grammar" >&2; exit 1; }
+[ "$actual" = da036dd8ea7d86d32bab8ff426b6b2c75ac5c5c73e6891f0184c51675b70ca1a ] || { echo "review escape predicates for $grammar" >&2; exit 1; }

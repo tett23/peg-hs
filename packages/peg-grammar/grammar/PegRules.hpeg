@@ -156,18 +156,18 @@ EscapeUnicode <- Hex6 '}'
               / h:$[0-9a-fA-F]* ('}' ^uclose) (&{ validHex h }) ^uescape { () }
 
 Hex6 <- '0' [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F]
-      / '1' '0' [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F]
+     / '1' '0' [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F]
 
 Hex1to5 <- [0-9a-fA-F] [0-9a-fA-F]? [0-9a-fA-F]? [0-9a-fA-F]? [0-9a-fA-F]?
 
 ClassLit <- '[' (!']') ^emptyclass ClassItem* (']' ^class)
 
-ClassToken <- '[' (!']') (ClassChar ('-' !']' ClassChar)?)* ']'
-
 ClassItem <- s:$(ClassChar ('-' !']' ClassChar)?) (&{ nonEmptyRanges s }) ^range { () }
 
 ClassChar <- Escape
           / ![\]\\\r\n] .
+
+ClassToken <- '[' (!']') (ClassChar ('-' !']' ClassChar)?)* ']'
 
 # ハイライト用の字句規則（ADR 0143） -------------------------------------------------
 CommentTok <- '#' (![\r\n] .)*
@@ -179,15 +179,20 @@ BindingTok <- IdentTok ':' !':'
 
 IdentTok <- $(IdentStartTok IdentCharTok*)
 
-IdentStartTok <- [A-Za-z_] / c:$. &{ isIdentStart (firstChar c) } { () }
+IdentStartTok <- [A-Za-z_]
+              / c:$. &{ isIdentStart (firstChar c) } { () }
 
-IdentCharTok <- [A-Za-z0-9_'] / c:$. &{ isIdentChar (firstChar c) } { () }
+IdentCharTok <- [A-Za-z0-9_']
+             / c:$. &{ isIdentChar (firstChar c) } { () }
 
-DefOp <- '<-' / '::'
+DefOp <- '<-'
+      / '::'
 
 ChoiceOp <- '/'
 
-PrefixOp <- '&' / '!' / '$'
+PrefixOp <- '&'
+         / '!'
+         / '$'
 
 RepeatOp <- [*+?]
 
@@ -246,4 +251,5 @@ HsChar <- '\'' '\\' . (!'\'' .)* ('\'' ^hschar)
        / '\'' . '\''
        / '\'' !'\\'
 
-HsIdent <- [A-Za-z0-9_] IdentChar* / c:$. &{ isIdentChar (firstChar c) && firstChar c /= '\'' } IdentChar* { () }
+HsIdent <- [A-Za-z0-9_] IdentChar*
+        / c:$. &{ isIdentChar (firstChar c) && firstChar c /= '\'' } IdentChar* { () }
