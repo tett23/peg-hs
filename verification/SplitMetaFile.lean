@@ -28,10 +28,14 @@ private def certificate (moduleName : String) (mode : Bool) (window : List Char)
   header ++ (if needsFit then check else "") ++ run ++ (if needsFit then fit else "") ++
     "end PegHs.MetaCertificate." ++ moduleName ++ "\n"
 
+private def verbatimIndex (name : String) : Nat :=
+  if name == "Peg" then 48 else 94
+
 private def pieceTable (name : String) (ranges : Array (Nat × Nat)) : String := Id.run do
+  let v := verbatimIndex name
   let mut lines := #["import InitialWhitespace", "import Verbatim47Data"]
   for i in [:ranges.size] do
-    if i != 47 then
+    if i != v then
       lines := lines.push ("import " ++ name ++ "Item" ++ toString i)
   lines := lines.push "set_option maxRecDepth 20000"
   lines := lines.push "set_option maxHeartbeats 0"
@@ -41,9 +45,9 @@ private def pieceTable (name : String) (ranges : Array (Nat × Nat)) : String :=
       lines := lines.push ("def piece0Rest : List Char := PegHs.MetaCertificate." ++
         name ++ "Item0.piece.tail")
       lines := lines.push "def piece0 : List Char := '%' :: piece0Rest"
-    else if i == 47 then
+    else if i == v then
       lines := lines.push
-        "def piece47 : List Char := ['%', '{'] ++ PegHs.MetaExecution.Verbatim47Data.suffix0 ++ ['\\n', '\\n']"
+        ("def piece" ++ toString v ++ " : List Char := ['%', '{'] ++ PegHs.MetaExecution.Verbatim47Data.suffix0 ++ ['\\n', '\\n']")
     else
       lines := lines.push ("def piece" ++ toString i ++ " : List Char := PegHs.MetaCertificate." ++
         name ++ "Item" ++ toString i ++ ".piece")
@@ -66,38 +70,40 @@ private def pieceTable (name : String) (ranges : Array (Nat × Nat)) : String :=
   lines := lines.push ("end PegHs.MetaPieces." ++ name)
   return String.intercalate "\n" lines.toList ++ "\n"
 
-private def verbatimStepCertificate (grammarName : String) (mode : Bool) : String :=
+private def verbatimStepCertificate (grammarName : String) (mode : Bool) (v : Nat) : String :=
   let modeText := if mode then "true" else "false"
+  let vk := toString v
+  let vn := toString (v + 1)
   String.intercalate "\n" [
     "import VerbatimItem47",
     "import " ++ grammarName ++ "Pieces",
     "open PegHs.EnvironmentEval PegHs.MetaExecution PegHs.MetaPieces." ++ grammarName,
-    "namespace PegHs.MetaStep." ++ grammarName ++ "Step47",
+    "namespace PegHs.MetaStep." ++ grammarName ++ "Step" ++ vk,
     "set_option maxRecDepth 20000",
     "set_option maxHeartbeats 0",
     "theorem step : Derives (context " ++ modeText ++
-      " source) (.call 1 1) suffix47.length {} (.ok suffix48.length {}) := by",
-    "  let rest := suffix48.tail",
-    "  have follows : suffix48 = 'F' :: rest := by rfl",
-    "  have pieceEq : piece47 = verbatimItem47 := rfl",
-    "  have sourceEq : source = pre47 ++ verbatimItem47 ++ ('F' :: rest) := by",
+      " source) (.call 1 1) suffix" ++ vk ++ ".length {} (.ok suffix" ++ vn ++ ".length {}) := by",
+    "  let rest := suffix" ++ vn ++ ".tail",
+    "  have follows : suffix" ++ vn ++ " = 'F' :: rest := by rfl",
+    "  have pieceEq : piece" ++ vk ++ " = verbatimItem47 := rfl",
+    "  have sourceEq : source = pre" ++ vk ++ " ++ verbatimItem47 ++ ('F' :: rest) := by",
     "    calc",
-    "      source = pre47 ++ suffix47 := split47",
-    "      _ = pre47 ++ (piece47 ++ suffix48) := rfl",
-    "      _ = pre47 ++ (verbatimItem47 ++ ('F' :: rest)) := by rw [pieceEq, follows]",
-    "      _ = pre47 ++ verbatimItem47 ++ ('F' :: rest) := by rw [List.append_assoc]",
-    "  have h := invariant1_verbatim_item47 " ++ modeText ++ " pre47 rest",
+    "      source = pre" ++ vk ++ " ++ suffix" ++ vk ++ " := split" ++ vk,
+    "      _ = pre" ++ vk ++ " ++ (piece" ++ vk ++ " ++ suffix" ++ vn ++ ") := rfl",
+    "      _ = pre" ++ vk ++ " ++ (verbatimItem47 ++ ('F' :: rest)) := by rw [pieceEq, follows]",
+    "      _ = pre" ++ vk ++ " ++ verbatimItem47 ++ ('F' :: rest) := by rw [List.append_assoc]",
+    "  have h := invariant1_verbatim_item47 " ++ modeText ++ " pre" ++ vk ++ " rest",
     "  rw [← sourceEq] at h",
-    "  have beginEq : verbatimItem47.length + ('F' :: rest).length = suffix47.length := by",
-    "    rw [suffix47, List.length_append, pieceEq, follows]",
-    "  have endEq : ('F' :: rest).length = suffix48.length := by rw [follows]",
+    "  have beginEq : verbatimItem47.length + ('F' :: rest).length = suffix" ++ vk ++ ".length := by",
+    "    rw [suffix" ++ vk ++ ", List.length_append, pieceEq, follows]",
+    "  have endEq : ('F' :: rest).length = suffix" ++ vn ++ ".length := by rw [follows]",
     "  rw [beginEq, endEq] at h",
     "  exact h",
     "#print axioms step",
-    "end PegHs.MetaStep." ++ grammarName ++ "Step47", ""]
+    "end PegHs.MetaStep." ++ grammarName ++ "Step" ++ vk, ""]
 
 private def stepCertificate (grammarName : String) (mode : Bool) (index rest : Nat) (final : Bool) : String :=
-  if index == 47 then verbatimStepCertificate grammarName mode else
+  if index == verbatimIndex grammarName then verbatimStepCertificate grammarName mode index else
   let modeText := if mode then "true" else "false"
   let item := grammarName ++ "Item" ++ toString index
   let piece := grammarName ++ "Pieces"
@@ -185,7 +191,7 @@ private def chainProof (grammarName : String) (mode : Bool) (count start stop : 
     let i := stop - 1 - j
     let k := toString i
     let next := toString (i + 1)
-    let pieceSimp := if i == 0 || i == 47 then "piece" ++ k
+    let pieceSimp := if i == 0 || i == verbatimIndex grammarName then "piece" ++ k
       else "piece" ++ k ++ ", PegHs.MetaCertificate." ++ grammarName ++
         "Item" ++ k ++ ".piece"
     lines := lines.push ("def ends" ++ k ++ " : List Nat := suffix" ++ next ++
@@ -226,7 +232,8 @@ private def split (name : String) (mode : Bool) (path : String) (outDir : Option
   let source ← IO.FS.readFile ⟨path⟩
   let input := source.toList
   let ctx := context mode input
-  let some (.ok afterWs wsEnv) := runFuel ctx 12000 (.call 0 4) input.length {}
+  let wsRule := if mode then 8 else 4
+  let some (.ok afterWs wsEnv) := runFuel ctx 12000 (.call 0 wsRule) input.length {}
     | throw (IO.userError s!"Ws did not succeed: {path}")
   let mut remaining := afterWs
   let mut env := { wsEnv with resultDepth := 0 }
@@ -283,11 +290,12 @@ private def split (name : String) (mode : Bool) (path : String) (outDir : Option
     unless ranges.size > 0 && ranges[0]!.1 == 349 && input[349]? == some '%' &&
         ranges[ranges.size - 1]!.2 == input.length do
       throw (IO.userError s!"piece boundaries do not cover the file: {path}")
-    let (verbStart, verbEnd) := ranges[47]!
+    let v := verbatimIndex name
+    let (verbStart, verbEnd) := ranges[v]!
     let actualVerb := (input.drop verbStart).take (verbEnd - verbStart)
     let certifiedVerb := ['%', '{'] ++ Verbatim47Data.suffix0 ++ ['\n', '\n']
     unless actualVerb == certifiedVerb do
-      throw (IO.userError s!"verbatim certificate does not match item 47: {path}")
+      throw (IO.userError s!"verbatim certificate does not match item {v}: {path}")
     IO.FS.writeFile ⟨dir ++ "/" ++ name ++ "Pieces.lean"⟩
       (pieceTable name ranges)
     for start in [0:ranges.size] do

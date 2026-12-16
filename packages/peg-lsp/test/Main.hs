@@ -1,6 +1,7 @@
 -- | Tests of the language server (ADR 0035).
 module Main (main) where
 
+import Control.Monad (filterM)
 import Control.Exception (SomeException, evaluate, try)
 import Data.Bits (xor)
 import qualified Data.ByteString as BS
@@ -17,6 +18,7 @@ import qualified Data.Text.Encoding as TE
 import qualified Data.Text.IO as TIO
 import Peg.Grammar (Diagnostic (..), Loc (..))
 import Peg.Grammar.Highlight
+import Peg.Grammar.Import.Files (readLibrary)
 import Imports (importTests)
 import Peg.Grammar.LabelInsertion (insertLabels)
 import Peg.Lsp (runServer)
@@ -24,7 +26,7 @@ import Peg.Lsp.Json
 import Peg.Lsp.Rpc
 import Peg.Lsp.Server
 import System.Directory (doesDirectoryExist, doesPathExist, getTemporaryDirectory, listDirectory, removeFile)
-import System.FilePath (takeExtension, (</>))
+import System.FilePath (takeDirectory, takeExtension, (</>))
 import System.IO (IOMode (..), withBinaryFile)
 import System.Timeout (timeout)
 import Test.Tasty
@@ -151,8 +153,12 @@ main = do
               [t | needle <- ["('y'", "B ^blk", "'c' ^inner"], (t, _) <- codeActionsAt actionGrammar needle, "Add %recover" `T.isPrefixOf` t] @?= []
           ]
       , skippedWithout "../peg-grammar/grammar/Peg.hpeg" "the notation's grammar has no errors in the server" $ do
-          src <- TIO.readFile "../peg-grammar/grammar/Peg.hpeg"
-          [d | (Error, d, _) <- diagnose src] @?= []
+          let file = "../peg-grammar/grammar/Peg.hpeg"
+          src <- TIO.readFile file
+          output <- publishedDiagnostics file [initialize False, open src]
+          let diagnostics = [ds | msg <- output, Just ds <- [member "params" msg >>= member "diagnostics" >>= asArray]]
+          length diagnostics @?= 1
+          [d | ds <- diagnostics, d <- ds, member "severity" d == Just (int 1)] @?= []
       ]
 
 -- ADR 0075: the semantic tokens, hovers and code actions of the rules whose
@@ -518,8 +524,11 @@ incrementalTests grammars =
         "the diagnostics of a change from the grammar to each of its mutants are those of the mutant alone"
         [ testCase f $ do
             src <- TIO.readFile f
-            let diagnosticsOf msgs = [m | m <- session msgs, member "method" m == Just (String "textDocument/publishDiagnostics")]
-                bad = [m | m <- mutants src, drop 1 (diagnosticsOf [initialize False, open src, change m]) /= diagnosticsOf [initialize False, open m]]
+            let differs mutant = do
+                  changed <- publishedDiagnostics f [initialize False, open src, change mutant]
+                  opened <- publishedDiagnostics f [initialize False, open mutant]
+                  pure (drop 1 changed /= opened)
+            bad <- filterM differs (mutants src)
             assertBool (show (length bad) <> " mutants differ, the first:\n" <> concatMap T.unpack (take 1 bad)) (null bad)
         | f <- grammars
         ]
@@ -558,10 +567,27 @@ serveFile name msgs = do
 diagnosticsRecord :: FilePath -> IO Text
 diagnosticsRecord f = do
   src <- TIO.readFile f
-  let diagnosticsOf t = T.concat [renderJson m | m <- session [initialize False, open t], member "method" m == Just (String "textDocument/publishDiagnostics")]
+  let diagnosticsOf t = T.concat . map renderJson <$> publishedDiagnostics f [initialize False, open t]
+  baseline <- diagnosticsOf src
+  mutated <- mapM diagnosticsOf (mutants src)
   pure . T.unlines $
-    diagnosticsOf src
-      : [T.pack (show i) <> " " <> T.pack (showHex (fnv1a (TE.encodeUtf8 (diagnosticsOf m))) "") | (i, m) <- zip [0 :: Int ..] (mutants src)]
+    baseline : [T.pack (show i) <> " " <> T.pack (showHex (fnv1a (TE.encodeUtf8 text)) "") | (i, text) <- zip [0 :: Int ..] mutated]
+
+-- Keep the test URI stable, but service the server's requests from the
+-- fixture directory just as the live server would do for the real URI.
+publishedDiagnostics :: FilePath -> [Value] -> IO [Value]
+publishedDiagnostics file messages = filter isPublished <$> replay initialState messages
+  where
+    isPublished m = member "method" m == Just (String "textDocument/publishDiagnostics")
+    replay _ [] = pure []
+    replay state (message : rest) = do
+      let step = receiveMessage state message
+      files <- mapM load (stepReads step)
+      let loaded = receiveFiles (stepState step) files
+          published = publishPending (stepState loaded)
+      later <- replay (stepState published) rest
+      pure (stepOutput step ++ stepOutput published ++ later)
+    load r = (,) (requestUri r) <$> readLibrary (takeDirectory file) (requestPath r)
 
 -- One character deleted or duplicated, at about 50 positions of a file: the
 -- mutants of the test of the syntax tree with recovery (ADR 0035).

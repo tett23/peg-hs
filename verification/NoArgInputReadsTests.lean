@@ -10,6 +10,7 @@ example (ctx : Inputs) (fuel site remaining : Nat) (left right : Env) :
 example (syntaxMode : Bool) (input : List Char)
     (fuel remaining : Nat) (left right : Env) :
     let ctx := PegHs.MetaExecution.context syntaxMode input
-    status (runFuel ctx fuel (ctx.rules 7) remaining left) =
-      status (runFuel ctx fuel (ctx.rules 7) remaining right) :=
+    let rule := if syntaxMode then 11 else 7
+    status (runFuel ctx fuel (ctx.rules rule) remaining left) =
+      status (runFuel ctx fuel (ctx.rules rule) remaining right) :=
   actual_inlineSp_ignores_env syntaxMode input fuel remaining left right

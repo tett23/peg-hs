@@ -46,7 +46,7 @@ incrementalTests files =
                 failing = [(k, v, d) | (k, v, table) <- zip3 [0 :: Int ..] versions tables, let d = differences v (parseFragments table v), not (null d)]
              in counterexample (concat ["version " <> show k <> " of 0 to " <> show (length versions - 1) <> ":\n" <> show v <> "\nfragments: " <> show (splitFragments v) <> "\n" <> unlines d | (k, v, d) <- take 1 failing]) (null failing)
     , testCase "a change of one character inside a rule parses one or two fragments" $ do
-        src <- TIO.readFile "grammar/Peg.hpeg"
+        src <- TIO.readFile "grammar/PegRules.hpeg"
         let p0 = parseFragments noFragments src
             edit = T.replace "Ident ':' !':'" "Ident ':' !':' " src
             p1 = parseFragments (parsedFragments p0) edit

@@ -12,30 +12,30 @@ private def afterCapture (input xs : List Char) (env : Env) : Env :=
 private theorem beforeClose (mode : Bool) (pre xs : List Char) (env : Env) (r : Reply)
     (last : let input := pre ++ '%' :: '{' :: xs
       Derives (context mode input)
-        (.label "verbatim" (some "unterminated %{ block") (.terminal (if mode then 12 else 11)))
+        (.label "verbatim" (some "unterminated %{ block") (.terminal (if mode then 15 else 11)))
         (verbatimRest xs).length (afterCapture input xs env) r) :
     let input := pre ++ '%' :: '{' :: xs
-    Derives (context mode input) ((context mode input).rules 11) (xs.length + 2) env r := by
+    Derives (context mode input) ((context mode input).rules (if mode then 15 else 11)) (xs.length + 2) env r := by
   dsimp only at last ⊢
   let input := pre ++ '%' :: '{' :: xs
   let ctx := context mode input
   let cleared := {env with resultDepth := 0}
   let loc := (cleared.put "l" (matchedText input xs.length xs.length)).putDepth "l" 0
   have src : ctx.input = input := by cases mode <;> rfl
-  have openTerm : ctx.terms (if mode then 9 else 8) = some (.lit ['%', '{']) := by cases mode <;> rfl
+  have openTerm : ctx.terms (if mode then 12 else 8) = some (.lit ['%', '{']) := by cases mode <;> rfl
   have oracle := invariant1_oracle_suffix (.lit ['%', '{']) pre ('%' :: '{' :: xs)
   simp [matchTerm, matchLiteral] at oracle
-  have opening : runFuel ctx 1 (.terminal (if mode then 9 else 8)) (xs.length + 2) env =
+  have opening : runFuel ctx 1 (.terminal (if mode then 12 else 8)) (xs.length + 2) env =
       some (.ok xs.length cleared) := by
     simp [runFuel, openTerm, src, input, oracle, cleared, show xs.length < xs.length + 2 by omega]
-  have here : ctx.rules 3 = .eps := by cases mode <;> rfl
-  have entered : ctx.hooks.enterCall 11 cleared = some cleared := by cases mode <;> rfl
-  have pos : Derives ctx (ctx.rules 3) xs.length cleared (.ok xs.length cleared) := by
+  have here : ctx.rules (if mode then 7 else 3) = .eps := by cases mode <;> rfl
+  have entered : ctx.hooks.enterCall (if mode then 14 else 11) cleared = some cleared := by cases mode <;> rfl
+  have pos : Derives ctx (ctx.rules (if mode then 7 else 3)) xs.length cleared (.ok xs.length cleared) := by
     rw [here]; exact .eps
-  have atPos : Derives ctx (.call 11 3) xs.length cleared (.ok xs.length cleared) := by
+  have atPos : Derives ctx (.call (if mode then 14 else 11) (if mode then 7 else 3)) xs.length cleared (.ok xs.length cleared) := by
     have h := Derives.call entered pos
     cases mode <;> exact h
-  have boundLoc : Derives ctx (.bind 3 "l" (.call 11 3)) xs.length cleared (.ok xs.length loc) := by
+  have boundLoc : Derives ctx (.bind 3 "l" (.call (if mode then 14 else 11) (if mode then 7 else 3))) xs.length cleared (.ok xs.length loc) := by
     have h := Derives.bind (site := 3) (name := "l") atPos
     cases mode <;> exact h
   have scanned := invariant1_verbatim_scan mode (pre ++ ['%', '{']) xs loc
@@ -51,7 +51,7 @@ private theorem beforeClose (mode : Bool) (pre xs : List Char) (env : Env) (r : 
 theorem invariant2_unterminated_verbatim (mode : Bool) (pre xs : List Char) (env : Env)
     (missing : verbatimRest xs = []) :
     let input := pre ++ '%' :: '{' :: xs
-    Derives (context mode input) ((context mode input).rules 11) (xs.length + 2) env
+    Derives (context mode input) ((context mode input).rules (if mode then 15 else 11)) (xs.length + 2) env
       (.throwLabel 0 "verbatim" (some "unterminated %{ block")) := by
   apply beforeClose
   dsimp only
@@ -126,12 +126,12 @@ theorem invariant1_verbatim_rest_append (xs tail extra : List Char)
 theorem invariant1_closed_verbatim_call (mode : Bool) (pre xs tail : List Char) (env : Env)
     (closed : verbatimRest xs = '}' :: '%' :: tail) :
     let input := pre ++ '%' :: '{' :: xs
-    Derives (context mode input) (.call 4 11) (xs.length + 2) env
+    Derives (context mode input) (.call (if mode then 7 else 4) (if mode then 15 else 11)) (xs.length + 2) env
       (.ok tail.length {env with resultDepth := 0}) := by
   let input := pre ++ '%' :: '{' :: xs
   let ctx := context mode input
   let captured := afterCapture input xs env
-  have found : ctx.terms (if mode then 12 else 11) = some (.lit ['}', '%']) := by cases mode <;> rfl
+  have found : ctx.terms (if mode then 15 else 11) = some (.lit ['}', '%']) := by cases mode <;> rfl
   obtain ⟨consumed, eq⟩ := verbatim_rest_suffix xs
   rw [closed] at eq
   have src : ctx.input = ((pre ++ ['%', '{']) ++ consumed) ++ ('}' :: '%' :: tail) := by
@@ -140,25 +140,31 @@ theorem invariant1_closed_verbatim_call (mode : Bool) (pre xs tail : List Char) 
   have oracle := invariant1_oracle_at_cursor (term := .lit ['}', '%']) src
     (remaining := ('}' :: '%' :: tail).length) rfl
   simp [matchTerm, matchLiteral] at oracle
-  have ending : runFuel ctx 1 (.terminal (if mode then 12 else 11)) (verbatimRest xs).length captured =
+  have ending : runFuel ctx 1 (.terminal (if mode then 15 else 11)) (verbatimRest xs).length captured =
       some (.ok tail.length {captured with resultDepth := 0}) := by
     simp [closed, runFuel, found, oracle, show tail.length < tail.length + 1 + 1 by omega]
   have done := beforeClose mode pre xs env _ (Derives.label
     (name := "verbatim") (msg := some "unterminated %{ block") (invariant1_runFuel_sound ending))
-  have entered : ctx.hooks.enterCall 4 env = some env := by cases mode <;> rfl
-  have called := Derives.call (rule := 11) entered done
+  have entered : ctx.hooks.enterCall (if mode then 7 else 4) env = some env := by cases mode <;> rfl
+  have called := Derives.call (rule := if mode then 15 else 11) entered done
   cases mode <;> exact called
 
 theorem invariant1_verbatim_top_item (mode : Bool) (pre xs tail : List Char) (rest : Nat)
     (closed : verbatimRest xs = '}' :: '%' :: tail)
-    (ws : Derives (context mode (pre ++ '%' :: '{' :: xs)) (.call 3 4) tail.length {} (.ok rest {})) :
+    (ws : Derives (context mode (pre ++ '%' :: '{' :: xs)) (.call 3 (if mode then 8 else 4)) tail.length {} (.ok rest {})) :
     Derives (context mode (pre ++ '%' :: '{' :: xs)) (.call 1 1) (xs.length + 2) {} (.ok rest {}) := by
   let ctx := context mode (pre ++ '%' :: '{' :: xs)
   have verb := invariant1_closed_verbatim_call mode pre xs tail {} closed
-  have shape : ctx.rules 2 = .alt (.call 4 11) (.alt (.call 5 12) (.call 6 13)) := by cases mode <;> rfl
-  have child : Derives ctx (ctx.rules 2) (xs.length + 2) {} (.ok tail.length {}) := by
-    rw [shape]; exact .altLeft verb (by intro h; cases h)
-  have top : Derives ctx (.call 2 2) (xs.length + 2) {} (.ok tail.length {}) := by
+  have shape : ctx.rules (if mode then 6 else 2) =
+      if mode then .alt (.call 7 15) (.alt (.call 8 16) (.call 9 17))
+      else .alt (.call 4 11) (.alt (.call 5 12) (.call 6 13)) := by
+    cases mode <;> rfl
+  have child : Derives ctx (ctx.rules (if mode then 6 else 2)) (xs.length + 2) {} (.ok tail.length {}) := by
+    rw [shape]
+    cases mode with
+    | false => exact .altLeft verb (by intro h; cases h)
+    | true => exact .altLeft verb (by intro h; cases h)
+  have top : Derives ctx (.call 2 (if mode then 6 else 2)) (xs.length + 2) {} (.ok tail.length {}) := by
     have entered : ctx.hooks.enterCall 2 {} = some {} := by cases mode <;> rfl
     have h := Derives.call entered child
     cases mode <;> exact h

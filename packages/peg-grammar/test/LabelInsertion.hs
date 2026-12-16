@@ -16,6 +16,7 @@ import Labels (genGrammar, grammar, indirect, inputs, preciseSnippets, run, safe
 import Peg.Grammar
 import Peg.Grammar.Check (check)
 import Peg.Grammar.Format (formatGrammar)
+import Peg.Grammar.Import.Files (readImports)
 import Peg.Grammar.LabelInsertion
 import Peg.Grammar.Lint (LintWarning (..), lintGrammar)
 import Peg.Grammar.Parser (parseGrammar)
@@ -126,8 +127,8 @@ labelInsertionTests files =
           , testCase "a grammar with an error inserts nothing" $
               fmap fst (insertLabels [] (grammar ["S :: ()", "S <- 'a' Missing { () }"])) @?= Left [Diagnostic (Loc 0 3 10) "undefined rule Missing"]
           , testCase "the grammars of the repository: inserting succeeds, and again inserts nothing" $ do
-              rs <- mapM (\f -> (,) f . twice <$> TIO.readFile f) files
-              [(f, r) | (f, r) <- rs, r /= Right []] @?= []
+              rs <- mapM (\f -> (,) f <$> twice f) files
+              [(f, r) | (f, Just r) <- rs, r /= Right []] @?= []
           ]
       ]
         ++ chunkedProperty "the text changes only by the labels inserted" 300 (\part ->
@@ -169,9 +170,19 @@ labelInsertionTests files =
         )
     )
   where
-    twice src = case insertLabels [] src of
-      Left ds -> Left ds
-      Right (_, out) -> fmap fst (insertLabels [] out)
+    twice file = do
+      src <- TIO.readFile file
+      case parseGrammar src of
+        Left ds -> pure (Just (Left ds))
+        Right g
+          -- A label is inserted into a root, where its imported rules are known.
+          | Just _ <- grammarLibrary g -> pure Nothing
+          | otherwise -> do
+              imports <- readImports file g
+              pure . Just $ do
+                libraries <- imports
+                (_, out) <- insertLabelsWithImports libraries [] src
+                fst <$> insertLabelsWithImports libraries [] out
     showInsertion i =
       let Loc _ l c = insertionStart i
           Loc _ l' c' = insertionEnd i

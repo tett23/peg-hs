@@ -53,6 +53,8 @@ jobs:
           node-version: lts/*
       - name: Test the decision of the changes
         run: node --test scripts/ci-changes.test.mjs
+      - name: Check that both self-hosted grammars are maintained sources
+        run: sh scripts/check-self-hosted-layout.sh
       # Only the table of WHATWG is committed under conformance/data/ (ADR
       # 0123).
       - name: Test that the data of the conformance tests is not committed

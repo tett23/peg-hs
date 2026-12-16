@@ -12,7 +12,8 @@ import qualified Data.Text as T
 import qualified Data.Text.IO as TIO
 import Peg.Codegen (defaultOptions, generateWithWarnings, generationModule)
 import Peg.Grammar (Diagnostic (..), Loc (..))
-import Peg.Grammar.Parser (parseTops)
+import Peg.Grammar.Import.Files (readImports)
+import Peg.Grammar.Parser (parseGrammar, parseTops)
 import System.Exit (die)
 
 main :: IO ()
@@ -75,8 +76,12 @@ main = do
     check "ADR 0097 I1, I2: blank or nonblank argument"
       (anyDiagnostic "expected an argument" (argument space) && isRight (argument (space <> "x" <> space)))
   forM_ ["Peg.hpeg", "PegSyntax.hpeg"] $ \file -> do
-    src <- TIO.readFile ("packages/peg-grammar/grammar/" ++ file)
-    check ("ADR 0097 I1: self-hosted grammar " ++ file) (isRight (parseTops src) && isRight (generate src))
+    let path = "packages/peg-grammar/grammar/" ++ file
+    src <- TIO.readFile path
+    parsed <- either (die . show) pure (parseGrammar src)
+    libraries <- readImports path parsed >>= either (die . show) pure
+    let result = generateWithWarnings defaultOptions Nothing libraries src >>= generationModule
+    check ("ADR 0097 I1: self-hosted grammar " ++ file) (isRight (parseTops src) && isRight result)
 
 anyDiagnostic :: T.Text -> Either [Diagnostic] a -> Bool
 anyDiagnostic needle = either (any (T.isInfixOf needle . diagMessage)) (const False)

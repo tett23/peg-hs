@@ -1,6 +1,6 @@
 # ADR 0132: 記法の開始規則と最上位の項目を根の文法に置く
 
-Status: accepted-pending
+Status: accepted
 
 ## 文脈
 

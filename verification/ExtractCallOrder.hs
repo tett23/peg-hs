@@ -8,9 +8,8 @@ import Data.List (intercalate)
 import qualified Data.Map.Strict as M
 import qualified Data.Set as S
 import Data.Text (Text)
-import qualified Data.Text.IO as TIO
+import Metagrammar (readGrammar)
 import Peg.Grammar
-import Peg.Grammar.Parser (parseGrammar)
 import System.Environment (getArgs)
 import System.Exit (die)
 
@@ -63,8 +62,8 @@ emit index g = do
   let rs = grammarRules g
       names = M.fromList (zip (map ruleName rs) [0..])
       count = length rs
-  when (not (null (grammarImports g)) || any (not . null . ruleTemplateParams) rs)
-    (Left "expand libraries and templates before certifying a metagrammar")
+  when (any (not . null . ruleTemplateParams) rs)
+    (Left "expand templates before certifying a metagrammar")
   when (count /= M.size names || count == 0) (Left "duplicate or empty rules")
   let projections known = traverse (project names known . map altItems . ruleAlts) rs
       empties known = S.fromList . map fst . filter (nullable . snd) . zip [0..] <$> projections known
@@ -101,6 +100,5 @@ main = do
   when (null paths) (die "pass the actual metagrammar files")
   putStrLn "import CallOrder\nopen PegHs.CallOrder\nset_option maxRecDepth 16384\nset_option maxHeartbeats 12000000"
   forM_ (zip [1..] paths) $ \(index, path) -> do
-    src <- TIO.readFile path
-    either (die . ((path ++ ": ") ++)) (mapM_ putStrLn) $
-      either (Left . show) Right (parseGrammar src) >>= emit index
+    grammar <- readGrammar path
+    either (die . ((path ++ ": ") ++)) (mapM_ putStrLn) (emit index grammar)

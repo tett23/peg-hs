@@ -14,7 +14,7 @@
 #    (capture, predicate, withCol, getOffset, spanFrom) are translated by
 #    ExtractRuntimeCore.hs, as the rest of the runtime.
 # 3. SelfHosted.hs is translated (translate-selfhosted.hints): its 59 rules,
-#    the functions of its header, and the functions of Peg.Grammar.Assemble
+#    the functions of Peg.Grammar.SelfHostedSupport, and those of Peg.Grammar.Assemble
 #    from the translation of check-translate-assemble.sh.
 #
 # Mutants: four changes of SelfHosted.hs outside the translator's subset (a
@@ -81,15 +81,20 @@ compile "$PWD/verification/SelfHostedTranslatedProof.lean"
 
 # 4. Mutants.
 source=packages/peg-grammar/src/Peg/Grammar/SelfHosted.hs
-mutant() {
+mutant_file() {
+  target_rel=$1
+  src_file=$2
   rm -rf "$work/mutant"
   mkdir -p "$work/mutant"
   cp -R packages/peg-grammar packages/peg-runtime "$work/mutant/"
-  sed "$1" "$source" > "$work/mutant/peg-grammar/src/Peg/Grammar/SelfHosted.hs"
-  if cmp -s "$source" "$work/mutant/peg-grammar/src/Peg/Grammar/SelfHosted.hs"; then
-    echo "the mutant $2 changes nothing" >&2
+  sed "$3" "$src_file" > "$work/mutant/$target_rel"
+  if cmp -s "$src_file" "$work/mutant/$target_rel"; then
+    echo "the mutant $4 changes nothing" >&2
     exit 1
   fi
+}
+mutant() {
+  mutant_file peg-grammar/src/Peg/Grammar/SelfHosted.hs "$source" "$1" "$2"
 }
 rejected=0
 untranslated() {
@@ -107,7 +112,9 @@ mutant "/^peg'rule'File =\$/,/^\$/s/PegPrelude.pure peg'v0\$/PegPrelude.pure (fs
 untranslated 'a tuple section' 'unsupported: a tuple section'
 mutant "/^peg'rule'File =\$/,/^\$/s/PegRt.notP (PegRt.anyChar)/PegRt.notP (PegRt.voidP PegRt.anyChar)/" runtime
 untranslated 'a runtime function outside its table' 'Peg.Runtime.Internal.voidP outside the runtime table'
-mutant "s/^firstChar = T.foldr const ' '\$/firstChar = T.foldl (flip const) ' '/" library
+mutant_file peg-grammar/src/Peg/Grammar/SelfHostedSupport.hs \
+  packages/peg-grammar/src/Peg/Grammar/SelfHostedSupport.hs \
+  "s/^firstChar = T.foldr const ' '\$/firstChar = T.foldl (flip const) ' '/" library
 untranslated 'a library function outside its table' 'unsupported: the name Data.Text.foldl'
 # root ADR 0142 I6: the type of the values of a repetition table comes from
 # the one repetition that uses it.

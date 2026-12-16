@@ -22,7 +22,7 @@ theorem invariant1_top_items_to_loop {ctx : Inputs} {n rest : Nat} {env final : 
 
 theorem invariant1_file_from_top_items (mode : Bool) (input : List Char)
     {afterWs : Nat} {wsEnv finalEnv : Env}
-    (ws : Derives (context mode input) (.call 0 4) input.length {}
+    (ws : Derives (context mode input) (.call 0 (if mode then 8 else 4)) input.length {}
       (.ok afterWs wsEnv))
     (items : TopItems (context mode input) afterWs
       { wsEnv with resultDepth := 0 } 0 finalEnv)
@@ -30,7 +30,7 @@ theorem invariant1_file_from_top_items (mode : Bool) (input : List Char)
     FileResult mode input (.ok 0 finalEnv) := by
   let ctx := context mode input
   have shape : ctx.rules (startRule mode) =
-      .seq (.call 0 4) (.seq (.star (.call 1 1))
+      .seq (.call 0 (if mode then 8 else 4)) (.seq (.star (.call 1 1))
         (.label "top" (some "expected a rule, a directive or %{ ... }%")
           (.notAhead (.terminal 0)))) := by
     cases mode <;> rfl

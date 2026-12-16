@@ -150,6 +150,11 @@ A grammar that has `%module` (a root grammar) can write `%import path`, one on e
 
 Passing a library to `peg-hs gen` is an error `missing %module directive`, as before.
 
+The self-hosted parsers use an import in each of `Peg.hpeg` and `PegSyntax.hpeg`
+to share the rules in `PegRules.hpeg` ([root ADR 0125](adr/0125-write-the-syntax-tree-variant-in-hpeg.md)).
+Each root defines its own `TopItem` and the identical `File` rule that calls it ([root ADR 0132](adr/0132-keep-file-and-topitem-in-the-root-grammars.md)).
+The syntax-tree root also defines the error recovery rules.
+
 ### Generation in the build
 
 Instead of generating with the command and committing, a module can also be generated from a grammar in the build of the user's cabal package ([ADR 0085](adr/0085-generate-modules-in-the-build-with-setup-hooks.md)).
