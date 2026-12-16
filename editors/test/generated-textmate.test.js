@@ -54,15 +54,26 @@ async function withGrammar(rules, input, check) {
   }
 }
 
-const categories = new Map([
-  ['keyword.control.fixture', 'keyword'],
-  ['comment.fixture', 'comment'],
-  ['string.quoted.fixture', 'string'],
-  ['punctuation.fixture', 'punctuation'],
-  ['meta.embedded.haskell', 'embed:haskell'],
-]);
+const pegHpeg = new URL('../../packages/peg-grammar/grammar/Peg.hpeg', import.meta.url);
 
-function ranges(grammar, input) {
+function categoriesFor(language) {
+  return new Map([
+    ['keyword.control.' + language, 'keyword'],
+    ['comment.' + language, 'comment'],
+    ['string.quoted.' + language, 'string'],
+    ['constant.numeric.' + language, 'number'],
+    ['constant.language.' + language, 'constant'],
+    ['keyword.operator.' + language, 'operator'],
+    ['punctuation.' + language, 'punctuation'],
+    ['entity.name.type.' + language, 'type'],
+    ['entity.name.function.' + language, 'function'],
+    ['variable.' + language, 'variable'],
+    ['meta.embedded.haskell', 'embed:haskell'],
+  ]);
+}
+
+function ranges(grammar, input, language = 'fixture') {
+  const categories = categoriesFor(language);
   let state = textmate.INITIAL;
   let offset = 0;
   const lines = input.split('\n');
@@ -198,5 +209,73 @@ test('a multiline embedded body that can consume its own delimiter is rejected',
       assert.equal(tm.status, 1);
       assert.match(tm.stderr, /error: Code: .*closing delimiter/);
     });
+  }
+});
+
+test('root ADR 0143 I3, I4, A2: Peg.hpeg TextMate grammar matches --format ranges on boundaries and itself', { skip }, async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'peg-highlight-self-'));
+  try {
+    const grammarPath = join(directory, 'hpeg.tmLanguage.json');
+    const tm = spawnSync(peg, ['highlight', pegHpeg.pathname, '--name', 'hpeg', '--format', 'textmate', '-o', grammarPath], {
+      cwd: directory,
+      encoding: 'utf8',
+    });
+    assert.equal(tm.status, 0, tm.stderr);
+    const generated = readFileSync(grammarPath, 'utf8');
+    const registry = new textmate.Registry({
+      onigLib: Promise.resolve({
+        createOnigScanner: (patterns) => new oniguruma.OnigScanner(patterns),
+        createOnigString: (value) => new oniguruma.OnigString(value),
+      }),
+      loadGrammar: async (scopeName) => {
+        if (scopeName === 'source.hpeg') return textmate.parseRawGrammar(generated, 'hpeg.tmLanguage.json');
+        if (scopeName === 'source.haskell') {
+          return { scopeName, patterns: [{ match: '\\bcase\\b', name: 'keyword.control.haskell' }] };
+        }
+        return null;
+      },
+    });
+    const grammar = await registry.loadGrammar('source.hpeg');
+
+    const checkInput = (label, input) => {
+      const inputPath = join(directory, 'input.txt');
+      writeFileSync(inputPath, input);
+      const ref = spawnSync(peg, ['highlight', pegHpeg.pathname, '--format', 'ranges', '--input', inputPath], {
+        cwd: directory,
+        encoding: 'utf8',
+      });
+      assert.equal(ref.status, 0, ref.stderr);
+      assert.equal(ranges(grammar, input, 'hpeg'), ref.stdout, label);
+    };
+
+    const mergeAdjacent = (output) => {
+      const merged = [];
+      for (const line of output.split('\n').filter(Boolean)) {
+        const [s, e, cat] = line.split(' ');
+        const start = Number(s);
+        const end = Number(e);
+        const prev = merged.at(-1);
+        if (prev && prev.end === start && prev.cat === cat) prev.end = end;
+        else merged.push({ start, end, cat });
+      }
+      return merged.map(({ start, end, cat }) => `${start} ${end} ${cat}\n`).join('');
+    };
+
+    checkInput('unicode escape', "A <- '\\u{41}'");
+    checkInput('invalid escape', "A <- '\\q'");
+    checkInput('character class', 'A <- [a-z]');
+    checkInput('unterminated literal', "A <- 'abc");
+    checkInput('unterminated class', 'A <- [a-z');
+    checkInput('nested braces and string in Action', 'A <- { case x of { "}" -> 1 } }');
+
+    const selfSrc = readFileSync(pegHpeg, 'utf8');
+    const selfRef = spawnSync(peg, ['highlight', pegHpeg.pathname, '--format', 'ranges', '--input', pegHpeg.pathname], {
+      cwd: directory,
+      encoding: 'utf8',
+    });
+    assert.equal(selfRef.status, 0, selfRef.stderr);
+    assert.equal(ranges(grammar, selfSrc, 'hpeg'), mergeAdjacent(selfRef.stdout), 'Peg.hpeg itself');
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
   }
 });

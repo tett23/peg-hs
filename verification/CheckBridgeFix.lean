@@ -851,14 +851,16 @@ theorem start_e (g : CheckGroups.Grammar) (ty : String → String) (fr : CheckGr
 theorem roots_e (g : CheckGroups.Grammar) (ty : String → String) :
     CheckTranslated.checkRules.roots_321 (eGrammar g ty) = CheckGroups.roots g := by
   unfold CheckTranslated.checkRules.roots_321 CheckGroups.roots
-  have h := concatMap_single (fun p : CheckTranslated.Located String × CheckTranslated.Located String =>
+  have h1 := concatMap_single (fun p : CheckTranslated.Located String × CheckTranslated.Located String =>
     CheckTranslated.Located.unLoc p.2) (g.recovers.map ePair)
-  simp only [List.map_map] at h
+  have h2 := concatMap_single (fun p : CheckTranslated.Located String × CheckTranslated.HighlightClass =>
+    CheckTranslated.Located.unLoc p.1) (g.highlights.map eHighlight)
+  simp only [List.map_map] at h1 h2
   show HsList.append ((g.entries.map eLocated).map CheckTranslated.Located.unLoc)
-    (HsList.concatMap _ (g.recovers.map ePair)) = _
-  rw [h, List.map_map]
-  simp only [HsList.append]
-  congr 1
+    (HsList.append (HsList.concatMap _ (g.recovers.map ePair)) (HsList.concatMap _ (g.highlights.map eHighlight))) = _
+  rw [h1, h2, List.map_map]
+  simp only [HsList.append, List.append_assoc]
+  rfl
 
 /-- The fuel from which the translated `reachable` agrees with the model. -/
 def reachBound (g : CheckGroups.Grammar) (fr : CheckGroups.Rule) : Nat :=

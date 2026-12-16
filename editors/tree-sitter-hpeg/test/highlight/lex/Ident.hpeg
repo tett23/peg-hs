@@ -2,4 +2,4 @@
 %library
 
 Ident <- [a-z]+
-# <- @function
+# <- @variable

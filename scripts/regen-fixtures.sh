@@ -130,6 +130,11 @@ if [ -d conformance/json ]; then
   )
 fi
 
+# Editor grammars generated from Peg.hpeg (ADR 0124, ADR 0143).
+"$peg" highlight packages/peg-grammar/grammar/Peg.hpeg --name hpeg --format textmate -o editors/textmate/hpeg.tmLanguage.json
+cp editors/textmate/hpeg.tmLanguage.json editors/vscode/syntaxes/hpeg.tmLanguage.json
+"$peg" highlight packages/peg-grammar/grammar/Peg.hpeg --name hpeg --format tree-sitter -o editors/tree-sitter-hpeg
+
 # The sources that peg-hs parse compiles (ADR 0036).
 python3 scripts/embed-runtime.py
 

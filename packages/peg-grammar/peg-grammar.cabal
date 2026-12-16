@@ -82,6 +82,7 @@ test-suite peg-grammar-test
   other-modules:
     ExpectMessage
     Format
+    HighlightTests
     Incremental
     Interpret
     InterpretJson

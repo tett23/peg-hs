@@ -1025,7 +1025,8 @@ def entryErrors (g : Grammar) (firstRule : Rule) : List Diagnostic :=
     if ((g.entries.take k).map Prod.snd).contains n then [diag l ("the rule " ++ n ++ " is named in %entry twice")]
     else []
 
-def roots (g : Grammar) : List String := g.entries.map Prod.snd ++ g.recovers.map (fun p => p.2.2)
+def roots (g : Grammar) : List String :=
+  g.entries.map Prod.snd ++ g.recovers.map (fun p => p.2.2) ++ g.highlights.map Prod.snd
 
 -- The names that `reach` may mark: the start, the roots and the callees.
 def reachUniverse (g : Grammar) (firstRule : Rule) : List String :=

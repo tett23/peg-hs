@@ -853,15 +853,14 @@ An editor gets four tools for grammars: the language server, lint, formatting an
 The settings below set up all four, and format a grammar on every save by default, since `fmt` has only one style ([ADR 0069](docs/adr/0069-richer-highlighting-and-format-on-save.md)).
 
 A grammar can record rule categories with [`%highlight`](docs/syntax.en.md#directives).
-Run `peg-hs highlight Language.hpeg --format textmate` to generate `language.tmLanguage.json`. Use `--format ranges --input FILE` to inspect the reference ranges in UTF-8 bytes.
-[ADR 0124](docs/adr/0124-generate-highlighting-definitions.md) describes how those annotations feed editor definitions.
+Run `peg-hs highlight Language.hpeg --format textmate` to generate `language.tmLanguage.json`, or `--format tree-sitter` to generate a lexical tree-sitter grammar directory. Use `--format ranges --input FILE` to inspect the reference ranges in UTF-8 bytes.
+[ADR 0124](docs/adr/0124-generate-highlighting-definitions.md) and [ADR 0143](docs/adr/0143-extend-highlighting-for-self-hosted-grammar.md) describe how those annotations feed editor definitions.
 
-`editors/` has grammars for syntax highlighting and a VS Code extension ([ADR 0034](docs/adr/0034-syntax-highlighting.md)).
+`editors/` has the TextMate and lexical tree-sitter grammars generated from `packages/peg-grammar/grammar/Peg.hpeg`, and a VS Code extension ([ADR 0034](docs/adr/0034-syntax-highlighting.md), [ADR 0124](docs/adr/0124-generate-highlighting-definitions.md)).
 The TextMate and tree-sitter grammars are also in the releases: `peg-hs-editors-<version>.tar.gz` on [Releases](https://github.com/tett23/peg-hs/releases), and `editors/` in the archive of the executable. The tree-sitter grammar there has its generated parser, so Neovim and Helix build it without the tree-sitter CLI. In the settings below, `/path/to/peg-hs/editors/tree-sitter-hpeg` can be the `tree-sitter-hpeg/` of an extracted archive ([ADR 0073](docs/adr/0073-editor-grammars-in-releases.md)).
-Besides rules, literals and operators, they color brackets, the braces of actions, the delimiters of bindings and template arguments, and the arguments of directives by what they name: a rule, a label, the module or an extension ([ADR 0069](docs/adr/0069-richer-highlighting-and-format-on-save.md)).
-Constructor names (`@Add`) and the classes of `%deriving` are colored as constructors and types ([ADR 0075](docs/adr/0075-generated-types-for-rules-without-actions.md)).
-The Haskell of a grammar (verbatim blocks, types, actions, semantic predicates, arguments) is highlighted by the editor's Haskell grammar.
-The tree-sitter grammar also has queries for folds, indents and locals: a rule folds with its type annotation, and an alternative on a new line is indented to the `<-` of its definition, as `fmt` lays it out.
+They color comments, directives, literals, character classes, identifiers, bindings, operators, labels, constructors, punctuation, and the Haskell inside verbatim blocks and actions (`embed haskell`).
+The Haskell of a grammar (verbatim blocks and actions) is highlighted by the editor's Haskell grammar.
+The tree-sitter grammar is lexical, so it does not include folds, indents or locals queries.
 
 The language server `peg-hs lsp` reports the errors and warnings of `gen` and `lint` as a grammar is edited, and formats it with `fmt`.
 It also provides semantic tokens, go to definition, find references, hover and document symbols.
@@ -1001,7 +1000,7 @@ require('nvim-treesitter.parsers').get_parser_configs().hpeg = {
 ### Helix (unchecked)
 
 Add the language, the grammar and the language server to `languages.toml`, and run `hx --grammar build`.
-Copy the queries `highlights.scm`, `injections.scm` and `locals.scm` to `runtime/queries/hpeg/`; `folds.scm` and `indents.scm` are written for Neovim.
+Copy the queries `highlights.scm` and `injections.scm` to `runtime/queries/hpeg/`.
 With `auto-format = true`, Helix formats a grammar with the language server on every save.
 Formatting on save is one of the things to check by hand in Helix ([ADR 0044](docs/adr/0044-release-v0-1-0.md)).
 

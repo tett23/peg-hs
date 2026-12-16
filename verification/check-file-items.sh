@@ -27,7 +27,7 @@ for source in "$item_work"/PegItem*.lean "$item_work"/SyntaxItem*.lean \
     -o "${source%.lean}.olean" "$source"
   item_count=$((item_count + 1))
 done
-[ "$item_count" -eq 532 ]
+[ "$item_count" -eq 640 ]
 
 for grammar in Peg Syntax SyntaxAsPeg; do
   lean -DwarningAsError=true -R "$item_work" \
@@ -42,10 +42,10 @@ for source in "$item_work"/PegStep*.lean "$item_work"/SyntaxStep*.lean \
     -o "${source%.lean}.olean" "$source"
   step_count=$((step_count + 1))
 done
-[ "$step_count" -eq 535 ]
+[ "$step_count" -eq 643 ]
 
 for grammar in Peg Syntax SyntaxAsPeg; do
-  case "$grammar" in Peg) total=143;; Syntax|SyntaxAsPeg) total=196;; esac
+  case "$grammar" in Peg) total=179;; Syntax|SyntaxAsPeg) total=232;; esac
   start=$(( ((total - 1) / 20) * 20 ))
   while [ "$start" -ge 0 ]; do
     lean -DwarningAsError=true -R "$item_work" \

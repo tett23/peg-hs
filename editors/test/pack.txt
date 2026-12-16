@@ -3,11 +3,8 @@ README.md
 textmate/hpeg.tmLanguage.json
 tree-sitter-hpeg/grammar.js
 tree-sitter-hpeg/package.json
-tree-sitter-hpeg/queries/folds.scm
 tree-sitter-hpeg/queries/highlights.scm
-tree-sitter-hpeg/queries/indents.scm
 tree-sitter-hpeg/queries/injections.scm
-tree-sitter-hpeg/queries/locals.scm
 tree-sitter-hpeg/src/grammar.json
 tree-sitter-hpeg/src/node-types.json
 tree-sitter-hpeg/src/parser.c

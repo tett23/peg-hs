@@ -1,239 +1,232 @@
-1:1-40 "# Every token of the table of ADR 0034." comment.line.number-sign.hpeg
-2:1-8 "%module" keyword.other.directive.hpeg
+1:1-40 "# Every token of the table of ADR 0034." comment.hpeg
+2:1-8 "%module" keyword.control.hpeg
 2:8-9 " "
-2:9-23 "Example.Sample" entity.name.namespace.hpeg
+2:9-16 "Example" variable.hpeg
+2:16-17 "." constant.language.hpeg
+2:17-23 "Sample" variable.hpeg
 2:23-24 " "
-2:24-36 "# the module" comment.line.number-sign.hpeg
-3:1-8 "%syntax" keyword.other.directive.hpeg
-4:1-10 "%language" keyword.other.directive.hpeg
+2:24-36 "# the module" comment.hpeg
+3:1-8 "%syntax" keyword.control.hpeg
+4:1-10 "%language" keyword.control.hpeg
 4:10-11 " "
-4:11-28 "OverloadedStrings" constant.language.extension.hpeg
-4:28-29 "," punctuation.separator.comma.hpeg
+4:11-28 "OverloadedStrings" variable.hpeg
+4:28-29 "," punctuation.hpeg
 4:29-30 " "
-4:30-40 "LambdaCase" constant.language.extension.hpeg
-5:1-7 "%entry" keyword.other.directive.hpeg
+4:30-40 "LambdaCase" variable.hpeg
+5:1-7 "%entry" keyword.control.hpeg
 5:7-8 " "
-5:8-12 "List" variable.other.rule.directive.hpeg
-6:1-9 "%recover" keyword.other.directive.hpeg
+5:8-12 "List" variable.hpeg
+6:1-9 "%recover" keyword.control.hpeg
 6:9-10 " "
-6:10-14 "term" entity.name.tag.label.directive.hpeg
+6:10-14 "term" variable.hpeg
 6:14-15 " "
-6:15-19 "Skip" variable.other.rule.directive.hpeg
+6:15-19 "Skip" variable.hpeg
 6:19-20 " "
-6:20-34 "# the recovery" comment.line.number-sign.hpeg
-7:1-6 "%safe" keyword.other.directive.hpeg
+6:20-34 "# the recovery" comment.hpeg
+7:1-6 "%safe" keyword.control.hpeg
 7:6-7 " "
-7:7-11 "term" entity.name.tag.label.directive.hpeg
-8:1-8 "%expect" keyword.other.directive.hpeg
+7:7-11 "term" variable.hpeg
+8:1-8 "%expect" keyword.control.hpeg
 8:8-9 " "
-8:9-13 "Term" variable.other.rule.directive.hpeg
+8:9-13 "Term" variable.hpeg
 8:13-14 " "
-8:14-38 "\"a term # not a comment\"" string.quoted.double.hpeg
+8:14-38 "\"a term # not a comment\"" string.quoted.hpeg
 8:38-39 " "
-8:39-49 "# the name" comment.line.number-sign.hpeg
-9:1-9 "%message" keyword.other.directive.hpeg
+8:39-49 "# the name" comment.hpeg
+9:1-9 "%message" keyword.control.hpeg
 9:9-10 " "
-9:10-14 "term" entity.name.tag.label.directive.hpeg
+9:10-14 "term" variable.hpeg
 9:14-15 " "
-9:15-25 "\"expected " string.quoted.double.hpeg
-9:25-27 "\\\"" string.quoted.double.hpeg constant.character.escape.hpeg
-9:27-28 "t" string.quoted.double.hpeg
-9:28-30 "\\\"" string.quoted.double.hpeg constant.character.escape.hpeg
-9:30-31 " " string.quoted.double.hpeg
-9:31-39 "\\u{3042}" string.quoted.double.hpeg constant.character.escape.hpeg
-9:39-40 "\"" string.quoted.double.hpeg
-10:1-8 "%export" keyword.other.directive.hpeg
+9:15-40 "\"expected \\\"t\\\" \\u{3042}\"" string.quoted.hpeg
+10:1-8 "%export" keyword.control.hpeg
 10:8-9 " "
-10:9-17 "Expr(..)" string.unquoted.directive.hpeg
-11:1-10 "%deriving" keyword.other.directive.hpeg
+10:9-13 "Expr" variable.hpeg
+10:13-14 "(" punctuation.hpeg
+10:14-15 "." constant.language.hpeg
+10:15-16 "." constant.language.hpeg
+10:16-17 ")" punctuation.hpeg
+11:1-10 "%deriving" keyword.control.hpeg
 11:10-11 " "
-11:11-13 "Eq" storage.type.class.hpeg
-11:13-14 "," punctuation.separator.comma.hpeg
+11:11-13 "Eq" variable.hpeg
+11:13-14 "," punctuation.hpeg
 11:14-15 " "
-11:15-35 "GHC.Generics.Generic" storage.type.class.hpeg
+11:15-18 "GHC" variable.hpeg
+11:18-19 "." constant.language.hpeg
+11:19-27 "Generics" variable.hpeg
+11:27-28 "." constant.language.hpeg
+11:28-35 "Generic" variable.hpeg
 11:35-36 " "
-11:36-49 "# the classes" comment.line.number-sign.hpeg
-12:1-3 "%{" meta.embedded.block.haskell punctuation.section.embedded.begin.hpeg
-13:1-24 "import Data.Text (Text)" meta.embedded.block.haskell source.haskell
-14:1-3 "}%" meta.embedded.block.haskell punctuation.section.embedded.end.hpeg
-16:1-5 "Expr" entity.name.function.rule.hpeg
-16:5-6 "(" punctuation.section.parameters.begin.hpeg
-16:6-14 "n :: Int" meta.embedded.parameters.hpeg source.haskell
-16:14-15 ")" punctuation.section.parameters.end.hpeg
+11:36-49 "# the classes" comment.hpeg
+12:1-2 "%"
+12:2-3 "{" punctuation.hpeg
+13:1-18 "import Data.Text " meta.embedded.haskell
+13:18-19 "(" meta.embedded.haskell
+13:19-23 "Text" meta.embedded.haskell
+13:23-24 ")" meta.embedded.haskell
+14:1-2 "}" punctuation.hpeg
+14:2-3 "%"
+16:1-5 "Expr" variable.hpeg
+16:5-6 "(" punctuation.hpeg
+16:6-7 "n" variable.hpeg
+16:7-8 " "
+16:8-10 "::" keyword.operator.hpeg
+16:10-11 " "
+16:11-14 "Int" variable.hpeg
+16:14-15 ")" punctuation.hpeg
 16:15-16 " "
-16:16-18 "::" keyword.operator.definition.hpeg
+16:16-18 "::" keyword.operator.hpeg
 16:18-19 " "
-16:19-25 "[Text]" meta.embedded.type.hpeg source.haskell
-17:1-5 "Expr" entity.name.function.rule.hpeg
+16:19-25 "[Text]" string.quoted.hpeg
+17:1-5 "Expr" variable.hpeg
 17:5-6 " "
-17:6-8 "<-" keyword.operator.definition.hpeg
+17:6-8 "<-" keyword.operator.hpeg
 17:8-9 " "
-17:9-10 "l" variable.parameter.binding.hpeg
-17:10-11 ":" variable.parameter.binding.hpeg punctuation.separator.binding.hpeg
-17:11-15 "Expr" variable.other.rule.hpeg
+17:9-11 "l:" variable.hpeg
+17:11-15 "Expr" variable.hpeg
 17:15-16 " "
-17:16-17 "'" string.quoted.single.hpeg
-17:17-18 "+" string.quoted.single.hpeg
-17:18-19 "'" string.quoted.single.hpeg
+17:16-19 "'+'" string.quoted.hpeg
 17:19-20 " "
-17:20-21 "r" variable.parameter.binding.hpeg
-17:21-22 ":" variable.parameter.binding.hpeg punctuation.separator.binding.hpeg
-17:22-26 "Term" variable.other.rule.hpeg
+17:20-22 "r:" variable.hpeg
+17:22-26 "Term" variable.hpeg
 17:26-27 " "
-17:27-28 "^" entity.name.tag.label.hpeg keyword.operator.label.hpeg
-17:28-32 "term" entity.name.tag.label.hpeg
+17:27-32 "^term" constant.language.hpeg
 17:32-33 " "
-17:33-34 "{" meta.embedded.action.hpeg punctuation.section.action.begin.hpeg
-17:34-42 " l <> r " meta.embedded.action.hpeg source.haskell
-17:42-43 "}" meta.embedded.action.hpeg punctuation.section.action.end.hpeg
+17:33-34 "{" punctuation.hpeg
+17:34-42 " l <> r " meta.embedded.haskell
+17:42-43 "}" punctuation.hpeg
 18:1-6 "     "
-18:6-7 "/" keyword.operator.choice.hpeg
+18:6-7 "/" keyword.operator.hpeg
 18:7-8 " "
 18:8-9 "!" keyword.operator.hpeg
-18:9-10 "'" string.quoted.single.hpeg
-18:10-11 "-" string.quoted.single.hpeg
-18:11-12 "'" string.quoted.single.hpeg
+18:9-12 "'-'" string.quoted.hpeg
 18:12-13 " "
-18:13-14 "\"" string.quoted.double.hpeg
-18:14-15 "a" string.quoted.double.hpeg
-18:15-17 "\\\"" string.quoted.double.hpeg constant.character.escape.hpeg
-18:17-18 "b" string.quoted.double.hpeg
-18:18-19 "\"" string.quoted.double.hpeg
+18:13-19 "\"a\\\"b\"" string.quoted.hpeg
 18:19-20 " "
-18:20-21 "[" string.regexp.class.hpeg
-18:21-24 "0-9" string.regexp.class.hpeg
-18:24-26 "\\]" string.regexp.class.hpeg constant.character.escape.hpeg
-18:26-27 "]" string.regexp.class.hpeg
+18:20-27 "[0-9\\]]" string.quoted.hpeg
 18:27-28 "+" keyword.operator.hpeg
 18:28-29 " "
-18:29-30 "." constant.language.any.hpeg
+18:29-30 "." constant.language.hpeg
 18:30-31 " "
-18:31-32 "&" meta.embedded.predicate.hpeg keyword.operator.hpeg
-18:32-33 "{" meta.embedded.predicate.hpeg punctuation.section.predicate.begin.hpeg
-18:33-40 " n > 0 " meta.embedded.predicate.hpeg source.haskell
-18:40-41 "}" meta.embedded.predicate.hpeg punctuation.section.predicate.end.hpeg
+18:31-32 "&" keyword.operator.hpeg
+18:32-33 "{" punctuation.hpeg
+18:33-40 " n > 0 " meta.embedded.haskell
+18:40-41 "}" punctuation.hpeg
 18:41-42 " "
 18:42-43 "$" keyword.operator.hpeg
-18:43-47 "Term" variable.other.rule.hpeg
+18:43-47 "Term" variable.hpeg
 18:47-48 "?" keyword.operator.hpeg
 18:48-49 " "
-18:49-53 "Call" variable.other.rule.hpeg
-18:53-54 "(" punctuation.section.arguments.begin.hpeg
-18:54-59 "n + 1" meta.embedded.arguments.hpeg source.haskell
-18:59-60 ")" punctuation.section.arguments.end.hpeg
+18:49-53 "Call" variable.hpeg
+18:53-54 "(" punctuation.hpeg
+18:54-55 "n" variable.hpeg
+18:55-56 " "
+18:56-57 "+" keyword.operator.hpeg
+18:57-59 " 1"
+18:59-60 ")" punctuation.hpeg
 18:60-61 " "
-18:61-62 "{" meta.embedded.action.hpeg punctuation.section.action.begin.hpeg
-18:62-63 " " meta.embedded.action.hpeg source.haskell
-18:63-64 "[" meta.embedded.action.hpeg source.haskell
-18:64-65 "]" meta.embedded.action.hpeg source.haskell
-18:65-66 " " meta.embedded.action.hpeg source.haskell
-18:66-67 "}" meta.embedded.action.hpeg punctuation.section.action.end.hpeg
+18:61-62 "{" punctuation.hpeg
+18:62-63 " " meta.embedded.haskell
+18:63-64 "[" meta.embedded.haskell
+18:64-65 "]" meta.embedded.haskell
+18:65-66 " " meta.embedded.haskell
+18:66-67 "}" punctuation.hpeg
 19:1-6 "     "
-19:6-7 "/" keyword.operator.choice.hpeg
+19:6-7 "/" keyword.operator.hpeg
 19:7-8 " "
-19:8-12 "List" variable.other.rule.hpeg
-19:12-13 "<" punctuation.definition.template.hpeg
+19:8-12 "List" variable.hpeg
+19:12-13 "<" punctuation.hpeg
 19:13-14 "$" keyword.operator.hpeg
-19:14-15 "'" string.quoted.single.hpeg
-19:15-16 "x" string.quoted.single.hpeg
-19:16-17 "'" string.quoted.single.hpeg
-19:17-18 "," punctuation.separator.template.hpeg
+19:14-17 "'x'" string.quoted.hpeg
+19:17-18 "," punctuation.hpeg
 19:18-19 " "
-19:19-20 "'" string.quoted.single.hpeg
-19:20-21 "," string.quoted.single.hpeg
-19:21-22 "'" string.quoted.single.hpeg
-19:22-23 ">" punctuation.definition.template.hpeg
+19:19-22 "','" string.quoted.hpeg
+19:22-23 ">" punctuation.hpeg
 19:23-24 " "
-19:24-25 "{" meta.embedded.action.hpeg punctuation.section.action.begin.hpeg
-19:25-26 " " meta.embedded.action.hpeg source.haskell
-19:26-31 "_span" meta.embedded.action.hpeg source.haskell variable.language.hpeg
-19:31-38 " `seq` " meta.embedded.action.hpeg source.haskell
-19:38-39 "[" meta.embedded.action.hpeg source.haskell
-19:39-40 "]" meta.embedded.action.hpeg source.haskell
-19:40-41 " " meta.embedded.action.hpeg source.haskell
-19:41-42 "}" meta.embedded.action.hpeg punctuation.section.action.end.hpeg
+19:24-25 "{" punctuation.hpeg
+19:25-38 " _span `seq` " meta.embedded.haskell
+19:38-39 "[" meta.embedded.haskell
+19:39-40 "]" meta.embedded.haskell
+19:40-41 " " meta.embedded.haskell
+19:41-42 "}" punctuation.hpeg
 20:1-6 "     "
-20:6-7 "/" keyword.operator.choice.hpeg
+20:6-7 "/" keyword.operator.hpeg
 20:7-8 " "
-20:8-16 "Indented" variable.other.rule.hpeg
-20:16-17 "<" punctuation.definition.template.hpeg
-20:17-21 "Term" variable.other.rule.hpeg
-20:21-22 ">" punctuation.definition.template.hpeg
-20:22-23 "(" punctuation.section.arguments.begin.hpeg
-20:23-28 "n + 2" meta.embedded.arguments.hpeg source.haskell
-20:28-29 ")" punctuation.section.arguments.end.hpeg
+20:8-16 "Indented" variable.hpeg
+20:16-17 "<" punctuation.hpeg
+20:17-21 "Term" variable.hpeg
+20:21-22 ">" punctuation.hpeg
+20:22-23 "(" punctuation.hpeg
+20:23-24 "n" variable.hpeg
+20:24-25 " "
+20:25-26 "+" keyword.operator.hpeg
+20:26-28 " 2"
+20:28-29 ")" punctuation.hpeg
 20:29-30 " "
-20:30-31 "(" punctuation.section.group.hpeg
-20:31-35 "Term" variable.other.rule.hpeg
-20:35-36 ")" punctuation.section.group.hpeg
+20:30-31 "(" punctuation.hpeg
+20:31-35 "Term" variable.hpeg
+20:35-36 ")" punctuation.hpeg
 20:36-37 " "
-20:37-38 "{" meta.embedded.action.hpeg punctuation.section.action.begin.hpeg
-20:38-39 " " meta.embedded.action.hpeg source.haskell
-20:39-40 "[" meta.embedded.action.hpeg source.haskell
-20:40-41 "]" meta.embedded.action.hpeg source.haskell
-20:41-42 " " meta.embedded.action.hpeg source.haskell
-20:42-43 "}" meta.embedded.action.hpeg punctuation.section.action.end.hpeg
-22:1-5 "List" entity.name.function.rule.hpeg
-22:5-6 "<" punctuation.definition.template.hpeg
-22:6-7 "p" variable.parameter.template.hpeg
+20:37-38 "{" punctuation.hpeg
+20:38-39 " " meta.embedded.haskell
+20:39-40 "[" meta.embedded.haskell
+20:40-41 "]" meta.embedded.haskell
+20:41-42 " " meta.embedded.haskell
+20:42-43 "}" punctuation.hpeg
+22:1-5 "List" variable.hpeg
+22:5-6 "<" punctuation.hpeg
+22:6-7 "p" variable.hpeg
 22:7-8 " "
-22:8-10 "::" keyword.operator.definition.hpeg
+22:8-10 "::" keyword.operator.hpeg
 22:10-11 " "
-22:11-12 "a" variable.parameter.template.hpeg
-22:12-13 "," punctuation.separator.template.hpeg
+22:11-12 "a" variable.hpeg
+22:12-13 "," punctuation.hpeg
 22:13-14 " "
-22:14-17 "sep" variable.parameter.template.hpeg
-22:17-18 ">" punctuation.definition.template.hpeg
+22:14-17 "sep" variable.hpeg
+22:17-18 ">" punctuation.hpeg
 22:18-19 " "
-22:19-21 "::" keyword.operator.definition.hpeg
+22:19-21 "::" keyword.operator.hpeg
 22:21-22 " "
-22:22-25 "[a]" meta.embedded.type.hpeg source.haskell
-23:1-5 "List" entity.name.function.rule.hpeg
-23:5-6 "<" punctuation.definition.template.hpeg
-23:6-7 "p" variable.parameter.template.hpeg
-23:7-8 "," punctuation.separator.template.hpeg
+22:22-25 "[a]" string.quoted.hpeg
+23:1-5 "List" variable.hpeg
+23:5-6 "<" punctuation.hpeg
+23:6-7 "p" variable.hpeg
+23:7-8 "," punctuation.hpeg
 23:8-9 " "
-23:9-12 "sep" variable.parameter.template.hpeg
-23:12-13 ">" punctuation.definition.template.hpeg
+23:9-12 "sep" variable.hpeg
+23:12-13 ">" punctuation.hpeg
 23:13-14 " "
-23:14-16 "<-" keyword.operator.definition.hpeg
+23:14-16 "<-" keyword.operator.hpeg
 23:16-17 " "
-23:17-18 "x" variable.parameter.binding.hpeg
-23:18-19 ":" variable.parameter.binding.hpeg punctuation.separator.binding.hpeg
-23:19-20 "p" variable.other.rule.hpeg
+23:17-19 "x:" variable.hpeg
+23:19-20 "p" variable.hpeg
 23:20-21 " "
-23:21-23 "xs" variable.parameter.binding.hpeg
-23:23-24 ":" variable.parameter.binding.hpeg punctuation.separator.binding.hpeg
-23:24-25 "(" punctuation.section.group.hpeg
-23:25-28 "sep" variable.other.rule.hpeg
+23:21-24 "xs:" variable.hpeg
+23:24-25 "(" punctuation.hpeg
+23:25-28 "sep" variable.hpeg
 23:28-29 " "
-23:29-30 "p" variable.other.rule.hpeg
-23:30-31 ")" punctuation.section.group.hpeg
+23:29-30 "p" variable.hpeg
+23:30-31 ")" punctuation.hpeg
 23:31-32 "*" keyword.operator.hpeg
 23:32-33 " "
-23:33-34 "{" meta.embedded.action.hpeg punctuation.section.action.begin.hpeg
-23:34-42 " x : xs " meta.embedded.action.hpeg source.haskell
-23:42-43 "}" meta.embedded.action.hpeg punctuation.section.action.end.hpeg
-25:1-5 "Pair" entity.name.function.rule.hpeg
+23:33-34 "{" punctuation.hpeg
+23:34-42 " x : xs " meta.embedded.haskell
+23:42-43 "}" punctuation.hpeg
+25:1-5 "Pair" variable.hpeg
 25:5-6 " "
-25:6-8 "<-" keyword.operator.definition.hpeg
+25:6-8 "<-" keyword.operator.hpeg
 25:8-9 " "
-25:9-13 "Term" variable.other.rule.hpeg
+25:9-13 "Term" variable.hpeg
 25:13-14 " "
-25:14-15 "'" string.quoted.single.hpeg
-25:15-16 "," string.quoted.single.hpeg
-25:16-17 "'" string.quoted.single.hpeg
+25:14-17 "','" string.quoted.hpeg
 25:17-18 " "
-25:18-22 "Term" variable.other.rule.hpeg
+25:18-22 "Term" variable.hpeg
 25:22-23 " "
-25:23-24 "@" punctuation.definition.constructor.hpeg
-25:24-28 "Pair" constant.other.constructor.hpeg
+25:23-28 "@Pair" entity.name.type.hpeg
 26:1-6 "     "
-26:6-7 "/" keyword.operator.choice.hpeg
+26:6-7 "/" keyword.operator.hpeg
 26:7-8 " "
-26:8-12 "Term" variable.other.rule.hpeg
+26:8-12 "Term" variable.hpeg
 26:12-19 "       "
-26:19-20 "@" punctuation.definition.constructor.hpeg
-26:20-26 "Single" constant.other.constructor.hpeg
+26:19-26 "@Single" entity.name.type.hpeg
 26:26-27 " "
-26:27-37 "# the name" comment.line.number-sign.hpeg
+26:27-37 "# the name" comment.hpeg
