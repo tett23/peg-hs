@@ -1,6 +1,6 @@
 # ADR 0144: Green tree からの直接 CBOR 符号化で構文木の出力を高速化する
 
-Status: proposed
+Status: accepted-pending
 
 ## 文脈
 
