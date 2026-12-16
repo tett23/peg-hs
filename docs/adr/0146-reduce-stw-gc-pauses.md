@@ -1,6 +1,6 @@
 # ADR 0146: 非移動型コレクタと割り当て領域設定で Stop-The-World GC 停止を抑える
 
-Status: accepted-pending
+Status: accepted
 
 ## 文脈
 

@@ -475,6 +475,42 @@ main = do
               assertBool out ("wrote " `isInfixOf` out)
               err @?= ""
           ]
+      , testGroup
+          "RTS options and nonmoving GC (ADR 0146)"
+          [ testCase "ADR 0146 I1, A1: peg-cli builds with threaded RTS and -A64m default" $ do
+              e <- getEnvironment
+              let env' = [(k, v) | (k, v) <- e, k /= "GHCRTS"]
+              (code, out, err) <- readCreateProcessWithExitCode (proc "peg-hs" ["+RTS", "--info"]) {env = Just env'} ""
+              code @?= ExitSuccess
+              err @?= ""
+              assertBool ("expected rts_thr in RTS --info: " <> out) ("\"RTS way\", \"rts_thr\"" `isInfixOf` out)
+              let rtsoptsLines = filter ("\"Flag -with-rtsopts\"" `isInfixOf`) (lines out)
+              assertBool ("expected -A64m in Flag -with-rtsopts: " <> out) (any ("-A64m" `isInfixOf`) rtsoptsLines)
+              assertBool ("did not expect --nonmoving-gc in default -with-rtsopts: " <> out) (not (any ("--nonmoving-gc" `isInfixOf`) rtsoptsLines))
+          , testCase "ADR 0146 I2, A2: peg-hs accepts --nonmoving-gc via GHCRTS" $ do
+              e <- getEnvironment
+              let envDefault = [(k, v) | (k, v) <- e, k /= "GHCRTS"]
+                  envNonmoving = ("GHCRTS", "--nonmoving-gc") : envDefault
+              (codeDef, outDef, _) <- readCreateProcessWithExitCode (proc "peg-hs" ["--version"]) {env = Just envDefault} ""
+              (codeNm, outNm, errNm) <- readCreateProcessWithExitCode (proc "peg-hs" ["--version"]) {env = Just envNonmoving} ""
+              codeDef @?= ExitSuccess
+              codeNm @?= ExitSuccess
+              errNm @?= ""
+              outNm @?= outDef
+              dir <- treeWith "adr-0146-parse" [("G.hpeg", "%module M\nS <- 'a'+\n"), ("in.txt", "aaa")]
+              (pCodeDef, pOutDef, _) <- readCreateProcessWithExitCode (proc "peg-hs" ["parse", "--interpret", "G.hpeg", "in.txt"]) {cwd = Just dir, env = Just envDefault} ""
+              (pCodeNm, pOutNm, pErrNm) <- readCreateProcessWithExitCode (proc "peg-hs" ["parse", "--interpret", "G.hpeg", "in.txt"]) {cwd = Just dir, env = Just envNonmoving} ""
+              pCodeDef @?= ExitSuccess
+              pCodeNm @?= ExitSuccess
+              pErrNm @?= ""
+              pOutNm @?= pOutDef
+          , testCase "ADR 0146 I2: peg-hs rejects incompatible --nonmoving-gc combinations (-G1, -c)" $ do
+              e <- getEnvironment
+              let baseEnv = [(k, v) | (k, v) <- e, k /= "GHCRTS"]
+              forM_ ["--nonmoving-gc -G1", "--nonmoving-gc -c"] $ \flags -> do
+                (code, _, _) <- readCreateProcessWithExitCode (proc "peg-hs" ["--version"]) {env = Just (("GHCRTS", flags) : baseEnv)} ""
+                assertBool ("expected non-zero exit for GHCRTS=" <> flags) (code /= ExitSuccess)
+          ]
       , highlightTests
       , testGroup
           "the details of the command line (ADR 0046)"

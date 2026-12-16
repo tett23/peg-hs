@@ -106,6 +106,7 @@ else
   fail "I7: the rejected requests differ from expected/load"
 fi
 env -u GHCRTS "$work/peghs-rts" || failed=1
+GHCRTS="-A16m" "$work/peghs-rts" 16 || failed=1
 version=$("$work/peghs-check" version)
 expected_version=$("$peg_hs" --version | sed 's/^peg-hs /peghs /')
 if [ "$version" = "$expected_version" ]; then
