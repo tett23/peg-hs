@@ -3,7 +3,7 @@
 libpeghs is the grammar interpreter of [peg-hs](https://github.com/tett23/peg-hs) as a C library.
 A program in any language that can call C functions passes a `.hpeg` grammar as source text at run time, and gets the syntax tree, the AST derived from the grammar and the syntax errors of an input as JSON or CBOR.
 The program needs no GHC: the archive includes the GHC runtime.
-The design is root [ADR 0113](https://github.com/tett23/peg-hs/blob/main/docs/adr/0113-c-library-of-the-grammar-interpreter.md) and root [ADR 0135](https://github.com/tett23/peg-hs/blob/main/docs/adr/0135-parse-without-the-ast-and-widen-the-allocation-area-in-libpeghs.md), and the API is described in the [specification](https://github.com/tett23/peg-hs/blob/main/docs/specifications.md#c-library-of-the-grammar-interpreter).
+The design is root [ADR 0113](https://github.com/tett23/peg-hs/blob/main/docs/adr/0113-c-library-of-the-grammar-interpreter.md), root [ADR 0135](https://github.com/tett23/peg-hs/blob/main/docs/adr/0135-parse-without-the-ast-and-widen-the-allocation-area-in-libpeghs.md), and root [ADR 0146](https://github.com/tett23/peg-hs/blob/main/docs/adr/0146-reduce-stw-gc-pauses.md), and the API is described in the [specification](https://github.com/tett23/peg-hs/blob/main/docs/specifications.md#c-library-of-the-grammar-interpreter).
 
 ## Contents
 
@@ -39,7 +39,7 @@ Free every output with `peghs_free`, and a grammar with `peghs_grammar_free`.
 
 The library starts the GHC runtime at the first call and never stops it; do not call `hs_init` or `hs_exit`.
 It installs no signal handlers.
-The runtime has an allocation area of 64 MB (the RTS option `-A64m`), which shortens the time of the garbage collector; the environment variable `GHCRTS` overrides it, as `GHCRTS=-A4m` does to use less memory.
+The runtime has an allocation area of 64 MB (the RTS option `-A64m`), which shortens the time of the garbage collector, and uses the nonmoving GC (`--nonmoving-gc`) to curb Gen 1 Stop-The-World pauses; the environment variable `GHCRTS` overrides it, as `GHCRTS=-A4m` does to use less memory.
 A grammar may be passed to `peghs_parse` from any number of threads at once, and a process may load any number of grammars.
 Do not link the library into a program built with GHC, or use it with another library that contains the GHC runtime: their symbols collide.
 
