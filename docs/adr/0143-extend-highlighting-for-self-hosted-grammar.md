@@ -1,6 +1,6 @@
 # ADR 0143: 自己記述文法のハイライト生成に向けて字句規則と TextMate 変換を拡張する
 
-Status: proposed
+Status: accepted-pending
 
 ## 文脈
 
