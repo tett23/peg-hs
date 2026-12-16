@@ -50,7 +50,7 @@ import System.Exit (ExitCode (..))
 import System.FilePath (takeDirectory, (</>))
 import System.IO (hPutStrLn, stderr, stdout)
 import Peg.Runtime (renderParseError)
-import Peg.Runtime.Cbor (hPutCbor)
+import Peg.Runtime.Cbor (hPutParseResultCbor)
 import Peg.Runtime.Json (parseResultJson, renderJson)
 import Peg.Runtime.Syntax (debugTree)
 import qualified Pretty
@@ -239,8 +239,9 @@ interpretFile ignore noAst grammarFile input format entry =
                               if noAst
                                 then (\(t, es) -> (t, es, Nothing)) (interpretRecover ip (T.pack <$> entry) text)
                                 else interpretValueRecover ip (T.pack <$> entry) text
-                            v = parseResultJson (interpreterKindName ip) tree errs ast
-                        if format == Cbor then hPutCbor stdout v else TIO.putStrLn (renderJson v)
+                        if format == Cbor
+                          then hPutParseResultCbor stdout (interpreterKindName ip) tree errs ast
+                          else TIO.putStrLn (renderJson (parseResultJson (interpreterKindName ip) tree errs ast))
                         pure (if null errs then ExitSuccess else ExitFailure 1)
                     | otherwise -> case interpret ip (T.pack <$> entry) text of
                         Left err -> TIO.hPutStrLn stderr (renderParseError err) >> pure (ExitFailure 1)
@@ -380,7 +381,7 @@ writeUtf8String path = BS.writeFile path . TE.encodeUtf8 . T.pack
 -- The version of the main module below, in the key of the cache: a parser
 -- built with an older main module is built again.
 mainVersion :: String
-mainVersion = "5"
+mainVersion = "6"
 
 -- The main module of the parser. It reads the input as UTF-8 without a byte
 -- order mark, and writes UTF-8, whatever the locale (ADR 0045). The JSON
@@ -401,7 +402,7 @@ mainSource moduleName astName kind entry =
     ]
       ++ ["import qualified " <> astName <> " as A" | kind == JsonParser True]
       ++ [ "import Peg.Runtime (renderParseError)"
-         , "import Peg.Runtime.Cbor (hPutCbor)"
+         , "import Peg.Runtime.Cbor (hPutParseResultCbor)"
          , "import Peg.Runtime.Json (parseResultJson, renderJson)"
          , "import Peg.Runtime.Syntax (debugTree)"
          , "import Pretty (pretty, readable)"
@@ -422,9 +423,8 @@ mainSource moduleName astName kind entry =
          , "      let failed e = TIO.hPutStrLn stderr (renderParseError e) >> exitWith (ExitFailure 1)"
          , "          ast = " <> (if kind == AstParser then "either failed (putStr . pretty . readable . show) (G.parse" <> e <> " input)" else "pure ()")
          , "          cst = either failed (putStr . readable . T.unpack . debugTree G.nameOfSyntaxKind) (G.parseSyntax" <> e <> " input)"
-         , "          result = " <> resultCode
-         , "          json = result (TIO.putStrLn . renderJson)"
-         , "          cbor = result (hPutCbor stdout)"
+         , "          json = " <> jsonCode
+         , "          cbor = " <> cborCode
          , "      case mode of"
          , "        \"ast\" -> ast"
          , "        \"cst\" -> cst"
@@ -435,11 +435,16 @@ mainSource moduleName astName kind entry =
          ]
   where
     e = fromMaybe "" entry
-    -- Write the value of the JSON with the function given, and exit with 1
-    -- on syntax errors.
-    resultCode = case kind of
+    -- Write the value as JSON or directly as CBOR, and exit with 1 on syntax errors.
+    jsonCode = case kind of
       JsonParser withAst ->
-        "\\write -> let (tree, errs) = G.parseSyntaxRecover" <> e <> " input"
+        "let (tree, errs) = G.parseSyntaxRecover" <> e <> " input"
           <> (if withAst then "; value = if null errs then fmap A.peg'jsonValue" <> e <> " (fst (A.parseRecover" <> e <> " input)) else Nothing" else "; value = Nothing")
-          <> " in write (parseResultJson G.nameOfSyntaxKind tree errs value) >> (if null errs then pure () else exitWith (ExitFailure 1))"
-      _ -> "\\_ -> pure ()"
+          <> " in TIO.putStrLn (renderJson (parseResultJson G.nameOfSyntaxKind tree errs value)) >> (if null errs then pure () else exitWith (ExitFailure 1))"
+      _ -> "pure ()"
+    cborCode = case kind of
+      JsonParser withAst ->
+        "let (tree, errs) = G.parseSyntaxRecover" <> e <> " input"
+          <> (if withAst then "; value = if null errs then fmap A.peg'jsonValue" <> e <> " (fst (A.parseRecover" <> e <> " input)) else Nothing" else "; value = Nothing")
+          <> " in hPutParseResultCbor stdout G.nameOfSyntaxKind tree errs value >> (if null errs then pure () else exitWith (ExitFailure 1))"
+      _ -> "pure ()"
