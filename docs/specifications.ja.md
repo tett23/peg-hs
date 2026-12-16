@@ -404,13 +404,13 @@ JSON の値は、次のように CBOR になる。
 長さを後から決める形、タグ、浮動小数点数、バイト列（主の型 2）、20 から 22 のほかの単純値は使わない。
 解析の JSON に `false`、`true`、負の数は現れないが、どの値にも CBOR が決まるよう、表で決めておく。
 
-二つの経路は、`Peg.Runtime.Cbor.hPutCbor` で、標準出力の文字エンコーディングを介さず CBOR を順に書き出す（[ADR 0128](adr/0128-stream-cbor-output.md)）。
+二つの経路は、`Peg.Runtime.Cbor.hPutParseResultCbor` で、標準出力の文字エンコーディングを介さず CBOR を順に書き出す（[ADR 0128](adr/0128-stream-cbor-output.md)、[ADR 0144](adr/0144-direct-cbor-encoding-from-green-tree.md)）。
 コンパイル経路では `--format json` と同じ実行ファイルを使い、継承した標準出力へ直接書く。
 符号化や書き込みが途中で失敗すると、CBOR のデータ項目の一部が出力先に残ることがある。
 
-`hPutCbor :: Handle -> Json -> IO ()` は、`renderCbor` と同じバイト列を指定されたハンドルに書く。
+`hPutCbor :: Handle -> Json -> IO ()` は、`renderCbor` と同じバイト列を指定されたハンドルに書き、`hPutParseResultCbor :: Handle -> (SyntaxKind -> Text) -> SyntaxNode -> [SyntaxError] -> Maybe Json -> IO ()` は、中間 `Json` 値を作らず green tree から直接 `renderParseResultCbor` と同じバイト列を書く。
 ハンドルのバッファリング設定とクローズは呼び出し側が管理する。
-peg-runtime の二つの関数は符号化処理を共有し、CBOR ライブラリに依存しない。
+peg-runtime のこれらの関数は符号化処理を共有し、CBOR ライブラリに依存しない。
 peg-hs は CBOR を読む機能を持たない。
 
 ### AST を作らない解析
@@ -503,8 +503,9 @@ void peghs_free(uint8_t *bytes);
 const char *peghs_version(void);
 ```
 
-どの関数も、`pthread_once` で一度だけ、`-threaded` の GHC の RTS を、RTS のオプション `--install-signal-handlers=no -A64m` で `argv` を渡さずに初期化する。そのため、`SIGINT` などのシグナルのハンドラーは元のままである。
+どの関数も、`pthread_once` で一度だけ、`-threaded` の GHC の RTS を、RTS のオプション `--install-signal-handlers=no -A64m --nonmoving-gc` で `argv` を渡さずに初期化する。そのため、`SIGINT` などのシグナルのハンドラーは元のままである。
 64 MB の割り当て領域は、`peg-hs` の実行ファイルの `-with-rtsopts=-A64m` と揃えたものである。既定の領域では、数百 MB を割り当てる解析で時間の約半分が GC になるので、それを減らす（[ADR 0135](adr/0135-parse-without-the-ast-and-widen-the-allocation-area-in-libpeghs.md)）。
+非移動型 GC（`--nonmoving-gc`）は、対話的な呼び出しでの Gen 1 の Stop-The-World 停止を抑える（[ADR 0146](adr/0146-reduce-stw-gc-pauses.md)）。
 環境変数 `GHCRTS` はこのオプションの後に読まれ、上書きできる。たとえば `GHCRTS=-A4m` で領域を小さく戻せる。
 プログラムは `hs_init` と `hs_exit` を呼ばず、RTS は終了しない。
 
@@ -554,7 +555,7 @@ Windows、musl、`wasm32` のものは作らない。
 CI は、Linux と macOS で二つのライブラリを作り、それぞれで `packages/peg-clib/test/` の C のプログラムを動かす（`scripts/test-peghs.sh`）。
 その結果を、`packages/peg-codegen/test/fixtures/` の文法、`packages/peg-codegen/test/random/Differential.txt` の 50 の入口、`packages/peg-clib/test/inputs/` の入力で、`peg-hs parse --interpret --ignore-predicates` の結果と比べる。
 同じ文法と入力で、`PEGHS_JSON_CST` と `PEGHS_CBOR_CST` を、`PEGHS_JSON` と `PEGHS_CBOR` とも、`peg-hs parse --interpret --ignore-predicates --no-ast` とも比べる。
-境界の入力、不正な引数、最初の呼び出しを同時にする 8 つのスレッド、スタックが 256 KiB のスレッドでの 100,000 段の入れ子の入力、`SIGINT` のハンドラー、`GHCRTS` が無いときの 64 MiB の割り当て領域も確かめる。
+境界の入力、不正な引数、最初の呼び出しを同時にする 8 つのスレッド、スタックが 256 KiB のスレッドでの 100,000 段の入れ子の入力、`SIGINT` のハンドラー、`GHCRTS` が無いときの 64 MiB の割り当て領域と非移動型 GC も確かめる。
 結果は `packages/peg-clib/test/expected/` に置き、wasm のテストは、`"predicates": "ignore"` の `parse` をそれと比べる。
 [examples/peghs-c](../examples/peghs-c) は、C のプログラムを静的ライブラリとも動的ライブラリともリンクし、`lib/shared/` の写しから動かす。
 Linux では、TOML と CommonMark の適合性テストの正しい入力の全てで `peghs_parse` が 0 か 1 を返し、Lua の 34 の入力の全てで 0 を返すことを確かめる。Lua の文法は、警告なしで読める（`scripts/conformance-peghs.sh`、[ADR 0114](adr/0114-conformance-of-six-languages-with-the-interpreter.md)）。
@@ -603,6 +604,8 @@ CI は、`packages/peg-codegen/test/fixtures/` と `packages/peg-clib/test/gramm
 - **言語サーバー** `peg-hs lsp`：LSP（Language Server Protocol）の言語サーバーを標準入出力で起動する。診断、整形、semantic tokens、定義への移動、参照の検索、ホバー、文書の記号を提供する。コードアクションとして、`peg-hs label` と同じラベルを一つずつ、またはまとめて挿入する「ラベルを付ける」と、回復の規則を持たないラベルに `%recover` と回復の規則の雛形を加える「`%recover` を加える」を出す（[ADR 0054](adr/0054-automatic-label-insertion.md)）。型を生成する規則の `@名前` のない選択肢に、既定の構築子の名前を書き出すコードアクションも出す。ホバーは、型を推論する規則に推論した型を、型を生成する規則に生成した型の宣言を、`@名前` に構築子の型を示し、`()` は `()` の規則にだけ示す（[ADR 0075](adr/0075-generated-types-for-rules-without-actions.md)）。編集の途中の誤りを含む文書でも、回復した構文木をもとに働く（[ADR 0035](adr/0035-language-server.md)）。打鍵が検査より速く、変更の通知が続けて届いたときは、届いた通知をすべて読んでから、変更のあった文書ごとに最後の版だけを検査して診断を送る。途中の版の診断は送らない。メッセージは届いた順に処理し、要求にはその時点の最新の版で答える。同じ版の概要と診断は一度だけ計算する（[ADR 0070](adr/0070-faster-checks-in-the-language-server.md)）。文書の同期は変更の部分だけを受け取る形（`TextDocumentSyncKind.Incremental`）で、変更の範囲は言語サーバーの位置の単位（UTF-16 か UTF-8）で解釈する。版ごとの構文解析は、文書を最上位の要素の断片に区切り、前の版から変わっていない断片の結果を使い回す。結果は文書全体を一度に解析した結果と同じで、構文の誤りがある版の診断は全体の解析から求める。目安は、Golem の大きさの文法で、1 回の編集の診断と、編集の後の semantic tokens の要求がそれぞれ 16 ms 以内である（[ADR 0071](adr/0071-incremental-parsing-in-the-language-server.md)）。16 ms は、60 FPS の 1 フレームを近似した値である（[ADR 0103](adr/0103-performance-budgets-as-an-exception-to-adr-0007.md)）。予算は、各操作について、Memo と Golem の文法で先頭、中ほど、末尾を編集した 6 ケースの中央値の最大が 16 ms 以下であることとして [`docs/budgets.md`](budgets.md) に置き、プルリクエストの CI の計測で判定する（[ADR 0102](adr/0102-judge-performance-budgets-in-ci.md)）。メッセージの大きさには上限がある。ヘッダーは、終わりの空行を含めて 64 KiB（65536 バイト）まで、本文（`Content-Length`）は 64 MiB（67108864 バイト）までとする。届ききらないメッセージのために溜めるバイト数は、この二つの和を超えない。ヘッダーの終わりが 64 KiB の中に見つからないとき、または `Content-Length` が 64 MiB を超えるとき、言語サーバーは標準エラー出力に理由を書き、終了状態 1 で終わる。次のメッセージがどこから始まるかがわからないので、読み飛ばして続けることはしない（[ADR 0077](adr/0077-fixes-of-the-security-audit.md)）。本文の JSON は、文字列の外の `[` と `{` の入れ子が 256 段を超えるとき、解析する前に線形の走査で拒み、JSON でない本文と同じく `-32700` の誤りで応えて次のメッセージに進む。入れ子の深さが上限を超える文法を開くと、その誤りを診断として返し、整形の要求には空の編集で応える（[ADR 0080](adr/0080-fixes-of-the-security-audit-of-2026-11-07.md)）。言語サーバーが読むファイルは、`file://` の URI の文法が取り込むライブラリだけである。根の文法のディレクトリの下の、パスの字句の検査を通った `.hpeg` を、リンクを辿らずに読む。読むのは純粋な状態機械の外の入出力の部分で、開いている文書のライブラリはそのテキストを使い、ディスクから読まない。ほかの URI（`untitled:` など）の文法の `%import` は `imports need a file: save the grammar first` の誤りにする。根の文法の診断のうち位置がライブラリにあるものは、`%import` の行に `lex/Ident.hpeg:3:5: 文言` の形で出し、開いているライブラリには単独の検査の診断を出す。文言の中で別のファイルを指す位置にはファイル名を付ける。根の文法は URI の最後の部分をパーセント復号して名指す（[ADR 0096](adr/0096-file-names-of-positions-in-messages.md)）。開いているライブラリが変わると、それを取り込む開いている文法も検査し直す。開いていないライブラリのディスクの上の変更は、文法を開き直すか編集するまで反映しない。取り込んだ規則の参照から、ライブラリの定義へ移動でき、ホバーは取り込んだ規則にも推論した型と生成した型を示す（[ADR 0092](adr/0092-import-rules-from-other-grammars.md)）
 - **C のライブラリ** `peg-hs ffi`：C と Rust のプログラムのために、文法の C のライブラリの Haskell のソースと C のヘッダーを書く。[文法の C のライブラリ](#文法の-c-のライブラリ)を参照（[ADR 0111](adr/0111-c-library-of-a-grammar-for-ffi.md)）
 - **ヘルプ** `peg-hs help`：コマンドの一覧を、`peg-hs help COMMAND` でそのコマンドの説明を表示する
+
+`peg-hs` の実行ファイルは `-threaded -rtsopts` と `"-with-rtsopts=-A64m"` でビルドされ、バッチ処理の既定はコピー GC のまま、`peg-hs lsp` などの対話的な用途では `+RTS --nonmoving-gc -RTS` または `GHCRTS=--nonmoving-gc` で非移動型 GC を選べる（[ADR 0146](adr/0146-reduce-stw-gc-pauses.md)）。
 
 `fmt` と `lint` は、ファイルを指定しなければ、現在のディレクトリから再帰的にたどったすべての `.hpeg` ファイルを対象にする。
 文法ファイルの拡張子は `.hpeg` である。以前の拡張子 `.peg` はほかの PEG の道具と重なるので探索では探さないが、ファイルを直接渡せば拡張子によらず扱う。エディタの言語の名前も `hpeg` とする（[ADR 0050](adr/0050-hpeg-extension.md)）。

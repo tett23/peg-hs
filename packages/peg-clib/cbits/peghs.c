@@ -1,8 +1,9 @@
 /* The C functions of libpeghs (ADR 0113). Each one starts the GHC runtime
  * once, with pthread_once, checks its arguments, and calls the function
  * that Peg.CLib exports. The runtime installs no signal handlers, has an
- * allocation area of 64 MB, as the peg-hs executable (ADR 0135), and is
- * never stopped. GHCRTS is read after these options, and overrides them. */
+ * allocation area of 64 MB, as the peg-hs executable (ADR 0135), uses the
+ * nonmoving GC to curb Gen 1 STW pauses (ADR 0146), and is never stopped.
+ * GHCRTS is read after these options, and overrides them. */
 #include <pthread.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -23,7 +24,7 @@ static void peghs_start(void)
 {
     RtsConfig conf = defaultRtsConfig;
     conf.rts_opts_enabled = RtsOptsAll;
-    conf.rts_opts = "--install-signal-handlers=no -A64m";
+    conf.rts_opts = "--install-signal-handlers=no -A64m --nonmoving-gc";
     hs_init_ghc(NULL, NULL, conf);
 }
 

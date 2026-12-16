@@ -1,6 +1,7 @@
 {-# LANGUAGE OverloadedStrings #-}
 module Main (main) where
 
+import Control.Exception (ErrorCall, bracket, try)
 import qualified Data.ByteString as BS
 import Data.Char (ord)
 import Data.Either (isRight)
@@ -9,12 +10,17 @@ import qualified Data.Map.Strict as M
 import qualified Data.Set as S
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
+import qualified Data.Text.Unsafe as TU
 import Data.Word (Word8)
 import Peg.Runtime (Utf8Error (..), decodeInput, renderUtf8Error)
+import Peg.Runtime.Cbor (hPutParseResultCbor, renderCbor, renderParseResultCbor)
 import Peg.Runtime.Internal
+import Peg.Runtime.Json (Json (..), parseResultJson)
 import qualified Peg.Runtime.Syntax as Syntax
 import Peg.Runtime.Entry (parseCborCst)
 import CborTests (cborTests)
+import System.Directory (getTemporaryDirectory, removeFile)
+import System.IO (BufferMode (NoBuffering), Handle, SeekMode (AbsoluteSeek), hClose, hSeek, hSetBuffering, openBinaryTempFile)
 import Test.Tasty
 import Test.Tasty.HUnit
 import Test.Tasty.QuickCheck hiding (label)
@@ -36,6 +42,7 @@ main =
       , messageTests
       , inputTests
       , cborTests
+      , directCborTests
       , entryTests
       ]
 
@@ -668,8 +675,8 @@ inputTests =
 entryTests :: TestTree
 entryTests =
   testGroup
-    "parseCborCst (ADR 0136)"
-    [ testCase "an input that is not UTF-8 gives 2 and the error value of libpeghs, without parsing" $
+    "parseCborCst (ADR 0136, ADR 0144)"
+    [ testCase "ADR 0144 I3: parseCborCst rejects invalid UTF-8 without parsing" $
         parseCborCst (error "parsed") (error "named") (BS.pack [0x61, 0x0A, 0xFF])
           @?= ( 2
               , BS.pack
@@ -682,3 +689,182 @@ entryTests =
     ]
   where
     ascii = map (fromIntegral . ord)
+
+-- Direct CBOR encoding (ADR 0144) ------------------------------------------------
+
+directCborTests :: TestTree
+directCborTests =
+  testGroup
+    "direct CBOR (ADR 0144)"
+    [ testCase "ADR 0144 I1: direct CBOR matches renderCbor . parseResultJson (boundary inputs)" $ do
+        let kindName (Syntax.SyntaxKind 0) = "text"
+            kindName (Syntax.SyntaxKind 1) = "error"
+            kindName (Syntax.SyntaxKind 2) = "Root"
+            kindName (Syntax.SyntaxKind 3) = "Word"
+            kindName (Syntax.SyntaxKind 4) = "Space"
+            kindName (Syntax.SyntaxKind k) = "K" <> T.pack (show k)
+            rootKind = Syntax.SyntaxKind 2
+            wordKind = Syntax.SyntaxKind 3
+            spaceKind = Syntax.SyntaxKind 4
+            -- Empty input
+            (emptyRoot, emptyErrs, _) = runSyntaxRecover defaultConfig (pure NoStore) (plain (pure ())) rootKind ""
+        renderParseResultCbor kindName emptyRoot emptyErrs Nothing
+          @?= renderCbor (parseResultJson kindName emptyRoot emptyErrs Nothing)
+        renderParseResultCbor kindName emptyRoot emptyErrs (Just (JObject [("ok", JBool True)]))
+          @?= renderCbor (parseResultJson kindName emptyRoot emptyErrs (Just (JObject [("ok", JBool True)])))
+
+        -- Multibyte, newlines, astral plane, deep nesting, recovery
+        let pair = node rootKind $ do
+              lit "(" "'('"
+              (_, first) <- label "first" (node wordKind (label "text" (plain (lit "あ\n\x1F600" "'あ\\n😀'"))))
+              (_, sp) <- token spaceKind (plain (lit " \r\n" "' \\r\\n'"))
+              (_, second) <- label "second" (node wordKind (label "text" (plain (lit "A" "'A'"))))
+              (_, close) <- labeledS "close" (Just (plain (pure ()))) (plain (lit ")" "')'"))
+              pure ((), first <> sp <> second <> close)
+            (okRoot, okErrs, _) = runSyntaxRecover defaultConfig (pure NoStore) pair rootKind "(あ\n\x1F600 \r\nA)"
+        renderParseResultCbor kindName okRoot okErrs (Just (JArray [JNumber 1, JNumber (-42), JString "x", JNull]))
+          @?= renderCbor (parseResultJson kindName okRoot okErrs (Just (JArray [JNumber 1, JNumber (-42), JString "x", JNull])))
+
+        -- Subtree at nonzero offset
+        case Syntax.syntaxChildren okRoot of
+          [_, secondNode] ->
+            renderParseResultCbor kindName secondNode [] Nothing
+              @?= renderCbor (parseResultJson kindName secondNode [] Nothing)
+          other -> assertFailure ("expected 2 children, got " <> show other)
+
+        -- Recovery with zero-width error node and all Expected variants
+        let (recRoot, recErrs, _) = runSyntaxRecover defaultConfig (pure NoStore) pair rootKind "(あ\n\x1F600 \r\nA"
+            richErrs =
+              recErrs
+                ++ [ SyntaxError
+                       (Just "lbl")
+                       (0, 1)
+                       (Pos 0 1 1)
+                       (S.fromList [ExpectedName "expr", ExpectedLiteral "'x'", ExpectedClass "[a-z]", ExpectedAny, ExpectedEnd])
+                       (Just "custom message")
+                   ]
+        renderParseResultCbor kindName recRoot richErrs Nothing
+          @?= renderCbor (parseResultJson kindName recRoot richErrs Nothing)
+        renderParseResultCbor kindName recRoot richErrs (Just (JBool True))
+          @?= renderCbor (parseResultJson kindName recRoot richErrs (Just (JBool True)))
+
+    , testProperty "ADR 0144 I1: direct CBOR matches renderCbor . parseResultJson (QuickCheck)" $
+        \(GenParseCase kindName root errs ast) ->
+          renderParseResultCbor kindName root errs ast
+            === renderCbor (parseResultJson kindName root errs ast)
+
+    , testCase "ADR 0144 I2: hPutParseResultCbor streams identical bytes to renderParseResultCbor" $ do
+        let kindName (Syntax.SyntaxKind 0) = "text"
+            kindName (Syntax.SyntaxKind 1) = "error"
+            kindName (Syntax.SyntaxKind 2) = "Root"
+            kindName (Syntax.SyntaxKind k) = "K" <> T.pack (show k)
+            rootKind = Syntax.SyntaxKind 2
+            bigText = T.replicate 2048 "あ\n\x1F600"
+            (bigRoot, bigErrs, _) = runSyntaxRecover defaultConfig (pure NoStore) (plain (lit (T.unpack bigText) "big")) rootKind bigText
+            expectedFull = renderParseResultCbor kindName bigRoot bigErrs Nothing
+        written <- withTempCborHandle $ \h -> do
+          hSetBuffering h NoBuffering
+          hPutParseResultCbor h kindName bigRoot bigErrs Nothing
+          hSeek h AbsoluteSeek 0
+          BS.hGet h (BS.length expectedFull + 1)
+        written @?= expectedFull
+
+        -- Streaming: prefix reaches unbuffered handle before later AST error throws
+        withTempCborHandle $ \h -> do
+          hSetBuffering h NoBuffering
+          let prefix = BS.take 32 expectedFull
+          res <- try @ErrorCall (hPutParseResultCbor h kindName bigRoot [] (Just (error "later ast")))
+          assertBool "later ast throws" (either (const True) (const False) res)
+          hSeek h AbsoluteSeek 0
+          BS.hGet h (BS.length prefix) >>= (@?= prefix)
+
+    , testCase "ADR 0144 I4: green traversal matches syntaxJson positions" $ do
+        let kindName (Syntax.SyntaxKind 0) = "text"
+            kindName (Syntax.SyntaxKind 1) = "error"
+            kindName (Syntax.SyntaxKind 2) = "Root"
+            kindName (Syntax.SyntaxKind 3) = "Item"
+            kindName (Syntax.SyntaxKind k) = "K" <> T.pack (show k)
+            rootKind = Syntax.SyntaxKind 2
+            itemKind = Syntax.SyntaxKind 3
+            grammar = node rootKind $ do
+              (_, a) <- label "a" (node itemKind (plain (lit "あ\x1F600\n" "a")))
+              (_, b) <- labeledS "b" (Just (plain (pure ()))) (plain (lit "z" "'z'"))
+              pure ((), a <> b)
+            (root, errs, _) = runSyntaxRecover defaultConfig (pure NoStore) grammar rootKind "あ\x1F600\n"
+        renderParseResultCbor kindName root errs Nothing
+          @?= renderCbor (parseResultJson kindName root errs Nothing)
+    ]
+
+withTempCborHandle :: (Handle -> IO a) -> IO a
+withTempCborHandle act = do
+  tmp <- getTemporaryDirectory
+  bracket (openBinaryTempFile tmp "peg-runtime-direct-cbor") (\(p, h) -> hClose h >> removeFile p) (act . snd)
+
+data GenParseCase = GenParseCase (Syntax.SyntaxKind -> Text) Syntax.SyntaxNode [SyntaxError] (Maybe Json)
+
+instance Show GenParseCase where
+  show (GenParseCase _ root errs ast) =
+    "GenParseCase " <> show (Syntax.syntaxRange root) <> " errs=" <> show (length errs) <> " ast=" <> show ast
+
+instance Arbitrary GenParseCase where
+  arbitrary = do
+    let kindName (Syntax.SyntaxKind 0) = "text"
+        kindName (Syntax.SyntaxKind 1) = "error"
+        kindName (Syntax.SyntaxKind k) = "Rule" <> T.pack (show k)
+    txt <- T.pack <$> listOf (frequency [(4, elements "abc \n\r\t()"), (2, elements "あいう"), (1, elements "\x1F600\x1F4A9")])
+    let totalLen = TU.lengthWord8 txt
+        genChildren :: Int -> Int -> Int -> Gen [Syntax.Child]
+        genChildren depth s e
+          | s >= e = pure []
+          | depth <= 0 = do
+              k <- Syntax.SyntaxKind <$> choose (0, 5)
+              lbl <- oneof [pure Nothing, Just <$> elements ["x", "y", "あ"]]
+              pure [Syntax.CToken k s e lbl]
+          | otherwise = do
+              let mid = s + ((e - s) `div` 2)
+              -- Ensure mid is on a UTF-8 char boundary
+              let prefixLen = TU.lengthWord8 (T.takeWhile (\_ -> True) (TU.takeWord8 (mid - s) (TU.dropWord8 s txt)))
+                  splitAt' = s + prefixLen
+              mode <- choose (0 :: Int, 3)
+              lbl <- oneof [pure Nothing, Just <$> elements ["lhs", "rhs", "lbl"]]
+              k <- Syntax.SyntaxKind <$> choose (1, 10)
+              case mode of
+                0 -> do
+                  kids <- genChildren (depth - 1) s e
+                  pure [Syntax.CNode k s e kids lbl]
+                1 -> do
+                  -- Zero-width error node + rest
+                  kids <- genChildren (depth - 1) s e
+                  pure (Syntax.CNode Syntax.errorKind s s [] (Just "err") : kids)
+                _ | splitAt' > s && splitAt' < e -> do
+                  leftKids <- genChildren (depth - 1) s splitAt'
+                  rightKids <- genChildren (depth - 1) splitAt' e
+                  pure (leftKids ++ rightKids)
+                _ -> pure [Syntax.CToken k s e lbl]
+    kids <- genChildren 3 0 totalLen
+    let root = Syntax.syntaxRoot txt (Syntax.SyntaxKind 2) kids
+    numErrs <- choose (0, 3)
+    errs <- vectorOf numErrs $ do
+      s <- choose (0, totalLen)
+      e <- choose (s, totalLen)
+      lbl <- oneof [pure Nothing, Just <$> elements ["e1", "e2"]]
+      msg <- oneof [pure Nothing, Just <$> elements ["missing", "エラー"]]
+      exps <-
+        S.fromList
+          <$> listOf
+            ( oneof
+                [ ExpectedName <$> elements ["expr", "term"]
+                , ExpectedLiteral <$> elements ["';'", "'('"]
+                , ExpectedClass <$> elements ["[0-9]"]
+                , pure ExpectedAny
+                , pure ExpectedEnd
+                ]
+            )
+      pure (SyntaxError lbl (s, e) (Syntax.syntaxPos root s) exps msg)
+    ast <-
+      oneof
+        [ pure Nothing
+        , pure (Just JNull)
+        , pure (Just (JObject [("a", JArray [JNumber 1, JNumber (-5), JBool False])]))
+        ]
+    pure (GenParseCase kindName root errs ast)
