@@ -5,7 +5,7 @@
 module Ranges (rangeTests) where
 
 import qualified Data.ByteString.Lazy as BL
-import Data.List (isPrefixOf, sortOn)
+import Data.List (isPrefixOf, nub, sortOn)
 import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
@@ -34,7 +34,8 @@ compared =
 rangeTests :: [FilePath] -> TestTree
 rangeTests files =
   goldenVsString "the ranges for the editor grammars (ADR 0034)" "../../editors/test/ranges.txt" $ do
-    let named = sortOn fst [(repoPath f, f) | f <- files]
+    -- The shared metagrammar is also a standalone editor input.
+    let named = sortOn fst [(repoPath f, f) | f <- nub ("grammar/PegRules.hpeg" : files)]
     blocks <- mapM (\(name, f) -> block name <$> TIO.readFile f) named
     pure (BL.fromStrict (TE.encodeUtf8 (T.concat blocks)))
   where

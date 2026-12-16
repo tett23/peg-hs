@@ -5,6 +5,7 @@ module Main (main) where
 
 import Control.Monad (filterM)
 import qualified Data.ByteString.Lazy as BL
+import qualified Data.Either as Either
 import Data.List (sort)
 import qualified Data.Set as S
 import Data.Text (Text)
@@ -17,6 +18,7 @@ import ExpectMessage (expectMessageTests)
 import Format (formatTests)
 import HighlightTests (highlightLoweringTests)
 import GeneratedTypes (generatedTypeTests)
+import GrammarFiles (checkGrammarFile)
 import Imports (importTests)
 import Incremental (incrementalTests)
 import Interpret (interpretTests)
@@ -112,8 +114,8 @@ grammarFiles = concat <$> mapM pegsIn grammarDirectories
         else pure []
 
 -- A grammar that imports a library and the library (ADR 0092), whose
--- ranges the editor grammars are compared on too. They are not among the
--- grammars above, which the tests check without libraries.
+-- ranges the editor grammars are compared on too. They are outside the
+-- directories searched by grammarFiles.
 importingFiles :: [FilePath]
 importingFiles = ["../peg-codegen/test/imports/Imports.hpeg", "../peg-codegen/test/imports/lex/Lex.hpeg"]
 
@@ -697,7 +699,7 @@ bindingReferenceTests files =
     , testCase "names that are not bound in the rule are not checked" $
         errorsAt (g "%{\nf :: Int -> Int\nf = id\n}%\nS :: Int\nS <- &{ f show > 0 } x:N { f x + show y }") @?= []
     , testCase "the grammars of the repository pass the check" $ do
-        bad <- filterM (\f -> (/= []) . expandedErrorsAt <$> TIO.readFile f) files
+        bad <- filterM (fmap Either.isLeft . checkGrammarFile) files
         bad @?= []
     ]
   where

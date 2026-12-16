@@ -19,11 +19,12 @@ module Labels
 
 import qualified Data.ByteString.Lazy as BL
 import qualified Data.Map.Strict as M
-import Data.Maybe (isNothing)
+import Data.Maybe (isJust, isNothing)
 import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
 import qualified Data.Text.IO as TIO
+import GrammarFiles (checkGrammarFile)
 import Peg.Grammar
 import Peg.Grammar.Check
 import Peg.Grammar.Labels
@@ -55,7 +56,9 @@ labelTests files =
         fmap (const ()) (parseGrammar (grammar ["S :: ()", "S <- 'a' { () }", "%safe nolabel"]) >>= check)
           @?= Left [Diagnostic (Loc 0 4 1) "the label nolabel does not appear in the grammar"]
     , testCase "the grammars of the repository have no warnings" $ do
-        ws <- mapM (\f -> (,) f . fmap labelWarnings . (>>= \g -> g <$ check g) . (>>= expandTemplates) <$> grammarOf f) files
+        -- The importing grammar decides label safety, including %safe.
+        let warnings g = if isJust (grammarLibrary g) then [] else labelWarnings g
+        ws <- mapM (\f -> (,) f . fmap warnings <$> checkGrammarFile f) files
         [(f, w) | (f, w) <- ws, w /= Right []] @?= []
     , goldenVsString "the warnings" "test/golden/label-warnings.txt" $
         pure . BL.fromStrict . TE.encodeUtf8 . T.unlines $
@@ -150,7 +153,6 @@ labelTests files =
          ]
     )
   where
-    grammarOf f = parseGrammar <$> TIO.readFile f
     renderD (Diagnostic (Loc _ l c) m) = T.pack (show l) <> ":" <> T.pack (show c) <> ": " <> m
 
 -- One character deleted or duplicated, at about 200 positions of a file.

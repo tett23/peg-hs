@@ -14,11 +14,6 @@ peg=$("$cabal" list-bin exe:peg-hs)
 (
   cd packages/peg-grammar
   "$peg" gen grammar/Peg.hpeg -o src/Peg/Grammar/SelfHosted.hs >/dev/null
-  # The variant with a lossless syntax tree and recovery, for the formatter
-  # and the language server (ADR 0032, ADR 0035).
-  sed -e 's/^%module Peg.Grammar.SelfHosted$/%module Peg.Grammar.SelfHostedSyntax/' \
-    -e 's/^TopItem <- TopOne Ws$/TopItem <- \&. (TopOne ^topitem) Ws/' grammar/Peg.hpeg > grammar/PegSyntax.hpeg
-  cat grammar/SyntaxVariant.txt >> grammar/PegSyntax.hpeg
   "$peg" gen grammar/PegSyntax.hpeg -o src/Peg/Grammar/SelfHostedSyntax.hs >/dev/null
 )
 # Rebuild, since the generator itself contains the parser just generated.
@@ -111,11 +106,8 @@ if [ -d conformance/json ]; then
     "$peg" gen bench/JsonLabeled.hpeg -o bench/Conformance/Bench/JsonLabeled.hs >/dev/null
     "$peg" gen bench/JsonNomemo.hpeg -o bench/Conformance/Bench/JsonNomemo.hs --debug-entry >/dev/null
     "$peg" gen bench/Pathological.hpeg -o bench/Conformance/Bench/Pathological.hs --debug-entry >/dev/null
-    # The parser of the notation with the evaluation counts, for the test of
-    # the limit on the nesting (ADR 0080). The copy of the grammar is a .txt
-    # file, so that the tests of every grammar of the repository do not take
-    # the grammar of the notation twice.
-    sed 's/^%module Peg.Grammar.SelfHosted$/%module Conformance.Bench.PegCounted/' ../packages/peg-grammar/grammar/Peg.hpeg > bench/PegCounted.txt
+    # ADR 0080's nesting test uses the checked-in standalone PegCounted.txt.
+    # Its .txt extension keeps it out of the repository's .hpeg test inputs.
     "$peg" gen bench/PegCounted.txt -o bench/Conformance/Bench/PegCounted.hs --debug-entry >/dev/null
     for n in 2 4 8; do
       "$peg" gen bench/NestedLR$n.hpeg -o bench/Conformance/Bench/NestedLR$n.hs --debug-entry >/dev/null

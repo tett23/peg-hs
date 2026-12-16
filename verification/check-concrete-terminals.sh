@@ -4,7 +4,7 @@ set -eu
 scratch=${1:?pass the verification scratch directory}
 : "${LEAN_PATH:?set LEAN_PATH to the shared Lean object directory}"
 
-"${CABAL:-cabal}" exec -v0 -- runghc-9.10.3 -package=peg-grammar -package=mtl \
+"${CABAL:-cabal}" exec -v0 -- runghc-9.10.3 -iverification -package=peg-grammar -package=mtl \
   verification/ExtractConcreteTerminals.hs \
   packages/peg-grammar/grammar/Peg.hpeg \
   packages/peg-grammar/grammar/PegSyntax.hpeg > "$scratch/ConcreteTables.lean"
@@ -17,7 +17,7 @@ scratch=${1:?pass the verification scratch directory}
 printf '%s\n' '%module TextRules' 'File <- A B C D E' "A <- \$('a')" \
   "B <- \$('b') { () }" "C <- 'c'" "D <- \$('d') / \$('e')" "E <- x:\$('f')" \
   > "$scratch/TextRules.hpeg"
-"${CABAL:-cabal}" exec -v0 -- runghc-9.10.3 -package=peg-grammar -package=mtl \
+"${CABAL:-cabal}" exec -v0 -- runghc-9.10.3 -iverification -package=peg-grammar -package=mtl \
   verification/ExtractConcreteTerminals.hs "$scratch/TextRules.hpeg" > "$scratch/TextRules.lean"
 grep -qx 'def textRules : List Nat := \[1\]' "$scratch/TextRules.lean" ||
   { echo 'I5: textRules of the small grammar is not [1]' >&2; exit 1; }

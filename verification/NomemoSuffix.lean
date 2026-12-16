@@ -60,16 +60,17 @@ theorem adr0141_i1_nameIs_site :
     MetaTerminal2.predicateSites.contains nomemoSite = true := by
   decide +kernel
 
-/-- The rule number of `Directive`, the thirteenth rule of both
-metagrammars. `Ident` is the ninth (`MetaTerminal1.textRules = [8]`). -/
-def directiveRule : Nat := 12
+/-- The rule number of `Directive`: thirteenth in `Peg.hpeg` (`MetaTerminal1.textRules = [8]`)
+and seventeenth in `PegSyntax.hpeg` (`MetaTerminal2.textRules = [12]`). -/
+def directiveRule (mode : Bool) : Nat :=
+  if mode then 16 else 12
 
 def bound (env : Env) (name : String) : Bool :=
   env.captures.any fun pair => pair.1 == name
 
 /-- Run `Directive` from the start of `line` with enough fuel. -/
 def runDirective (mode : Bool) (line : String) (fuel : Nat) : Option Reply :=
-  runFuel (context mode line.toList) fuel ((context mode line.toList).rules directiveRule)
+  runFuel (context mode line.toList) fuel ((context mode line.toList).rules (directiveRule mode))
     line.length {}
 
 /-- A run that succeeds at the end of the line with an environment that

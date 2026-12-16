@@ -11,9 +11,10 @@ import Data.Char (isDigit)
 import Data.List (nub, sort, stripPrefix)
 import qualified Data.Text as T
 import qualified Data.Text.IO as TIO
-import Peg.Grammar (Diagnostic (..), Loc (..))
+import Peg.Grammar (Diagnostic (..), Loc (..), grammarLibrary)
+import Peg.Grammar.Import.Files (readImports, readLibrary)
 import Peg.Grammar.LabelInsertion (RecoverProposal (..), applyEdits, recoverProposals)
-import Peg.Lsp.Server (Severity (..), diagnose)
+import Peg.Lsp.Server (FileRequest (..), Severity (..), Step (..), diagnose, handleMessage, initialState, publishPending, receiveFiles)
 import System.Directory (doesDirectoryExist, listDirectory)
 import System.FilePath (takeExtension)
 import qualified Data.ByteString.Lazy.Char8 as BL
@@ -34,6 +35,7 @@ import Test.Tasty.HUnit
 import qualified Data.ByteString as BS
 import qualified Data.Text.Encoding as TE
 import Data.Either (isRight)
+import Data.Maybe (isNothing)
 import Control.Monad (forM_, unless)
 import Control.Exception (bracket_)
 import qualified Control.Exception
@@ -222,6 +224,38 @@ cliDiagnostic file l
               | Just m <- stripPrefix "info: " r -> [(read line, read col, "info", m)]
             _ -> []
   | otherwise = []
+
+-- Open a grammar in the server and provide its requested libraries from the
+-- same directory that gen and lint use.
+importedDiagnostics :: FilePath -> T.Text -> IO [(Int, Int, String, String)]
+importedDiagnostics file text = do
+  let opened = handleMessage (stepState initialized) (message "textDocument/didOpen" document)
+      initialized = handleMessage initialState (obj
+        [("jsonrpc", str "2.0"), ("id", L.int 1), ("method", str "initialize"), ("params", obj [])])
+      message method params = obj
+        [("jsonrpc", str "2.0"), ("method", str method), ("params", params)]
+      document = obj [("textDocument", obj
+        [("uri", str "file:///grammar.hpeg"), ("languageId", str "peg"), ("version", L.int 1), ("text", L.String text)])]
+      load r = (,) (requestUri r) <$> readLibrary (takeDirectory file) (requestPath r)
+  files <- mapM load (stepReads opened)
+  let loaded = receiveFiles (stepState opened) files
+      published = stepOutput opened ++ stepOutput (publishPending (stepState loaded))
+  pure
+    [ (line + 1, column + 1, level severity, T.unpack msg)
+    | notice <- published
+    , Just params <- [member' "params" notice]
+    , Just diagnostics <- [member' "diagnostics" params >>= L.asArray]
+    , diagnostic <- diagnostics
+    , Just start <- [path' ["range", "start"] diagnostic]
+    , Just line <- [member' "line" start >>= L.asInt]
+    , Just column <- [member' "character" start >>= L.asInt]
+    , Just severity <- [member' "severity" diagnostic >>= L.asInt]
+    , Just msg <- [member' "message" diagnostic >>= L.asText]
+    ]
+  where
+    level 1 = "error"
+    level 2 = "warning"
+    level _ = "info"
 
 -- The grammars of the repository; none in a source tarball.
 repositoryGrammars :: IO [FilePath]
@@ -699,24 +733,38 @@ main = do
           , skippedWithout "../peg-grammar/grammar" "the diagnostics are those of peg-hs gen and peg-hs lint" $ do
               files <- repositoryGrammars
               dir <- treeWith "lsp-agree" []
-              bad <- fmap concat . forM files $ \f -> do
+              bad <- fmap concat . forM (zip [0 :: Int ..] files) $ \(index, f) -> do
                 src <- TIO.readFile f
-                fmap concat . forM (zip [0 :: Int ..] (src : take 3 (mutants src))) $ \(k, m) -> do
-                  let file = dir </> (show k <> "-" <> takeFileName f)
-                  TIO.writeFile file m
-                  (_, _, genErr) <- pegHs ["gen", file, "-o", dir </> "out.hs"]
-                  (_, _, lintErr) <- pegHs ["lint", "--verbose", file]
-                  let cli = nub (sort (concatMap (cliDiagnostic file) (lines genErr ++ lines lintErr)))
-                      level = \case
-                        Error -> "error"
-                        Warning -> "warning"
-                        Hint -> "info"
-                      lsp = [(locLine l, locColumn l, level sev, T.unpack msg) | (sev, Diagnostic l msg, _) <- diagnose m]
-                      syntaxError = case cli of
-                        [(_, _, "error", _)] -> True
-                        _ -> False
-                      agree = if syntaxError && not (null lsp) then take 1 lsp == cli else sort lsp == cli
-                  pure [(file, cli, lsp) | not agree]
+                g <- either (assertFailure . show) pure (parseGrammar src)
+                -- The gen command accepts roots. Standalone libraries are
+                -- covered by the lint and library diagnostics tests.
+                if isNothing (grammarLibrary g) then do
+                  imports <- readImports f g >>= either (assertFailure . show) pure
+                  let fixtureDir = dir </> show index
+                  createDirectoryIfMissing True fixtureDir
+                  forM_ imports $ \(relative, library) -> do
+                    let destination = fixtureDir </> relative
+                    createDirectoryIfMissing True (takeDirectory destination)
+                    TIO.writeFile destination library
+                  fmap concat . forM (zip [0 :: Int ..] (src : take 3 (mutants src))) $ \(k, m) -> do
+                    let file = fixtureDir </> (show k <> "-" <> takeFileName f)
+                    TIO.writeFile file m
+                    (_, _, genErr) <- pegHs ["gen", file, "-o", fixtureDir </> "out.hs"]
+                    (_, _, lintErr) <- pegHs ["lint", "--verbose", file]
+                    let cli = nub (sort (concatMap (cliDiagnostic file) (lines genErr ++ lines lintErr)))
+                        level = \case
+                          Error -> "error"
+                          Warning -> "warning"
+                          Hint -> "info"
+                        syntaxError = case cli of
+                          [(_, _, "error", _)] -> True
+                          _ -> False
+                    lsp <- if null imports then
+                      pure [(locLine l, locColumn l, level sev, T.unpack msg) | (sev, Diagnostic l msg, _) <- diagnose m]
+                      else importedDiagnostics file m
+                    let agree = if syntaxError && not (null lsp) then take 1 lsp == cli else sort lsp == cli
+                    pure [(file, cli, lsp) | not agree]
+                else pure []
               take 1 bad @?= []
           ]
       , testGroup

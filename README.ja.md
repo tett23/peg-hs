@@ -56,6 +56,11 @@ cd peg-hs
 cabal install exe:peg-hs --installdir="$HOME/.local/bin" --install-method=copy --overwrite-policy=always
 ```
 
+peg-hs 自身が使う型付きパーサーと構文木パーサーは、それぞれ
+[`Peg.hpeg`](packages/peg-grammar/grammar/Peg.hpeg) と
+[`PegSyntax.hpeg`](packages/peg-grammar/grammar/PegSyntax.hpeg) から生成する。
+二つの文法は共通の規則を [`PegRules.hpeg`](packages/peg-grammar/grammar/PegRules.hpeg) から取り込む。
+
 ## 最初の文法
 
 足し算と掛け算と括弧の式を読む文法を例に、生成して使うまでを示す。

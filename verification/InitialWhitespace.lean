@@ -10,14 +10,14 @@ def wsWindow := initialComments ++ ['%']
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 20000 in
 theorem invariant1_initial_whitespace_window (mode : Bool) :
-    runFuel (context mode wsWindow) 512 ((context mode wsWindow).rules 4)
+    runFuel (context mode wsWindow) 512 ((context mode wsWindow).rules (if mode then 8 else 4))
       wsWindow.length {} = some (.ok 1 {}) := by
   cases mode <;> decide +kernel
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 20000 in
 theorem invariant1_initial_whitespace_reads (mode : Bool) :
-    readsFit (context mode wsWindow) 512 ((context mode wsWindow).rules 4)
+    readsFit (context mode wsWindow) 512 ((context mode wsWindow).rules (if mode then 8 else 4))
       wsWindow.length {} = true := by
   cases mode <;> decide +kernel
 

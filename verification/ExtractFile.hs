@@ -11,9 +11,8 @@ import Data.List (inits, intercalate)
 import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Maybe (listToMaybe)
-import qualified Data.Text.IO as TIO
+import Metagrammar (readGrammar)
 import Peg.Grammar
-import Peg.Grammar.Parser (parseGrammar)
 import System.Environment (getArgs)
 import System.Exit (die)
 
@@ -116,8 +115,7 @@ main = do
   putStrLn "open PegVerification PegVerification.File"
   putStrLn "set_option linter.unusedVariables false"
   forM_ (zip [1 :: Int ..] paths) $ \(index, path) -> do
-    src <- TIO.readFile path
-    grammar <- either (die . show) pure (parseGrammar src)
+    grammar <- readGrammar path
     let start = case grammarStart grammar of
           Just explicit -> Just (unLoc explicit)
           Nothing -> ruleName <$> listToMaybe (grammarRules grammar)

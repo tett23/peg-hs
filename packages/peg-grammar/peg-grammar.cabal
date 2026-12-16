@@ -22,7 +22,7 @@ extra-doc-files:    CHANGELOG.md
 extra-source-files:
   grammar/Peg.hpeg
   grammar/PegSyntax.hpeg
-  grammar/SyntaxVariant.txt
+  grammar/PegRules.hpeg
   test/golden/*.txt
   test/golden/format/*.hpeg
   test/golden/format/*.txt
@@ -56,6 +56,7 @@ library
     Peg.Grammar.Lint
     Peg.Grammar.Outline
     Peg.Grammar.Parser
+    Peg.Grammar.SelfHostedSupport
     Peg.Grammar.Templates
     Peg.Grammar.Types
   other-modules:
@@ -93,6 +94,7 @@ test-suite peg-grammar-test
     RecoverLeftRecursion
     Recovery
     GeneratedTypes
+    GrammarFiles
     Imports
     Shard
     Security

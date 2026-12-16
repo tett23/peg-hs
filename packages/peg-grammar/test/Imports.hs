@@ -60,6 +60,16 @@ importTests =
     , importErrorTests
     , aloneTests
     , fileTests
+    , testCase "ADR 0125 I5: a root names an imported rule in %highlight" $ do
+        root <- TIO.readFile "grammar/Peg.hpeg"
+        shared <- TIO.readFile "grammar/PegRules.hpeg"
+        checkErrors (root <> "%highlight Comment comment\n") [("PegRules.hpeg", shared)] @?= []
+    , testCase "ADR 0125 I5: the shared library rejects %highlight" $ do
+        root <- TIO.readFile "grammar/Peg.hpeg"
+        shared <- TIO.readFile "grammar/PegRules.hpeg"
+        let errors = checkErrors root [("PegRules.hpeg", shared <> "%highlight Comment comment\n")]
+        [(file, message) | (file, _, _, message) <- errors]
+          @?= [(1, "a library cannot have %highlight; write it in the grammar that imports the library")]
     ]
 
 -- The errors of a grammar as parsed, as (file, line, column, message).

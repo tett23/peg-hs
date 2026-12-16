@@ -1003,7 +1003,7 @@ The following holds.
 
 - Rules of the same name in two files are an error. It is at the definition read later, and the order of reading is the importing grammar, then the libraries in the order of `%import`.
 - A rule of a library calls only the rules of the same library. The meaning of a library thus does not change with the grammar that imports it.
-- The importing grammar can also call the templates of a library, and pass its own rules to them. Directives such as `%start`, `%entry`, `%token` and `%recover` can name the rules of a library too.
+- The importing grammar can also call the templates of a library, and pass its own rules to them. Directives such as `%start`, `%entry`, `%token`, `%recover` and `%highlight` can name the rules of a library too.
 - A rule of a library that the importing grammar does not reach is not an error, and is not generated. A rule of the importing grammar that is not reached is an error, as before.
 
 A library may have only `%library`, comments and rules (type annotations, definitions, templates and parameterized rules).

@@ -19,8 +19,8 @@ fuel peg'rule'ParamChunks
 fuel peg'rule'ArgChunks
 fuel peg'rule'Primary
 -- The characters of a literal: each step consumes a character or more.
-equations tokens.go
-decreasing tokens.go
+equations Peg_Grammar_SelfHostedSupport_tokens.go
+decreasing Peg_Grammar_SelfHostedSupport_tokens.go
   termination_by ($1).length
   decreasing_by
     all_goals

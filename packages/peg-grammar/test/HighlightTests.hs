@@ -9,6 +9,7 @@ import qualified Data.Text.IO as TIO
 import Peg.Grammar (Diagnostic (..))
 import Peg.Grammar.HighlightDefinition
 import Peg.Grammar.HighlightTextMate (textMateDefinition)
+import Peg.Grammar.Import (resolveHighlightImports)
 import Peg.Grammar.Parser (parseGrammar)
 import Test.Tasty
 import Test.Tasty.HUnit
@@ -73,12 +74,15 @@ highlightLoweringTests =
           Right (errs, _warns, _, _) -> errs @?= []
     , testCase "I2: Peg.hpeg lowers to TextMate without errors" $ do
         src <- TIO.readFile "grammar/Peg.hpeg"
+        rulesSrc <- TIO.readFile "grammar/PegRules.hpeg"
         case parseGrammar src of
           Left err -> assertFailure ("parse Peg.hpeg failed: " <> show err)
-          Right g -> do
-            let (def, defErrs, _) = buildDefinition g
-                (_tmJson, count, tmErrs, _) = textMateDefinition "hpeg" def
-            defErrs @?= []
-            tmErrs @?= []
-            assertBool "expected at least 15 highlight candidates in Peg.hpeg" (count >= 15)
+          Right g0 -> case resolveHighlightImports g0 [("PegRules.hpeg", rulesSrc)] of
+            Left err -> assertFailure ("resolveHighlightImports failed: " <> show err)
+            Right g -> do
+              let (def, defErrs, _) = buildDefinition g
+                  (_tmJson, count, tmErrs, _) = textMateDefinition "hpeg" def
+              defErrs @?= []
+              tmErrs @?= []
+              assertBool "expected at least 15 highlight candidates in Peg.hpeg" (count >= 15)
     ]

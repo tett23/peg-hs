@@ -8,9 +8,8 @@ import Control.Monad (forM_, when)
 import Data.Char (ord)
 import Data.Text (Text)
 import qualified Data.Text as T
-import qualified Data.Text.IO as TIO
+import Metagrammar (readGrammar)
 import Peg.Grammar
-import Peg.Grammar.Parser (parseGrammar)
 import Peg.Grammar.Templates (expandTemplates)
 import System.Environment (getArgs)
 import System.Exit (die)
@@ -50,8 +49,8 @@ main = do
   putStrLn "import Signatures"
   putStrLn "open PegHs.Signatures"
   forM_ (zip [1 :: Int ..] paths) $ \(index, path) -> do
-    src <- TIO.readFile path
-    grammar <- either (die . show) pure (parseGrammar src >>= expandTemplates)
+    resolved <- readGrammar path
+    grammar <- either (die . show) pure (expandTemplates resolved)
     let rules = grammarRules grammar
         defs = [(ruleNumber (ruleName r), length (ruleParams r)) | r <- rules]
     refs <- either die pure $ concat <$> traverse (itemCalls . altItems) (concatMap ruleAlts rules)
