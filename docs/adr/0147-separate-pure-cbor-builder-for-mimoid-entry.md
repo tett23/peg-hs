@@ -1,6 +1,6 @@
 # ADR 0147: Peg.Runtime.Cbor の純粋 Builder 経路と Foreign 直接書込経路を分離する
 
-Status: proposed
+Status: accepted-pending
 
 ## 文脈
 
