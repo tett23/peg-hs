@@ -1,6 +1,6 @@
 # ADR 0150: Peg.Runtime.Cbor.Direct の -O2 適用、前方コピー排除、および Pos アンボックス化で CBOR 出力を高速化する
 
-Status: proposed
+Status: accepted-pending
 
 ## 文脈
 
