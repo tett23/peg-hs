@@ -1,10 +1,9 @@
 name: Nightly proofs
 
 # The check of the Lean proofs on the tip of main every night at 18:00 UTC
-# (3:00 in Japan), and by hand (ADR 0109). A pull request merges without the
-# check unless it changes the proofs; a scheduled run that fails opens an
-# issue, and the next one that passes closes it. A run by hand writes no
-# issue.
+# (3:00 in Japan), and by hand (ADR 0109, ADR 0148). A scheduled run that
+# fails opens an issue, and the next one that passes closes it. A run by
+# hand writes no issue.
 on:
   schedule:
     - cron: '0 18 * * *'

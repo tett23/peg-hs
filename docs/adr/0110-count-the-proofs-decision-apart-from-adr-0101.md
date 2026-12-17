@@ -1,6 +1,6 @@
 # ADR 0110: 証明の要否の判定を [ADR 0101](0101-run-ci-for-documents-that-tests-read.md) の不変条件から分けて数える
 
-Status: accepted
+Status: superseded [{"part":"--proofs の扱い（I1、I2）","by":["docs/adr/0148-move-all-lean-proof-checks-to-nightly.md"],"kind":"replace"}]
 
 ## 文脈
 

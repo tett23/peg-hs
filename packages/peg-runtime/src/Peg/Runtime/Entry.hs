@@ -18,10 +18,10 @@ module Peg.Runtime.Entry
 
 import Data.ByteString (ByteString)
 import Data.Text (Text)
-import Peg.Runtime.Cbor (renderCbor, renderParseResultCbor)
+import Peg.Runtime.Cbor (renderCbor)
 import Peg.Runtime.Input (Utf8Error (..), decodeInput)
 import Peg.Runtime.Internal (Pos (..), SyntaxError)
-import Peg.Runtime.Json (Json (..))
+import Peg.Runtime.Json (Json (..), parseResultJson)
 import Peg.Runtime.Syntax (SyntaxKind, SyntaxNode)
 
 -- | Parse UTF-8 bytes with the @parseSyntaxRecover@ and the
@@ -57,4 +57,4 @@ parseCborCst parser name bytes = case decodeInput bytes of
     )
   Right text ->
     let (tree, errs) = parser text
-     in (if null errs then 0 else 1, renderParseResultCbor name tree errs Nothing)
+     in (if null errs then 0 else 1, renderCbor (parseResultJson name tree errs Nothing))

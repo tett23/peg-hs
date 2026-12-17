@@ -94,9 +94,10 @@ compile() {
     rm -rf "$dir/src"
     mkdir -p "$dir/src"
     cp -R "$root/packages/peg-runtime/src/." "$dir/src/"
+    rm -f "$dir/src/Peg/Runtime/Cbor/Direct.hs"
     cp "$work/Main.hs" "$dir/Gen.hs" "$dir/PegHsEntry.hs" "$dir/src/"
     # shellcheck disable=SC2046
-    (cd "$dir/src" && "$MIMOID_HS" Main.hs PegHsEntry.hs Gen.hs $(find Peg -name '*.hs' | LC_ALL=C sort) -o "$dir/entry" --emit exe)
+    (cd "$dir/src" && "$MIMOID_HS" Main.hs PegHsEntry.hs Gen.hs $(find Peg -name '*.hs' ! -path 'Peg/Runtime/Cbor/Direct.hs' | LC_ALL=C sort) -o "$dir/entry" --emit exe)
   else
     # The objects of peg-runtime are shared; the generated modules have
     # names of their own, and Main and PegHsEntry are compiled again for each.

@@ -404,11 +404,11 @@ JSON の値は、次のように CBOR になる。
 長さを後から決める形、タグ、浮動小数点数、バイト列（主の型 2）、20 から 22 のほかの単純値は使わない。
 解析の JSON に `false`、`true`、負の数は現れないが、どの値にも CBOR が決まるよう、表で決めておく。
 
-二つの経路は、`Peg.Runtime.Cbor.hPutParseResultCbor` で、標準出力の文字エンコーディングを介さず CBOR を順に書き出す（[ADR 0128](adr/0128-stream-cbor-output.md)、[ADR 0144](adr/0144-direct-cbor-encoding-from-green-tree.md)）。
+二つの経路は、`Peg.Runtime.Cbor.Direct.hPutParseResultCbor` で、標準出力の文字エンコーディングを介さず CBOR を順に書き出す（[ADR 0128](adr/0128-stream-cbor-output.md)、[ADR 0144](adr/0144-direct-cbor-encoding-from-green-tree.md)、[ADR 0147](adr/0147-separate-pure-cbor-builder-for-mimoid-entry.md)）。
 コンパイル経路では `--format json` と同じ実行ファイルを使い、継承した標準出力へ直接書く。
 符号化や書き込みが途中で失敗すると、CBOR のデータ項目の一部が出力先に残ることがある。
 
-`hPutCbor :: Handle -> Json -> IO ()` は、`renderCbor` と同じバイト列を指定されたハンドルに書き、`hPutParseResultCbor :: Handle -> (SyntaxKind -> Text) -> SyntaxNode -> [SyntaxError] -> Maybe Json -> IO ()` は、中間 `Json` 値を作らず green tree から直接 `renderParseResultCbor` と同じバイト列を書く。
+`Peg.Runtime.Cbor.Direct` の `hPutCbor :: Handle -> Json -> IO ()` は、`Peg.Runtime.Cbor.renderCbor` と同じバイト列を指定されたハンドルに書き、`hPutParseResultCbor :: Handle -> (SyntaxKind -> Text) -> SyntaxNode -> [SyntaxError] -> Maybe Json -> IO ()` は、中間 `Json` 値を作らず green tree から直接 `renderParseResultCbor` と同じバイト列を書く。
 ハンドルのバッファリング設定とクローズは呼び出し側が管理する。
 peg-runtime のこれらの関数は符号化処理を共有し、CBOR ライブラリに依存しない。
 peg-hs は CBOR を読む機能を持たない。

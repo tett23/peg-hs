@@ -258,7 +258,7 @@ feat(cli): take --name=value in every option that takes a value (ADR 0046)
 ## CI jobs
 
 CI consists of thirteen workflows.
-One of them, `.github/workflows/proofs.yml`, is a reusable workflow that checks the Lean proofs with `verification/check.sh`; `ci.yml`, `release.yml` and `nightly-proofs.yml` call it ([ADR 0109](docs/adr/0109-run-the-lean-proofs-nightly.md)).
+One of them, `.github/workflows/proofs.yml`, is a reusable workflow that checks the Lean proofs with `verification/check.sh`; `release.yml` and `nightly-proofs.yml` call it ([ADR 0109](docs/adr/0109-run-the-lean-proofs-nightly.md), [ADR 0148](docs/adr/0148-move-all-lean-proof-checks-to-nightly.md)).
 
 `.github/workflows/ci.yml` runs on pushes to main and on pull requests.
 A new push to a pull request stops the run of the previous push.
@@ -294,7 +294,6 @@ The **ci** job gathers the results of the other jobs and is the check that main 
 - **editors**: runs the tests of the editor grammars, and checks that the committed tree-sitter parser is up to date ([ADR 0034](docs/adr/0034-syntax-highlighting.md))
 - **wasm**: builds the wasm reactor with `scripts/build-wasm.sh` in the pinned `nix shell` of ghc-wasm-meta, builds the native `peg-hs`, and runs the Deno tests of `wasm/test` ([ADR 0078](docs/adr/0078-grammar-analysis-in-wasm.md), [ADR 0079](docs/adr/0079-stub-wasi-imports-outside-the-contract.md))
 - **lsp-latency**: runs on pull requests. When the change affects the measurement (`shouldMeasure` of `scripts/lsp-monitor-changes.mjs`), it fetches the data of Lua and CommonMark for the head and, when the base has their `SOURCE`, for the base, and measures the base and the head on the same runner with `scripts/lsp-measure.sh`, and fails when one of the twelve medians of the edit latency of the head is above 16 ms, or when the twelve cases are not all measured. The values of the base are in the job summary for comparison only. When the change does not affect the measurement, it passes without measuring. Building and measuring both revisions is expected to take more than ten minutes ([ADR 0102](docs/adr/0102-judge-performance-budgets-in-ci.md))
-- **proofs**: runs `proofs.yml` on pull requests that need the check of the proofs (`needsProofs` of `scripts/ci-changes.mjs`): a change of a path under `verification/` that is not a document, or of `proofs.yml`. Other pull requests and pushes to main skip it. The check takes one and a half to two hours ([ADR 0109](docs/adr/0109-run-the-lean-proofs-nightly.md))
 
 In a test job (`test-*`), the suites run one at a time.
 This gives each suite all the cores of the runner ([ADR 0041](docs/adr/0041-split-test-jobs-and-cores.md)).
@@ -309,10 +308,10 @@ It does not block merging ([ADR 0099](docs/adr/0099-open-an-issue-for-lsp-median
 
 `.github/workflows/nightly-proofs.yml` checks the Lean proofs on the tip of main with `proofs.yml` every night at 18:00 UTC (3:00 in Japan).
 It can also be run by hand.
-A change of Haskell sources or grammars can break the proofs without changing `verification/`, so this run finds what the pull requests did not check.
+Pull requests do not check the proofs, so this run finds changes of Haskell sources, grammars, or `verification/` that break them.
 When a scheduled run fails, it opens an issue titled `Nightly Lean proofs fail on main`, or comments on the one that is open.
 The next scheduled run that passes closes the issue.
-It does not block merging, and a run by hand writes no issue ([ADR 0109](docs/adr/0109-run-the-lean-proofs-nightly.md)).
+It does not block merging, and a run by hand writes no issue ([ADR 0109](docs/adr/0109-run-the-lean-proofs-nightly.md), [ADR 0148](docs/adr/0148-move-all-lean-proof-checks-to-nightly.md)).
 
 `.github/workflows/nightly-fuzz.yml` fetches the data of JSON, TOML and Lua, and runs the test suite `fuzz` on the tip of main with 100,000 cases of each property from a new seed every night at 19:00 UTC (4:00 in Japan), an hour after the check of the proofs.
 It can also be run by hand.
