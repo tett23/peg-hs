@@ -578,7 +578,7 @@ def metaRulesChecked : Bool :=
 
 theorem metaRulesChecked_eq : metaRulesChecked = true := by decide +kernel
 
-theorem meta_rules_size : MetaTerminal1.environmentBodyTable.size = 59 := by decide
+theorem meta_rules_size : MetaTerminal1.environmentBodyTable.size = 62 := by decide
 
 theorem invariant1_meta_scoped (input : List Char) :
     Shape (context false input) metaCalls metaPlain metaEntry := by
