@@ -65,6 +65,24 @@
 %message constructor "expected a constructor name after @"
 %message nest "the expression nests deeper than 256"
 
+%highlight CommentTok comment
+%highlight DirectiveName keyword
+%highlight Verbatim embed haskell
+%highlight Action embed haskell
+%highlight Lit1 string
+%highlight Lit2 string
+%highlight ClassToken string
+%highlight DefOp operator
+%highlight ChoiceOp operator
+%highlight PrefixOp operator
+%highlight RepeatOp operator
+%highlight AnyTok constant
+%highlight LabelTok constant
+%highlight ConstructorTok type
+%highlight PunctTok punctuation
+%highlight BindingTok variable
+%highlight IdentTok variable
+
 %import PegRules.hpeg
 
 %{

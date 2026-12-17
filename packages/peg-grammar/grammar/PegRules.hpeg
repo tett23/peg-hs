@@ -142,21 +142,67 @@ MoreGroup(d :: Int) :: [(Item, Int)]
 MoreGroup <- Ws '/' Item(d)*
 
 # リテラルと文字クラス -------------------------------------------------------------------
-Lit1 <- '\'' (Escape / !['\\\n] .)* ('\'' ^literal)
+Lit1 <- '\'' (Escape / !['\\\r\n] .)* ('\'' ^literal)
 
-Lit2 <- '"' (Escape / !["\\\n] .)* ('"' ^literal)
+Lit2 <- '"' (Escape / !["\\\r\n] .)* ('"' ^literal)
 
 Escape <- '\\' (EscapeBody ^escape)
 
 EscapeBody <- [ntr\\'"\]\[\-]
-           / 'u' ('{' ^ubrace) h:$[0-9a-fA-F]* ('}' ^uclose) (&{ validHex h }) ^uescape { () }
+           / 'u' ('{' ^ubrace) EscapeUnicode
+
+EscapeUnicode <- Hex6 '}'
+              / Hex1to5 '}'
+              / h:$[0-9a-fA-F]* ('}' ^uclose) (&{ validHex h }) ^uescape { () }
+
+Hex6 <- '0' [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F]
+     / '1' '0' [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F]
+
+Hex1to5 <- [0-9a-fA-F] [0-9a-fA-F]? [0-9a-fA-F]? [0-9a-fA-F]? [0-9a-fA-F]?
 
 ClassLit <- '[' (!']') ^emptyclass ClassItem* (']' ^class)
 
 ClassItem <- s:$(ClassChar ('-' !']' ClassChar)?) (&{ nonEmptyRanges s }) ^range { () }
 
 ClassChar <- Escape
-          / ![\]\\\n] .
+          / ![\]\\\r\n] .
+
+ClassToken <- '[' (!']') (ClassChar ('-' !']' ClassChar)?)* ']'
+
+# ハイライト用の字句規則（ADR 0143） -------------------------------------------------
+CommentTok <- '#' (![\r\n] .)*
+
+DirectiveName :: Text
+DirectiveName <- '%' $('nomemo-repeat' ![A-Za-z0-9_'] / IdentTok ^ident)
+
+BindingTok <- IdentTok ':' !':'
+
+IdentTok <- $(IdentStartTok IdentCharTok*)
+
+IdentStartTok <- [A-Za-z_]
+              / c:$. &{ isIdentStart (firstChar c) } { () }
+
+IdentCharTok <- [A-Za-z0-9_']
+             / c:$. &{ isIdentChar (firstChar c) } { () }
+
+DefOp <- '<-'
+      / '::'
+
+ChoiceOp <- '/'
+
+PrefixOp <- '&'
+         / '!'
+         / '$'
+
+RepeatOp <- [*+?]
+
+AnyTok <- '.'
+
+LabelTok <- '^' IdentTok
+
+ConstructorTok <- '@' IdentTok
+
+PunctTok <- [(),<>:]
 
 # Haskell の断片 -------------------------------------------------------------------
 Action :: Located Text
@@ -205,4 +251,5 @@ HsChar <- '\'' '\\' . (!'\'' .)* ('\'' ^hschar)
        / '\'' . '\''
        / '\'' !'\\'
 
-HsIdent <- c:$. &{ isIdentChar (firstChar c) && firstChar c /= '\'' } IdentChar* { () }
+HsIdent <- [A-Za-z0-9_] IdentChar*
+        / c:$. &{ isIdentChar (firstChar c) && firstChar c /= '\'' } IdentChar* { () }

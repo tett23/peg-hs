@@ -11,6 +11,7 @@ module Peg.Grammar.HighlightDefinition
   , candidates
   , resolveReference
   , mayMatchEmpty
+  , patternPotential
   , categoryName
   , highlightRanges
   ) where
@@ -116,7 +117,8 @@ buildDefinition grammar =
       | rule <- rules
       , negative <- [False, True]
       ]
-    patterns = M.map (recognizeRegions raw) raw
+    embedRules = S.fromList [name | (Located _ name, HighlightEmbed _) <- grammarHighlights grammar]
+    patterns = M.mapWithKey (\(name, negative) -> recognizeRegions (not negative && S.member name embedRules) raw) raw
     tokens = S.fromList (map unLoc (grammarTokens grammar))
     explicit = M.fromList [(name, (loc, kind)) | (Located loc name, kind) <- grammarHighlights grammar]
     initial = mapMaybe select rules
@@ -195,13 +197,15 @@ sequenceOf xs = Sequence xs
 
 -- Peel only transparent zero-width expressions. Predicates and labelled
 -- expressions can fail and must survive even when they consume no characters.
-recognizeRegions :: M.Map Reference Pattern -> Pattern -> Pattern
-recognizeRegions rules pat = case pat of
+recognizeRegions :: Bool -> M.Map Reference Pattern -> Pattern -> Pattern
+recognizeRegions allowSingleLine rules pat = case pat of
   Choice xs -> choice (map descend xs)
   Sequence xs
     | [open, Star body, close] <- concatMap (flatten S.empty) xs
     , Just opening <- delimiter open
-    , Just closing <- delimiter close -> Region open opening (descend body) close closing
+    , Just closing <- delimiter close
+    , allowSingleLine || mayConsumeNewline rules S.empty body ->
+        Region open opening (descend body) close closing
     | otherwise -> sequenceOf (map descend xs)
   Star x -> Star (descend x)
   Plus x -> Plus (descend x)
@@ -210,7 +214,7 @@ recognizeRegions rules pat = case pat of
   Label x -> Label (descend x)
   _ -> pat
   where
-    descend = recognizeRegions rules
+    descend = recognizeRegions False rules
     flatten visited = \case
       Sequence xs -> concatMap (flatten visited) xs
       Literal "" -> []
@@ -225,6 +229,34 @@ recognizeRegions rules pat = case pat of
       Literal text | not (T.null text), not (T.any (\c -> c == '\n' || c == '\r') text) -> Just text
       Label expr -> delimiter expr
       _ -> Nothing
+
+mayConsumeNewline :: M.Map Reference Pattern -> S.Set Reference -> Pattern -> Bool
+mayConsumeNewline rules seen pat
+  | not (snd (potential rules S.empty pat)) = False
+  | otherwise = case pat of
+      Literal text -> T.any newline text
+      Characters chars -> any (\(lo, hi) -> any (\c -> lo <= c && c <= hi) ['\r', '\n']) chars
+      Anything -> True
+      Ref ref | S.notMember ref seen, Just p <- M.lookup ref rules ->
+        mayConsumeNewline rules (S.insert ref seen) p
+      Ref _ -> False
+      Sequence xs -> sequenceNewline xs
+      Choice xs -> any (mayConsumeNewline rules seen) xs
+      Star x -> mayConsumeNewline rules seen x
+      Plus x -> mayConsumeNewline rules seen x
+      Optional x -> mayConsumeNewline rules seen x
+      Look _ _ -> False
+      Label x -> mayConsumeNewline rules seen x
+      Region open _ body close _ -> any (mayConsumeNewline rules seen) [open, body, close]
+      _ -> False
+  where
+    newline c = c == '\n' || c == '\r'
+    sequenceNewline (Look False (Characters chars) : Anything : xs)
+      | all (\c -> any (\(lo, hi) -> lo <= c && c <= hi) chars) ['\r', '\n'] = sequenceNewline xs
+    sequenceNewline (Look False (Literal "\n") : Look False (Literal "\r") : Anything : xs) = sequenceNewline xs
+    sequenceNewline (Look False (Literal "\r") : Look False (Literal "\n") : Anything : xs) = sequenceNewline xs
+    sequenceNewline (x : xs) = mayConsumeNewline rules seen x || sequenceNewline xs
+    sequenceNewline [] = False
 
 validateCandidate :: M.Map Reference Pattern -> Candidate -> Maybe Text
 validateCandidate rules candidate
@@ -255,7 +287,12 @@ validateCandidate rules candidate
 -- | Conservatively check whether an expression can succeed without
 -- consuming any input.
 mayMatchEmpty :: Definition -> Pattern -> Bool
-mayMatchEmpty definition = fst . potential (definitions definition) S.empty
+mayMatchEmpty definition = fst . patternPotential definition
+
+-- | Conservatively check whether an expression can match the empty string
+-- or succeed while consuming at least one character.
+patternPotential :: Definition -> Pattern -> (Bool, Bool)
+patternPotential definition = potential (definitions definition) S.empty
 
 -- Potential empty and consuming success. Regions already establish progress
 -- before revisiting a recursive reference.

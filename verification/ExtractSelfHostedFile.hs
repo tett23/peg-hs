@@ -1,7 +1,7 @@
 -- Extract the recognition bodies of the generated strict parser in source order.
 module Main (main) where
 
-import Control.Monad (forM_, guard, unless)
+import Control.Monad (forM_, guard, replicateM_, unless)
 import Data.Char (isAlphaNum, isDigit, isSpace, ord)
 import Data.List (intercalate, sort, stripPrefix, tails)
 import System.Environment (getArgs)
@@ -51,8 +51,8 @@ ruleNumbers =
     ("TemplateParams","14"), ("TemplateParam","15"), ("TypeText","16"),
     ("ParamList","17"), ("ParamChunks","18"), ("ParamChunk","19"), ("Alts","20"),
     ("MoreAlt","21"), ("Alt","22"), ("Constructor","23"), ("Item","24"), ("DeclStart","25"), ("Binding","26"), ("PrefixE","27"), ("Labeled","28"), ("LabelPart","29"), ("SuffixE","30"), ("PostOps","31"), ("PostOp","32"), ("Primary","33"), ("TemplateArgs","34"), ("TemplateArg","35"), ("CallArgs","36"),
-    ("Lit1","39"), ("Lit2","40"), ("ClassLit","43"), ("GroupAlts","37"), ("MoreGroup","38"), ("PredCode","47"), ("Action","46"), ("Escape","41"), ("EscapeBody","42"), ("ClassItem","44"), ("ClassChar","45"), ("ActionCode","50"), ("ArgChunks","48"), ("ArgChunk","49"), ("ArgCode","51"), ("HsPart","52"), ("HsParen","53"), ("HsNested","54"), ("HsInner","55"),
-    ("HsString","56"), ("HsChar","57"), ("HsIdent","58")]
+    ("Lit1","39"), ("Lit2","40"), ("ClassLit","46"), ("GroupAlts","37"), ("MoreGroup","38"), ("PredCode","50"), ("Action","49"), ("Escape","41"), ("EscapeBody","42"), ("EscapeUnicode","43"), ("Hex6","44"), ("Hex1to5","45"), ("ClassItem","47"), ("ClassChar","48"), ("ActionCode","53"), ("ArgChunks","51"), ("ArgChunk","52"), ("ArgCode","54"), ("HsPart","55"), ("HsParen","56"), ("HsNested","57"), ("HsInner","58"),
+    ("HsString","59"), ("HsChar","60"), ("HsIdent","61")]
 
 -- The rules after Directive in source order.
 afterDirective :: String -> Bool
@@ -417,7 +417,7 @@ templateParamRule = do
 chunkRule :: Bool -> ReadP String
 chunkRule parameter = do
   let (name, site, predId, bindId, termId) = if parameter then ("ParamChunk", 47, 4, 27 :: Int, 29 :: Int)
-        else ("ArgChunk", 150, 16, 83, 93)
+        else ("ArgChunk", 153, 16, 83, 112)
   header name
   mapM_ token ["do", "{", "peg'start", "<-", "PegRt.getOffset", ";", "_", "<-"]
   ws <- call site
@@ -547,10 +547,10 @@ hsStringRule = do
   mapM_ token [";", "PegRt.anyChar", ";", "PegPrelude.pure", "()", "}", ",", "do", "{", "PegRt.notP", "("]
   literal "\""
   mapM_ token [")", ";", "PegRt.anyChar", ";", "PegPrelude.pure", "()", "}", "]", ")"]
-  closing <- quotedClosing "\"" "(.terminal 110)"
+  closing <- quotedClosing "\"" "(.terminal 129)"
   mapM_ token ["]", ")"]
-  let chars = "(.star (.alt (.seq (.terminal 106) (.terminal 107)) (.seq (.notAhead (.terminal 108)) (.terminal 109))))"
-  pure (sequenceBody ["(.terminal 105)", chars, closing])
+  let chars = "(.star (.alt (.seq (.terminal 125) (.terminal 126)) (.seq (.notAhead (.terminal 127)) (.terminal 128))))"
+  pure (sequenceBody ["(.terminal 124)", chars, closing])
 
 hsCharRule :: ReadP String
 hsCharRule = do
@@ -561,7 +561,7 @@ hsCharRule = do
   mapM_ token [";", "PegRt.anyChar", ";", "PegRt.skipMany", "(", "PegRt.choice", "[", "do", "{", "PegRt.notP", "("]
   literal "'"
   mapM_ token [")", ";", "PegRt.anyChar", ";", "PegPrelude.pure", "()", "}", "]", ")"]
-  closing <- quotedClosing "'" "(.terminal 116)"
+  closing <- quotedClosing "'" "(.terminal 135)"
   mapM_ token [",", "do", "{"]
   literal "'"
   mapM_ token [";", "PegRt.anyChar", ";"]
@@ -571,22 +571,27 @@ hsCharRule = do
   mapM_ token [";", "PegRt.notP", "("]
   literal "\\"
   mapM_ token [")", ";", "PegPrelude.pure", "()", "}", "]", ")"]
-  let escaped = sequenceBody ["(.terminal 111)", "(.terminal 112)", "(.terminal 113)",
-        "(.star (.seq (.notAhead (.terminal 114)) (.terminal 115)))", closing]
-      single = sequenceBody ["(.terminal 117)", "(.terminal 118)", "(.terminal 119)"]
-  pure (".alt " ++ escaped ++ " (.alt " ++ single ++ " (.seq (.terminal 120) (.notAhead (.terminal 121))))")
+  let escaped = sequenceBody ["(.terminal 130)", "(.terminal 131)", "(.terminal 132)",
+        "(.star (.seq (.notAhead (.terminal 133)) (.terminal 134)))", closing]
+      single = sequenceBody ["(.terminal 136)", "(.terminal 137)", "(.terminal 138)"]
+  pure (".alt " ++ escaped ++ " (.alt " ++ single ++ " (.seq (.terminal 139) (.notAhead (.terminal 140))))")
 
 hsIdentRule :: ReadP String
 hsIdentRule = do
   header "HsIdent"
-  mapM_ token ["do", "{", "peg'start", "<-", "PegRt.getOffset", ";", "c", "<-", "PegRt.capture", "(", "PegRt.anyChar", ")",
-    ";", "PegRt.predicate", "(", "\\_col", "->"]
+  mapM_ token ["do", "{"]
+  characterClass [('A','Z'), ('a','z'), ('0','9'), ('_','_')]
+  mapM_ token [";", "_", "<-", "PegRt.skipMany", "("]
+  firstMore <- call 170
+  mapM_ token [")", ";", "PegPrelude.pure", "()", "}", ",", "do", "{", "peg'start", "<-", "PegRt.getOffset",
+    ";", "c", "<-", "PegRt.capture", "(", "PegRt.anyChar", ")", ";", "PegRt.predicate", "(", "\\_col", "->"]
   embedded ["isIdentChar", "(", "firstChar", "c", ")", "&&", "firstChar", "c", "/=", show '\'']
   mapM_ token [")", ";", "_", "<-", "PegRt.skipMany", "("]
-  more <- call 167
+  more <- call 171
   token ")"
   returnAction ["()"]
-  pure (sequenceBody ["(.bind 85 \"c\" (.capture (.terminal 122)))", "(.predicate 17)", "(.star " ++ more ++ ")"])
+  pure (".alt (.seq (.terminal 141) (.star " ++ firstMore ++ ")) " ++
+    sequenceBody ["(.bind 85 \"c\" (.capture (.terminal 142)))", "(.predicate 17)", "(.star " ++ more ++ ")"])
 
 hsPartRule :: String -> Int -> Int -> ReadP String
 hsPartRule name firstSite firstTerm = do
@@ -611,16 +616,16 @@ hsBracketBranch opening closing site firstTerm = do
     "(.terminal " ++ show (firstTerm+1) ++ ")"])
 
 hsParenRule :: ReadP String
-hsParenRule = header "HsParen" *> hsBracketBranch "(" ")" 159 97 <* mapM_ token ["]", ")"]
+hsParenRule = header "HsParen" *> hsBracketBranch "(" ")" 162 116 <* mapM_ token ["]", ")"]
 
 hsNestedRule :: ReadP String
 hsNestedRule = do
   header "HsNested"
-  paren <- ignoredCallBranch 160
+  paren <- ignoredCallBranch 163
   token ","
-  square <- hsBracketBranch "[" "]" 161 99
+  square <- hsBracketBranch "[" "]" 164 118
   token ","
-  brace <- hsBracketBranch "{" "}" 162 101
+  brace <- hsBracketBranch "{" "}" 165 120
   mapM_ token ["]", ")"]
   pure (".alt " ++ paren ++ " (.alt " ++ square ++ " " ++ brace ++ ")")
 
@@ -628,7 +633,7 @@ embeddedCodeRule :: String -> Int -> Int -> Int -> ReadP String
 embeddedCodeRule name site binding closingTerminal = do
   header name
   mapM_ token ["do", "{", "peg'start", "<-", "PegRt.getOffset"]
-  opening <- if name == "Action" then token ";" >> literal "{" >> pure ["(.terminal 88)"] else pure []
+  opening <- if name == "Action" then token ";" >> literal "{" >> pure ["(.terminal 107)"] else pure []
   mapM_ token [";", "l", "<-"]
   loc <- call site
   mapM_ token [";", "c", "<-", "PegRt.capture", "("]
@@ -647,7 +652,7 @@ actionCodeRule :: ReadP String
 actionCodeRule = do
   header "ActionCode"
   mapM_ token ["do", "{", "_", "<-", "PegRt.skipMany", "("]
-  part <- call 153
+  part <- call 156
   mapM_ token [")", ";", "PegPrelude.pure", "()", "}", "]", ")"]
   pure (".star " ++ part)
 
@@ -657,9 +662,9 @@ argCodeRule = do
   mapM_ token ["do", "{", "_", "<-", "PegRt.skipMany", "(", "PegRt.choice", "[", "do", "{", "PegRt.notP", "("]
   literal ","
   mapM_ token [")", ";", "_", "<-"]
-  part <- call 154
+  part <- call 157
   mapM_ token [";", "PegPrelude.pure", "()", "}", "]", ")", ";", "PegPrelude.pure", "()", "}", "]", ")"]
-  pure (".star (.seq (.notAhead (.terminal 94)) " ++ part ++ ")")
+  pure (".star (.seq (.notAhead (.terminal 113)) " ++ part ++ ")")
 
 characterClass :: [(Char, Char)] -> ReadP ()
 characterClass expected = do
@@ -673,13 +678,36 @@ escapeBodyRule = do
   header "EscapeBody"
   mapM_ token ["do", "{"]
   characterClass [(c, c) | c <- "ntr\\'\"][-"]
-  mapM_ token [";", "PegPrelude.pure", "()", "}", ",", "do", "{", "peg'start", "<-", "PegRt.getOffset", ";"]
+  mapM_ token [";", "PegPrelude.pure", "()", "}", ",", "do", "{"]
   literal "u"
   opening <- brace "{" "(.terminal 78)"
-  mapM_ token [";", "h", "<-", "PegRt.capture", "(", "PegRt.skipMany", "("]
+  mapM_ token [";", "_", "<-"]
+  unicode <- call 139
+  mapM_ token [";", "PegPrelude.pure", "()", "}", "]", ")"]
+  pure (".alt (.terminal 76) " ++ sequenceBody ["(.terminal 77)", opening, unicode])
+  where
+    brace c body = do
+      mapM_ token [";", "PegRt.choice", "[", "do", "{"]
+      result <- labelled (literal c >> pure body)
+      mapM_ token [";", "PegPrelude.pure", "()", "}", "]"]
+      pure result
+
+escapeUnicodeRule :: ReadP String
+escapeUnicodeRule = do
+  header "EscapeUnicode"
+  mapM_ token ["do", "{", "_", "<-"]
+  hex6 <- call 140
+  token ";"
+  literal "}"
+  mapM_ token [";", "PegPrelude.pure", "()", "}", ",", "do", "{", "_", "<-"]
+  hex1to5 <- call 141
+  token ";"
+  literal "}"
+  mapM_ token [";", "PegPrelude.pure", "()", "}", ",", "do", "{", "peg'start", "<-", "PegRt.getOffset", ";",
+    "h", "<-", "PegRt.capture", "(", "PegRt.skipMany", "("]
   characterClass [('0','9'), ('a','f'), ('A','F')]
   mapM_ token [")", ")"]
-  closing <- brace "}" "(.terminal 80)"
+  closing <- brace "}" "(.terminal 82)"
   token ";"
   valid <- labelled $ do
     mapM_ token ["PegRt.choice", "[", "do", "{", "PegRt.predicate", "(", "\\_col", "->"]
@@ -687,14 +715,41 @@ escapeBodyRule = do
     mapM_ token [")", ";", "PegPrelude.pure", "()", "}", "]"]
     pure "(.predicate 14)"
   returnAction ["()"]
-  pure (".alt (.terminal 76) " ++ sequenceBody ["(.terminal 77)", opening,
-    "(.bind 74 \"h\" (.capture (.star (.terminal 79))))", closing, valid])
+  pure (".alt (.seq " ++ hex6 ++ " (.terminal 79)) (.alt (.seq " ++ hex1to5 ++ " (.terminal 80)) " ++
+    sequenceBody ["(.bind 74 \"h\" (.capture (.star (.terminal 81))))", closing, valid] ++ ")")
   where
     brace c body = do
       mapM_ token [";", "PegRt.choice", "[", "do", "{"]
       result <- labelled (literal c >> pure body)
       mapM_ token [";", "PegPrelude.pure", "()", "}", "]"]
       pure result
+
+hex6Rule :: ReadP String
+hex6Rule = do
+  header "Hex6"
+  mapM_ token ["do", "{"]
+  literal "0"
+  replicateM_ 5 (token ";" >> characterClass [('0','9'), ('a','f'), ('A','F')])
+  mapM_ token [";", "PegPrelude.pure", "()", "}", ",", "do", "{"]
+  literal "1"
+  token ";"
+  literal "0"
+  replicateM_ 4 (token ";" >> characterClass [('0','9'), ('a','f'), ('A','F')])
+  mapM_ token [";", "PegPrelude.pure", "()", "}", "]", ")"]
+  pure (".alt " ++ sequenceBody ["(.terminal " ++ show i ++ ")" | i <- [83..88 :: Int]] ++ " " ++
+    sequenceBody ["(.terminal " ++ show i ++ ")" | i <- [89..94 :: Int]])
+
+hex1to5Rule :: ReadP String
+hex1to5Rule = do
+  header "Hex1to5"
+  mapM_ token ["do", "{"]
+  characterClass [('0','9'), ('a','f'), ('A','F')]
+  replicateM_ 4 $ do
+    mapM_ token [";", "PegRt.skipOptional", "("]
+    characterClass [('0','9'), ('a','f'), ('A','F')]
+    token ")"
+  mapM_ token [";", "PegPrelude.pure", "()", "}", "]", ")"]
+  pure (sequenceBody ("(.terminal 95)" : ["(.alt (.terminal " ++ show i ++ ") .eps)" | i <- [96..99 :: Int]]))
 
 classLitRule :: ReadP String
 classLitRule = do
@@ -706,26 +761,26 @@ classLitRule = do
     mapM_ token ["PegRt.choice", "[", "do", "{", "PegRt.notP", "("]
     literal "]"
     mapM_ token [")", ";", "PegPrelude.pure", "()", "}", "]"]
-    pure "(.notAhead (.terminal 82))"
+    pure "(.notAhead (.terminal 101))"
   mapM_ token [";", "_", "<-", "PegRt.skipMany", "("]
-  item <- call 139
+  item <- call 142
   mapM_ token [")", ";", "PegRt.choice", "[", "do", "{"]
-  closing <- labelled (literal "]" >> pure "(.terminal 83)")
+  closing <- labelled (literal "]" >> pure "(.terminal 102)")
   mapM_ token [";", "PegPrelude.pure", "()", "}", "]", ";", "PegPrelude.pure", "()", "}", "]", ")"]
-  pure (sequenceBody ["(.terminal 81)", nonempty, "(.star " ++ item ++ ")", closing])
+  pure (sequenceBody ["(.terminal 100)", nonempty, "(.star " ++ item ++ ")", closing])
 
 classItemRule :: ReadP String
 classItemRule = do
   header "ClassItem"
   mapM_ token ["do", "{", "peg'start", "<-", "PegRt.getOffset", ";", "s", "<-",
     "PegRt.capture", "(", "PegRt.choice", "[", "do", "{", "_", "<-"]
-  first <- call 140
+  first <- call 143
   mapM_ token [";", "_", "<-", "PegRt.skipOptional", "(", "PegRt.choice", "[", "do", "{"]
   literal "-"
   mapM_ token [";", "PegRt.notP", "("]
   literal "]"
   mapM_ token [")", ";", "_", "<-"]
-  lastChar <- call 141
+  lastChar <- call 144
   mapM_ token [";", "PegPrelude.pure", "()", "}", "]", ")", ";", "PegPrelude.pure", "()", "}", "]", ")", ";"]
   range <- labelled $ do
     mapM_ token ["PegRt.choice", "[", "do", "{", "PegRt.predicate", "(", "\\_col", "->"]
@@ -733,20 +788,20 @@ classItemRule = do
     mapM_ token [")", ";", "PegPrelude.pure", "()", "}", "]"]
     pure "(.predicate 15)"
   returnAction ["()"]
-  let suffix = sequenceBody ["(.terminal 84)", "(.notAhead (.terminal 85))", lastChar]
+  let suffix = sequenceBody ["(.terminal 103)", "(.notAhead (.terminal 104))", lastChar]
   pure (".seq (.bind 75 \"s\" (.capture (.seq " ++ first ++ " (.alt " ++ suffix ++ " .eps)))) " ++ range)
 
 classCharRule :: ReadP String
 classCharRule = do
   header "ClassChar"
   mapM_ token ["do", "{", "_", "<-"]
-  escape <- call 142
+  escape <- call 145
   mapM_ token [";", "PegPrelude.pure", "()", "}", ",", "do", "{", "PegRt.notP", "(", "PegRt.cls"]
   ranges <- skipSpaces >> readS_to_P reads
-  guard (ranges == [(']', ']'), ('\\', '\\'), ('\n', '\n')])
+  guard (ranges == [(']', ']'), ('\\', '\\'), ('\r', '\r'), ('\n', '\n')])
   _ <- quoted
   mapM_ token [")", ";", "PegRt.anyChar", ";", "PegPrelude.pure", "()", "}", "]", ")"]
-  pure (".alt " ++ escape ++ " (.seq (.notAhead (.terminal 86)) (.terminal 87))")
+  pure (".alt " ++ escape ++ " (.seq (.notAhead (.terminal 105)) (.terminal 106))")
 
 quotedLiteralRule :: String -> Char -> Int -> Int -> ReadP String
 quotedLiteralRule name delimiter site firstTerminal = do
@@ -757,7 +812,7 @@ quotedLiteralRule name delimiter site firstTerminal = do
   escape <- call site
   mapM_ token [";", "PegPrelude.pure", "()", "}", ",", "do", "{", "PegRt.notP", "(", "PegRt.cls"]
   ranges <- skipSpaces >> readS_to_P reads
-  guard (ranges == [(delimiter, delimiter), ('\\', '\\'), ('\n', '\n')])
+  guard (ranges == [(delimiter, delimiter), ('\\', '\\'), ('\r', '\r'), ('\n', '\n')])
   _ <- quoted
   mapM_ token [")", ";", "PegRt.anyChar", ";", "PegPrelude.pure", "()", "}", "]", ")",
     ";", "PegRt.choice", "[", "do", "{"]
@@ -1207,12 +1262,13 @@ main = do
          ("Labeled", labeledRule), ("LabelPart", labelPartRule), ("SuffixE", suffixRule),
          ("PostOps", postOpsRule), ("PostOp", postOpRule),
          ("Lit1", quotedLiteralRule "Lit1" '\'' 136 67), ("Lit2", quotedLiteralRule "Lit2" '"' 137 71),
-         ("Escape", escapeRule), ("EscapeBody", escapeBodyRule), ("ClassLit", classLitRule), ("ClassItem", classItemRule), ("ClassChar", classCharRule),
-         ("Action", embeddedCodeRule "Action" 143 76 89), ("PredCode", embeddedCodeRule "PredCode" 145 78 90),
-         ("ActionCode", actionCodeRule), ("ArgCode", argCodeRule), ("HsPart", hsPartRule "HsPart" 155 95),
-         ("HsParen", hsParenRule), ("HsNested", hsNestedRule), ("HsInner", hsPartRule "HsInner" 163 103),
+         ("Escape", escapeRule), ("EscapeBody", escapeBodyRule), ("EscapeUnicode", escapeUnicodeRule),
+         ("Hex6", hex6Rule), ("Hex1to5", hex1to5Rule), ("ClassLit", classLitRule), ("ClassItem", classItemRule), ("ClassChar", classCharRule),
+         ("Action", embeddedCodeRule "Action" 146 76 108), ("PredCode", embeddedCodeRule "PredCode" 148 78 109),
+         ("ActionCode", actionCodeRule), ("ArgCode", argCodeRule), ("HsPart", hsPartRule "HsPart" 158 114),
+         ("HsParen", hsParenRule), ("HsNested", hsNestedRule), ("HsInner", hsPartRule "HsInner" 166 122),
          ("HsString", hsStringRule), ("HsChar", hsCharRule), ("HsIdent", hsIdentRule),
-         ("CallArgs", listRule "CallArgs" 65 131), ("ArgChunks", chunksRule "ArgChunks" "c" 147 80 91),
+         ("CallArgs", listRule "CallArgs" 65 131), ("ArgChunks", chunksRule "ArgChunks" "c" 150 80 110),
          ("ArgChunk", chunkRule False), ("GroupAlts", groupAltsRule), ("MoreGroup", moreGroupRule),
          ("TemplateArgs", templateArgsRule), ("TemplateArg", templateArgRule), ("Primary", primaryRule)]
       names = [name | line <- source, Just lhs <- [stripPrefix "peg'rule'" line],

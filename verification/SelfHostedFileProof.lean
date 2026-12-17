@@ -86,34 +86,37 @@ theorem invariant1_strict_quoted_literals (input : List Char) :
     translatedStrictEscape = (context false input).rules 41 := ⟨rfl, rfl, rfl⟩
 
 theorem invariant1_strict_escape_body (input : List Char) :
-    translatedStrictEscapeBody = (context false input).rules 42 := rfl
+    translatedStrictEscapeBody = (context false input).rules 42 ∧
+    translatedStrictEscapeUnicode = (context false input).rules 43 ∧
+    translatedStrictHex6 = (context false input).rules 44 ∧
+    translatedStrictHex1to5 = (context false input).rules 45 := ⟨rfl, rfl, rfl, rfl⟩
 
 theorem invariant1_strict_character_classes (input : List Char) :
-    translatedStrictClassLit = (context false input).rules 43 ∧
-    translatedStrictClassItem = (context false input).rules 44 ∧
-    translatedStrictClassChar = (context false input).rules 45 := ⟨rfl, rfl, rfl⟩
+    translatedStrictClassLit = (context false input).rules 46 ∧
+    translatedStrictClassItem = (context false input).rules 47 ∧
+    translatedStrictClassChar = (context false input).rules 48 := ⟨rfl, rfl, rfl⟩
 
 theorem invariant1_strict_embedded_code (input : List Char) :
-    translatedStrictAction = (context false input).rules 46 ∧
-    translatedStrictPredCode = (context false input).rules 47 ∧
-    translatedStrictActionCode = (context false input).rules 50 ∧
-    translatedStrictArgCode = (context false input).rules 51 := ⟨rfl, rfl, rfl, rfl⟩
+    translatedStrictAction = (context false input).rules 49 ∧
+    translatedStrictPredCode = (context false input).rules 50 ∧
+    translatedStrictActionCode = (context false input).rules 53 ∧
+    translatedStrictArgCode = (context false input).rules 54 := ⟨rfl, rfl, rfl, rfl⟩
 
 theorem invariant1_strict_haskell_brackets (input : List Char) :
-    translatedStrictHsPart = (context false input).rules 52 ∧
-    translatedStrictHsParen = (context false input).rules 53 ∧
-    translatedStrictHsNested = (context false input).rules 54 ∧
-    translatedStrictHsInner = (context false input).rules 55 := ⟨rfl, rfl, rfl, rfl⟩
+    translatedStrictHsPart = (context false input).rules 55 ∧
+    translatedStrictHsParen = (context false input).rules 56 ∧
+    translatedStrictHsNested = (context false input).rules 57 ∧
+    translatedStrictHsInner = (context false input).rules 58 := ⟨rfl, rfl, rfl, rfl⟩
 
 theorem invariant1_strict_haskell_quotes (input : List Char) :
-    translatedStrictHsString = (context false input).rules 56 ∧
-    translatedStrictHsChar = (context false input).rules 57 ∧
-    translatedStrictHsIdent = (context false input).rules 58 := ⟨rfl, rfl, rfl⟩
+    translatedStrictHsString = (context false input).rules 59 ∧
+    translatedStrictHsChar = (context false input).rules 60 ∧
+    translatedStrictHsIdent = (context false input).rules 61 := ⟨rfl, rfl, rfl⟩
 
 theorem invariant1_strict_call_arguments (input : List Char) :
     translatedStrictCallArgs = (context false input).rules 36 ∧
-    translatedStrictArgChunks = (context false input).rules 48 ∧
-    translatedStrictArgChunk = (context false input).rules 49 := ⟨rfl, rfl, rfl⟩
+    translatedStrictArgChunks = (context false input).rules 51 ∧
+    translatedStrictArgChunk = (context false input).rules 52 := ⟨rfl, rfl, rfl⟩
 
 theorem invariant1_strict_group_alternatives (input : List Char) :
     translatedStrictGroupAlts = (context false input).rules 37 ∧

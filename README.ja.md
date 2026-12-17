@@ -884,15 +884,14 @@ CI は、Memo と Golem の文法で、言語サーバーの編集応答時間�
 下の設定は四つをすべて設定し、既定で保存のたびに文法を整形する。`fmt` の流儀は一つしかないからである（[ADR 0069](docs/adr/0069-richer-highlighting-and-format-on-save.md)）。
 
 文法に [`%highlight`](docs/syntax.md#ディレクティブ) を書くと、規則のハイライトの種類を記録できる。
-`peg-hs highlight Language.hpeg --format textmate` で `language.tmLanguage.json` を生成できる。`--format ranges --input FILE` は、基準のハイライト範囲を UTF-8 のバイト位置で表示する。
-その指定を使うエディタ定義の設計は [ADR 0124](docs/adr/0124-generate-highlighting-definitions.md) にある。
+`peg-hs highlight Language.hpeg --format textmate` で `language.tmLanguage.json` を、`--format tree-sitter` で字句の水準の tree-sitter 文法を生成できる。`--format ranges --input FILE` は、基準のハイライト範囲を UTF-8 のバイト位置で表示する。
+その指定を使うエディタ定義の設計は [ADR 0124](docs/adr/0124-generate-highlighting-definitions.md) と [ADR 0143](docs/adr/0143-extend-highlighting-for-self-hosted-grammar.md) にある。
 
-`editors/` に、シンタックスハイライトの文法と VS Code の拡張機能を置いている（[ADR 0034](docs/adr/0034-syntax-highlighting.md)）。
+`editors/` に、`packages/peg-grammar/grammar/Peg.hpeg` から生成した TextMate と tree-sitter の文法と、VS Code の拡張機能を置いている（[ADR 0034](docs/adr/0034-syntax-highlighting.md)、[ADR 0124](docs/adr/0124-generate-highlighting-definitions.md)）。
 TextMate と tree-sitter の文法は、リリースにも入れている。[Releases](https://github.com/tett23/peg-hs/releases) の `peg-hs-editors-<版>.tar.gz` と、実行ファイルのアーカイブの `editors/` である。そこにある tree-sitter の文法は生成済みのパーサーを含むので、Neovim と Helix は tree-sitter の CLI なしでビルドできる。下の設定の `/path/to/peg-hs/editors/tree-sitter-hpeg` には、展開したアーカイブの `tree-sitter-hpeg/` を指定してもよい（[ADR 0073](docs/adr/0073-editor-grammars-in-releases.md)）。
-規則、リテラル、演算子のほか、括弧、アクションの波括弧、束縛と雛形の引数の区切り、指示の引数にも色を付ける。指示の引数は、規則、ラベル、モジュール、言語拡張のどれを指すかで色を分ける（[ADR 0069](docs/adr/0069-richer-highlighting-and-format-on-save.md)）。
-構築子の名前（`@Add`）と `%deriving` のクラスは、構築子と型の色にする（[ADR 0075](docs/adr/0075-generated-types-for-rules-without-actions.md)）。
-Haskell の断片（verbatim ブロック、型、アクション、意味述語、引数）は、エディタの Haskell の文法がハイライトする。
-tree-sitter の文法には、折り畳み、字下げ、名前の定義と参照の問い合わせもある。規則は型注釈とまとめて畳め、新しい行の選択肢は `fmt` と同じく定義の `<-` の桁に字下げされる。
+コメント、ディレクティブ、リテラル、文字クラス、識別子、束縛、演算子、ラベル、構築子、区切り記号、および verbatim ブロックとアクションの Haskell 断片（`embed haskell`）に色を付ける。
+Haskell の断片（verbatim ブロックとアクション）は、エディタの Haskell の文法がハイライトする。
+tree-sitter の文法は字句の水準であるため、折り畳み、字下げ、locals の問い合わせは持たない。
 
 言語サーバー `peg-hs lsp` は、編集のたびに `gen` と `lint` の誤りと警告を報告し、`fmt` で整形する。
 semantic tokens、定義への移動、参照の検索、ホバー、文書の記号も提供する。
@@ -1035,7 +1034,7 @@ require('nvim-treesitter.parsers').get_parser_configs().hpeg = {
 ### Helix（未確認）
 
 `languages.toml` に言語、文法、言語サーバーを加え、`hx --grammar build` を実行する。
-問い合わせのうち `highlights.scm`、`injections.scm`、`locals.scm` を `runtime/queries/hpeg/` に写す。`folds.scm` と `indents.scm` は Neovim 向けに書いている。
+問い合わせの `highlights.scm` と `injections.scm` を `runtime/queries/hpeg/` に写す。
 `auto-format = true` により、Helix は保存のたびに言語サーバーで文法を整形する。
 保存時の整形は、Helix で手で確かめる項目の一つである（[ADR 0044](docs/adr/0044-release-v0-1-0.md)）。
 

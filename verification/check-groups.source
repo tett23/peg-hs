@@ -318,7 +318,7 @@ checkRules root g firstRule =
            ]
     startLoc = maybe (ruleLoc firstRule) locOf (grammarStart g)
 
-    roots = map unLoc (grammarEntries g) ++ [unLoc r | (_, r) <- grammarRecovers g]
+    roots = map unLoc (grammarEntries g) ++ [unLoc r | (_, r) <- grammarRecovers g] ++ [unLoc h | (h, _) <- grammarHighlights g]
     reachable = reach (S.fromList (start : roots)) [start] roots
     reach seen [] [] = seen
     reach seen [] (e : es) = reach seen [e] es

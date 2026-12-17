@@ -1,95 +1,87 @@
 %module Example # the module
-# <- @keyword.directive
-#        ^ @module
+# <- @keyword
+#        ^ @variable
 #                ^ @comment
 %{
 import Data.Char (isDigit)
 }%
-# <- @punctuation.special
 %language OverloadedStrings
-#          ^ @constant
+#          ^ @variable
 %entry Term
-#       ^ @function.call
+#       ^ @variable
 %recover term Skip
-#         ^ @label
-#              ^ @function.call
+#         ^ @variable
+#              ^ @variable
 %safe skip
-#      ^ @label
+#      ^ @variable
 %expect Term "a term # not a comment" # the name
-#        ^ @function.call
+#        ^ @variable
 #             ^ @string
 #                       ^ @string
 #                                       ^ @comment
 %message term "expected \"t\""
-#         ^ @label
+#         ^ @variable
 #               ^ @string
-#                       ^ @string.escape
 %deriving Eq, Show
-#         ^ @type
-#             ^ @type
+#         ^ @variable
+#             ^ @variable
 %import lex/Ident.hpeg # the identifiers
-# <- @keyword.directive
-#        ^ @string.special.path
+# <- @keyword
+#          ^ @operator
+#                ^ @constant
 #                      ^ @comment
 %entry Pair
 %nomemo-repeat Term 1 # only the plus
-# <- @keyword.directive
-#              ^ @function.call
-#                   ^ @number
+# <- @keyword
+#              ^ @variable
 #                     ^ @comment
 %nomemo Skip
 
 Expr :: Int
-# <- @function
-#    ^ @keyword.operator
+# <- @variable
+#    ^ @operator
 Expr <- l:Expr '+' r:Term ^term { l + r }
-     #  ^ @variable.parameter
-     #   ^ @punctuation.delimiter
-     #    ^ @function.call
+     #  ^ @variable
+     #    ^ @variable
      #         ^ @string
-     #                    ^ @operator
-     #                     ^ @label
-     #                          ^ @punctuation.special
-     #                                  ^ @punctuation.special
+     #                    ^ @constant
      / Term
 
 Term :: Int
 Term <- !'-' [0-9]+ . T<'x'> { _span }
      #  ^ @operator
      #   ^ @string
-     #       ^ @string.regexp
+     #       ^ @string
      #            ^ @operator
-     #              ^ @constant.builtin
-     #                ^ @function.call
-     #                 ^ @punctuation.bracket
-     #                         ^ @variable.builtin
+     #              ^ @constant
+     #                ^ @variable
+     #                 ^ @punctuation
      / V<'z', 'w'>(1) { 2 }
-     # ^ @function.call
-     #  ^ @punctuation.bracket
-     #      ^ @punctuation.delimiter
-     #            ^ @punctuation.bracket
-     #              ^ @punctuation.bracket
+     # ^ @variable
+     #  ^ @punctuation
+     #      ^ @punctuation
+     #            ^ @punctuation
      / '\n' { 0 }
-     #  ^ @string.escape
+     #  ^ @string
      / ('y' / &{ True } . ^skip) { 1 }
-     # ^ @punctuation.bracket
-     #         ^ @punctuation.special
-     #                ^ @punctuation.special
-     #                         ^ @punctuation.bracket
+     # ^ @punctuation
+     #      ^ @operator
+     #        ^ @operator
+     #                  ^ @constant
+     #                    ^ @constant
      / 'z' { 2 }
 
 Skip :: Int
 Skip <- (!'\n' .)* { 0 }
 
 Pair <- Term ',' Term @Pair
-     #                ^ @punctuation.special
-     #                 ^ @constructor
+     #                ^ @type
      / '-' Term
 
 V<p, q>(n :: Int) :: Int
-#  ^ @punctuation.delimiter
+#  ^ @punctuation
 V<p, q> <- p q { n }
 
 T<p> :: Int
 T<p> <- p { 0 }
-#    ^ @keyword.operator
+#    ^ @operator

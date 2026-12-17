@@ -26,8 +26,7 @@ copy editors/README.md README.md
 copy editors/textmate/hpeg.tmLanguage.json textmate/hpeg.tmLanguage.json
 for f in \
   grammar.js package.json tree-sitter.json \
-  queries/folds.scm queries/highlights.scm queries/indents.scm \
-  queries/injections.scm queries/locals.scm \
+  queries/highlights.scm queries/injections.scm \
   src/grammar.json src/node-types.json src/parser.c src/scanner.c \
   src/tree_sitter/alloc.h src/tree_sitter/array.h src/tree_sitter/parser.h
 do

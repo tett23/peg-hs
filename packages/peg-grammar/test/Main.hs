@@ -16,6 +16,7 @@ import Peg.Grammar.Parser
 import Peg.Grammar.Templates (expandTemplates, templateNotes)
 import ExpectMessage (expectMessageTests)
 import Format (formatTests)
+import HighlightTests (highlightLoweringTests)
 import GeneratedTypes (generatedTypeTests)
 import GrammarFiles (checkGrammarFile)
 import Imports (importTests)
@@ -90,6 +91,7 @@ main = do
           assertBool "grammars without templates" (not (null plain))
           [g | g <- plain, expandTemplates g /= Right g, not (hasTemplateCall g)] @?= []
       , formatTests files
+      , highlightLoweringTests
       , lintTests files
       , shardTests
       , recoveryTests files
