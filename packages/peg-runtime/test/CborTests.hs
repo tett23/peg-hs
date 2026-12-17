@@ -11,7 +11,8 @@ import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
 import Data.Word (Word8)
 import CborDecode (decodeCbor)
-import Peg.Runtime.Cbor (hPutCbor, renderCbor)
+import Peg.Runtime.Cbor (renderCbor)
+import Peg.Runtime.Cbor.Direct (hPutCbor)
 import Peg.Runtime.Json (Json (..))
 import System.Directory (getTemporaryDirectory, removeFile)
 import System.IO (BufferMode (NoBuffering), Handle, SeekMode (AbsoluteSeek), hClose, hSeek, hSetBuffering, openBinaryTempFile)

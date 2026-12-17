@@ -32,6 +32,7 @@ library
   exposed-modules:
     Peg.Runtime
     Peg.Runtime.Cbor
+    Peg.Runtime.Cbor.Direct
     Peg.Runtime.Entry
     Peg.Runtime.Internal
     Peg.Runtime.Json
