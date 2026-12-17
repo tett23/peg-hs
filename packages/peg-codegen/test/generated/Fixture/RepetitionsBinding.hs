@@ -48,22 +48,16 @@ data Peg'Store peg's = Peg'Store
  {-# COLUMN 10 #-}Text
 {-# LINE 50 "test/generated/Fixture/RepetitionsBinding.hs" #-}
     )
-  , peg'memo'Digits :: PegRt.Table peg's (
-{-# LINE 19 "test/repetitions/RepetitionsBinding.txt" #-}
- {-# COLUMN 11 #-}Int
-{-# LINE 55 "test/generated/Fixture/RepetitionsBinding.hs" #-}
-    )
-  , peg'rep'Digits'1 :: PegRt.RepTable peg's
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable
 
 peg'rule'Start :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 12 "test/repetitions/RepetitionsBinding.txt" #-}
  {-# COLUMN 10 #-}Text
-{-# LINE 67 "test/generated/Fixture/RepetitionsBinding.hs" #-}
+{-# LINE 61 "test/generated/Fixture/RepetitionsBinding.hs" #-}
     )
 peg'rule'Start =
   PegRt.memo peg'memo'Start "Start"
@@ -75,7 +69,7 @@ peg'rule'Start =
           ; PegPrelude.pure (
 {-# LINE 13 "test/repetitions/RepetitionsBinding.txt" #-}
  {-# COLUMN 23 #-} b 
-{-# LINE 79 "test/generated/Fixture/RepetitionsBinding.hs" #-}
+{-# LINE 73 "test/generated/Fixture/RepetitionsBinding.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -86,7 +80,7 @@ peg'rule'Start =
           ; PegPrelude.pure (
 {-# LINE 14 "test/repetitions/RepetitionsBinding.txt" #-}
  {-# COLUMN 32 #-} b 
-{-# LINE 90 "test/generated/Fixture/RepetitionsBinding.hs" #-}
+{-# LINE 84 "test/generated/Fixture/RepetitionsBinding.hs" #-}
     )
           }
       ])
@@ -94,7 +88,7 @@ peg'rule'Start =
 peg'rule'Bound :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 16 "test/repetitions/RepetitionsBinding.txt" #-}
  {-# COLUMN 10 #-}Text
-{-# LINE 98 "test/generated/Fixture/RepetitionsBinding.hs" #-}
+{-# LINE 92 "test/generated/Fixture/RepetitionsBinding.hs" #-}
     )
 peg'rule'Bound =
   PegRt.memo peg'memo'Bound "Bound"
@@ -104,7 +98,7 @@ peg'rule'Bound =
           ; s <- PegRt.capture (PegRt.skipMany (PegRt.iteration "Bound*1" (PegRt.choice [do { PegRt.predicate (\_col -> 
 {-# LINE 17 "test/repetitions/RepetitionsBinding.txt" #-}
  {-# COLUMN 25 #-} x > 1 
-{-# LINE 108 "test/generated/Fixture/RepetitionsBinding.hs" #-}
+{-# LINE 102 "test/generated/Fixture/RepetitionsBinding.hs" #-}
     )
           ; PegRt.cls [('a', 'z')] "[a-z]"
           ; PegPrelude.pure ()
@@ -113,7 +107,7 @@ peg'rule'Bound =
           ; PegPrelude.pure (
 {-# LINE 17 "test/repetitions/RepetitionsBinding.txt" #-}
  {-# COLUMN 43 #-} s 
-{-# LINE 117 "test/generated/Fixture/RepetitionsBinding.hs" #-}
+{-# LINE 111 "test/generated/Fixture/RepetitionsBinding.hs" #-}
     )
           }
       ])
@@ -121,18 +115,18 @@ peg'rule'Bound =
 peg'rule'Digits :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 19 "test/repetitions/RepetitionsBinding.txt" #-}
  {-# COLUMN 11 #-}Int
-{-# LINE 125 "test/generated/Fixture/RepetitionsBinding.hs" #-}
+{-# LINE 119 "test/generated/Fixture/RepetitionsBinding.hs" #-}
     )
 peg'rule'Digits =
-  PegRt.memo peg'memo'Digits "Digits"
+  PegRt.nomemo "Digits"
     (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
-          ; ds <- PegRt.capture (PegRt.skipMany1Memo (PegRt.repSlot PegPrelude.. peg'rep'Digits'1) "Digits*1" (PegRt.cls [('0', '9')] "[0-9]"))
+          ; ds <- PegRt.capture (PegRt.skipMany1 (PegRt.iteration "Digits*1" (PegRt.cls [('0', '9')] "[0-9]")))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 20 "test/repetitions/RepetitionsBinding.txt" #-}
  {-# COLUMN 23 #-} T.length ds 
-{-# LINE 136 "test/generated/Fixture/RepetitionsBinding.hs" #-}
+{-# LINE 130 "test/generated/Fixture/RepetitionsBinding.hs" #-}
     )
           }
       ])

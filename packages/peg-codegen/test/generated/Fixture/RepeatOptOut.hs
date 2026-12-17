@@ -137,18 +137,16 @@ data Peg'Store peg's = Peg'Store
 {-# LINE 138 "test/generated/Fixture/RepeatOptOut.hs" #-}
     ), [PegRt.Child])
   , peg'rep'S'1 :: PegRt.RepTable peg's
-  , peg'memo'Skip :: PegRt.Table peg's ((()), [PegRt.Child])
-  , peg'rep'Skip'1 :: PegRt.RepTable peg's
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newRepTable
 
 peg'rule'S :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 6 "test/repetitions/RepeatOptOut.txt" #-}
  {-# COLUMN 6 #-}Int
-{-# LINE 152 "test/generated/Fixture/RepeatOptOut.hs" #-}
+{-# LINE 150 "test/generated/Fixture/RepeatOptOut.hs" #-}
     ), [PegRt.Child])
 peg'rule'S =
   PegRt.memo peg'memo'S "S"
@@ -156,7 +154,7 @@ peg'rule'S =
       [ do { peg'start <- PegRt.getOffset
           ; (_, peg'k0) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'S'1) "S*1") (PegRt.plain (PegRt.cls [('a', 'a'), ('\12354', '\12354')] "[a\12354]"))
           ; (_, peg'k3) <- (PegRt.manyS PegPrelude.. PegRt.iteration "S*2") (PegRt.choice [do { (_, peg'k1) <- PegRt.plain (PegRt.lit "b" "'b'")
-          ; (_, peg'k2) <- PegRt.labeledS "g" (PegPrelude.Just (PegRt.voidS peg'rule'Skip)) (PegRt.voidS (PegRt.plain (PegRt.lit "c" "'c'")))
+          ; (_, peg'k2) <- PegRt.labeledS "g" (PegPrelude.Just (PegRt.voidS peg'rule'Skip)) (PegRt.voidS (PegRt.commitWindow (PegRt.plain (PegRt.lit "c" "'c'"))))
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k1, peg'k2])
           }])
           ; (_, peg'k4) <- (PegRt.optionalS) (PegRt.plain (PegRt.lit "d" "'d'"))
@@ -164,16 +162,16 @@ peg'rule'S =
           ; PegPrelude.pure ((
 {-# LINE 7 "test/repetitions/RepeatOptOut.txt" #-}
  {-# COLUMN 32 #-} 1 
-{-# LINE 168 "test/generated/Fixture/RepeatOptOut.hs" #-}
+{-# LINE 166 "test/generated/Fixture/RepeatOptOut.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k3, peg'k4])
           }
       ]))
 
 peg'rule'Skip :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'Skip =
-  PegRt.memo peg'memo'Skip "Skip"
+  PegRt.nomemo "Skip"
     (PegRt.node syntaxKindSkip (PegRt.choice
-      [ do { (_, peg'k3) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'Skip'1) "Skip*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "b" "'b'"))
+      [ do { (_, peg'k3) <- (PegRt.manyS PegPrelude.. PegRt.iteration "Skip*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "b" "'b'"))
           ; (_, peg'k1) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "d" "'d'"))
           ; (_, peg'k2) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1, peg'k2])

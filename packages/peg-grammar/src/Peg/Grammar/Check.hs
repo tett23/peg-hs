@@ -45,6 +45,7 @@ module Peg.Grammar.Check
   , discardsValues
     -- * Decisions shared with the interpreter (ADR 0090)
   , Memoisation (..)
+  , isLeafRule
   , ruleMemoisation
   , Repetition (..)
   , ruleRepetitions
@@ -122,6 +123,38 @@ data Memoisation
     MemoisedWithArguments
   deriving (Eq, Show)
 
+-- | Whether a rule is a lightweight leaf rule that can safely be
+-- unmemoised automatically: it takes no parameters, does not take part in
+-- left recursion, and its body contains no rule references, semantic
+-- predicates, or template calls (only literals, character classes, any-char,
+-- and their sequences, choices, repetitions, lookahead, captures, discards,
+-- or labels).
+isLeafRule :: Grammar -> Analysis -> Rule -> Bool
+isLeafRule g an r =
+  null (ruleParams r)
+    && S.notMember (ruleName r) (analysisLeftRecursive an)
+    && S.notMember (ruleName r) noMemoRepeatRules
+    && all (all (isLeafExpr . itemExpr) . altItems) (ruleAlts r)
+  where
+    recoveredLabels = S.fromList [unLoc l | (l, _) <- grammarRecovers g]
+    noMemoRepeatRules = S.fromList [unLoc n | (n, _) <- grammarNoMemoRepeats g]
+    isLeafExpr = \case
+      ELit _ _ -> True
+      EClass _ _ -> True
+      EAny -> True
+      EGroup alts -> all (all (isLeafExpr . itemExpr)) alts
+      EStar x -> isLeafExpr x
+      EPlus x -> isLeafExpr x
+      EOpt x -> isLeafExpr x
+      EAnd x -> isLeafExpr x
+      ENot x -> isLeafExpr x
+      ECapture x -> isLeafExpr x
+      ELabel _ x l -> S.notMember l recoveredLabels && isLeafExpr x
+      EDiscard x -> isLeafExpr x
+      ERef {} -> False
+      EPred {} -> False
+      ETemplate {} -> False
+
 -- | How a rule of a checked grammar is memoised. The code generator and
 -- the interpreter ("Peg.Grammar.Interpret") both follow it, so that they
 -- evaluate the rules in the same way (ADR 0090).
@@ -130,6 +163,7 @@ ruleMemoisation g an r
   | ruleName r `elem` map unLoc (grammarNoMemo g) = NotMemoised
   | not (null (ruleParams r)) = MemoisedWithArguments
   | S.member (ruleName r) (analysisLeftRecursive an) = MemoisedLeftRecursive
+  | isLeafRule g an r = NotMemoised
   | otherwise = Memoised
 
 -- | A repetition (@*@ or @+@) of a rule (ADR 0122).
@@ -395,7 +429,8 @@ checkRules root g firstRule =
       Just r -> case lookup n (zip [1 ..] (ruleRepetitions withoutOverrides analysis r)) of
         Nothing -> Just ("rule " <> name <> " has no repetition " <> T.pack (show n))
         Just rep
-          | not (repetitionMemoised rep) -> Just ("repetition " <> repetitionName rep <> " is already not memoised")
+          | not (repetitionMemoised rep) && (ruleName r `elem` map unLoc (grammarNoMemo g) || not (isLeafRule withoutOverrides analysis r)) ->
+              Just ("repetition " <> repetitionName rep <> " is already not memoised")
           | otherwise -> Nothing
 
     -- ADR 0019

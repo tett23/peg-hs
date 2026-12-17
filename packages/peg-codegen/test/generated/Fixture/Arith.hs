@@ -66,22 +66,16 @@ data Peg'Store peg's = Peg'Store
  {-# COLUMN 11 #-}Int
 {-# LINE 68 "test/generated/Fixture/Arith.hs" #-}
     )
-  , peg'memo'Num :: PegRt.Table peg's (
-{-# LINE 27 "test/fixtures/Arith.hpeg" #-}
- {-# COLUMN 8 #-}Int
-{-# LINE 73 "test/generated/Fixture/Arith.hs" #-}
-    )
-  , peg'rep'Num'1 :: PegRt.RepTable peg's
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
 
 peg'rule'Expr :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 9 "test/fixtures/Arith.hpeg" #-}
  {-# COLUMN 9 #-}Int
-{-# LINE 85 "test/generated/Fixture/Arith.hs" #-}
+{-# LINE 79 "test/generated/Fixture/Arith.hs" #-}
     )
 peg'rule'Expr =
   PegRt.memoLR peg'memo'Expr "Expr"
@@ -94,7 +88,7 @@ peg'rule'Expr =
           ; PegPrelude.pure (
 {-# LINE 10 "test/fixtures/Arith.hpeg" #-}
  {-# COLUMN 28 #-} l + r 
-{-# LINE 98 "test/generated/Fixture/Arith.hs" #-}
+{-# LINE 92 "test/generated/Fixture/Arith.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -105,7 +99,7 @@ peg'rule'Expr =
           ; PegPrelude.pure (
 {-# LINE 11 "test/fixtures/Arith.hpeg" #-}
  {-# COLUMN 27 #-} l - r 
-{-# LINE 109 "test/generated/Fixture/Arith.hs" #-}
+{-# LINE 103 "test/generated/Fixture/Arith.hs" #-}
     )
           }
       , do { peg'v0 <- peg'rule'Term
@@ -116,7 +110,7 @@ peg'rule'Expr =
 peg'rule'Term :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 14 "test/fixtures/Arith.hpeg" #-}
  {-# COLUMN 9 #-}Int
-{-# LINE 120 "test/generated/Fixture/Arith.hs" #-}
+{-# LINE 114 "test/generated/Fixture/Arith.hs" #-}
     )
 peg'rule'Term =
   PegRt.memoLR peg'memo'Term "Term"
@@ -129,7 +123,7 @@ peg'rule'Term =
           ; PegPrelude.pure (
 {-# LINE 15 "test/fixtures/Arith.hpeg" #-}
  {-# COLUMN 27 #-} l * r 
-{-# LINE 133 "test/generated/Fixture/Arith.hs" #-}
+{-# LINE 127 "test/generated/Fixture/Arith.hs" #-}
     )
           }
       , do { peg'v0 <- peg'rule'Pow
@@ -140,7 +134,7 @@ peg'rule'Term =
 peg'rule'Pow :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 19 "test/fixtures/Arith.hpeg" #-}
  {-# COLUMN 8 #-}Int
-{-# LINE 144 "test/generated/Fixture/Arith.hs" #-}
+{-# LINE 138 "test/generated/Fixture/Arith.hs" #-}
     )
 peg'rule'Pow =
   PegRt.memo peg'memo'Pow "Pow"
@@ -153,7 +147,7 @@ peg'rule'Pow =
           ; PegPrelude.pure (
 {-# LINE 20 "test/fixtures/Arith.hpeg" #-}
  {-# COLUMN 28 #-} b ^ e 
-{-# LINE 157 "test/generated/Fixture/Arith.hs" #-}
+{-# LINE 151 "test/generated/Fixture/Arith.hs" #-}
     )
           }
       , do { peg'v0 <- peg'rule'Factor
@@ -164,16 +158,16 @@ peg'rule'Pow =
 peg'rule'Factor :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 23 "test/fixtures/Arith.hpeg" #-}
  {-# COLUMN 11 #-}Int
-{-# LINE 168 "test/generated/Fixture/Arith.hs" #-}
+{-# LINE 162 "test/generated/Fixture/Arith.hs" #-}
     )
 peg'rule'Factor =
   PegRt.memo peg'memo'Factor "Factor"
     (PegRt.choice
-      [ do { PegRt.lit "(" "'('"
+      [ PegRt.commitWindow (do { PegRt.lit "(" "'('"
           ; peg'v0 <- peg'rule'Expr
           ; PegRt.lit ")" "')'"
           ; PegPrelude.pure peg'v0
-          }
+          })
       , do { peg'v1 <- peg'rule'Num
           ; PegPrelude.pure peg'v1
           }
@@ -182,18 +176,18 @@ peg'rule'Factor =
 peg'rule'Num :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 27 "test/fixtures/Arith.hpeg" #-}
  {-# COLUMN 8 #-}Int
-{-# LINE 186 "test/generated/Fixture/Arith.hs" #-}
+{-# LINE 180 "test/generated/Fixture/Arith.hs" #-}
     )
 peg'rule'Num =
-  PegRt.memo peg'memo'Num "Num"
+  PegRt.nomemo "Num"
     (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
-          ; ds <- PegRt.capture (PegRt.skipMany1Memo (PegRt.repSlot PegPrelude.. peg'rep'Num'1) "Num*1" (PegRt.cls [('0', '9')] "[0-9]"))
+          ; ds <- PegRt.capture (PegRt.skipMany1 (PegRt.iteration "Num*1" (PegRt.cls [('0', '9')] "[0-9]")))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 28 "test/fixtures/Arith.hpeg" #-}
  {-# COLUMN 20 #-} read (unpack ds) 
-{-# LINE 197 "test/generated/Fixture/Arith.hs" #-}
+{-# LINE 191 "test/generated/Fixture/Arith.hs" #-}
     )
           }
       ])

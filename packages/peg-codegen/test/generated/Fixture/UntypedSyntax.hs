@@ -128,19 +128,11 @@ data Peg'Store peg's = Peg'Store
   , peg'memo'Item :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'rep'Item'1 :: PegRt.RepTable peg's
   , peg'rep'Item'2 :: PegRt.RepTable peg's
-  , peg'memo'Num :: PegRt.Table peg's ((
-{-# LINE 20 "test/fixtures/UntypedSyntax.hpeg" #-}
- {-# COLUMN 8 #-}Int
-{-# LINE 135 "test/generated/Fixture/UntypedSyntax.hs" #-}
-    ), [PegRt.Child])
-  , peg'rep'Num'1 :: PegRt.RepTable peg's
-  , peg'memo'Sp :: PegRt.Table peg's ((()), [PegRt.Child])
-  , peg'rep'Sp'1 :: PegRt.RepTable peg's
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable
 
 peg'rule'Doc :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'Doc =
@@ -157,29 +149,29 @@ peg'rule'Item :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'Item =
   PegRt.memo peg'memo'Item "Item"
     (PegRt.node syntaxKindItem (PegRt.choice
-      [ do { (_, peg'k0) <- (PegRt.captureS) ((PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'Item'1) "Item*1") (PegRt.plain (PegRt.cls [('a', 'z')] "[a-z]")))
+      [ PegRt.commitWindow (do { (_, peg'k0) <- (PegRt.captureS) ((PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'Item'1) "Item*1") (PegRt.plain (PegRt.cls [('a', 'z')] "[a-z]")))
           ; (_, peg'k1) <- peg'rule'Sp
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
-          }
-      , do { (_, peg'k2) <- peg'rule'Num
+          })
+      , PegRt.commitWindow (do { (_, peg'k2) <- peg'rule'Num
           ; (_, peg'k3) <- peg'rule'Sp
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k2, peg'k3])
-          }
-      , do { (_, peg'k4) <- PegRt.plain (PegRt.lit "(" "'('")
+          })
+      , PegRt.commitWindow (do { (_, peg'k4) <- PegRt.plain (PegRt.lit "(" "'('")
           ; (_, peg'k5) <- peg'rule'Num
           ; (_, peg'k6) <- PegRt.plain (PegRt.lit "," "','")
           ; (_, peg'k7) <- (PegRt.captureS) ((PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'Item'2) "Item*2") (PegRt.plain (PegRt.cls [('a', 'z')] "[a-z]")))
           ; (_, peg'k8) <- PegRt.plain (PegRt.lit ")" "')'")
           ; (_, peg'k9) <- peg'rule'Sp
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k4, peg'k5, peg'k6, peg'k7, peg'k8, peg'k9])
-          }
+          })
       , do { (_, peg'k10) <- PegRt.plain (PegRt.lit "#" "'#'")
           ; (n, peg'k11) <- PegRt.label "n" (peg'rule'Num)
           ; PegRt.touch n
           ; (_, peg'k12) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 18 "test/fixtures/UntypedSyntax.hpeg" #-}
  {-# COLUMN 20 #-} n > 0 
-{-# LINE 183 "test/generated/Fixture/UntypedSyntax.hs" #-}
+{-# LINE 175 "test/generated/Fixture/UntypedSyntax.hs" #-}
     ))
           ; (_, peg'k13) <- peg'rule'Sp
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k10, peg'k11, peg'k12, peg'k13])
@@ -189,28 +181,28 @@ peg'rule'Item =
 peg'rule'Num :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 20 "test/fixtures/UntypedSyntax.hpeg" #-}
  {-# COLUMN 8 #-}Int
-{-# LINE 193 "test/generated/Fixture/UntypedSyntax.hs" #-}
+{-# LINE 185 "test/generated/Fixture/UntypedSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'Num =
-  PegRt.memo peg'memo'Num "Num"
+  PegRt.nomemo "Num"
     (PegRt.node syntaxKindNum (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
-          ; (d, peg'k0) <- PegRt.label "d" ((PegRt.captureS) ((PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'Num'1) "Num*1") (PegRt.plain (PegRt.cls [('0', '9')] "[0-9]"))))
+          ; (d, peg'k0) <- PegRt.label "d" ((PegRt.captureS) ((PegRt.many1S PegPrelude.. PegRt.iteration "Num*1") (PegRt.plain (PegRt.cls [('0', '9')] "[0-9]"))))
           ; PegRt.touch d
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 21 "test/fixtures/UntypedSyntax.hpeg" #-}
  {-# COLUMN 19 #-} read (T.unpack d) 
-{-# LINE 205 "test/generated/Fixture/UntypedSyntax.hs" #-}
+{-# LINE 197 "test/generated/Fixture/UntypedSyntax.hs" #-}
     ), peg'k0)
           }
       ]))
 
 peg'rule'Sp :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'Sp =
-  PegRt.memo peg'memo'Sp "Sp"
+  PegRt.nomemo "Sp"
     (PegRt.token syntaxKindSp (PegRt.choice
-      [ do { (_, peg'k0) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'Sp'1) "Sp*1") (PegRt.plain (PegRt.lit " " "' '"))
+      [ do { (_, peg'k0) <- (PegRt.manyS PegPrelude.. PegRt.iteration "Sp*1") (PegRt.plain (PegRt.lit " " "' '"))
           ; PegPrelude.pure ((), peg'k0)
           }
       ]))

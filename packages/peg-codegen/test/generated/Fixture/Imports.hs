@@ -48,26 +48,22 @@ data Peg'Store peg's = Peg'Store
 {-# LINE 49 "test/generated/Fixture/Imports.hs" #-}
     )
   , peg'rep'Ident'1 :: PegRt.RepTable peg's
-  , peg'memo'IdentStart :: PegRt.Table peg's (())
-  , peg'memo'IdentChar :: PegRt.Table peg's (())
   , peg'memo'Num :: PegRt.Table peg's (
 {-# LINE 11 "test/imports/lex/Lex.hpeg" #-}
  {-# COLUMN 8 #-}Int
-{-# LINE 57 "test/generated/Fixture/Imports.hs" #-}
+{-# LINE 55 "test/generated/Fixture/Imports.hs" #-}
     )
   , peg'rep'Num'1 :: PegRt.RepTable peg's
-  , peg'memo'Sp :: PegRt.Table peg's (())
-  , peg'rep'Sp'1 :: PegRt.RepTable peg's
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable
 
 peg'rule'Assign :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 10 "test/imports/Imports.hpeg" #-}
  {-# COLUMN 11 #-}(Text, Int)
-{-# LINE 71 "test/generated/Fixture/Imports.hs" #-}
+{-# LINE 67 "test/generated/Fixture/Imports.hs" #-}
     )
 peg'rule'Assign =
   PegRt.memo peg'memo'Assign "Assign"
@@ -81,7 +77,7 @@ peg'rule'Assign =
           ; PegPrelude.pure (
 {-# LINE 11 "test/imports/Imports.hpeg" #-}
  {-# COLUMN 33 #-} (n, v) 
-{-# LINE 85 "test/generated/Fixture/Imports.hs" #-}
+{-# LINE 81 "test/generated/Fixture/Imports.hs" #-}
     )
           }
       ])
@@ -89,7 +85,7 @@ peg'rule'Assign =
 peg'rule'Ident :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 4 "test/imports/lex/Lex.hpeg" #-}
  {-# COLUMN 10 #-}Text
-{-# LINE 93 "test/generated/Fixture/Imports.hs" #-}
+{-# LINE 89 "test/generated/Fixture/Imports.hs" #-}
     )
 peg'rule'Ident =
   PegRt.memo peg'memo'Ident "Ident"
@@ -105,7 +101,7 @@ peg'rule'Ident =
 
 peg'rule'IdentStart :: PegRt.P (Peg'Store peg's) peg's (())
 peg'rule'IdentStart =
-  PegRt.memo peg'memo'IdentStart "IdentStart"
+  PegRt.nomemo "IdentStart"
     (PegRt.choice
       [ do { PegRt.cls [('a', 'z'), ('A', 'Z'), ('_', '_')] "[a-zA-Z_]"
           ; PegPrelude.pure ()
@@ -114,7 +110,7 @@ peg'rule'IdentStart =
 
 peg'rule'IdentChar :: PegRt.P (Peg'Store peg's) peg's (())
 peg'rule'IdentChar =
-  PegRt.memo peg'memo'IdentChar "IdentChar"
+  PegRt.nomemo "IdentChar"
     (PegRt.choice
       [ do { PegRt.cls [('a', 'z'), ('A', 'Z'), ('0', '9'), ('_', '_')] "[a-zA-Z0-9_]"
           ; PegPrelude.pure ()
@@ -124,7 +120,7 @@ peg'rule'IdentChar =
 peg'rule'Num :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 11 "test/imports/lex/Lex.hpeg" #-}
  {-# COLUMN 8 #-}Int
-{-# LINE 128 "test/generated/Fixture/Imports.hs" #-}
+{-# LINE 124 "test/generated/Fixture/Imports.hs" #-}
     )
 peg'rule'Num =
   PegRt.memo peg'memo'Num "Num"
@@ -136,16 +132,16 @@ peg'rule'Num =
           ; PegPrelude.pure (
 {-# LINE 12 "test/imports/lex/Lex.hpeg" #-}
  {-# COLUMN 22 #-} read (T.unpack d) 
-{-# LINE 140 "test/generated/Fixture/Imports.hs" #-}
+{-# LINE 136 "test/generated/Fixture/Imports.hs" #-}
     )
           }
       ])
 
 peg'rule'Sp :: PegRt.P (Peg'Store peg's) peg's (())
 peg'rule'Sp =
-  PegRt.memo peg'memo'Sp "Sp"
+  PegRt.nomemo "Sp"
     (PegRt.choice
-      [ do { PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'Sp'1) "Sp*1" (PegRt.cls [(' ', ' '), ('\t', '\t')] "[ \\t]")
+      [ do { PegRt.skipMany (PegRt.iteration "Sp*1" (PegRt.cls [(' ', ' '), ('\t', '\t')] "[ \\t]"))
           ; PegPrelude.pure ()
           }
       ])

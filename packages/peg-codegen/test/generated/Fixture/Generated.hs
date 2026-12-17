@@ -51,8 +51,6 @@ peg'config = PegRt.defaultConfig
 
 data Peg'Store peg's = Peg'Store
   { peg'memo'Expr :: PegRt.Table peg's (Expr)
-  , peg'memo'Sp :: PegRt.Table peg's (())
-  , peg'rep'Sp'1 :: PegRt.RepTable peg's
   , peg'memo'Num :: PegRt.Table peg's (PegRt.Text)
   , peg'rep'Num'1 :: PegRt.RepTable peg's
   , peg'memo'Paren :: PegRt.Table peg's (Expr)
@@ -61,7 +59,7 @@ data Peg'Store peg's = Peg'Store
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
 
 peg'rule'Expr :: PegRt.P (Peg'Store peg's) peg's (Expr)
 peg'rule'Expr =
@@ -80,9 +78,9 @@ peg'rule'Expr =
 
 peg'rule'Sp :: PegRt.P (Peg'Store peg's) peg's (())
 peg'rule'Sp =
-  PegRt.memo peg'memo'Sp "Sp"
+  PegRt.nomemo "Sp"
     (PegRt.choice
-      [ do { PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'Sp'1) "Sp*1" (PegRt.lit " " "' '")
+      [ do { PegRt.skipMany (PegRt.iteration "Sp*1" (PegRt.lit " " "' '"))
           ; PegPrelude.pure ()
           }
       ])
@@ -114,9 +112,9 @@ peg'rule'Atom :: PegRt.P (Peg'Store peg's) peg's (Atom)
 peg'rule'Atom =
   PegRt.memo peg'memo'Atom "Atom"
     (PegRt.choice
-      [ do { peg'v0 <- peg'rule'Num
+      [ PegRt.commitWindow (do { peg'v0 <- peg'rule'Num
           ; PegPrelude.pure (Atom1 peg'v0)
-          }
+          })
       , do { peg'v1 <- peg'rule'Paren
           ; PegPrelude.pure (Atom2 peg'v1)
           }

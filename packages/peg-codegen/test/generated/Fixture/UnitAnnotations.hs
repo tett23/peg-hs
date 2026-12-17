@@ -50,19 +50,16 @@ data Peg'Store peg's = Peg'Store
   , peg'rep'Word'1 :: PegRt.RepTable peg's
   , peg'rep'Word'2 :: PegRt.RepTable peg's
   , peg'memo'Gap :: PegRt.Table peg's (())
-  , peg'memo'Kw :: PegRt.Table peg's (())
-  , peg'memo'Sp :: PegRt.Table peg's (())
-  , peg'rep'Sp'1 :: PegRt.RepTable peg's
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable
 
 peg'rule'Start :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 9 "test/fixtures/UnitAnnotations.hpeg" #-}
  {-# COLUMN 10 #-}[T.Text]
-{-# LINE 66 "test/generated/Fixture/UnitAnnotations.hs" #-}
+{-# LINE 63 "test/generated/Fixture/UnitAnnotations.hs" #-}
     )
 peg'rule'Start =
   PegRt.memo peg'memo'Start "Start"
@@ -77,15 +74,15 @@ peg'rule'Start =
 peg'rule'Word :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 12 "test/fixtures/UnitAnnotations.hpeg" #-}
  {-# COLUMN 9 #-}T.Text
-{-# LINE 81 "test/generated/Fixture/UnitAnnotations.hs" #-}
+{-# LINE 78 "test/generated/Fixture/UnitAnnotations.hs" #-}
     )
 peg'rule'Word =
   PegRt.memo peg'memo'Word "Word"
     (PegRt.choice
-      [ do { peg'v0 <- PegRt.capture (PegRt.skipMany1Memo (PegRt.repSlot PegPrelude.. peg'rep'Word'1) "Word*1" (PegRt.cls [('a', 'z')] "[a-z]"))
+      [ PegRt.commitWindow (do { peg'v0 <- PegRt.capture (PegRt.skipMany1Memo (PegRt.repSlot PegPrelude.. peg'rep'Word'1) "Word*1" (PegRt.cls [('a', 'z')] "[a-z]"))
           ; _ <- peg'rule'Gap
           ; PegPrelude.pure peg'v0
-          }
+          })
       , do { _ <- peg'rule'Kw
           ; peg'v1 <- PegRt.capture (PegRt.skipMany1Memo (PegRt.repSlot PegPrelude.. peg'rep'Word'2) "Word*2" (PegRt.cls [('0', '9')] "[0-9]"))
           ; _ <- peg'rule'Gap
@@ -108,7 +105,7 @@ peg'rule'Gap =
 
 peg'rule'Kw :: PegRt.P (Peg'Store peg's) peg's (())
 peg'rule'Kw =
-  PegRt.memo peg'memo'Kw "Kw"
+  PegRt.nomemo "Kw"
     (PegRt.choice
       [ do { PegRt.lit "#" "'#'"
           ; PegRt.notP (PegRt.cls [('a', 'z')] "[a-z]")
@@ -118,9 +115,9 @@ peg'rule'Kw =
 
 peg'rule'Sp :: PegRt.P (Peg'Store peg's) peg's (())
 peg'rule'Sp =
-  PegRt.memo peg'memo'Sp "Sp"
+  PegRt.nomemo "Sp"
     (PegRt.choice
-      [ do { PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'Sp'1) "Sp*1" (PegRt.lit " " "' '")
+      [ do { PegRt.skipMany (PegRt.iteration "Sp*1" (PegRt.lit " " "' '"))
           ; PegPrelude.pure ()
           }
       ])

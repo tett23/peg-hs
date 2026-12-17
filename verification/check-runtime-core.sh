@@ -25,7 +25,7 @@ reject() {
 }
 reject 'a changed EOF check' 's/Ok j x | j == ctxLen ctx/Ok j x | j <= ctxLen ctx/'
 reject 'dropped seed dependencies' 's/writeSTRef (ctxDeps c) (IS.union savedDeps d'\'')/writeSTRef (ctxDeps c) savedDeps/'
-reject 'a choice that stops at an ordinary failure' 's/                    (# s'\'''\'', () #) -> go rest s'\'''\''/                    (# s'\'''\'', () #) -> (# s'\'''\'', (# | (# #) | #) #)/'
+reject 'a choice that stops at an ordinary failure' 's/                            (# s'\'''\'', () #) -> go rest s'\'''\''/                            (# s'\'''\'', () #) -> (# s'\'''\'', (# | (# #) | #) #)/'
 reject 'a memo hit that evaluates the body' 's/(\\e s1 -> replay# c e s1)/(\\_ s1 -> case evalBody# c name i body s1 of (# s2, r, _, _, _ #) -> (# s2, r #))/'
 reject 'a changed Entry' 's/EntryOkFull {-# UNPACK #-} !Int a !Failure !ErrSlice !IntSet/EntryOkFull {-# UNPACK #-} !Int a !Failure !ErrSlice/'
 
@@ -59,7 +59,7 @@ lose() {
 }
 lose 'a memo hit that does not replay the failure' 'replay# c entry s0 =' '       in case runST# (mergeFail c f) s0 of'
 lose 'a body started with the caller failure record' 'evalBody# c name i@(I# i#) body s0 =' '          case runST# (writeSTRef (ctxFail c) NoFailure) s2 of'
-lose 'a negative lookahead that reports its failures' 'notP p =' '            case runST# (writeSTRef (ctxFail c) saved) s2 of'
+lose 'a negative lookahead that reports its failures' 'notP p =' '                    case runST# (writeSTRef (ctxFail c) saved) s2 of'
 lose 'an entry that skips the EOF diagnostic position' 'runParser cfg mkStore start input =' '      mergeFail ctx (Failure j (S.singleton ExpectedEnd))'
 
 # SelfHostedRuntime.lean restates predicate, which the translation leaves out.

@@ -58,10 +58,12 @@ module Peg.Runtime.Internal
   , ArgTable
   , newTable
   , newArgTable
+  , pruneChunksBefore
   , memo
   , memoArg
   , memoLR
   , nomemo
+  , commitWindow
     -- * Repetitions (ADR 0122)
   , iteration
   , RepTable
@@ -393,7 +395,26 @@ data Ctx r s = Ctx
   , ctxStats :: !(STRef s Stats)
   , ctxConfig :: !Config
   , ctxLines :: LineIndex
+  , -- | Oldest active backtrack offset (or 'maxBound' when none is active).
+    ctxWindow :: !(STRef s Int)
   }
+
+{-# INLINE enterWindow# #-}
+enterWindow# :: Ctx r s -> Int -> State# s -> (# State# s, Int #)
+enterWindow# c i s0 =
+  runST#
+    ( do
+        saved <- readSTRef (ctxWindow c)
+        when (i < saved) $ writeSTRef (ctxWindow c) i
+        pure saved
+    )
+    s0
+
+{-# INLINE leaveWindow# #-}
+leaveWindow# :: Ctx r s -> Int -> Int -> State# s -> (# State# s, () #)
+leaveWindow# c i saved s0
+  | i < saved = runST# (writeSTRef (ctxWindow c) saved) s0
+  | otherwise = (# s0, () #)
 
 {-# INLINE runST# #-}
 runST# :: ST s a -> State# s -> (# State# s, a #)
@@ -508,6 +529,7 @@ newCtx cfg mkStore input = do
   deps <- newSTRef IS.empty
   depth <- newSTRef 0
   stats <- newSTRef emptyStats
+  win <- newSTRef maxBound
   pure
     Ctx
       { ctxInput = input
@@ -521,6 +543,7 @@ newCtx cfg mkStore input = do
       , ctxStats = stats
       , ctxConfig = cfg
       , ctxLines = lineIndex input
+      , ctxWindow = win
       }
 
 currentError :: Ctx r s -> Maybe Text -> Maybe Text -> ST s ParseError
@@ -694,29 +717,52 @@ anyChar = P $ \c i# s0 ->
 -- | Ordered choice: try each alternative in turn and take the first success.
 {-# INLINE choice #-}
 choice :: [P r s a] -> P r s a
+choice [] = P $ \_ _ s0 -> (# s0, (# | (# #) | #) #)
+choice [p] = p
 choice ps = P $ \c i# s0 ->
-  if cfgRecover (ctxConfig c)
-    then case runST# (readSTRef (ctxErrors c)) s0 of
-      (# s1, saved #) ->
-        let go [] s = (# s, (# | (# #) | #) #)
-            go (p : rest) s =
-              case unP p c i# s of
-                (# s', r@(# (# _, _ #) | | #) #) -> (# s', r #)
-                (# s', (# | (# #) | #) #) ->
-                  case runST# (writeSTRef (ctxErrors c) saved) s' of
-                    (# s'', () #) -> go rest s''
-                (# s', r@(# | | _ #) #) ->
-                  case runST# (writeSTRef (ctxErrors c) saved) s' of
-                    (# s'', () #) -> (# s'', r #)
-         in go ps s1
-    else
-      let go [] s = (# s, (# | (# #) | #) #)
-          go (p : rest) s =
-            case unP p c i# s of
-              (# s', r@(# (# _, _ #) | | #) #) -> (# s', r #)
-              (# s', (# | (# #) | #) #) -> go rest s'
-              (# s', r@(# | | _ #) #) -> (# s', r #)
-       in go ps s0
+  let !i = I# i#
+   in case enterWindow# c i s0 of
+        (# sW, savedWin #) ->
+          if cfgRecover (ctxConfig c)
+            then case runST# (readSTRef (ctxErrors c)) sW of
+              (# s1, saved #) ->
+                let go [] s =
+                      case leaveWindow# c i savedWin s of
+                        (# s', () #) -> (# s', (# | (# #) | #) #)
+                    go [p] s =
+                      case leaveWindow# c i savedWin s of
+                        (# s', () #) -> unP p c i# s'
+                    go (p : rest) s =
+                      case unP p c i# s of
+                        (# s', r@(# (# _, _ #) | | #) #) ->
+                          case leaveWindow# c i savedWin s' of
+                            (# s'', () #) -> (# s'', r #)
+                        (# s', (# | (# #) | #) #) ->
+                          case runST# (writeSTRef (ctxErrors c) saved) s' of
+                            (# s'', () #) -> go rest s''
+                        (# s', r@(# | | _ #) #) ->
+                          case runST# (writeSTRef (ctxErrors c) saved) s' of
+                            (# s'', () #) ->
+                              case leaveWindow# c i savedWin s'' of
+                                (# s''', () #) -> (# s''', r #)
+                 in go ps s1
+            else
+              let go [] s =
+                    case leaveWindow# c i savedWin s of
+                      (# s', () #) -> (# s', (# | (# #) | #) #)
+                  go [p] s =
+                    case leaveWindow# c i savedWin s of
+                      (# s', () #) -> unP p c i# s'
+                  go (p : rest) s =
+                    case unP p c i# s of
+                      (# s', r@(# (# _, _ #) | | #) #) ->
+                        case leaveWindow# c i savedWin s' of
+                          (# s'', () #) -> (# s'', r #)
+                      (# s', (# | (# #) | #) #) -> go rest s'
+                      (# s', r@(# | | _ #) #) ->
+                        case leaveWindow# c i savedWin s' of
+                          (# s'', () #) -> (# s'', r #)
+               in go ps sW
 
 -- Errors are only recorded in recovery mode; each combinator checks cfgRecover directly.
 
@@ -724,35 +770,54 @@ choice ps = P $ \c i# s0 ->
 {-# INLINE many #-}
 many :: forall r s a. P r s a -> P r s [a]
 many p = P $ \c i# s0 ->
-  if cfgRecover (ctxConfig c)
-    then
-      let go :: Int# -> [a] -> State# s -> (# State# s, Res# [a] #)
-          go j# acc s =
-            case runST# (readSTRef (ctxErrors c)) s of
-              (# s1, saved #) ->
-                case unP p c j# s1 of
-                  (# s2, (# (# k#, x #) | | #) #)
-                    | I# k# > I# j# -> go k# (x : acc) s2
-                    | otherwise ->
-                        case runST# (writeSTRef (ctxErrors c) saved) s2 of
-                          (# s3, () #) -> (# s3, (# (# j#, reverse acc #) | | #) #)
-                  (# s2, (# | (# #) | #) #) ->
-                    case runST# (writeSTRef (ctxErrors c) saved) s2 of
-                      (# s3, () #) -> (# s3, (# (# j#, reverse acc #) | | #) #)
-                  (# s2, (# | | err #) #) ->
-                    case runST# (writeSTRef (ctxErrors c) saved) s2 of
-                      (# s3, () #) -> (# s3, (# | | err #) #)
-       in go i# [] s0
-    else
-      let go :: Int# -> [a] -> State# s -> (# State# s, Res# [a] #)
-          go j# acc s =
-            case unP p c j# s of
-              (# s1, (# (# k#, x #) | | #) #)
-                | I# k# > I# j# -> go k# (x : acc) s1
-                | otherwise -> (# s1, (# (# j#, reverse acc #) | | #) #)
-              (# s1, (# | (# #) | #) #) -> (# s1, (# (# j#, reverse acc #) | | #) #)
-              (# s1, (# | | err #) #) -> (# s1, (# | | err #) #)
-       in go i# [] s0
+  let !startI = I# i#
+   in case runST# (readSTRef (ctxWindow c)) s0 of
+        (# sW, savedWin #) ->
+          if cfgRecover (ctxConfig c)
+            then
+              let go :: Int# -> [a] -> State# s -> (# State# s, Res# [a] #)
+                  go j# acc s =
+                    case (if I# j# < savedWin then runST# (writeSTRef (ctxWindow c) (I# j#)) s else (# s, () #)) of
+                      (# s0', () #) ->
+                        case runST# (readSTRef (ctxErrors c)) s0' of
+                          (# s1, saved #) ->
+                            case unP p c j# s1 of
+                              (# s2, (# (# k#, x #) | | #) #)
+                                | I# k# > I# j# -> go k# (x : acc) s2
+                                | otherwise ->
+                                    case runST# (writeSTRef (ctxErrors c) saved) s2 of
+                                      (# s3, () #) ->
+                                        case leaveWindow# c startI savedWin s3 of
+                                          (# s4, () #) -> (# s4, (# (# j#, reverse acc #) | | #) #)
+                              (# s2, (# | (# #) | #) #) ->
+                                case runST# (writeSTRef (ctxErrors c) saved) s2 of
+                                  (# s3, () #) ->
+                                    case leaveWindow# c startI savedWin s3 of
+                                      (# s4, () #) -> (# s4, (# (# j#, reverse acc #) | | #) #)
+                              (# s2, (# | | err #) #) ->
+                                case runST# (writeSTRef (ctxErrors c) saved) s2 of
+                                  (# s3, () #) ->
+                                    case leaveWindow# c startI savedWin s3 of
+                                      (# s4, () #) -> (# s4, (# | | err #) #)
+               in go i# [] sW
+            else
+              let go :: Int# -> [a] -> State# s -> (# State# s, Res# [a] #)
+                  go j# acc s =
+                    case (if I# j# < savedWin then runST# (writeSTRef (ctxWindow c) (I# j#)) s else (# s, () #)) of
+                      (# s0', () #) ->
+                        case unP p c j# s0' of
+                          (# s1, (# (# k#, x #) | | #) #)
+                            | I# k# > I# j# -> go k# (x : acc) s1
+                            | otherwise ->
+                                case leaveWindow# c startI savedWin s1 of
+                                  (# s2, () #) -> (# s2, (# (# j#, reverse acc #) | | #) #)
+                          (# s1, (# | (# #) | #) #) ->
+                            case leaveWindow# c startI savedWin s1 of
+                              (# s2, () #) -> (# s2, (# (# j#, reverse acc #) | | #) #)
+                          (# s1, (# | | err #) #) ->
+                            case leaveWindow# c startI savedWin s1 of
+                              (# s2, () #) -> (# s2, (# | | err #) #)
+               in go i# [] sW
 
 -- | One or more repetitions, collecting the results.
 {-# INLINE many1 #-}
@@ -763,35 +828,54 @@ many1 p = (:) <$> p <*> many p
 {-# INLINE skipMany #-}
 skipMany :: forall r s a. P r s a -> P r s ()
 skipMany p = P $ \c i# s0 ->
-  if cfgRecover (ctxConfig c)
-    then
-      let go :: Int# -> State# s -> (# State# s, Res# () #)
-          go j# s =
-            case runST# (readSTRef (ctxErrors c)) s of
-              (# s1, saved #) ->
-                case unP p c j# s1 of
-                  (# s2, (# (# k#, _ #) | | #) #)
-                    | I# k# > I# j# -> go k# s2
-                    | otherwise ->
-                        case runST# (writeSTRef (ctxErrors c) saved) s2 of
-                          (# s3, () #) -> (# s3, (# (# j#, () #) | | #) #)
-                  (# s2, (# | (# #) | #) #) ->
-                    case runST# (writeSTRef (ctxErrors c) saved) s2 of
-                      (# s3, () #) -> (# s3, (# (# j#, () #) | | #) #)
-                  (# s2, (# | | err #) #) ->
-                    case runST# (writeSTRef (ctxErrors c) saved) s2 of
-                      (# s3, () #) -> (# s3, (# | | err #) #)
-       in go i# s0
-    else
-      let go :: Int# -> State# s -> (# State# s, Res# () #)
-          go j# s =
-            case unP p c j# s of
-              (# s1, (# (# k#, _ #) | | #) #)
-                | I# k# > I# j# -> go k# s1
-                | otherwise -> (# s1, (# (# j#, () #) | | #) #)
-              (# s1, (# | (# #) | #) #) -> (# s1, (# (# j#, () #) | | #) #)
-              (# s1, (# | | err #) #) -> (# s1, (# | | err #) #)
-       in go i# s0
+  let !startI = I# i#
+   in case runST# (readSTRef (ctxWindow c)) s0 of
+        (# sW, savedWin #) ->
+          if cfgRecover (ctxConfig c)
+            then
+              let go :: Int# -> State# s -> (# State# s, Res# () #)
+                  go j# s =
+                    case (if I# j# < savedWin then runST# (writeSTRef (ctxWindow c) (I# j#)) s else (# s, () #)) of
+                      (# s0', () #) ->
+                        case runST# (readSTRef (ctxErrors c)) s0' of
+                          (# s1, saved #) ->
+                            case unP p c j# s1 of
+                              (# s2, (# (# k#, _ #) | | #) #)
+                                | I# k# > I# j# -> go k# s2
+                                | otherwise ->
+                                    case runST# (writeSTRef (ctxErrors c) saved) s2 of
+                                      (# s3, () #) ->
+                                        case leaveWindow# c startI savedWin s3 of
+                                          (# s4, () #) -> (# s4, (# (# j#, () #) | | #) #)
+                              (# s2, (# | (# #) | #) #) ->
+                                case runST# (writeSTRef (ctxErrors c) saved) s2 of
+                                  (# s3, () #) ->
+                                    case leaveWindow# c startI savedWin s3 of
+                                      (# s4, () #) -> (# s4, (# (# j#, () #) | | #) #)
+                              (# s2, (# | | err #) #) ->
+                                case runST# (writeSTRef (ctxErrors c) saved) s2 of
+                                  (# s3, () #) ->
+                                    case leaveWindow# c startI savedWin s3 of
+                                      (# s4, () #) -> (# s4, (# | | err #) #)
+               in go i# sW
+            else
+              let go :: Int# -> State# s -> (# State# s, Res# () #)
+                  go j# s =
+                    case (if I# j# < savedWin then runST# (writeSTRef (ctxWindow c) (I# j#)) s else (# s, () #)) of
+                      (# s0', () #) ->
+                        case unP p c j# s0' of
+                          (# s1, (# (# k#, _ #) | | #) #)
+                            | I# k# > I# j# -> go k# s1
+                            | otherwise ->
+                                case leaveWindow# c startI savedWin s1 of
+                                  (# s2, () #) -> (# s2, (# (# j#, () #) | | #) #)
+                          (# s1, (# | (# #) | #) #) ->
+                            case leaveWindow# c startI savedWin s1 of
+                              (# s2, () #) -> (# s2, (# (# j#, () #) | | #) #)
+                          (# s1, (# | | err #) #) ->
+                            case leaveWindow# c startI savedWin s1 of
+                              (# s2, () #) -> (# s2, (# | | err #) #)
+               in go i# sW
 
 -- | One or more repetitions, discarding the results.
 {-# INLINE skipMany1 #-}
@@ -802,21 +886,36 @@ skipMany1 p = p >> skipMany p
 {-# INLINE optional #-}
 optional :: P r s a -> P r s (Maybe a)
 optional p = P $ \c i# s0 ->
-  if cfgRecover (ctxConfig c)
-    then case runST# (readSTRef (ctxErrors c)) s0 of
-      (# s1, saved #) ->
-        case unP p c i# s1 of
-          (# s2, (# (# j#, x #) | | #) #) -> (# s2, (# (# j#, Just x #) | | #) #)
-          (# s2, (# | (# #) | #) #) ->
-            case runST# (writeSTRef (ctxErrors c) saved) s2 of
-              (# s3, () #) -> (# s3, (# (# i#, Nothing #) | | #) #)
-          (# s2, (# | | err #) #) ->
-            case runST# (writeSTRef (ctxErrors c) saved) s2 of
-              (# s3, () #) -> (# s3, (# | | err #) #)
-    else case unP p c i# s0 of
-      (# s1, (# (# j#, x #) | | #) #) -> (# s1, (# (# j#, Just x #) | | #) #)
-      (# s1, (# | (# #) | #) #) -> (# s1, (# (# i#, Nothing #) | | #) #)
-      (# s1, (# | | err #) #) -> (# s1, (# | | err #) #)
+  let !i = I# i#
+   in case enterWindow# c i s0 of
+        (# sW, savedWin #) ->
+          if cfgRecover (ctxConfig c)
+            then case runST# (readSTRef (ctxErrors c)) sW of
+              (# s1, saved #) ->
+                case unP p c i# s1 of
+                  (# s2, (# (# j#, x #) | | #) #) ->
+                    case leaveWindow# c i savedWin s2 of
+                      (# s3, () #) -> (# s3, (# (# j#, Just x #) | | #) #)
+                  (# s2, (# | (# #) | #) #) ->
+                    case runST# (writeSTRef (ctxErrors c) saved) s2 of
+                      (# s3, () #) ->
+                        case leaveWindow# c i savedWin s3 of
+                          (# s4, () #) -> (# s4, (# (# i#, Nothing #) | | #) #)
+                  (# s2, (# | | err #) #) ->
+                    case runST# (writeSTRef (ctxErrors c) saved) s2 of
+                      (# s3, () #) ->
+                        case leaveWindow# c i savedWin s3 of
+                          (# s4, () #) -> (# s4, (# | | err #) #)
+            else case unP p c i# sW of
+              (# s1, (# (# j#, x #) | | #) #) ->
+                case leaveWindow# c i savedWin s1 of
+                  (# s2, () #) -> (# s2, (# (# j#, Just x #) | | #) #)
+              (# s1, (# | (# #) | #) #) ->
+                case leaveWindow# c i savedWin s1 of
+                  (# s2, () #) -> (# s2, (# (# i#, Nothing #) | | #) #)
+              (# s1, (# | | err #) #) ->
+                case leaveWindow# c i savedWin s1 of
+                  (# s2, () #) -> (# s2, (# | | err #) #)
 
 -- | An optional match, discarding the result.
 {-# INLINE skipOptional #-}
@@ -828,54 +927,84 @@ skipOptional p = () <$ optional p
 {-# INLINE andP #-}
 andP :: P r s a -> P r s ()
 andP p = P $ \c i# s0 ->
-  if cfgRecover (ctxConfig c)
-    then case runST# (readSTRef (ctxErrors c)) s0 of
-      (# s1, saved #) ->
-        case unP p c i# s1 of
-          (# s2, (# (# _, _ #) | | #) #) ->
-            case runST# (writeSTRef (ctxErrors c) saved) s2 of
-              (# s3, () #) -> (# s3, (# (# i#, () #) | | #) #)
-          (# s2, (# | (# #) | #) #) ->
-            case runST# (writeSTRef (ctxErrors c) saved) s2 of
-              (# s3, () #) -> (# s3, (# | (# #) | #) #)
-          (# s2, (# | | _ #) #) ->
-            case runST# (writeSTRef (ctxErrors c) saved) s2 of
-              (# s3, () #) -> (# s3, (# | (# #) | #) #)
-    else case unP p c i# s0 of
-      (# s1, (# (# _, _ #) | | #) #) -> (# s1, (# (# i#, () #) | | #) #)
-      (# s1, (# | (# #) | #) #) -> (# s1, (# | (# #) | #) #)
-      (# s1, (# | | _ #) #) -> (# s1, (# | (# #) | #) #)
+  let !i = I# i#
+   in case enterWindow# c i s0 of
+        (# sW, savedWin #) ->
+          if cfgRecover (ctxConfig c)
+            then case runST# (readSTRef (ctxErrors c)) sW of
+              (# s1, saved #) ->
+                case unP p c i# s1 of
+                  (# s2, (# (# _, _ #) | | #) #) ->
+                    case runST# (writeSTRef (ctxErrors c) saved) s2 of
+                      (# s3, () #) ->
+                        case leaveWindow# c i savedWin s3 of
+                          (# s4, () #) -> (# s4, (# (# i#, () #) | | #) #)
+                  (# s2, (# | (# #) | #) #) ->
+                    case runST# (writeSTRef (ctxErrors c) saved) s2 of
+                      (# s3, () #) ->
+                        case leaveWindow# c i savedWin s3 of
+                          (# s4, () #) -> (# s4, (# | (# #) | #) #)
+                  (# s2, (# | | _ #) #) ->
+                    case runST# (writeSTRef (ctxErrors c) saved) s2 of
+                      (# s3, () #) ->
+                        case leaveWindow# c i savedWin s3 of
+                          (# s4, () #) -> (# s4, (# | (# #) | #) #)
+            else case unP p c i# sW of
+              (# s1, (# (# _, _ #) | | #) #) ->
+                case leaveWindow# c i savedWin s1 of
+                  (# s2, () #) -> (# s2, (# (# i#, () #) | | #) #)
+              (# s1, (# | (# #) | #) #) ->
+                case leaveWindow# c i savedWin s1 of
+                  (# s2, () #) -> (# s2, (# | (# #) | #) #)
+              (# s1, (# | | _ #) #) ->
+                case leaveWindow# c i savedWin s1 of
+                  (# s2, () #) -> (# s2, (# | (# #) | #) #)
 
 -- | Negative lookahead. Consumes no input, and failures inside it are not
 -- reported.
 {-# INLINE notP #-}
 notP :: P r s a -> P r s ()
 notP p = P $ \c i# s0 ->
-  case runST# (readSTRef (ctxFail c)) s0 of
-    (# s1, saved #) ->
-      if cfgRecover (ctxConfig c)
-        then case runST# (readSTRef (ctxErrors c)) s1 of
-          (# s2, savedErrors #) ->
-            case unP p c i# s2 of
-              (# s3, (# (# _, _ #) | | #) #) ->
-                case runST# (writeSTRef (ctxFail c) saved >> writeSTRef (ctxErrors c) savedErrors) s3 of
-                  (# s4, () #) -> (# s4, (# | (# #) | #) #)
-              (# s3, (# | (# #) | #) #) ->
-                case runST# (writeSTRef (ctxFail c) saved >> writeSTRef (ctxErrors c) savedErrors) s3 of
-                  (# s4, () #) -> (# s4, (# (# i#, () #) | | #) #)
-              (# s3, (# | | _ #) #) ->
-                case runST# (writeSTRef (ctxFail c) saved >> writeSTRef (ctxErrors c) savedErrors) s3 of
-                  (# s4, () #) -> (# s4, (# (# i#, () #) | | #) #)
-        else case unP p c i# s1 of
-          (# s2, (# (# _, _ #) | | #) #) ->
-            case runST# (writeSTRef (ctxFail c) saved) s2 of
-              (# s3, () #) -> (# s3, (# | (# #) | #) #)
-          (# s2, (# | (# #) | #) #) ->
-            case runST# (writeSTRef (ctxFail c) saved) s2 of
-              (# s3, () #) -> (# s3, (# (# i#, () #) | | #) #)
-          (# s2, (# | | _ #) #) ->
-            case runST# (writeSTRef (ctxFail c) saved) s2 of
-              (# s3, () #) -> (# s3, (# (# i#, () #) | | #) #)
+  let !i = I# i#
+   in case enterWindow# c i s0 of
+        (# sW, savedWin #) ->
+          case runST# (readSTRef (ctxFail c)) sW of
+            (# s1, saved #) ->
+              if cfgRecover (ctxConfig c)
+                then case runST# (readSTRef (ctxErrors c)) s1 of
+                  (# s2, savedErrors #) ->
+                    case unP p c i# s2 of
+                      (# s3, (# (# _, _ #) | | #) #) ->
+                        case runST# (writeSTRef (ctxFail c) saved >> writeSTRef (ctxErrors c) savedErrors) s3 of
+                          (# s4, () #) ->
+                            case leaveWindow# c i savedWin s4 of
+                              (# s5, () #) -> (# s5, (# | (# #) | #) #)
+                      (# s3, (# | (# #) | #) #) ->
+                        case runST# (writeSTRef (ctxFail c) saved >> writeSTRef (ctxErrors c) savedErrors) s3 of
+                          (# s4, () #) ->
+                            case leaveWindow# c i savedWin s4 of
+                              (# s5, () #) -> (# s5, (# (# i#, () #) | | #) #)
+                      (# s3, (# | | _ #) #) ->
+                        case runST# (writeSTRef (ctxFail c) saved >> writeSTRef (ctxErrors c) savedErrors) s3 of
+                          (# s4, () #) ->
+                            case leaveWindow# c i savedWin s4 of
+                              (# s5, () #) -> (# s5, (# (# i#, () #) | | #) #)
+                else case unP p c i# s1 of
+                  (# s2, (# (# _, _ #) | | #) #) ->
+                    case runST# (writeSTRef (ctxFail c) saved) s2 of
+                      (# s3, () #) ->
+                        case leaveWindow# c i savedWin s3 of
+                          (# s4, () #) -> (# s4, (# | (# #) | #) #)
+                  (# s2, (# | (# #) | #) #) ->
+                    case runST# (writeSTRef (ctxFail c) saved) s2 of
+                      (# s3, () #) ->
+                        case leaveWindow# c i savedWin s3 of
+                          (# s4, () #) -> (# s4, (# (# i#, () #) | | #) #)
+                  (# s2, (# | | _ #) #) ->
+                    case runST# (writeSTRef (ctxFail c) saved) s2 of
+                      (# s3, () #) ->
+                        case leaveWindow# c i savedWin s3 of
+                          (# s4, () #) -> (# s4, (# (# i#, () #) | | #) #)
 
 -- | The input consumed by a parser.
 {-# INLINE capture #-}
@@ -1020,14 +1149,47 @@ data TableState s = TableState
 -- card-tabled top-level array of 32-entry chunks with a 32-bit presence
 -- bitmask per chunk so lookups and inserts avoid tree node and wrapper
 -- allocations while remaining O(1) amortised.
-data ChunkTable s v = ChunkTable !(Chunk s) !(STRef s (TableState s))
+data ChunkTable s v = ChunkTable !(Chunk s) !(STRef s Int) !(STRef s (TableState s))
 
 newChunkTable :: ST s (ChunkTable s v)
 newChunkTable = do
   emptyCh <- newSmallArray 0 (unsafeCoerce# ())
   masks <- newZeroedWordArray 0
   arr <- newArray 0 emptyCh
-  ChunkTable emptyCh <$> newSTRef (TableState masks arr)
+  pruned <- newSTRef 0
+  ChunkTable emptyCh pruned <$> newSTRef (TableState masks arr)
+
+-- | Release committed chunks strictly before the chunk containing @safeOff@.
+pruneChunksBefore :: ChunkTable s v -> Int -> ST s ()
+pruneChunksBefore (ChunkTable emptyCh prunedRef ref) safeOff
+  | safeOff <= 0 = pure ()
+  | otherwise = do
+      let !targetChunk = safeOff `unsafeShiftR` chunkBits
+      pruned <- readSTRef prunedRef
+      when (targetChunk > pruned) $ do
+        TableState (MutableByteArray mba#) chunks <- readSTRef ref
+        let !limit = min targetChunk (sizeofMutableArray chunks)
+        when (limit > pruned) $ do
+          let go !ci@(I# ci#)
+                | ci >= limit = pure ()
+                | otherwise = do
+                    w <- ST $ \s -> case readWord32Array# mba# ci# s of (# s1, w0 #) -> (# s1, W# (word32ToWord# w0) #)
+                    when (w /= 0) $ do
+                      ST $ \s -> case writeWord32Array# mba# ci# (wordToWord32# 0##) s of s1 -> (# s1, () #)
+                      writeArray chunks ci emptyCh
+                    go (ci + 1)
+          go pruned
+        writeSTRef prunedRef limit
+
+{-# INLINE pruneWindow# #-}
+pruneWindow# :: Ctx r s -> ChunkTable s v -> Int -> State# s -> (# State# s, () #)
+pruneWindow# c t i s0 =
+  runST#
+    ( do
+        safeOff <- readSTRef (ctxWindow c)
+        pruneChunksBefore t (min safeOff i)
+    )
+    s0
 
 {-# INLINE chunkLookupRes# #-}
 chunkLookupRes#
@@ -1037,7 +1199,7 @@ chunkLookupRes#
   -> (State# s -> (# State# s, Res# a #))
   -> (v -> State# s -> (# State# s, Res# a #))
   -> (# State# s, Res# a #)
-chunkLookupRes# (ChunkTable _ ref) i s0 onMiss onHit
+chunkLookupRes# (ChunkTable _ _ ref) i s0 onMiss onHit
   | i < 0 = onMiss s0
   | otherwise =
       let !ci@(I# ci#) = i `unsafeShiftR` chunkBits
@@ -1056,7 +1218,7 @@ chunkLookupRes# (ChunkTable _ ref) i s0 onMiss onHit
                             (# s4, v #) -> onHit (unsafeCoerce# v) s4
 
 chunkLookup :: ChunkTable s v -> Int -> ST s (Maybe v)
-chunkLookup (ChunkTable _ ref) i
+chunkLookup (ChunkTable _ _ ref) i
   | i < 0 = pure Nothing
   | otherwise = ST $ \s0 ->
       let !ci@(I# ci#) = i `unsafeShiftR` chunkBits
@@ -1080,7 +1242,7 @@ chunkInsert# tbl i v s0 = runST# (chunkInsert tbl i v) s0
 
 {-# INLINE chunkInsert #-}
 chunkInsert :: ChunkTable s v -> Int -> v -> ST s ()
-chunkInsert (ChunkTable emptyCh ref) i v = do
+chunkInsert (ChunkTable emptyCh _ ref) i v = do
   let !ci@(I# ci#) = i `unsafeShiftR` chunkBits
       !si@(I# si#) = i .&. chunkMask
   TableState masks chunks <- readSTRef ref
@@ -1113,7 +1275,7 @@ chunkInsert (ChunkTable emptyCh ref) i v = do
     s1 -> (# s1, () #)
 
 chunkDelete :: ChunkTable s v -> Int -> ST s ()
-chunkDelete (ChunkTable _ ref) i
+chunkDelete (ChunkTable _ _ ref) i
   | i < 0 = pure ()
   | otherwise = do
       let !ci@(I# ci#) = i `unsafeShiftR` chunkBits
@@ -1321,12 +1483,14 @@ memo sel rawName body =
                           case evalBody# c name i body s1 of
                             (# s2, r, f, errs, d #) ->
                               let !entry = mkEntry r f errs d
-                               in case chunkInsert# t i entry s2 of
-                                    (# s3, () #) ->
-                                      case (if cfgCount (ctxConfig c) then runST# (bumpEntries c name 1) s3 else (# s3, () #)) of
-                                        (# s4, () #) ->
-                                          case (if not (IS.null d) || cfgDiscardAll (ctxConfig c) then runST# (logUndo c d (chunkDelete t i >> bumpEntries c name (-1))) s4 else (# s4, () #)) of
-                                            (# s5, () #) -> (# s5, r #)
+                               in case pruneWindow# c t i s2 of
+                                    (# s2', () #) ->
+                                      case chunkInsert# t i entry s2' of
+                                        (# s3, () #) ->
+                                          case (if cfgCount (ctxConfig c) then runST# (bumpEntries c name 1) s3 else (# s3, () #)) of
+                                            (# s4, () #) ->
+                                              case (if not (IS.null d) || cfgDiscardAll (ctxConfig c) then runST# (logUndo c d (chunkDelete t i >> bumpEntries c name (-1))) s4 else (# s4, () #)) of
+                                                (# s5, () #) -> (# s5, r #)
                       )
                       (\e s1 -> replay# c e s1)
 
@@ -1346,12 +1510,14 @@ memoArg sel rawName k body =
                       case evalBody# c name i body s1 of
                         (# s2, r, f, errs, d #) ->
                           let !entry = mkEntry r f errs d
-                           in case runST# (chunkInsertWith M.union t i (M.singleton k entry)) s2 of
-                                (# s3, () #) ->
-                                  case (if cfgCount (ctxConfig c) then runST# (bumpEntries c name 1) s3 else (# s3, () #)) of
-                                    (# s4, () #) ->
-                                      case (if not (IS.null d) || cfgDiscardAll (ctxConfig c) then runST# (logUndo c d (chunkAdjust (M.delete k) t i >> bumpEntries c name (-1))) s4 else (# s4, () #)) of
-                                        (# s5, () #) -> (# s5, r #)
+                           in case pruneWindow# c t i s2 of
+                                (# s2', () #) ->
+                                  case runST# (chunkInsertWith M.union t i (M.singleton k entry)) s2' of
+                                    (# s3, () #) ->
+                                      case (if cfgCount (ctxConfig c) then runST# (bumpEntries c name 1) s3 else (# s3, () #)) of
+                                        (# s4, () #) ->
+                                          case (if not (IS.null d) || cfgDiscardAll (ctxConfig c) then runST# (logUndo c d (chunkAdjust (M.delete k) t i >> bumpEntries c name (-1))) s4 else (# s4, () #)) of
+                                            (# s5, () #) -> (# s5, r #)
                  in chunkLookupRes#
                       t
                       i
@@ -1373,6 +1539,20 @@ nomemo rawName body =
    in P $ \c i# s0 ->
         case evalBody# c name (I# i#) body s0 of
           (# s1, r, _, _, _ #) -> (# s1, r #)
+
+-- | Temporarily clear the backtrack window lock for a statically committed
+-- branch whose continuation cannot backtrack to an earlier alternative.
+{-# INLINE commitWindow #-}
+commitWindow :: P r s a -> P r s a
+commitWindow p = P $ \c i# s0 ->
+  case runST# (readSTRef (ctxWindow c)) s0 of
+    (# s1, savedWin #) ->
+      case runST# (writeSTRef (ctxWindow c) maxBound) s1 of
+        (# s2, () #) ->
+          case unP p c i# s2 of
+            (# s3, res #) ->
+              case runST# (writeSTRef (ctxWindow c) savedWin) s3 of
+                (# s4, () #) -> (# s4, res #)
 
 -- | Evaluate a rule that takes part in left recursion.
 --
@@ -1396,6 +1576,8 @@ memoLR sel rawName body =
               ( \s1 ->
                   case runST#
                     ( do
+                        savedWin <- readSTRef (ctxWindow c)
+                        when (i < savedWin) $ writeSTRef (ctxWindow c) i
                         saved <- readSTRef (ctxFail c)
                         writeSTRef (ctxFail c) NoFailure
                         savedDeps <- readSTRef (ctxDeps c)
@@ -1460,6 +1642,7 @@ memoLR sel rawName body =
                         chunkInsert t i (mkFinal res f errs deps)
                         when (not (IS.null deps) || cfgDiscardAll (ctxConfig c)) $
                           logUndo c deps (chunkDelete t i >> bumpEntries c name (-1))
+                        when (i < savedWin) $ writeSTRef (ctxWindow c) savedWin
                         pure res
                     )
                     s1 of
@@ -1522,6 +1705,7 @@ data RepSlot s = RepSlot
       -> (# State# s, Res# a #)
   , slotInsert# :: Int -> Entry Any -> State# s -> (# State# s, () #)
   , slotDelete :: Int -> ST s ()
+  , slotPrune# :: Ctx () s -> Int -> State# s -> (# State# s, () #)
   }
 
 -- | The slot of a 'RepTable'.
@@ -1532,6 +1716,7 @@ repSlot (RepTable t) =
     { slotLookup# = chunkLookupRes# t
     , slotInsert# = chunkInsert# t
     , slotDelete = chunkDelete t
+    , slotPrune# = \c i s -> pruneWindow# (unsafeCoerce c) t i s
     }
 
 -- | The slot of a 'RepArgTable' for the arguments of a call of the rule.
@@ -1552,6 +1737,7 @@ repArgSlot k (RepArgTable t) =
           )
     , slotInsert# = \i e s -> runST# (chunkInsertWith M.union t i (M.singleton k e)) s
     , slotDelete = \i -> chunkAdjust (M.delete k) t i
+    , slotPrune# = \c i s -> pruneWindow# (unsafeCoerce c) t i s
     }
 
 -- The suffixes of a repetition, memoised in the slot, with the values of
@@ -1580,44 +1766,65 @@ suffixes cons nil unmemoised sel rawName p = suffix
                     case evalBody# c name i step s1 of
                       (# s2, r, f, errs, d #) ->
                         let !entry = toAny (mkEntry r f errs d)
-                         in case slotInsert# slot i entry s2 of
-                              (# s3, () #) ->
-                                case (if cfgCount (ctxConfig c) then runST# (bumpEntries c name 1) s3 else (# s3, () #)) of
-                                  (# s4, () #) ->
-                                    case (if not (IS.null d) || cfgDiscardAll (ctxConfig c) then runST# (logUndo c d (slotDelete slot i >> bumpEntries c name (-1))) s4 else (# s4, () #)) of
-                                      (# s5, () #) -> (# s5, r #)
+                         in case slotPrune# slot (unsafeCoerce c) i s2 of
+                              (# s2', () #) ->
+                                case slotInsert# slot i entry s2' of
+                                  (# s3, () #) ->
+                                    case (if cfgCount (ctxConfig c) then runST# (bumpEntries c name 1) s3 else (# s3, () #)) of
+                                      (# s4, () #) ->
+                                        case (if not (IS.null d) || cfgDiscardAll (ctxConfig c) then runST# (logUndo c d (slotDelete slot i >> bumpEntries c name (-1))) s4 else (# s4, () #)) of
+                                          (# s5, () #) -> (# s5, r #)
                 )
                 (\e s1 -> replay# c (fromAny e) s1)
     step = P $ \c j# s0 ->
-      if cfgRecover (ctxConfig c)
-        then case runST# (readSTRef (ctxErrors c)) s0 of
-          (# s1, saved #) ->
-            case unP p c j# s1 of
-              (# s2, (# (# k#, x #) | | #) #)
-                | I# k# > I# j# ->
-                    case unP suffix c k# s2 of
-                      (# s3, (# (# e#, xs #) | | #) #) -> (# s3, (# (# e#, cons x xs #) | | #) #)
-                      (# s3, (# | (# #) | #) #) -> (# s3, (# | (# #) | #) #)
-                      (# s3, (# | | err #) #) -> (# s3, (# | | err #) #)
-                | otherwise ->
-                    case runST# (writeSTRef (ctxErrors c) saved) s2 of
-                      (# s3, () #) -> (# s3, (# (# j#, nil #) | | #) #)
-              (# s2, (# | (# #) | #) #) ->
-                case runST# (writeSTRef (ctxErrors c) saved) s2 of
-                  (# s3, () #) -> (# s3, (# (# j#, nil #) | | #) #)
-              (# s2, (# | | err #) #) ->
-                case runST# (writeSTRef (ctxErrors c) saved) s2 of
-                  (# s3, () #) -> (# s3, (# | | err #) #)
-        else case unP p c j# s0 of
-          (# s1, (# (# k#, x #) | | #) #)
-            | I# k# > I# j# ->
-                case unP suffix c k# s1 of
-                  (# s2, (# (# e#, xs #) | | #) #) -> (# s2, (# (# e#, cons x xs #) | | #) #)
-                  (# s2, (# | (# #) | #) #) -> (# s2, (# | (# #) | #) #)
-                  (# s2, (# | | err #) #) -> (# s2, (# | | err #) #)
-            | otherwise -> (# s1, (# (# j#, nil #) | | #) #)
-          (# s1, (# | (# #) | #) #) -> (# s1, (# (# j#, nil #) | | #) #)
-          (# s1, (# | | err #) #) -> (# s1, (# | | err #) #)
+      let !j = I# j#
+       in case enterWindow# c j s0 of
+            (# sW, savedWin #) ->
+              if cfgRecover (ctxConfig c)
+                then case runST# (readSTRef (ctxErrors c)) sW of
+                  (# s1, saved #) ->
+                    case unP p c j# s1 of
+                      (# s2, (# (# k#, x #) | | #) #)
+                        | I# k# > j ->
+                            case leaveWindow# c j savedWin s2 of
+                              (# s2', () #) ->
+                                case unP suffix c k# s2' of
+                                  (# s3, (# (# e#, xs #) | | #) #) -> (# s3, (# (# e#, cons x xs #) | | #) #)
+                                  (# s3, (# | (# #) | #) #) -> (# s3, (# | (# #) | #) #)
+                                  (# s3, (# | | err #) #) -> (# s3, (# | | err #) #)
+                        | otherwise ->
+                            case runST# (writeSTRef (ctxErrors c) saved) s2 of
+                              (# s3, () #) ->
+                                case leaveWindow# c j savedWin s3 of
+                                  (# s4, () #) -> (# s4, (# (# j#, nil #) | | #) #)
+                      (# s2, (# | (# #) | #) #) ->
+                        case runST# (writeSTRef (ctxErrors c) saved) s2 of
+                          (# s3, () #) ->
+                            case leaveWindow# c j savedWin s3 of
+                              (# s4, () #) -> (# s4, (# (# j#, nil #) | | #) #)
+                      (# s2, (# | | err #) #) ->
+                        case runST# (writeSTRef (ctxErrors c) saved) s2 of
+                          (# s3, () #) ->
+                            case leaveWindow# c j savedWin s3 of
+                              (# s4, () #) -> (# s4, (# | | err #) #)
+                else case unP p c j# sW of
+                  (# s1, (# (# k#, x #) | | #) #)
+                    | I# k# > j ->
+                        case leaveWindow# c j savedWin s1 of
+                          (# s1', () #) ->
+                            case unP suffix c k# s1' of
+                              (# s2, (# (# e#, xs #) | | #) #) -> (# s2, (# (# e#, cons x xs #) | | #) #)
+                              (# s2, (# | (# #) | #) #) -> (# s2, (# | (# #) | #) #)
+                              (# s2, (# | | err #) #) -> (# s2, (# | | err #) #)
+                    | otherwise ->
+                        case leaveWindow# c j savedWin s1 of
+                          (# s2, () #) -> (# s2, (# (# j#, nil #) | | #) #)
+                  (# s1, (# | (# #) | #) #) ->
+                    case leaveWindow# c j savedWin s1 of
+                      (# s2, () #) -> (# s2, (# (# j#, nil #) | | #) #)
+                  (# s1, (# | | err #) #) ->
+                    case leaveWindow# c j savedWin s1 of
+                      (# s2, () #) -> (# s2, (# | | err #) #)
     toAny :: Entry b -> Entry Any
     toAny = unsafeCoerce
     fromAny :: Entry Any -> Entry b
@@ -1727,12 +1934,19 @@ label rawLabel p =
           (# s1, (# | (# #) | #) #) -> (# s1, (# | (# #) | #) #)
           (# s1, (# | | err #) #) -> (# s1, (# | | err #) #)
 
+concatChildren :: [(a, [Child])] -> ([a], [Child])
+concatChildren = foldr step ([], [])
+  where
+    step (v, []) (vs, ks) = (v : vs, ks)
+    step (v, [x]) (vs, ks) = (v : vs, x : ks)
+    step (v, k) (vs, ks) = (v : vs, k ++ ks)
+
 -- | Zero or more repetitions in syntax mode.
 {-# INLINE manyS #-}
 manyS :: forall r s a. P r s (a, [Child]) -> P r s ([a], [Child])
 manyS p = P $ \c i# s0 ->
   case unP (many p) c i# s0 of
-    (# s1, (# (# j#, xs #) | | #) #) -> (# s1, (# (# j#, (map fst xs, concatMap snd xs) #) | | #) #)
+    (# s1, (# (# j#, xs #) | | #) #) -> (# s1, (# (# j#, concatChildren xs #) | | #) #)
     (# s1, (# | (# #) | #) #) -> (# s1, (# | (# #) | #) #)
     (# s1, (# | | err #) #) -> (# s1, (# | | err #) #)
 
@@ -1741,7 +1955,7 @@ manyS p = P $ \c i# s0 ->
 many1S :: forall r s a. P r s (a, [Child]) -> P r s ([a], [Child])
 many1S p = P $ \c i# s0 ->
   case unP (many1 p) c i# s0 of
-    (# s1, (# (# j#, xs #) | | #) #) -> (# s1, (# (# j#, (map fst xs, concatMap snd xs) #) | | #) #)
+    (# s1, (# (# j#, xs #) | | #) #) -> (# s1, (# (# j#, concatChildren xs #) | | #) #)
     (# s1, (# | (# #) | #) #) -> (# s1, (# | (# #) | #) #)
     (# s1, (# | | err #) #) -> (# s1, (# | | err #) #)
 
@@ -1749,21 +1963,36 @@ many1S p = P $ \c i# s0 ->
 {-# INLINE optionalS #-}
 optionalS :: P r s (a, [Child]) -> P r s (Maybe a, [Child])
 optionalS p = P $ \c i# s0 ->
-  if cfgRecover (ctxConfig c)
-    then case runST# (readSTRef (ctxErrors c)) s0 of
-      (# s1, saved #) ->
-        case unP p c i# s1 of
-          (# s2, (# (# j#, (v, k) #) | | #) #) -> (# s2, (# (# j#, (Just v, k) #) | | #) #)
-          (# s2, (# | (# #) | #) #) ->
-            case runST# (writeSTRef (ctxErrors c) saved) s2 of
-              (# s3, () #) -> (# s3, (# (# i#, (Nothing, []) #) | | #) #)
-          (# s2, (# | | err #) #) ->
-            case runST# (writeSTRef (ctxErrors c) saved) s2 of
-              (# s3, () #) -> (# s3, (# | | err #) #)
-    else case unP p c i# s0 of
-      (# s1, (# (# j#, (v, k) #) | | #) #) -> (# s1, (# (# j#, (Just v, k) #) | | #) #)
-      (# s1, (# | (# #) | #) #) -> (# s1, (# (# i#, (Nothing, []) #) | | #) #)
-      (# s1, (# | | err #) #) -> (# s1, (# | | err #) #)
+  let !i = I# i#
+   in case enterWindow# c i s0 of
+        (# sW, savedWin #) ->
+          if cfgRecover (ctxConfig c)
+            then case runST# (readSTRef (ctxErrors c)) sW of
+              (# s1, saved #) ->
+                case unP p c i# s1 of
+                  (# s2, (# (# j#, (v, k) #) | | #) #) ->
+                    case leaveWindow# c i savedWin s2 of
+                      (# s3, () #) -> (# s3, (# (# j#, (Just v, k) #) | | #) #)
+                  (# s2, (# | (# #) | #) #) ->
+                    case runST# (writeSTRef (ctxErrors c) saved) s2 of
+                      (# s3, () #) ->
+                        case leaveWindow# c i savedWin s3 of
+                          (# s4, () #) -> (# s4, (# (# i#, (Nothing, []) #) | | #) #)
+                  (# s2, (# | | err #) #) ->
+                    case runST# (writeSTRef (ctxErrors c) saved) s2 of
+                      (# s3, () #) ->
+                        case leaveWindow# c i savedWin s3 of
+                          (# s4, () #) -> (# s4, (# | | err #) #)
+            else case unP p c i# sW of
+              (# s1, (# (# j#, (v, k) #) | | #) #) ->
+                case leaveWindow# c i savedWin s1 of
+                  (# s2, () #) -> (# s2, (# (# j#, (Just v, k) #) | | #) #)
+              (# s1, (# | (# #) | #) #) ->
+                case leaveWindow# c i savedWin s1 of
+                  (# s2, () #) -> (# s2, (# (# i#, (Nothing, []) #) | | #) #)
+              (# s1, (# | | err #) #) ->
+                case leaveWindow# c i savedWin s1 of
+                  (# s2, () #) -> (# s2, (# | | err #) #)
 
 -- | The consumed text in syntax mode. The children are kept.
 {-# INLINE captureS #-}
@@ -1833,33 +2062,38 @@ labeledWith wrap rawLabel msg recovery p =
                 case runST# (writeSTRef (ctxFail c) NoFailure) s1 of
                   (# s2, () #) ->
                     let recoverMode = cfgRecover (ctxConfig c)
+                        hasRecovery = case recovery of Just _ -> recoverMode; Nothing -> False
                      in case (if recoverMode then runST# (readSTRef (ctxErrors c)) s2 else (# s2, ErrLog 0 [] #)) of
                           (# s3, savedErrors #) ->
-                            case unP p c i# s3 of
-                              (# s4, res #) ->
-                                case runST# (readSTRef (ctxFail c)) s4 of
-                                  (# s5, local #) ->
-                                    case runST# (writeSTRef (ctxFail c) (mergeFailure savedFail local)) s5 of
-                                      (# s6, () #) ->
-                                        case res of
-                                          (# | (# #) | #) ->
-                                            case (if recoverMode then runST# (writeSTRef (ctxErrors c) savedErrors) s6 else (# s6, () #)) of
-                                              (# s7, () #) ->
-                                                case recovery of
-                                                  Just q | recoverMode ->
-                                                    case unP q c i# s7 of
-                                                      (# s8, (# (# j#, v #) | | #) #) ->
-                                                        let expected = case local of
-                                                              Failure _ xs -> xs
-                                                              NoFailure -> S.empty
-                                                            err = SyntaxError (Just l) (i, I# j#) (posAt c i) expected msg
-                                                         in case runST# (modifySTRef' (ctxErrors c) (\(ErrLog n xs) -> ErrLog (n + 1) (err : xs))) s8 of
-                                                              (# s9, () #) -> (# s9, (# (# j#, wrap i (I# j#) v #) | | #) #)
-                                                      (# s8, _ #) ->
-                                                        case runST# (writeSTRef (ctxErrors c) savedErrors) s8 of
-                                                          (# s9, () #) -> (# s9, (# | | (# i#, l, msg #) #) #)
-                                                  _ -> (# s7, (# | | (# i#, l, msg #) #) #)
-                                          _ -> (# s6, res #)
+                            case (if hasRecovery then enterWindow# c i s3 else (# s3, maxBound #)) of
+                              (# s3', savedWin #) ->
+                                case unP p c i# s3' of
+                                  (# s4, res #) ->
+                                    case (if hasRecovery then leaveWindow# c i savedWin s4 else (# s4, () #)) of
+                                      (# s4', () #) ->
+                                        case runST# (readSTRef (ctxFail c)) s4' of
+                                          (# s5, local #) ->
+                                            case runST# (writeSTRef (ctxFail c) (mergeFailure savedFail local)) s5 of
+                                              (# s6, () #) ->
+                                                case res of
+                                                  (# | (# #) | #) ->
+                                                    case (if recoverMode then runST# (writeSTRef (ctxErrors c) savedErrors) s6 else (# s6, () #)) of
+                                                      (# s7, () #) ->
+                                                        case recovery of
+                                                          Just q | recoverMode ->
+                                                            case unP q c i# s7 of
+                                                              (# s8, (# (# j#, v #) | | #) #) ->
+                                                                let expected = case local of
+                                                                      Failure _ xs -> xs
+                                                                      NoFailure -> S.empty
+                                                                    err = SyntaxError (Just l) (i, I# j#) (posAt c i) expected msg
+                                                                 in case runST# (modifySTRef' (ctxErrors c) (\(ErrLog n xs) -> ErrLog (n + 1) (err : xs))) s8 of
+                                                                      (# s9, () #) -> (# s9, (# (# j#, wrap i (I# j#) v #) | | #) #)
+                                                              (# s8, _ #) ->
+                                                                case runST# (writeSTRef (ctxErrors c) savedErrors) s8 of
+                                                                  (# s9, () #) -> (# s9, (# | | (# i#, l, msg #) #) #)
+                                                          _ -> (# s7, (# | | (# i#, l, msg #) #) #)
+                                                  _ -> (# s6, res #)
 
 -- | Discard the value of a recovery parser, for a label on an expression
 -- without a value.

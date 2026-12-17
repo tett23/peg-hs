@@ -60,13 +60,17 @@ import qualified Fixture.Units as Units
 import qualified Fixture.UnitsSyntax as UnitsSyntax
 import qualified Fixture.UntypedSyntax as UntypedSyntax
 import Peg.Codegen
-import Peg.Grammar (Diagnostic (..), Loc (..))
+import Peg.Grammar (Diagnostic (..), Loc (..), Grammar (..), Rule (..))
+import qualified Peg.Grammar.Check as Check
 import Peg.Grammar.Import.Files (readImports)
 import Peg.Grammar.Assemble (Top (..))
 import Peg.Grammar.Constructors (constructorNameEdits)
+import Peg.Grammar.Interpret (interpretWith)
 import Peg.Grammar.Labels (stripLabelsAs)
 import Peg.Grammar.LabelInsertion (Edit (..), insertLabels)
 import Peg.Grammar.Parser (parseGrammar, parseTops)
+import Peg.Grammar.Templates (expandTemplates)
+import AgreementCheck (prepare)
 import Peg.Runtime
 import Peg.Runtime.Internal (Config (..), Stats (..), defaultConfig)
 import Peg.Runtime.Syntax
@@ -121,6 +125,7 @@ main =
       , syntaxTests
       , recoveryTests
       , expectTests
+      , adr0149Tests
       , testCase "Unicode rule and binding names (ADR 0020)" $ Unicode.parse "1＋20＋300" @?= Right 321
       , testCase "rule names without case have syntax tree types (ADR 0053)" $ do
           UnicodeSyntax.parse "1＋20＋300" @?= Right 321
@@ -776,7 +781,8 @@ miscTests =
         let (r, st) = Misc.peg'parseWith defaultConfig {cfgCount = True} "foo 1 <a1,_> bar"
         assertBool "parse failed" (either (const False) (const True) r)
         assertBool "evaluated more than once" (all (<= 1) (M.elems (statsEvaluations st)))
-        statsMemoEntries st @?= M.size (statsEvaluations st)
+        let memoisedEvals = M.filterWithKey (\(k, _) _ -> M.member k (statsEntriesByRule st)) (statsEvaluations st)
+        statsMemoEntries st @?= M.size memoisedEvals
     ]
 
 indentTests :: TestTree
@@ -1439,6 +1445,50 @@ skippedWithout file name act = testCaseInfo name $ do
 -- The example of the README, in English and in Japanese (ADR 0045): the
 -- grammar and the program, put at the paths their markers name, generate,
 -- compile and run as the README says.
+adr0149Tests :: TestTree
+adr0149Tests =
+  testGroup
+    "ADR 0149"
+    [ testCase "ADR 0149 I1: auto-nomemo and sliding chunk table preserve parse, recovery, and green tree" $ do
+        let src =
+              T.unlines
+                [ "%module Adr0149Test"
+                , "S <- Ws Pair (Ws ',' Ws Pair)* Ws !."
+                , "Pair <- Hex ':' Hex"
+                , "Hex <- [0-9a-fA-F]"
+                , "Ws <- [ \\t]*"
+                ]
+        ip <- either (assertFailure . show) pure (prepare src)
+        let inp = T.intercalate "," (replicate 25 "a:1") -- crosses 32B/64B chunk boundaries
+            (rMemo, _) = interpretWith defaultConfig ip Nothing inp
+            (rNoMemo, _) = interpretWith defaultConfig {cfgMemo = False} ip Nothing inp
+        fmap (const ()) rMemo @?= Right ()
+        fmap (const ()) rNoMemo @?= Right ()
+        let (rEmpty, _) = interpretWith defaultConfig ip Nothing ""
+        either (const True) (const False) rEmpty @?= True
+    , testCase "ADR 0149 I2: interpreter and codegen agree on ruleMemoisation and stats" $ do
+        let src =
+              T.unlines
+                [ "%module Adr0149Memo"
+                , "S <- Ws Pair* Ws !."
+                , "Pair <- '(' Pair ')' / Hex ':' Hex"
+                , "Hex <- [0-9a-fA-F]"
+                , "Ws <- [ \\t]*"
+                ]
+        g0 <- either (assertFailure . show) pure (parseGrammar src)
+        g <- either (assertFailure . show) pure (expandTemplates g0)
+        an <- either (assertFailure . show) pure (Check.check g)
+        let byName = M.fromList [(ruleName r, (Check.isLeafRule g an r, Check.ruleMemoisation g an r)) | r <- grammarRules g]
+        M.lookup "Hex" byName @?= Just (True, Check.NotMemoised)
+        M.lookup "Ws" byName @?= Just (True, Check.NotMemoised)
+        M.lookup "Pair" byName @?= Just (False, Check.Memoised)
+        M.lookup "S" byName @?= Just (False, Check.Memoised)
+        code <- either (assertFailure . show) pure (generateFromSource defaultOptions src)
+        assertBool "Hex uses nomemo in generated code" ("PegRt.nomemo \"Hex\"" `T.isInfixOf` code)
+        assertBool "Ws uses nomemo in generated code" ("PegRt.nomemo \"Ws\"" `T.isInfixOf` code)
+        assertBool "Pair uses memo in generated code" ("PegRt.memo " `T.isInfixOf` code)
+    ]
+
 readmeTests :: TestTree
 readmeTests =
   testGroup

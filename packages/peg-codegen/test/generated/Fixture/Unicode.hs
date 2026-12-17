@@ -44,22 +44,16 @@ data Peg'Store peg's = Peg'Store
  {-# COLUMN 6 #-}Int
 {-# LINE 46 "test/generated/Fixture/Unicode.hs" #-}
     )
-  , peg'memo'数 :: PegRt.Table peg's (
-{-# LINE 8 "test/fixtures/Unicode.hpeg" #-}
- {-# COLUMN 6 #-}Int
-{-# LINE 51 "test/generated/Fixture/Unicode.hs" #-}
-    )
-  , peg'rep'数'1 :: PegRt.RepTable peg's
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable
+  Peg'Store PegPrelude.<$> PegRt.newTable
 
 peg'rule'式 :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 4 "test/fixtures/Unicode.hpeg" #-}
  {-# COLUMN 6 #-}Int
-{-# LINE 63 "test/generated/Fixture/Unicode.hs" #-}
+{-# LINE 57 "test/generated/Fixture/Unicode.hs" #-}
     )
 peg'rule'式 =
   PegRt.memoLR peg'memo'式 "\24335"
@@ -72,7 +66,7 @@ peg'rule'式 =
           ; PegPrelude.pure (
 {-# LINE 5 "test/fixtures/Unicode.hpeg" #-}
  {-# COLUMN 19 #-} 左 + 右 
-{-# LINE 76 "test/generated/Fixture/Unicode.hs" #-}
+{-# LINE 70 "test/generated/Fixture/Unicode.hs" #-}
     )
           }
       , do { peg'v0 <- peg'rule'数
@@ -83,18 +77,18 @@ peg'rule'式 =
 peg'rule'数 :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 8 "test/fixtures/Unicode.hpeg" #-}
  {-# COLUMN 6 #-}Int
-{-# LINE 87 "test/generated/Fixture/Unicode.hs" #-}
+{-# LINE 81 "test/generated/Fixture/Unicode.hs" #-}
     )
 peg'rule'数 =
-  PegRt.memo peg'memo'数 "\25968"
+  PegRt.nomemo "\25968"
     (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
-          ; 桁 <- PegRt.capture (PegRt.skipMany1Memo (PegRt.repSlot PegPrelude.. peg'rep'数'1) "\25968*1" (PegRt.cls [('0', '9')] "[0-9]"))
+          ; 桁 <- PegRt.capture (PegRt.skipMany1 (PegRt.iteration "\25968*1" (PegRt.cls [('0', '9')] "[0-9]")))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 9 "test/fixtures/Unicode.hpeg" #-}
  {-# COLUMN 17 #-} read (unpackDigits 桁) 
-{-# LINE 98 "test/generated/Fixture/Unicode.hs" #-}
+{-# LINE 92 "test/generated/Fixture/Unicode.hs" #-}
     )
           }
       ])

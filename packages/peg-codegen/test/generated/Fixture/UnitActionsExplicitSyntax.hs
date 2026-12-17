@@ -240,27 +240,21 @@ data Peg'Store peg's = Peg'Store
  {-# COLUMN 8 #-}()
 {-# LINE 242 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
     ), [PegRt.Child])
-  , peg'memo'Sp :: PegRt.Table peg's ((
-{-# LINE 43 "test/explicit/UnitActionsExplicitSyntax.txt" #-}
- {-# COLUMN 7 #-}()
-{-# LINE 247 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
-    ), [PegRt.Child])
-  , peg'rep'Sp'1 :: PegRt.RepTable peg's
   , peg'memo'Op'0 :: PegRt.Table peg's ((
 {-# LINE 33 "test/explicit/UnitActionsExplicitSyntax.txt" #-}
  {-# COLUMN 15 #-}()
-{-# LINE 253 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
+{-# LINE 247 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
     ), [PegRt.Child])
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
 
 peg'rule'Start :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 11 "test/explicit/UnitActionsExplicitSyntax.txt" #-}
  {-# COLUMN 10 #-}[T.Text]
-{-# LINE 264 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
+{-# LINE 258 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'Start =
   PegRt.memo peg'memo'Start "Start"
@@ -274,7 +268,7 @@ peg'rule'Start =
           ; PegPrelude.pure ((
 {-# LINE 12 "test/explicit/UnitActionsExplicitSyntax.txt" #-}
  {-# COLUMN 26 #-} ws 
-{-# LINE 278 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
+{-# LINE 272 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
           }
       ]))
@@ -282,12 +276,12 @@ peg'rule'Start =
 peg'rule'Item :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 14 "test/explicit/UnitActionsExplicitSyntax.txt" #-}
  {-# COLUMN 9 #-}T.Text
-{-# LINE 286 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
+{-# LINE 280 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'Item =
   PegRt.memo peg'memo'Item "Item"
     (PegRt.node syntaxKindItem (PegRt.choice
-      [ do { peg'start <- PegRt.getOffset
+      [ PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; (_, peg'k0) <- peg'rule'Kw
           ; (w, peg'k1) <- PegRt.label "w" (peg'rule'Name)
           ; PegRt.touch w
@@ -296,9 +290,9 @@ peg'rule'Item =
           ; PegPrelude.pure ((
 {-# LINE 15 "test/explicit/UnitActionsExplicitSyntax.txt" #-}
  {-# COLUMN 24 #-} w 
-{-# LINE 300 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
+{-# LINE 294 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
-          }
+          })
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k3) <- peg'rule'Op'0
           ; (w, peg'k4) <- PegRt.label "w" (peg'rule'Name)
@@ -308,7 +302,7 @@ peg'rule'Item =
           ; PegPrelude.pure ((
 {-# LINE 16 "test/explicit/UnitActionsExplicitSyntax.txt" #-}
  {-# COLUMN 28 #-} w 
-{-# LINE 312 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
+{-# LINE 306 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
     ), PegPrelude.concat [peg'k3, peg'k4, peg'k5])
           }
       ]))
@@ -316,7 +310,7 @@ peg'rule'Item =
 peg'rule'Name :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 18 "test/explicit/UnitActionsExplicitSyntax.txt" #-}
  {-# COLUMN 9 #-}T.Text
-{-# LINE 320 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
+{-# LINE 314 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'Name =
   PegRt.memo peg'memo'Name "Name"
@@ -329,7 +323,7 @@ peg'rule'Name =
           ; PegPrelude.pure ((
 {-# LINE 19 "test/explicit/UnitActionsExplicitSyntax.txt" #-}
  {-# COLUMN 24 #-} w 
-{-# LINE 333 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
+{-# LINE 327 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       ]))
@@ -337,12 +331,12 @@ peg'rule'Name =
 peg'rule'Kw :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 22 "test/explicit/UnitActionsExplicitSyntax.txt" #-}
  {-# COLUMN 7 #-}()
-{-# LINE 341 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
+{-# LINE 335 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'Kw =
   PegRt.memo peg'memo'Kw "Kw"
     (PegRt.node syntaxKindKw (PegRt.choice
-      [ do { peg'start <- PegRt.getOffset
+      [ PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; (_, peg'k0) <- PegRt.plain (PegRt.lit "if" "'if'")
           ; (_, peg'k1) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [('a', 'z')] "[a-z]"))
           ; (_, peg'k2) <- peg'rule'Sp
@@ -350,9 +344,9 @@ peg'rule'Kw =
           ; PegPrelude.pure ((
 {-# LINE 23 "test/explicit/UnitActionsExplicitSyntax.txt" #-}
  {-# COLUMN 23 #-} () 
-{-# LINE 354 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
+{-# LINE 348 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
-          }
+          })
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k3) <- PegRt.plain (PegRt.lit "do" "'do'")
           ; (_, peg'k4) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [('a', 'z')] "[a-z]"))
@@ -361,7 +355,7 @@ peg'rule'Kw =
           ; PegPrelude.pure ((
 {-# LINE 24 "test/explicit/UnitActionsExplicitSyntax.txt" #-}
  {-# COLUMN 22 #-} () 
-{-# LINE 365 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
+{-# LINE 359 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
     ), PegPrelude.concat [peg'k3, peg'k4, peg'k5])
           }
       ]))
@@ -369,7 +363,7 @@ peg'rule'Kw =
 peg'rule'End :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 27 "test/explicit/UnitActionsExplicitSyntax.txt" #-}
  {-# COLUMN 8 #-}()
-{-# LINE 373 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
+{-# LINE 367 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'End =
   PegRt.memo peg'memo'End "End"
@@ -382,7 +376,7 @@ peg'rule'End =
           ; PegPrelude.pure ((
 {-# LINE 28 "test/explicit/UnitActionsExplicitSyntax.txt" #-}
  {-# COLUMN 19 #-} () 
-{-# LINE 386 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
+{-# LINE 380 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
           }
       , do { peg'start <- PegRt.getOffset
@@ -393,14 +387,14 @@ peg'rule'End =
           ; (_, peg'k5) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 29 "test/explicit/UnitActionsExplicitSyntax.txt" #-}
  {-# COLUMN 19 #-} a == b 
-{-# LINE 397 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
+{-# LINE 391 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
     ))
           ; (_, peg'k6) <- PegRt.plain (PegRt.lit "," "','")
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 29 "test/explicit/UnitActionsExplicitSyntax.txt" #-}
  {-# COLUMN 34 #-} () 
-{-# LINE 404 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
+{-# LINE 398 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
     ), PegPrelude.concat [peg'k3, peg'k4, peg'k5, peg'k6])
           }
       , do { peg'start <- PegRt.getOffset
@@ -409,7 +403,7 @@ peg'rule'End =
           ; PegPrelude.pure ((
 {-# LINE 30 "test/explicit/UnitActionsExplicitSyntax.txt" #-}
  {-# COLUMN 11 #-} () 
-{-# LINE 413 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
+{-# LINE 407 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
     ), peg'k7)
           }
       ]))
@@ -417,33 +411,33 @@ peg'rule'End =
 peg'rule'Sep :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 38 "test/explicit/UnitActionsExplicitSyntax.txt" #-}
  {-# COLUMN 8 #-}()
-{-# LINE 421 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
+{-# LINE 415 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'Sep =
   PegRt.memo peg'memo'Sep "Sep"
     (PegRt.node syntaxKindSep (PegRt.choice
-      [ do { peg'start <- PegRt.getOffset
+      [ PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; (_, peg'k0) <- PegRt.plain (PegRt.lit "|" "'|'")
           ; (_, peg'k1) <- peg'rule'Sp
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 39 "test/explicit/UnitActionsExplicitSyntax.txt" #-}
  {-# COLUMN 16 #-} () 
-{-# LINE 433 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
+{-# LINE 427 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
-          }
+          })
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k2) <- PegRt.plain (PegRt.lit "&" "'&'")
           ; (_, peg'k3) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 40 "test/explicit/UnitActionsExplicitSyntax.txt" #-}
  {-# COLUMN 13 #-} True 
-{-# LINE 441 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
+{-# LINE 435 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 40 "test/explicit/UnitActionsExplicitSyntax.txt" #-}
  {-# COLUMN 22 #-} () 
-{-# LINE 447 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
+{-# LINE 441 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
     ), PegPrelude.concat [peg'k2, peg'k3])
           }
       ]))
@@ -451,18 +445,18 @@ peg'rule'Sep =
 peg'rule'Sp :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 43 "test/explicit/UnitActionsExplicitSyntax.txt" #-}
  {-# COLUMN 7 #-}()
-{-# LINE 455 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
+{-# LINE 449 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'Sp =
-  PegRt.memo peg'memo'Sp "Sp"
+  PegRt.nomemo "Sp"
     (PegRt.node syntaxKindSp (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
-          ; (_, peg'k0) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'Sp'1) "Sp*1") (PegRt.plain (PegRt.lit " " "' '"))
+          ; (_, peg'k0) <- (PegRt.manyS PegPrelude.. PegRt.iteration "Sp*1") (PegRt.plain (PegRt.lit " " "' '"))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 44 "test/explicit/UnitActionsExplicitSyntax.txt" #-}
  {-# COLUMN 13 #-} () 
-{-# LINE 466 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
+{-# LINE 460 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
     ), peg'k0)
           }
       ]))
@@ -470,16 +464,16 @@ peg'rule'Sp =
 peg'rule'Op'0 :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 33 "test/explicit/UnitActionsExplicitSyntax.txt" #-}
  {-# COLUMN 15 #-}()
-{-# LINE 474 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
+{-# LINE 468 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'Op'0 =
   PegRt.memo peg'memo'Op'0 "Op'0"
     (PegRt.choice
-      [ do { (_, peg'k0) <- PegRt.plain (PegRt.lit "(" "'('")
+      [ PegRt.commitWindow (do { (_, peg'k0) <- PegRt.plain (PegRt.lit "(" "'('")
           ; (_, peg'k1) <- peg'rule'Sep
           ; (_, peg'k2) <- PegRt.plain (PegRt.lit ")" "')'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
-          }
+          })
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k3) <- PegRt.plain (PegRt.lit "-" "'-'")
           ; (_, peg'k4) <- peg'rule'Sp
@@ -487,7 +481,7 @@ peg'rule'Op'0 =
           ; PegPrelude.pure ((
 {-# LINE 35 "test/explicit/UnitActionsExplicitSyntax.txt" #-}
  {-# COLUMN 17 #-} () 
-{-# LINE 491 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
+{-# LINE 485 "test/generated/Fixture/UnitActionsExplicitSyntax.hs" #-}
     ), PegPrelude.concat [peg'k3, peg'k4])
           }
       ])

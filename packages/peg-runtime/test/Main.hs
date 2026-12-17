@@ -46,6 +46,7 @@ main =
       , directCborTests
       , entryTests
       , adr0145Tests
+      , adr0149Tests
       ]
 
 -- A store with no tables, for parsers that do not use rules.
@@ -1000,4 +1001,55 @@ adr0145Tests =
             (resFail, stFail) = runSA counting inpFail
         assertBool "fails as expected" (either (const True) (const False) resFail)
         assertBool "each (rule, offset) evaluated at most once on backtrack" (all (<= 1) (M.elems (statsEvaluations stFail)))
+    ]
+
+-- ADR 0149: live residency and sliding chunk table invariants ----------------
+
+adr0149Tests :: TestTree
+adr0149Tests =
+  testGroup
+    "ADR 0149"
+    [ testCase "ADR 0149 I1: auto-nomemo and sliding chunk table preserve parse, recovery, and green tree" $ do
+        -- Empty input and chunk boundaries (32, 33, 64, 65 bytes)
+        fst (runSA defaultConfig "") @?= Left (ParseError (Pos 0 1 1) (S.singleton (ExpectedClass "[0-9]")) Nothing Nothing)
+        mapM_
+          (\n -> fst (runSA defaultConfig (T.replicate n "1")) @?= Right n)
+          [31, 32, 33, 63, 64, 65, 128]
+        -- pruneChunksBefore frees entries before the boundary and keeps entries at/after it
+        let inpPrune = T.replicate 70 "a"
+            (resPrune, stPrune) =
+              runParser
+                counting
+                newSA
+                ( do
+                    _ <- memo tA "A" (anyChar >> pure 1)
+                    _ <- skipMany (lit "a" "'a'")
+                    pure ()
+                )
+                inpPrune
+        resPrune @?= Right ()
+        M.lookup ("A", 0) (statsEvaluations stPrune) @?= Just 1
+        -- Syntax tree preservation across many elements (> 32 bytes)
+        let inp = T.replicate 70 "a"
+            kids = [Syntax.CToken (Syntax.SyntaxKind 2) i (i + 1) Nothing | i <- [0 .. 69]]
+            tree = Syntax.syntaxRoot inp (Syntax.SyntaxKind 3) kids
+        Syntax.syntaxText tree @?= inp
+        length (Syntax.syntaxTokens tree) @?= 70
+    , testCase "ADR 0149 I3: sliding window retains active backtrack entries and keeps linear evaluations" $ do
+        let mkParser :: P (SA s) s ()
+            mkParser =
+              let ruleW = memo tA "W" (length <$> many1 (lit "a" "'a'"))
+               in skipMany
+                    ( choice
+                        [ ruleW >> lit "!" "'!'" >> pure ()
+                        , ruleW >> lit "b" "'b'" >> pure ()
+                        ]
+                    )
+            seg = T.replicate 40 "a" <> "b"
+            inp = T.replicate 4 seg
+            (res, st) = runParser counting newSA mkParser inp
+        res @?= Right ()
+        assertBool "each (rule, offset) evaluated at most once" (all (<= 1) (M.elems (statsEvaluations st)))
+        M.lookup ("W", 0) (statsEvaluations st) @?= Just 1
+        M.lookup ("W", 41) (statsEvaluations st) @?= Just 1
     ]

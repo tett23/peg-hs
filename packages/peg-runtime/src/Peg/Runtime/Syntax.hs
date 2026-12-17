@@ -373,21 +373,37 @@ build :: Text -> Child -> GreenElement
 build (Text arr off len) = goEl
   where
     goEl c = case c of
-      CToken k s e _ -> GreenTokenElement (GreenToken k (slice s e))
-      CNode k s e kids _ -> GreenNodeElement (GreenNode k (e - s) (go s e kids))
-    go pos e [] = gap pos e []
-    go pos e (x : xs) = case x of
-      CNode _ xs' xe _ l -> gap pos xs' ((l, goEl x) : go xe e xs)
-      CToken _ xs' xe l -> gap pos xs' ((l, goEl x) : go xe e xs)
+      CToken k s e _ ->
+        let !txt = slice s e
+         in GreenTokenElement (GreenToken k txt)
+      CNode k s e kids _ ->
+        let !children = go s e kids
+         in GreenNodeElement (GreenNode k (e - s) children)
+    go !pos !e []
+      | e > pos = [(Nothing, GreenTokenElement (GreenToken textKind (slice pos e)))]
+      | otherwise = []
+    go !pos !e (x : xs) = case x of
+      CNode k s' e' ks lbl ->
+        let !children = go s' e' ks
+            !el = GreenNodeElement (GreenNode k (e' - s') children)
+            !rest = go e' e xs
+            !pair = (lbl, el)
+         in if s' > pos
+              then (Nothing, GreenTokenElement (GreenToken textKind (slice pos s'))) : pair : rest
+              else pair : rest
+      CToken k s' e' lbl ->
+        let !txt = slice s' e'
+            !el = GreenTokenElement (GreenToken k txt)
+            !rest = go e' e xs
+            !pair = (lbl, el)
+         in if s' > pos
+              then (Nothing, GreenTokenElement (GreenToken textKind (slice pos s'))) : pair : rest
+              else pair : rest
     {-# INLINE slice #-}
     slice s e =
       let !s' = max 0 (min len s)
           !e' = max s' (min len e)
        in Text arr (off + s') (e' - s')
-    {-# INLINE gap #-}
-    gap s e rest
-      | e > s = (Nothing, GreenTokenElement (GreenToken textKind (slice s e))) : rest
-      | otherwise = rest
 
 -- Joining trees -----------------------------------------------------------------
 
