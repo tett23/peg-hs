@@ -1,6 +1,6 @@
 # ADR 0145: Packrat パーサランタイムの継続渡し化とメモ表構造の改善で解析を高速化する
 
-Status: accepted-pending
+Status: accepted
 
 ## 文脈
 

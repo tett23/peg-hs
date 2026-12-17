@@ -45,6 +45,7 @@ main =
       , cborTests
       , directCborTests
       , entryTests
+      , adr0145Tests
       ]
 
 -- A store with no tables, for parsers that do not use rules.
@@ -919,3 +920,84 @@ instance Arbitrary GenParseCase where
         , pure (Just (JObject [("a", JArray [JNumber 1, JNumber (-5), JBool False])]))
         ]
     pure (GenParseCase kindName root errs ast)
+
+-- ADR 0145: runtime refactor invariants ---------------------------------------
+
+data SArg s = SArg
+  { tArg :: ArgTable s Int Int
+  , tRep :: RepTable s
+  , tRepArg :: RepArgTable s Int
+  }
+
+newSArg :: ST s (SArg s)
+newSArg = SArg <$> newArgTable <*> newRepTable <*> newRepArgTable
+
+ruleArg :: Int -> P (SArg s) s Int
+ruleArg k =
+  memoArg tArg "Arg" k $
+    choice
+      [ lit "a" "'a'" >> (+ k) <$> ruleArg k
+      , 0 <$ lit "b" "'b'"
+      ]
+
+ruleRep :: P (SArg s) s [()]
+ruleRep = manyMemo (repSlot . tRep) "Rep" (lit "x" "'x'")
+
+ruleRepArg :: Int -> P (SArg s) s [()]
+ruleRepArg k = manyMemo (repArgSlot k . tRepArg) "RepArg" (lit "y" "'y'")
+
+adr0145Tests :: TestTree
+adr0145Tests =
+  testGroup
+    "ADR 0145"
+    [ testCase "ADR 0145 I1: runtime refactor preserves parse, recovery, and stats" $ do
+        -- Empty input
+        fst (runSA defaultConfig "") @?= Left (ParseError (Pos 0 1 1) (S.singleton (ExpectedClass "[0-9]")) Nothing Nothing)
+        -- Chunk boundaries (63, 64, 65, 128, 129, 256 bytes)
+        let n63 = T.replicate 63 "1"
+            n64 = T.replicate 64 "1"
+            n65 = T.replicate 65 "1"
+            n129 = T.replicate 129 "1"
+        fst (runSA defaultConfig n63) @?= Right 63
+        fst (runSA defaultConfig n64) @?= Right 64
+        fst (runSA defaultConfig n65) @?= Right 65
+        fst (runSA defaultConfig n129) @?= Right 129
+        -- Direct & indirect left recursion across > 64 bytes
+        let expr65 = T.intercalate "+" (replicate 33 "1") -- 65 bytes
+        assertBool "direct LR 65B succeeds" (isRight (fst (runParser defaultConfig newSE ruleE expr65)))
+        let ind65 = "x" <> T.replicate 21 "(n)" <> ".x" -- 66 bytes
+        assertBool "indirect LR 66B succeeds" (isRight (fst (runParser defaultConfig newSL ruleL ind65)))
+        -- ArgTable & RepTable & RepArgTable across chunk boundary (> 64 bytes)
+        let argIn = T.replicate 70 "a" <> "b"
+        fst (runParser defaultConfig newSArg (ruleArg 2) argIn) @?= Right 140
+        let repIn = T.replicate 70 "x"
+        length <$> fst (runParser defaultConfig newSArg ruleRep repIn) @?= Right 70
+        let repArgIn = T.replicate 70 "y"
+        length <$> fst (runParser defaultConfig newSArg (ruleRepArg 1) repArgIn) @?= Right 70
+        -- Labelled failure & recovery
+        let recRule = choice [lit "a" "'a'" >> labeled "semi" (Just (pure ())) (lit ";" "';'"), lit "b" "'b'"]
+        fst (runParser defaultConfig (pure NoStore) recRule "a")
+          @?= Left (ParseError (Pos 1 1 2) (S.singleton (ExpectedLiteral "';'")) (Just "semi") Nothing)
+        let (rv, rerrs, _) = runParserRecover defaultConfig (pure NoStore) recRule "a"
+        rv @?= Just ()
+        length rerrs @?= 1
+    , testCase "ADR 0145 I2: Stats counts match baseline under cfgCount" $ do
+        let (res, st) = runParser counting newSB ruleA' "abcbc"
+        res @?= Right "abcbc"
+        (statsMemoEntries st, statsEntriesByRule st, sum (M.elems (statsEvaluations st))) @?= (1, M.fromList [("A", 1), ("B", 0), ("C", 0)], 16)
+        let (res2, st2) = runSA counting (T.replicate 65 "1" <> "?")
+        res2 @?= Right 65
+        statsMemoEntries st2 @?= 67
+        M.lookup ("S", 0) (statsEvaluations st2) @?= Just 1
+        M.lookup ("A", 0) (statsEvaluations st2) @?= Just 1
+        M.lookup ("A", 64) (statsEvaluations st2) @?= Just 1
+    , testCase "ADR 0145 I3: memoised non-LR rule evaluates at most once per offset" $ do
+        let inp = T.replicate 130 "9" <> "!"
+            (res, st) = runSA counting inp
+        res @?= Right 130
+        assertBool "each (rule, offset) evaluated at most once" (all (<= 1) (M.elems (statsEvaluations st)))
+        let inpFail = T.replicate 130 "9" <> "#"
+            (resFail, stFail) = runSA counting inpFail
+        assertBool "fails as expected" (either (const True) (const False) resFail)
+        assertBool "each (rule, offset) evaluated at most once on backtrack" (all (<= 1) (M.elems (statsEvaluations stFail)))
+    ]

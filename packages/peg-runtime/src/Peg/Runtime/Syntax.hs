@@ -1,3 +1,4 @@
+{-# OPTIONS_GHC -O2 #-}
 {-# LANGUAGE OverloadedStrings #-}
 
 -- | Lossless syntax trees (ADR 0019), after rust-analyzer's rowan.
@@ -97,6 +98,7 @@ module Peg.Runtime.Syntax
 import Data.Maybe (listToMaybe)
 import Data.Text (Text)
 import qualified Data.Text as T
+import Data.Text.Internal (Text (..))
 import qualified Data.Text.Unsafe as TU
 import Peg.Runtime.Position (LineIndex, Pos, lineIndex, posIn)
 
@@ -122,14 +124,14 @@ errorKind = SyntaxKind 1
 -- | An immutable node: its kind, the length of its text in bytes, and its
 -- children with their labels. It has no position, so it can be shared.
 data GreenNode = GreenNode
-  { gnKind :: !SyntaxKind
-  , gnLength :: !Int
+  { gnKind :: {-# UNPACK #-} !SyntaxKind
+  , gnLength :: {-# UNPACK #-} !Int
   , gnChildren :: [(Maybe Text, GreenElement)]
   }
 
 -- | An immutable token: its kind and its text.
 data GreenToken = GreenToken
-  { gtKind :: !SyntaxKind
+  { gtKind :: {-# UNPACK #-} !SyntaxKind
   , gtText :: !Text
   }
 
@@ -344,8 +346,8 @@ debugTree name root = T.unlines (nodeLines 0 Nothing root [])
 -- tokens with byte offsets and labels. Terminal matches are not recorded;
 -- the gaps between children become text tokens when the tree is built.
 data Child
-  = CNode !SyntaxKind !Int !Int [Child] !(Maybe Text)
-  | CToken !SyntaxKind !Int !Int !(Maybe Text)
+  = CNode {-# UNPACK #-} !SyntaxKind {-# UNPACK #-} !Int {-# UNPACK #-} !Int [Child] !(Maybe Text)
+  | CToken {-# UNPACK #-} !SyntaxKind {-# UNPACK #-} !Int {-# UNPACK #-} !Int !(Maybe Text)
 
 -- | Label a child unless it already has a label.
 setLabel :: Text -> Child -> Child
@@ -368,23 +370,24 @@ syntaxRoot input k kids = SyntaxNode green 0 Nothing Nothing (Source input (line
       GreenTokenElement t -> GreenNode k (TU.lengthWord8 (gtText t)) [(Nothing, GreenTokenElement t)]
 
 build :: Text -> Child -> GreenElement
-build input c = case c of
-  CToken k s e _ -> GreenTokenElement (GreenToken k (slice s e))
-  CNode k s e kids _ -> GreenNodeElement (GreenNode k (e - s) (go s kids))
-    where
-      go pos [] = gap pos e
-      go pos (x : xs) =
-        let (xs', xe) = childRange x
-         in gap pos xs' ++ [(childLabel x, build input x)] ++ go xe xs
+build (Text arr off len) = goEl
   where
-    slice s e = TU.takeWord8 (e - s) (TU.dropWord8 s input)
-    gap s e
-      | e > s = [(Nothing, GreenTokenElement (GreenToken textKind (slice s e)))]
-      | otherwise = []
-    childRange (CNode _ s e _ _) = (s, e)
-    childRange (CToken _ s e _) = (s, e)
-    childLabel (CNode _ _ _ _ l) = l
-    childLabel (CToken _ _ _ l) = l
+    goEl c = case c of
+      CToken k s e _ -> GreenTokenElement (GreenToken k (slice s e))
+      CNode k s e kids _ -> GreenNodeElement (GreenNode k (e - s) (go s e kids))
+    go pos e [] = gap pos e []
+    go pos e (x : xs) = case x of
+      CNode _ xs' xe _ l -> gap pos xs' ((l, goEl x) : go xe e xs)
+      CToken _ xs' xe l -> gap pos xs' ((l, goEl x) : go xe e xs)
+    {-# INLINE slice #-}
+    slice s e =
+      let !s' = max 0 (min len s)
+          !e' = max s' (min len e)
+       in Text arr (off + s') (e' - s')
+    {-# INLINE gap #-}
+    gap s e rest
+      | e > s = (Nothing, GreenTokenElement (GreenToken textKind (slice s e))) : rest
+      | otherwise = rest
 
 -- Joining trees -----------------------------------------------------------------
 
