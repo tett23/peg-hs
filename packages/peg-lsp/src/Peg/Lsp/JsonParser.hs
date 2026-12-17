@@ -150,7 +150,7 @@ peg'rule'Value :: PegRt.P (Peg'Store peg's) peg's (
 peg'rule'Value =
   PegRt.memo peg'memo'Value "Value"
     (PegRt.choice
-      [ do { peg'start <- PegRt.getOffset
+      [ PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; PegRt.lit "null" "'null'"
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
@@ -158,8 +158,8 @@ peg'rule'Value =
  {-# COLUMN 18 #-} Null 
 {-# LINE 160 "src/Peg/Lsp/JsonParser.hs" #-}
     )
-          }
-      , do { peg'start <- PegRt.getOffset
+          })
+      , PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; PegRt.lit "true" "'true'"
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
@@ -167,8 +167,8 @@ peg'rule'Value =
  {-# COLUMN 17 #-} Bool True 
 {-# LINE 169 "src/Peg/Lsp/JsonParser.hs" #-}
     )
-          }
-      , do { peg'start <- PegRt.getOffset
+          })
+      , PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; PegRt.lit "false" "'false'"
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
@@ -176,8 +176,8 @@ peg'rule'Value =
  {-# COLUMN 18 #-} Bool False 
 {-# LINE 178 "src/Peg/Lsp/JsonParser.hs" #-}
     )
-          }
-      , do { peg'start <- PegRt.getOffset
+          })
+      , PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; n <- peg'rule'Number
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
@@ -185,8 +185,8 @@ peg'rule'Value =
  {-# COLUMN 19 #-} Number n 
 {-# LINE 187 "src/Peg/Lsp/JsonParser.hs" #-}
     )
-          }
-      , do { peg'start <- PegRt.getOffset
+          })
+      , PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; s <- peg'rule'String
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
@@ -194,10 +194,10 @@ peg'rule'Value =
  {-# COLUMN 19 #-} String s 
 {-# LINE 196 "src/Peg/Lsp/JsonParser.hs" #-}
     )
-          }
-      , do { peg'v0 <- peg'rule'Array
+          })
+      , PegRt.commitWindow (do { peg'v0 <- peg'rule'Array
           ; PegPrelude.pure peg'v0
-          }
+          })
       , do { peg'v1 <- peg'rule'Object
           ; PegPrelude.pure peg'v1
           }
@@ -211,7 +211,7 @@ peg'rule'Object :: PegRt.P (Peg'Store peg's) peg's (
 peg'rule'Object =
   PegRt.memo peg'memo'Object "Object"
     (PegRt.choice
-      [ do { peg'start <- PegRt.getOffset
+      [ PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; PegRt.lit "{" "'{'"
           ; _ <- peg'rule'Ws
           ; ms <- peg'rule'Members
@@ -222,7 +222,7 @@ peg'rule'Object =
  {-# COLUMN 34 #-} Object ms 
 {-# LINE 224 "src/Peg/Lsp/JsonParser.hs" #-}
     )
-          }
+          })
       , do { peg'start <- PegRt.getOffset
           ; PegRt.lit "{" "'{'"
           ; _ <- peg'rule'Ws
@@ -399,9 +399,9 @@ peg'rule'IntPart :: PegRt.P (Peg'Store peg's) peg's (())
 peg'rule'IntPart =
   PegRt.nomemo "IntPart"
     (PegRt.choice
-      [ do { PegRt.lit "0" "'0'"
+      [ PegRt.commitWindow (do { PegRt.lit "0" "'0'"
           ; PegPrelude.pure ()
-          }
+          })
       , do { PegRt.cls [('1', '9')] "[1-9]"
           ; PegRt.skipMany (PegRt.iteration "IntPart*1" (PegRt.cls [('0', '9')] "[0-9]"))
           ; PegPrelude.pure ()
@@ -481,7 +481,7 @@ peg'rule'Escape :: PegRt.P (Peg'Store peg's) peg's (
 peg'rule'Escape =
   PegRt.memo peg'memo'Escape "Escape"
     (PegRt.choice
-      [ do { peg'start <- PegRt.getOffset
+      [ PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; PegRt.lit "\"" "'\"'"
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
@@ -489,8 +489,8 @@ peg'rule'Escape =
  {-# COLUMN 16 #-} 0x22 
 {-# LINE 491 "src/Peg/Lsp/JsonParser.hs" #-}
     )
-          }
-      , do { peg'start <- PegRt.getOffset
+          })
+      , PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; PegRt.lit "\\" "'\\\\'"
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
@@ -498,8 +498,8 @@ peg'rule'Escape =
  {-# COLUMN 16 #-} 0x5C 
 {-# LINE 500 "src/Peg/Lsp/JsonParser.hs" #-}
     )
-          }
-      , do { peg'start <- PegRt.getOffset
+          })
+      , PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; PegRt.lit "/" "'/'"
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
@@ -507,8 +507,8 @@ peg'rule'Escape =
  {-# COLUMN 15 #-} 0x2F 
 {-# LINE 509 "src/Peg/Lsp/JsonParser.hs" #-}
     )
-          }
-      , do { peg'start <- PegRt.getOffset
+          })
+      , PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; PegRt.lit "b" "'b'"
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
@@ -516,8 +516,8 @@ peg'rule'Escape =
  {-# COLUMN 15 #-} 0x08 
 {-# LINE 518 "src/Peg/Lsp/JsonParser.hs" #-}
     )
-          }
-      , do { peg'start <- PegRt.getOffset
+          })
+      , PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; PegRt.lit "f" "'f'"
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
@@ -525,8 +525,8 @@ peg'rule'Escape =
  {-# COLUMN 15 #-} 0x0C 
 {-# LINE 527 "src/Peg/Lsp/JsonParser.hs" #-}
     )
-          }
-      , do { peg'start <- PegRt.getOffset
+          })
+      , PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; PegRt.lit "n" "'n'"
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
@@ -534,8 +534,8 @@ peg'rule'Escape =
  {-# COLUMN 15 #-} 0x0A 
 {-# LINE 536 "src/Peg/Lsp/JsonParser.hs" #-}
     )
-          }
-      , do { peg'start <- PegRt.getOffset
+          })
+      , PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; PegRt.lit "r" "'r'"
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
@@ -543,8 +543,8 @@ peg'rule'Escape =
  {-# COLUMN 15 #-} 0x0D 
 {-# LINE 545 "src/Peg/Lsp/JsonParser.hs" #-}
     )
-          }
-      , do { peg'start <- PegRt.getOffset
+          })
+      , PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; PegRt.lit "t" "'t'"
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
@@ -552,7 +552,7 @@ peg'rule'Escape =
  {-# COLUMN 15 #-} 0x09 
 {-# LINE 554 "src/Peg/Lsp/JsonParser.hs" #-}
     )
-          }
+          })
       , do { peg'start <- PegRt.getOffset
           ; PegRt.lit "u" "'u'"
           ; h <- PegRt.capture (PegRt.choice [do { _ <- peg'rule'Hex

@@ -88,24 +88,17 @@ data Peg'Store peg's = Peg'Store
 {-# LINE 89 "test/generated/Fixture/GeneratedNames.hs" #-}
     )
   , peg'memo'End :: PegRt.Table peg's (Unit)
-  , peg'memo'Blank :: PegRt.Table peg's (
-{-# LINE 43 "test/fixtures/GeneratedNames.hpeg" #-}
- {-# COLUMN 10 #-}Unit
-{-# LINE 95 "test/generated/Fixture/GeneratedNames.hs" #-}
-    )
-  , peg'memo'Sp :: PegRt.Table peg's (())
-  , peg'rep'Sp'1 :: PegRt.RepTable peg's
   , peg'memo'List'0 :: PegRt.Table peg's (
 {-# LINE 48 "test/fixtures/GeneratedNames.hpeg" #-}
  {-# COLUMN 17 #-}[(PegRt.Text)]
-{-# LINE 102 "test/generated/Fixture/GeneratedNames.hs" #-}
+{-# LINE 95 "test/generated/Fixture/GeneratedNames.hs" #-}
     )
   , peg'rep'List'0'1 :: PegRt.RepTable peg's
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable
 
 peg'rule'Doc :: PegRt.P (Peg'Store peg's) peg's (Doc)
 peg'rule'Doc =
@@ -165,14 +158,14 @@ peg'rule'Flag :: PegRt.P (Peg'Store peg's) peg's (Flag)
 peg'rule'Flag =
   PegRt.memo peg'memo'Flag "Flag"
     (PegRt.choice
-      [ do { PegRt.lit "y" "'y'"
+      [ PegRt.commitWindow (do { PegRt.lit "y" "'y'"
           ; _ <- peg'rule'Sp
           ; PegPrelude.pure Yes
-          }
-      , do { PegRt.lit "n" "'n'"
+          })
+      , PegRt.commitWindow (do { PegRt.lit "n" "'n'"
           ; _ <- peg'rule'Sp
           ; PegPrelude.pure No
-          }
+          })
       , do { peg'v0 <- PegRt.capture (PegRt.cls [('0', '9')] "[0-9]")
           ; _ <- peg'rule'Sp
           ; PegPrelude.pure (Level peg'v0)
@@ -183,9 +176,9 @@ peg'rule'値 :: PegRt.P (Peg'Store peg's) peg's (Rule'値)
 peg'rule'値 =
   PegRt.memo peg'memo'値 "\20516"
     (PegRt.choice
-      [ do { peg'v0 <- peg'rule'Num
+      [ PegRt.commitWindow (do { peg'v0 <- peg'rule'Num
           ; PegPrelude.pure (Rule'値1 peg'v0)
-          }
+          })
       , do { PegRt.lit "#" "'#'"
           ; _ <- peg'rule'Sp
           ; peg'v1 <- peg'rule'Count
@@ -206,7 +199,7 @@ peg'rule'Num =
 peg'rule'Count :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 37 "test/fixtures/GeneratedNames.hpeg" #-}
  {-# COLUMN 10 #-}Int
-{-# LINE 210 "test/generated/Fixture/GeneratedNames.hs" #-}
+{-# LINE 203 "test/generated/Fixture/GeneratedNames.hs" #-}
     )
 peg'rule'Count =
   PegRt.memo peg'memo'Count "Count"
@@ -217,7 +210,7 @@ peg'rule'Count =
           ; PegPrelude.pure (
 {-# LINE 38 "test/fixtures/GeneratedNames.hpeg" #-}
  {-# COLUMN 19 #-} length ks 
-{-# LINE 221 "test/generated/Fixture/GeneratedNames.hs" #-}
+{-# LINE 214 "test/generated/Fixture/GeneratedNames.hs" #-}
     )
           }
       ])
@@ -234,10 +227,10 @@ peg'rule'End =
 peg'rule'Blank :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 43 "test/fixtures/GeneratedNames.hpeg" #-}
  {-# COLUMN 10 #-}Unit
-{-# LINE 238 "test/generated/Fixture/GeneratedNames.hs" #-}
+{-# LINE 231 "test/generated/Fixture/GeneratedNames.hs" #-}
     )
 peg'rule'Blank =
-  PegRt.memo peg'memo'Blank "Blank"
+  PegRt.nomemo "Blank"
     (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
           ; PegRt.notP (PegRt.anyChar)
@@ -245,16 +238,16 @@ peg'rule'Blank =
           ; PegPrelude.pure (
 {-# LINE 44 "test/fixtures/GeneratedNames.hpeg" #-}
  {-# COLUMN 14 #-} () 
-{-# LINE 249 "test/generated/Fixture/GeneratedNames.hs" #-}
+{-# LINE 242 "test/generated/Fixture/GeneratedNames.hs" #-}
     )
           }
       ])
 
 peg'rule'Sp :: PegRt.P (Peg'Store peg's) peg's (())
 peg'rule'Sp =
-  PegRt.memo peg'memo'Sp "Sp"
+  PegRt.nomemo "Sp"
     (PegRt.choice
-      [ do { PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'Sp'1) "Sp*1" (PegRt.lit " " "' '")
+      [ do { PegRt.skipMany (PegRt.iteration "Sp*1" (PegRt.lit " " "' '"))
           ; PegPrelude.pure ()
           }
       ])
@@ -262,7 +255,7 @@ peg'rule'Sp =
 peg'rule'List'0 :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 48 "test/fixtures/GeneratedNames.hpeg" #-}
  {-# COLUMN 17 #-}[(PegRt.Text)]
-{-# LINE 266 "test/generated/Fixture/GeneratedNames.hs" #-}
+{-# LINE 259 "test/generated/Fixture/GeneratedNames.hs" #-}
     )
 peg'rule'List'0 =
   PegRt.memo peg'memo'List'0 "List'0"
@@ -278,7 +271,7 @@ peg'rule'List'0 =
           ; PegPrelude.pure (
 {-# LINE 49 "test/fixtures/GeneratedNames.hpeg" #-}
  {-# COLUMN 32 #-} x : xs 
-{-# LINE 282 "test/generated/Fixture/GeneratedNames.hs" #-}
+{-# LINE 275 "test/generated/Fixture/GeneratedNames.hs" #-}
     )
           }
       ])

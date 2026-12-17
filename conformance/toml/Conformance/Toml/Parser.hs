@@ -1143,108 +1143,85 @@ data Peg'Store peg's = Peg'Store
  {-# COLUMN 14 #-}Text
 {-# LINE 1145 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
-  , peg'memo'UnquotedKey :: PegRt.Table peg's ((
-{-# LINE 92 "toml/Toml.hpeg" #-}
- {-# COLUMN 16 #-}Text
-{-# LINE 1150 "toml/Conformance/Toml/Parser.hs" #-}
-    ), [PegRt.Child])
-  , peg'rep'UnquotedKey'1 :: PegRt.RepTable peg's
   , peg'memo'KeyValSep :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'Val :: PegRt.Table peg's ((
 {-# LINE 99 "toml/Toml.hpeg" #-}
  {-# COLUMN 8 #-}Val
-{-# LINE 1157 "toml/Conformance/Toml/Parser.hs" #-}
-    ), [PegRt.Child])
-  , peg'memo'Boolean :: PegRt.Table peg's ((
-{-# LINE 108 "toml/Toml.hpeg" #-}
- {-# COLUMN 12 #-}Bool
-{-# LINE 1162 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1151 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'String :: PegRt.Table peg's ((
 {-# LINE 115 "toml/Toml.hpeg" #-}
  {-# COLUMN 11 #-}Text
-{-# LINE 1167 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1156 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'BasicString :: PegRt.Table peg's ((
 {-# LINE 121 "toml/Toml.hpeg" #-}
  {-# COLUMN 16 #-}Text
-{-# LINE 1172 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1161 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'rep'BasicString'1 :: PegRt.RepTable peg's
   , peg'memo'BasicChar :: PegRt.Table peg's ((
 {-# LINE 124 "toml/Toml.hpeg" #-}
  {-# COLUMN 14 #-}Text
-{-# LINE 1178 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1167 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Escape :: PegRt.Table peg's ((
 {-# LINE 128 "toml/Toml.hpeg" #-}
  {-# COLUMN 11 #-}Text
-{-# LINE 1183 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1172 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'MlBasicString :: PegRt.Table peg's ((
 {-# LINE 142 "toml/Toml.hpeg" #-}
  {-# COLUMN 18 #-}Text
-{-# LINE 1188 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1177 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'rep'MlBasicString'1 :: PegRt.RepTable peg's
   , peg'memo'MlbItem :: PegRt.Table peg's ((
 {-# LINE 145 "toml/Toml.hpeg" #-}
  {-# COLUMN 12 #-}Text
-{-# LINE 1194 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1183 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'MlbChar :: PegRt.Table peg's ((
 {-# LINE 148 "toml/Toml.hpeg" #-}
  {-# COLUMN 12 #-}Text
-{-# LINE 1199 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1188 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'rep'MlbChar'1 :: PegRt.RepTable peg's
   , peg'rep'MlbChar'2 :: PegRt.RepTable peg's
   , peg'memo'LiteralString :: PegRt.Table peg's ((
 {-# LINE 154 "toml/Toml.hpeg" #-}
  {-# COLUMN 18 #-}Text
-{-# LINE 1206 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1195 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'rep'LiteralString'1 :: PegRt.RepTable peg's
-  , peg'memo'LiteralChar :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'MlLiteralString :: PegRt.Table peg's ((
 {-# LINE 159 "toml/Toml.hpeg" #-}
  {-# COLUMN 20 #-}Text
-{-# LINE 1213 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1201 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'rep'MlLiteralString'1 :: PegRt.RepTable peg's
   , peg'memo'MllItem :: PegRt.Table peg's ((
 {-# LINE 162 "toml/Toml.hpeg" #-}
  {-# COLUMN 12 #-}Text
-{-# LINE 1219 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1207 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'MllChar :: PegRt.Table peg's ((
 {-# LINE 165 "toml/Toml.hpeg" #-}
  {-# COLUMN 12 #-}Text
-{-# LINE 1224 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1212 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Integer :: PegRt.Table peg's ((
 {-# LINE 171 "toml/Toml.hpeg" #-}
  {-# COLUMN 12 #-}Integer
-{-# LINE 1229 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1217 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'rep'Integer'1 :: PegRt.RepTable peg's
   , peg'rep'Integer'2 :: PegRt.RepTable peg's
   , peg'rep'Integer'3 :: PegRt.RepTable peg's
-  , peg'memo'Sign :: PegRt.Table peg's ((
-{-# LINE 178 "toml/Toml.hpeg" #-}
- {-# COLUMN 9 #-}Bool
-{-# LINE 1237 "toml/Conformance/Toml/Parser.hs" #-}
-    ), [PegRt.Child])
-  , peg'memo'DecUnsigned :: PegRt.Table peg's ((
-{-# LINE 182 "toml/Toml.hpeg" #-}
- {-# COLUMN 16 #-}Text
-{-# LINE 1242 "toml/Conformance/Toml/Parser.hs" #-}
-    ), [PegRt.Child])
-  , peg'rep'DecUnsigned'1 :: PegRt.RepTable peg's
   , peg'memo'Float :: PegRt.Table peg's ((
 {-# LINE 185 "toml/Toml.hpeg" #-}
  {-# COLUMN 10 #-}Double
-{-# LINE 1248 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1225 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'FloatBody :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'rep'FloatBody'1 :: PegRt.RepTable peg's
@@ -1253,77 +1230,62 @@ data Peg'Store peg's = Peg'Store
   , peg'memo'DateTime :: PegRt.Table peg's ((
 {-# LINE 195 "toml/Toml.hpeg" #-}
  {-# COLUMN 13 #-}DateTime
-{-# LINE 1257 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1234 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'FullDate :: PegRt.Table peg's ((
 {-# LINE 201 "toml/Toml.hpeg" #-}
  {-# COLUMN 13 #-}(Int, Int, Int)
-{-# LINE 1262 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1239 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'PartialTime :: PegRt.Table peg's ((
 {-# LINE 204 "toml/Toml.hpeg" #-}
  {-# COLUMN 16 #-}Time
-{-# LINE 1267 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1244 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Seconds :: PegRt.Table peg's ((
 {-# LINE 207 "toml/Toml.hpeg" #-}
  {-# COLUMN 12 #-}(Int, Text)
-{-# LINE 1272 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1249 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
-  , peg'memo'SecFrac :: PegRt.Table peg's ((
-{-# LINE 210 "toml/Toml.hpeg" #-}
- {-# COLUMN 12 #-}Text
-{-# LINE 1277 "toml/Conformance/Toml/Parser.hs" #-}
-    ), [PegRt.Child])
-  , peg'rep'SecFrac'1 :: PegRt.RepTable peg's
   , peg'memo'Offset :: PegRt.Table peg's ((
 {-# LINE 213 "toml/Toml.hpeg" #-}
  {-# COLUMN 11 #-}Int
-{-# LINE 1283 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1254 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Array :: PegRt.Table peg's ((
 {-# LINE 218 "toml/Toml.hpeg" #-}
  {-# COLUMN 10 #-}Val
-{-# LINE 1288 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1259 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Elements :: PegRt.Table peg's ((
 {-# LINE 221 "toml/Toml.hpeg" #-}
  {-# COLUMN 13 #-}[Val]
-{-# LINE 1293 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1264 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'InlineTable :: PegRt.Table peg's ((
 {-# LINE 224 "toml/Toml.hpeg" #-}
  {-# COLUMN 16 #-}Val
-{-# LINE 1298 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1269 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'InlineKeyVals :: PegRt.Table peg's ((
 {-# LINE 227 "toml/Toml.hpeg" #-}
  {-# COLUMN 18 #-}[(Key, Val)]
-{-# LINE 1303 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1274 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'InlineKeyVal :: PegRt.Table peg's ((
 {-# LINE 234 "toml/Toml.hpeg" #-}
  {-# COLUMN 17 #-}(Key, Val)
-{-# LINE 1308 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1279 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Wcn :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'rep'Wcn'1 :: PegRt.RepTable peg's
-  , peg'memo'Ws :: PegRt.Table peg's ((()), [PegRt.Child])
-  , peg'rep'Ws'1 :: PegRt.RepTable peg's
-  , peg'memo'Comment :: PegRt.Table peg's ((()), [PegRt.Child])
-  , peg'rep'Comment'1 :: PegRt.RepTable peg's
-  , peg'memo'Newline :: PegRt.Table peg's ((()), [PegRt.Child])
-  , peg'memo'MissingEq :: PegRt.Table peg's ((()), [PegRt.Child])
-  , peg'rep'MissingEq'1 :: PegRt.RepTable peg's
   , peg'memo'SkipValue :: PegRt.Table peg's ((
 {-# LINE 254 "toml/Toml.hpeg" #-}
  {-# COLUMN 14 #-}Val
-{-# LINE 1322 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1286 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'rep'SkipValue'1 :: PegRt.RepTable peg's
   , peg'rep'SkipValue'2 :: PegRt.RepTable peg's
-  , peg'memo'SkipString :: PegRt.Table peg's ((()), [PegRt.Child])
-  , peg'rep'SkipString'1 :: PegRt.RepTable peg's
   , peg'memo'SkipBracket :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'rep'SkipBracket'1 :: PegRt.RepTable peg's
   , peg'rep'SkipBracket'2 :: PegRt.RepTable peg's
@@ -1335,7 +1297,7 @@ data Peg'Store peg's = Peg'Store
   , peg'memo'SkipHeader :: PegRt.Table peg's ((
 {-# LINE 273 "toml/Toml.hpeg" #-}
  {-# COLUMN 15 #-}Key
-{-# LINE 1339 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1301 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'rep'SkipHeader'1 :: PegRt.RepTable peg's
   , peg'memo'SkipLine :: PegRt.Table peg's ((()), [PegRt.Child])
@@ -1343,25 +1305,25 @@ data Peg'Store peg's = Peg'Store
   , peg'memo'Items'0 :: PegRt.Table peg's ((
 {-# LINE 231 "toml/Toml.hpeg" #-}
  {-# COLUMN 18 #-}[(Val)]
-{-# LINE 1347 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1309 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'rep'Items'0'1 :: PegRt.RepTable peg's
   , peg'memo'Items'1 :: PegRt.Table peg's ((
 {-# LINE 231 "toml/Toml.hpeg" #-}
  {-# COLUMN 18 #-}[((Key, Val))]
-{-# LINE 1353 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1315 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
   , peg'rep'Items'1'1 :: PegRt.RepTable peg's
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable
 
 peg'rule'Toml :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 51 "toml/Toml.hpeg" #-}
  {-# COLUMN 9 #-}[Line]
-{-# LINE 1365 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1327 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Toml =
   PegRt.memo peg'memo'Toml "Toml"
@@ -1375,7 +1337,7 @@ peg'rule'Toml =
           ; PegPrelude.pure ((
 {-# LINE 52 "toml/Toml.hpeg" #-}
  {-# COLUMN 36 #-} l : ls 
-{-# LINE 1379 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1341 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       ]))
@@ -1383,7 +1345,7 @@ peg'rule'Toml =
 peg'rule'MoreLine :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 54 "toml/Toml.hpeg" #-}
  {-# COLUMN 13 #-}Line
-{-# LINE 1387 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1349 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'MoreLine =
   PegRt.memo peg'memo'MoreLine "MoreLine"
@@ -1396,7 +1358,7 @@ peg'rule'MoreLine =
           ; PegPrelude.pure ((
 {-# LINE 55 "toml/Toml.hpeg" #-}
  {-# COLUMN 35 #-} l 
-{-# LINE 1400 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1362 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       ]))
@@ -1404,7 +1366,7 @@ peg'rule'MoreLine =
 peg'rule'Expression :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 58 "toml/Toml.hpeg" #-}
  {-# COLUMN 15 #-}Line
-{-# LINE 1408 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1370 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Expression =
   PegRt.memo peg'memo'Expression "Expression"
@@ -1422,7 +1384,7 @@ peg'rule'Expression =
           ; PegPrelude.pure ((
 {-# LINE 59 "toml/Toml.hpeg" #-}
  {-# COLUMN 59 #-} l 
-{-# LINE 1426 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1388 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3, peg'k5])
           }
       , do { peg'start <- PegRt.getOffset
@@ -1438,7 +1400,7 @@ peg'rule'Expression =
           ; PegPrelude.pure ((
 {-# LINE 60 "toml/Toml.hpeg" #-}
  {-# COLUMN 57 #-} l 
-{-# LINE 1442 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1404 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k6, peg'k7, peg'k8, peg'k9, peg'k11])
           }
       , do { peg'start <- PegRt.getOffset
@@ -1451,7 +1413,7 @@ peg'rule'Expression =
           ; PegPrelude.pure ((
 {-# LINE 61 "toml/Toml.hpeg" #-}
  {-# COLUMN 45 #-} LBlank 
-{-# LINE 1455 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1417 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k12, peg'k13, peg'k15])
           }
       ]))
@@ -1471,7 +1433,7 @@ peg'rule'EndOfLine =
 peg'rule'KeyVal :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 67 "toml/Toml.hpeg" #-}
  {-# COLUMN 11 #-}Line
-{-# LINE 1475 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1437 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'KeyVal =
   PegRt.memo peg'memo'KeyVal "KeyVal"
@@ -1479,7 +1441,7 @@ peg'rule'KeyVal =
       [ do { peg'start <- PegRt.getOffset
           ; (k, peg'k0) <- PegRt.label "k" (peg'rule'Key)
           ; PegRt.touch k
-          ; (_, peg'k2) <- PegRt.choice [do { (_, peg'k1) <- PegRt.labeledS "eq" (PegPrelude.Just (PegRt.voidS peg'rule'MissingEq)) (PegRt.voidS (peg'rule'KeyValSep))
+          ; (_, peg'k2) <- PegRt.choice [do { (_, peg'k1) <- PegRt.labeledS "eq" (PegPrelude.Just (PegRt.voidS peg'rule'MissingEq)) (PegRt.voidS (PegRt.commitWindow (peg'rule'KeyValSep)))
           ; PegPrelude.pure ((), peg'k1)
           }]
           ; (v, peg'k5) <- PegRt.label "v" (PegRt.choice [do { (peg'v4, peg'k3) <- PegRt.labeledS "value" (PegPrelude.Just peg'rule'SkipValue) (peg'rule'Val)
@@ -1490,7 +1452,7 @@ peg'rule'KeyVal =
           ; PegPrelude.pure ((
 {-# LINE 68 "toml/Toml.hpeg" #-}
  {-# COLUMN 49 #-} LKeyVal _span k v 
-{-# LINE 1494 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1456 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k2, peg'k5])
           }
       ]))
@@ -1498,7 +1460,7 @@ peg'rule'KeyVal =
 peg'rule'Table :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 70 "toml/Toml.hpeg" #-}
  {-# COLUMN 10 #-}Line
-{-# LINE 1502 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1464 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Table =
   PegRt.memo peg'memo'Table "Table"
@@ -1513,7 +1475,7 @@ peg'rule'Table =
           ; PegPrelude.pure ((
 {-# LINE 71 "toml/Toml.hpeg" #-}
  {-# COLUMN 42 #-} LArrayTable _span k 
-{-# LINE 1517 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1479 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k3])
           }
       , do { peg'start <- PegRt.getOffset
@@ -1526,7 +1488,7 @@ peg'rule'Table =
           ; PegPrelude.pure ((
 {-# LINE 72 "toml/Toml.hpeg" #-}
  {-# COLUMN 38 #-} LTable _span k 
-{-# LINE 1530 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1492 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k4, peg'k7])
           }
       ]))
@@ -1534,7 +1496,7 @@ peg'rule'Table =
 peg'rule'ArrayTableBody :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 74 "toml/Toml.hpeg" #-}
  {-# COLUMN 19 #-}Key
-{-# LINE 1538 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1500 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'ArrayTableBody =
   PegRt.memo peg'memo'ArrayTableBody "ArrayTableBody"
@@ -1549,7 +1511,7 @@ peg'rule'ArrayTableBody =
           ; PegPrelude.pure ((
 {-# LINE 75 "toml/Toml.hpeg" #-}
  {-# COLUMN 39 #-} k 
-{-# LINE 1553 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1515 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3])
           }
       ]))
@@ -1557,7 +1519,7 @@ peg'rule'ArrayTableBody =
 peg'rule'StdTableBody :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 77 "toml/Toml.hpeg" #-}
  {-# COLUMN 17 #-}Key
-{-# LINE 1561 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1523 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'StdTableBody =
   PegRt.memo peg'memo'StdTableBody "StdTableBody"
@@ -1572,7 +1534,7 @@ peg'rule'StdTableBody =
           ; PegPrelude.pure ((
 {-# LINE 78 "toml/Toml.hpeg" #-}
  {-# COLUMN 36 #-} k 
-{-# LINE 1576 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1538 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3])
           }
       ]))
@@ -1580,7 +1542,7 @@ peg'rule'StdTableBody =
 peg'rule'Key :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 81 "toml/Toml.hpeg" #-}
  {-# COLUMN 8 #-}Key
-{-# LINE 1584 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1546 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Key =
   PegRt.memo peg'memo'Key "Key"
@@ -1594,7 +1556,7 @@ peg'rule'Key =
           ; PegPrelude.pure ((
 {-# LINE 82 "toml/Toml.hpeg" #-}
  {-# COLUMN 32 #-} k : ks 
-{-# LINE 1598 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1560 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       ]))
@@ -1602,7 +1564,7 @@ peg'rule'Key =
 peg'rule'DotKey :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 84 "toml/Toml.hpeg" #-}
  {-# COLUMN 11 #-}Text
-{-# LINE 1606 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1568 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'DotKey =
   PegRt.memo peg'memo'DotKey "DotKey"
@@ -1617,7 +1579,7 @@ peg'rule'DotKey =
           ; PegPrelude.pure ((
 {-# LINE 85 "toml/Toml.hpeg" #-}
  {-# COLUMN 36 #-} k 
-{-# LINE 1621 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1583 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3])
           }
       ]))
@@ -1625,17 +1587,17 @@ peg'rule'DotKey =
 peg'rule'SimpleKey :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 87 "toml/Toml.hpeg" #-}
  {-# COLUMN 14 #-}Text
-{-# LINE 1629 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1591 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'SimpleKey =
   PegRt.memo peg'memo'SimpleKey "SimpleKey"
     (PegRt.node syntaxKindSimpleKey (PegRt.choice
-      [ do { (peg'v1, peg'k0) <- peg'rule'BasicString
+      [ PegRt.commitWindow (do { (peg'v1, peg'k0) <- peg'rule'BasicString
           ; PegPrelude.pure (peg'v1, peg'k0)
-          }
-      , do { (peg'v3, peg'k2) <- peg'rule'LiteralString
+          })
+      , PegRt.commitWindow (do { (peg'v3, peg'k2) <- peg'rule'LiteralString
           ; PegPrelude.pure (peg'v3, peg'k2)
-          }
+          })
       , do { (peg'v5, peg'k4) <- peg'rule'UnquotedKey
           ; PegPrelude.pure (peg'v5, peg'k4)
           }
@@ -1644,19 +1606,19 @@ peg'rule'SimpleKey =
 peg'rule'UnquotedKey :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 92 "toml/Toml.hpeg" #-}
  {-# COLUMN 16 #-}Text
-{-# LINE 1648 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1610 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'UnquotedKey =
-  PegRt.memo peg'memo'UnquotedKey "UnquotedKey"
+  PegRt.nomemo "UnquotedKey"
     (PegRt.token syntaxKindUnquotedKey (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
-          ; (k, peg'k0) <- PegRt.label "k" ((PegRt.captureS) ((PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'UnquotedKey'1) "UnquotedKey*1") (PegRt.plain (PegRt.cls [('A', 'Z'), ('a', 'z'), ('0', '9'), ('_', '_'), ('-', '-')] "[A-Za-z0-9_\\-]"))))
+          ; (k, peg'k0) <- PegRt.label "k" ((PegRt.captureS) ((PegRt.many1S PegPrelude.. PegRt.iteration "UnquotedKey*1") (PegRt.plain (PegRt.cls [('A', 'Z'), ('a', 'z'), ('0', '9'), ('_', '_'), ('-', '-')] "[A-Za-z0-9_\\-]"))))
           ; PegRt.touch k
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 93 "toml/Toml.hpeg" #-}
  {-# COLUMN 36 #-} k 
-{-# LINE 1660 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1622 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k0)
           }
       ]))
@@ -1675,7 +1637,7 @@ peg'rule'KeyValSep =
 peg'rule'Val :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 99 "toml/Toml.hpeg" #-}
  {-# COLUMN 8 #-}Val
-{-# LINE 1679 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1641 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Val =
   PegRt.memo peg'memo'Val "Val"
@@ -1687,25 +1649,25 @@ peg'rule'Val =
           ; PegPrelude.pure ((
 {-# LINE 100 "toml/Toml.hpeg" #-}
  {-# COLUMN 18 #-} VString s 
-{-# LINE 1691 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1653 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k0)
           }
-      , do { peg'start <- PegRt.getOffset
+      , PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; (b, peg'k1) <- PegRt.label "b" (peg'rule'Boolean)
           ; PegRt.touch b
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 101 "toml/Toml.hpeg" #-}
  {-# COLUMN 18 #-} VBool b 
-{-# LINE 1701 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1663 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k1)
-          }
-      , do { (peg'v3, peg'k2) <- peg'rule'Array
+          })
+      , PegRt.commitWindow (do { (peg'v3, peg'k2) <- peg'rule'Array
           ; PegPrelude.pure (peg'v3, peg'k2)
-          }
-      , do { (peg'v5, peg'k4) <- peg'rule'InlineTable
+          })
+      , PegRt.commitWindow (do { (peg'v5, peg'k4) <- peg'rule'InlineTable
           ; PegPrelude.pure (peg'v5, peg'k4)
-          }
+          })
       , do { peg'start <- PegRt.getOffset
           ; (d, peg'k6) <- PegRt.label "d" (peg'rule'DateTime)
           ; PegRt.touch d
@@ -1713,7 +1675,7 @@ peg'rule'Val =
           ; PegPrelude.pure ((
 {-# LINE 104 "toml/Toml.hpeg" #-}
  {-# COLUMN 19 #-} VDateTime d 
-{-# LINE 1717 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1679 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k6)
           }
       , do { peg'start <- PegRt.getOffset
@@ -1723,7 +1685,7 @@ peg'rule'Val =
           ; PegPrelude.pure ((
 {-# LINE 105 "toml/Toml.hpeg" #-}
  {-# COLUMN 16 #-} VFloat f 
-{-# LINE 1727 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1689 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k7)
           }
       , do { peg'start <- PegRt.getOffset
@@ -1733,7 +1695,7 @@ peg'rule'Val =
           ; PegPrelude.pure ((
 {-# LINE 106 "toml/Toml.hpeg" #-}
  {-# COLUMN 18 #-} VInteger i 
-{-# LINE 1737 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1699 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k8)
           }
       ]))
@@ -1741,27 +1703,27 @@ peg'rule'Val =
 peg'rule'Boolean :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 108 "toml/Toml.hpeg" #-}
  {-# COLUMN 12 #-}Bool
-{-# LINE 1745 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1707 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Boolean =
-  PegRt.memo peg'memo'Boolean "Boolean"
+  PegRt.nomemo "Boolean"
     (PegRt.token syntaxKindBoolean (PegRt.choice
-      [ do { peg'start <- PegRt.getOffset
+      [ PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; (_, peg'k0) <- PegRt.plain (PegRt.lit "true" "'true'")
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 109 "toml/Toml.hpeg" #-}
  {-# COLUMN 20 #-} True 
-{-# LINE 1756 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1718 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k0)
-          }
+          })
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k1) <- PegRt.plain (PegRt.lit "false" "'false'")
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 110 "toml/Toml.hpeg" #-}
  {-# COLUMN 20 #-} False 
-{-# LINE 1765 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1727 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k1)
           }
       ]))
@@ -1769,7 +1731,7 @@ peg'rule'Boolean =
 peg'rule'String :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 115 "toml/Toml.hpeg" #-}
  {-# COLUMN 11 #-}Text
-{-# LINE 1773 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1735 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'String =
   PegRt.memo peg'memo'String "String"
@@ -1785,7 +1747,7 @@ peg'rule'String =
           ; PegPrelude.pure ((
 {-# LINE 117 "toml/Toml.hpeg" #-}
  {-# COLUMN 32 #-} s 
-{-# LINE 1789 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1751 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k2, peg'k3])
           }
       , do { (peg'v5, peg'k4) <- peg'rule'MlLiteralString
@@ -1799,7 +1761,7 @@ peg'rule'String =
           ; PegPrelude.pure ((
 {-# LINE 119 "toml/Toml.hpeg" #-}
  {-# COLUMN 37 #-} s 
-{-# LINE 1803 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1765 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k6, peg'k7])
           }
       ]))
@@ -1807,7 +1769,7 @@ peg'rule'String =
 peg'rule'BasicString :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 121 "toml/Toml.hpeg" #-}
  {-# COLUMN 16 #-}Text
-{-# LINE 1811 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1773 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'BasicString =
   PegRt.memo peg'memo'BasicString "BasicString"
@@ -1821,7 +1783,7 @@ peg'rule'BasicString =
           ; PegPrelude.pure ((
 {-# LINE 122 "toml/Toml.hpeg" #-}
  {-# COLUMN 39 #-} T.concat cs 
-{-# LINE 1825 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1787 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
           }
       ]))
@@ -1829,7 +1791,7 @@ peg'rule'BasicString =
 peg'rule'BasicChar :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 124 "toml/Toml.hpeg" #-}
  {-# COLUMN 14 #-}Text
-{-# LINE 1833 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1795 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'BasicChar =
   PegRt.memo peg'memo'BasicChar "BasicChar"
@@ -1842,7 +1804,7 @@ peg'rule'BasicChar =
           ; PegPrelude.pure ((
 {-# LINE 125 "toml/Toml.hpeg" #-}
  {-# COLUMN 29 #-} e 
-{-# LINE 1846 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1808 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       , do { peg'start <- PegRt.getOffset
@@ -1852,7 +1814,7 @@ peg'rule'BasicChar =
           ; PegPrelude.pure ((
 {-# LINE 126 "toml/Toml.hpeg" #-}
  {-# COLUMN 89 #-} c 
-{-# LINE 1856 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1818 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k2)
           }
       ]))
@@ -1860,84 +1822,84 @@ peg'rule'BasicChar =
 peg'rule'Escape :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 128 "toml/Toml.hpeg" #-}
  {-# COLUMN 11 #-}Text
-{-# LINE 1864 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1826 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Escape =
   PegRt.memo peg'memo'Escape "Escape"
     (PegRt.node syntaxKindEscape (PegRt.choice
-      [ do { peg'start <- PegRt.getOffset
+      [ PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; (_, peg'k0) <- PegRt.plain (PegRt.lit "\"" "'\"'")
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 129 "toml/Toml.hpeg" #-}
  {-# COLUMN 16 #-} "\"" 
-{-# LINE 1875 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1837 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k0)
-          }
-      , do { peg'start <- PegRt.getOffset
+          })
+      , PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; (_, peg'k1) <- PegRt.plain (PegRt.lit "\\" "'\\\\'")
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 130 "toml/Toml.hpeg" #-}
  {-# COLUMN 16 #-} "\\" 
-{-# LINE 1884 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1846 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k1)
-          }
-      , do { peg'start <- PegRt.getOffset
+          })
+      , PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; (_, peg'k2) <- PegRt.plain (PegRt.lit "b" "'b'")
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 131 "toml/Toml.hpeg" #-}
  {-# COLUMN 15 #-} "\b" 
-{-# LINE 1893 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1855 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k2)
-          }
-      , do { peg'start <- PegRt.getOffset
+          })
+      , PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; (_, peg'k3) <- PegRt.plain (PegRt.lit "e" "'e'")
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 132 "toml/Toml.hpeg" #-}
  {-# COLUMN 15 #-} "\ESC" 
-{-# LINE 1902 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1864 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k3)
-          }
-      , do { peg'start <- PegRt.getOffset
+          })
+      , PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; (_, peg'k4) <- PegRt.plain (PegRt.lit "f" "'f'")
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 133 "toml/Toml.hpeg" #-}
  {-# COLUMN 15 #-} "\f" 
-{-# LINE 1911 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1873 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k4)
-          }
-      , do { peg'start <- PegRt.getOffset
+          })
+      , PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; (_, peg'k5) <- PegRt.plain (PegRt.lit "n" "'n'")
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 134 "toml/Toml.hpeg" #-}
  {-# COLUMN 15 #-} "\n" 
-{-# LINE 1920 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1882 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k5)
-          }
-      , do { peg'start <- PegRt.getOffset
+          })
+      , PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; (_, peg'k6) <- PegRt.plain (PegRt.lit "r" "'r'")
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 135 "toml/Toml.hpeg" #-}
  {-# COLUMN 15 #-} "\r" 
-{-# LINE 1929 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1891 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k6)
-          }
-      , do { peg'start <- PegRt.getOffset
+          })
+      , PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; (_, peg'k7) <- PegRt.plain (PegRt.lit "t" "'t'")
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 136 "toml/Toml.hpeg" #-}
  {-# COLUMN 15 #-} "\t" 
-{-# LINE 1938 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1900 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k7)
-          }
-      , do { peg'start <- PegRt.getOffset
+          })
+      , PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; (_, peg'k8) <- PegRt.plain (PegRt.lit "x" "'x'")
           ; (h, peg'k11) <- PegRt.label "h" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k9) <- PegRt.plain (PegRt.cls [('0', '9'), ('a', 'f'), ('A', 'F')] "[0-9a-fA-F]")
           ; (_, peg'k10) <- PegRt.plain (PegRt.cls [('0', '9'), ('a', 'f'), ('A', 'F')] "[0-9a-fA-F]")
@@ -1948,10 +1910,10 @@ peg'rule'Escape =
           ; PegPrelude.pure ((
 {-# LINE 137 "toml/Toml.hpeg" #-}
  {-# COLUMN 44 #-} codePoint h 
-{-# LINE 1952 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1914 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k8, peg'k11])
-          }
-      , do { peg'start <- PegRt.getOffset
+          })
+      , PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; (_, peg'k12) <- PegRt.plain (PegRt.lit "u" "'u'")
           ; (h, peg'k17) <- PegRt.label "h" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k13) <- PegRt.plain (PegRt.cls [('0', '9'), ('a', 'f'), ('A', 'F')] "[0-9a-fA-F]")
           ; (_, peg'k14) <- PegRt.plain (PegRt.cls [('0', '9'), ('a', 'f'), ('A', 'F')] "[0-9a-fA-F]")
@@ -1963,15 +1925,15 @@ peg'rule'Escape =
           ; (_, peg'k18) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 138 "toml/Toml.hpeg" #-}
  {-# COLUMN 69 #-} scalarValue (integerIn 16 h) 
-{-# LINE 1967 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1929 "toml/Conformance/Toml/Parser.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 138 "toml/Toml.hpeg" #-}
  {-# COLUMN 102 #-} codePoint h 
-{-# LINE 1973 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1935 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k12, peg'k17, peg'k18])
-          }
+          })
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k19) <- PegRt.plain (PegRt.lit "U" "'U'")
           ; (h, peg'k28) <- PegRt.label "h" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k20) <- PegRt.plain (PegRt.cls [('0', '9'), ('a', 'f'), ('A', 'F')] "[0-9a-fA-F]")
@@ -1988,13 +1950,13 @@ peg'rule'Escape =
           ; (_, peg'k29) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 139 "toml/Toml.hpeg" #-}
  {-# COLUMN 117 #-} scalarValue (integerIn 16 h) 
-{-# LINE 1992 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1954 "toml/Conformance/Toml/Parser.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 139 "toml/Toml.hpeg" #-}
  {-# COLUMN 150 #-} codePoint h 
-{-# LINE 1998 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1960 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k19, peg'k28, peg'k29])
           }
       ]))
@@ -2002,7 +1964,7 @@ peg'rule'Escape =
 peg'rule'MlBasicString :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 142 "toml/Toml.hpeg" #-}
  {-# COLUMN 18 #-}Text
-{-# LINE 2006 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1968 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'MlBasicString =
   PegRt.memo peg'memo'MlBasicString "MlBasicString"
@@ -2025,7 +1987,7 @@ peg'rule'MlBasicString =
           ; PegPrelude.pure ((
 {-# LINE 143 "toml/Toml.hpeg" #-}
  {-# COLUMN 83 #-} T.concat cs <> q 
-{-# LINE 2029 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1991 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k7, peg'k8])
           }
       ]))
@@ -2033,7 +1995,7 @@ peg'rule'MlBasicString =
 peg'rule'MlbItem :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 145 "toml/Toml.hpeg" #-}
  {-# COLUMN 12 #-}Text
-{-# LINE 2037 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 1999 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'MlbItem =
   PegRt.memo peg'memo'MlbItem "MlbItem"
@@ -2046,7 +2008,7 @@ peg'rule'MlbItem =
           ; PegPrelude.pure ((
 {-# LINE 146 "toml/Toml.hpeg" #-}
  {-# COLUMN 30 #-} i 
-{-# LINE 2050 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2012 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       ]))
@@ -2054,7 +2016,7 @@ peg'rule'MlbItem =
 peg'rule'MlbChar :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 148 "toml/Toml.hpeg" #-}
  {-# COLUMN 12 #-}Text
-{-# LINE 2058 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2020 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'MlbChar =
   PegRt.memo peg'memo'MlbChar "MlbChar"
@@ -2072,28 +2034,28 @@ peg'rule'MlbChar =
           ; PegPrelude.pure ((
 {-# LINE 149 "toml/Toml.hpeg" #-}
  {-# COLUMN 52 #-} "" 
-{-# LINE 2076 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2038 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k5])
           }
       , do { (peg'v7, peg'k6) <- peg'rule'BasicChar
           ; PegPrelude.pure (peg'v7, peg'k6)
           }
-      , do { peg'start <- PegRt.getOffset
+      , PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; (_, peg'k8) <- peg'rule'Newline
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 151 "toml/Toml.hpeg" #-}
  {-# COLUMN 20 #-} "\n" 
-{-# LINE 2088 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2050 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k8)
-          }
+          })
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k9) <- PegRt.plain (PegRt.lit "\"" "'\"'")
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 152 "toml/Toml.hpeg" #-}
  {-# COLUMN 16 #-} "\"" 
-{-# LINE 2097 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2059 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k9)
           }
       ]))
@@ -2101,7 +2063,7 @@ peg'rule'MlbChar =
 peg'rule'LiteralString :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 154 "toml/Toml.hpeg" #-}
  {-# COLUMN 18 #-}Text
-{-# LINE 2105 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2067 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'LiteralString =
   PegRt.memo peg'memo'LiteralString "LiteralString"
@@ -2115,14 +2077,14 @@ peg'rule'LiteralString =
           ; PegPrelude.pure ((
 {-# LINE 155 "toml/Toml.hpeg" #-}
  {-# COLUMN 46 #-} cs 
-{-# LINE 2119 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2081 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
           }
       ]))
 
 peg'rule'LiteralChar :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'LiteralChar =
-  PegRt.memo peg'memo'LiteralChar "LiteralChar"
+  PegRt.nomemo "LiteralChar"
     (PegRt.node syntaxKindLiteralChar (PegRt.choice
       [ do { (_, peg'k0) <- PegRt.plain (PegRt.cls [('\t', '\t'), (' ', '&'), ('(', '~'), ('\128', '\55295'), ('\57344', '\1114111')] "[\\t\\u{20}-\\u{26}\\u{28}-\\u{7E}\\u{80}-\\u{D7FF}\\u{E000}-\\u{10FFFF}]")
           ; PegPrelude.pure ((), peg'k0)
@@ -2132,7 +2094,7 @@ peg'rule'LiteralChar =
 peg'rule'MlLiteralString :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 159 "toml/Toml.hpeg" #-}
  {-# COLUMN 20 #-}Text
-{-# LINE 2136 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2098 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'MlLiteralString =
   PegRt.memo peg'memo'MlLiteralString "MlLiteralString"
@@ -2155,7 +2117,7 @@ peg'rule'MlLiteralString =
           ; PegPrelude.pure ((
 {-# LINE 160 "toml/Toml.hpeg" #-}
  {-# COLUMN 100 #-} T.concat cs <> q 
-{-# LINE 2159 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2121 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k7, peg'k8])
           }
       ]))
@@ -2163,7 +2125,7 @@ peg'rule'MlLiteralString =
 peg'rule'MllItem :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 162 "toml/Toml.hpeg" #-}
  {-# COLUMN 12 #-}Text
-{-# LINE 2167 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2129 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'MllItem =
   PegRt.memo peg'memo'MllItem "MllItem"
@@ -2176,7 +2138,7 @@ peg'rule'MllItem =
           ; PegPrelude.pure ((
 {-# LINE 163 "toml/Toml.hpeg" #-}
  {-# COLUMN 33 #-} i 
-{-# LINE 2180 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2142 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       ]))
@@ -2184,7 +2146,7 @@ peg'rule'MllItem =
 peg'rule'MllChar :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 165 "toml/Toml.hpeg" #-}
  {-# COLUMN 12 #-}Text
-{-# LINE 2188 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2150 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'MllChar =
   PegRt.memo peg'memo'MllChar "MllChar"
@@ -2196,25 +2158,25 @@ peg'rule'MllChar =
           ; PegPrelude.pure ((
 {-# LINE 166 "toml/Toml.hpeg" #-}
  {-# COLUMN 28 #-} c 
-{-# LINE 2200 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2162 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k0)
           }
-      , do { peg'start <- PegRt.getOffset
+      , PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; (_, peg'k1) <- peg'rule'Newline
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 167 "toml/Toml.hpeg" #-}
  {-# COLUMN 20 #-} "\n" 
-{-# LINE 2209 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2171 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k1)
-          }
+          })
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k2) <- PegRt.plain (PegRt.lit "'" "'\\''")
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 168 "toml/Toml.hpeg" #-}
  {-# COLUMN 17 #-} "'" 
-{-# LINE 2218 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2180 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k2)
           }
       ]))
@@ -2222,7 +2184,7 @@ peg'rule'MllChar =
 peg'rule'Integer :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 171 "toml/Toml.hpeg" #-}
  {-# COLUMN 12 #-}Integer
-{-# LINE 2226 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2188 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Integer =
   PegRt.memo peg'memo'Integer "Integer"
@@ -2241,7 +2203,7 @@ peg'rule'Integer =
           ; PegPrelude.pure ((
 {-# LINE 172 "toml/Toml.hpeg" #-}
  {-# COLUMN 55 #-} integerIn 16 h 
-{-# LINE 2245 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2207 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k5])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2258,7 +2220,7 @@ peg'rule'Integer =
           ; PegPrelude.pure ((
 {-# LINE 173 "toml/Toml.hpeg" #-}
  {-# COLUMN 42 #-} integerIn 8 o 
-{-# LINE 2262 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2224 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k6, peg'k11])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2275,7 +2237,7 @@ peg'rule'Integer =
           ; PegPrelude.pure ((
 {-# LINE 174 "toml/Toml.hpeg" #-}
  {-# COLUMN 40 #-} integerIn 2 b 
-{-# LINE 2279 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2241 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k12, peg'k17])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2287,7 +2249,7 @@ peg'rule'Integer =
           ; PegPrelude.pure ((
 {-# LINE 175 "toml/Toml.hpeg" #-}
  {-# COLUMN 34 #-} signed s (integerIn 10 d) 
-{-# LINE 2291 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2253 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k18, peg'k19])
           }
       ]))
@@ -2295,27 +2257,27 @@ peg'rule'Integer =
 peg'rule'Sign :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 178 "toml/Toml.hpeg" #-}
  {-# COLUMN 9 #-}Bool
-{-# LINE 2299 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2261 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Sign =
-  PegRt.memo peg'memo'Sign "Sign"
+  PegRt.nomemo "Sign"
     (PegRt.node syntaxKindSign (PegRt.choice
-      [ do { peg'start <- PegRt.getOffset
+      [ PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; (_, peg'k0) <- PegRt.plain (PegRt.lit "-" "'-'")
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 179 "toml/Toml.hpeg" #-}
  {-# COLUMN 14 #-} True 
-{-# LINE 2310 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2272 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k0)
-          }
+          })
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k1) <- PegRt.plain (PegRt.lit "+" "'+'")
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 180 "toml/Toml.hpeg" #-}
  {-# COLUMN 13 #-} False 
-{-# LINE 2319 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2281 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k1)
           }
       ]))
@@ -2323,14 +2285,14 @@ peg'rule'Sign =
 peg'rule'DecUnsigned :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 182 "toml/Toml.hpeg" #-}
  {-# COLUMN 16 #-}Text
-{-# LINE 2327 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2289 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'DecUnsigned =
-  PegRt.memo peg'memo'DecUnsigned "DecUnsigned"
+  PegRt.nomemo "DecUnsigned"
     (PegRt.node syntaxKindDecUnsigned (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
           ; (d, peg'k5) <- PegRt.label "d" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k0) <- PegRt.plain (PegRt.cls [('1', '9')] "[1-9]")
-          ; (_, peg'k3) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'DecUnsigned'1) "DecUnsigned*1") (PegRt.choice [do { (_, peg'k1) <- (PegRt.optionalS) (PegRt.plain (PegRt.lit "_" "'_'"))
+          ; (_, peg'k3) <- (PegRt.many1S PegPrelude.. PegRt.iteration "DecUnsigned*1") (PegRt.choice [do { (_, peg'k1) <- (PegRt.optionalS) (PegRt.plain (PegRt.lit "_" "'_'"))
           ; (_, peg'k2) <- PegRt.plain (PegRt.cls [('0', '9')] "[0-9]")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k1, peg'k2])
           }])
@@ -2343,7 +2305,7 @@ peg'rule'DecUnsigned =
           ; PegPrelude.pure ((
 {-# LINE 183 "toml/Toml.hpeg" #-}
  {-# COLUMN 50 #-} d 
-{-# LINE 2347 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2309 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k5)
           }
       ]))
@@ -2351,7 +2313,7 @@ peg'rule'DecUnsigned =
 peg'rule'Float :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 185 "toml/Toml.hpeg" #-}
  {-# COLUMN 10 #-}Double
-{-# LINE 2355 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2317 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Float =
   PegRt.memo peg'memo'Float "Float"
@@ -2365,7 +2327,7 @@ peg'rule'Float =
           ; PegPrelude.pure ((
 {-# LINE 186 "toml/Toml.hpeg" #-}
  {-# COLUMN 32 #-} signed s (floatOf m) 
-{-# LINE 2369 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2331 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2376,7 +2338,7 @@ peg'rule'Float =
           ; PegPrelude.pure ((
 {-# LINE 187 "toml/Toml.hpeg" #-}
  {-# COLUMN 24 #-} signed s (1 / 0) 
-{-# LINE 2380 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2342 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k2, peg'k3])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2386,7 +2348,7 @@ peg'rule'Float =
           ; PegPrelude.pure ((
 {-# LINE 188 "toml/Toml.hpeg" #-}
  {-# COLUMN 22 #-} 0 / 0 
-{-# LINE 2390 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2352 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k4, peg'k5])
           }
       ]))
@@ -2395,7 +2357,7 @@ peg'rule'FloatBody :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'FloatBody =
   PegRt.memo peg'memo'FloatBody "FloatBody"
     (PegRt.node syntaxKindFloatBody (PegRt.choice
-      [ do { peg'start <- PegRt.getOffset
+      [ PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; (_, peg'k0) <- peg'rule'DecUnsigned
           ; (_, peg'k1) <- PegRt.plain (PegRt.lit "." "'.'")
           ; (_, peg'k2) <- PegRt.plain (PegRt.cls [('0', '9')] "[0-9]")
@@ -2416,9 +2378,9 @@ peg'rule'FloatBody =
           ; PegPrelude.pure ((
 {-# LINE 190 "toml/Toml.hpeg" #-}
  {-# COLUMN 86 #-} () 
-{-# LINE 2420 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2382 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k5, peg'k12])
-          }
+          })
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k13) <- peg'rule'DecUnsigned
           ; (_, peg'k14) <- PegRt.plain (PegRt.cls [('e', 'e'), ('E', 'E')] "[eE]")
@@ -2432,7 +2394,7 @@ peg'rule'FloatBody =
           ; PegPrelude.pure ((
 {-# LINE 191 "toml/Toml.hpeg" #-}
  {-# COLUMN 58 #-} () 
-{-# LINE 2436 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2398 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k13, peg'k14, peg'k15, peg'k16, peg'k19])
           }
       ]))
@@ -2440,7 +2402,7 @@ peg'rule'FloatBody =
 peg'rule'DateTime :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 195 "toml/Toml.hpeg" #-}
  {-# COLUMN 13 #-}DateTime
-{-# LINE 2444 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2406 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'DateTime =
   PegRt.memo peg'memo'DateTime "DateTime"
@@ -2457,7 +2419,7 @@ peg'rule'DateTime =
           ; PegPrelude.pure ((
 {-# LINE 196 "toml/Toml.hpeg" #-}
  {-# COLUMN 54 #-} DateTime (Just d) (Just t) (Just o) 
-{-# LINE 2461 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2423 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2470,7 +2432,7 @@ peg'rule'DateTime =
           ; PegPrelude.pure ((
 {-# LINE 197 "toml/Toml.hpeg" #-}
  {-# COLUMN 44 #-} DateTime (Just d) (Just t) Nothing 
-{-# LINE 2474 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2436 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k4, peg'k5, peg'k6])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2480,7 +2442,7 @@ peg'rule'DateTime =
           ; PegPrelude.pure ((
 {-# LINE 198 "toml/Toml.hpeg" #-}
  {-# COLUMN 24 #-} DateTime (Just d) Nothing Nothing 
-{-# LINE 2484 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2446 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k7)
           }
       , do { peg'start <- PegRt.getOffset
@@ -2490,7 +2452,7 @@ peg'rule'DateTime =
           ; PegPrelude.pure ((
 {-# LINE 199 "toml/Toml.hpeg" #-}
  {-# COLUMN 27 #-} DateTime Nothing (Just t) Nothing 
-{-# LINE 2494 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2456 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k8)
           }
       ]))
@@ -2498,7 +2460,7 @@ peg'rule'DateTime =
 peg'rule'FullDate :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 201 "toml/Toml.hpeg" #-}
  {-# COLUMN 13 #-}(Int, Int, Int)
-{-# LINE 2502 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2464 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'FullDate =
   PegRt.memo peg'memo'FullDate "FullDate"
@@ -2526,13 +2488,13 @@ peg'rule'FullDate =
           ; (_, peg'k13) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 202 "toml/Toml.hpeg" #-}
  {-# COLUMN 86 #-} num m >= 1 && num m <= 12 && num d >= 1 && num d <= 31 
-{-# LINE 2530 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2492 "toml/Conformance/Toml/Parser.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 202 "toml/Toml.hpeg" #-}
  {-# COLUMN 145 #-} (num y, num m, num d) 
-{-# LINE 2536 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2498 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k4, peg'k5, peg'k8, peg'k9, peg'k12, peg'k13])
           }
       ]))
@@ -2540,7 +2502,7 @@ peg'rule'FullDate =
 peg'rule'PartialTime :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 204 "toml/Toml.hpeg" #-}
  {-# COLUMN 16 #-}Time
-{-# LINE 2544 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2506 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'PartialTime =
   PegRt.memo peg'memo'PartialTime "PartialTime"
@@ -2562,13 +2524,13 @@ peg'rule'PartialTime =
           ; (_, peg'k8) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 205 "toml/Toml.hpeg" #-}
  {-# COLUMN 67 #-} num h <= 23 && num m <= 59 
-{-# LINE 2566 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2528 "toml/Conformance/Toml/Parser.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 205 "toml/Toml.hpeg" #-}
  {-# COLUMN 98 #-} let (sec, frac) = fromMaybe (0, "") s in Time (num h) (num m) sec frac 
-{-# LINE 2572 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2534 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k2, peg'k3, peg'k6, peg'k7, peg'k8])
           }
       ]))
@@ -2576,7 +2538,7 @@ peg'rule'PartialTime =
 peg'rule'Seconds :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 207 "toml/Toml.hpeg" #-}
  {-# COLUMN 12 #-}(Int, Text)
-{-# LINE 2580 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2542 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Seconds =
   PegRt.memo peg'memo'Seconds "Seconds"
@@ -2593,13 +2555,13 @@ peg'rule'Seconds =
           ; (_, peg'k5) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 208 "toml/Toml.hpeg" #-}
  {-# COLUMN 46 #-} num s <= 60 
-{-# LINE 2597 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2559 "toml/Conformance/Toml/Parser.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 208 "toml/Toml.hpeg" #-}
  {-# COLUMN 62 #-} (num s, fromMaybe "" f) 
-{-# LINE 2603 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2565 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k3, peg'k4, peg'k5])
           }
       ]))
@@ -2607,20 +2569,20 @@ peg'rule'Seconds =
 peg'rule'SecFrac :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 210 "toml/Toml.hpeg" #-}
  {-# COLUMN 12 #-}Text
-{-# LINE 2611 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2573 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'SecFrac =
-  PegRt.memo peg'memo'SecFrac "SecFrac"
+  PegRt.nomemo "SecFrac"
     (PegRt.node syntaxKindSecFrac (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
           ; (_, peg'k0) <- PegRt.plain (PegRt.lit "." "'.'")
-          ; (f, peg'k1) <- PegRt.label "f" ((PegRt.captureS) ((PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'SecFrac'1) "SecFrac*1") (PegRt.plain (PegRt.cls [('0', '9')] "[0-9]"))))
+          ; (f, peg'k1) <- PegRt.label "f" ((PegRt.captureS) ((PegRt.many1S PegPrelude.. PegRt.iteration "SecFrac*1") (PegRt.plain (PegRt.cls [('0', '9')] "[0-9]"))))
           ; PegRt.touch f
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 211 "toml/Toml.hpeg" #-}
  {-# COLUMN 27 #-} f 
-{-# LINE 2624 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2586 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       ]))
@@ -2628,20 +2590,20 @@ peg'rule'SecFrac =
 peg'rule'Offset :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 213 "toml/Toml.hpeg" #-}
  {-# COLUMN 11 #-}Int
-{-# LINE 2632 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2594 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Offset =
   PegRt.memo peg'memo'Offset "Offset"
     (PegRt.node syntaxKindOffset (PegRt.choice
-      [ do { peg'start <- PegRt.getOffset
+      [ PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; (_, peg'k0) <- PegRt.plain (PegRt.cls [('Z', 'Z'), ('z', 'z')] "[Zz]")
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 214 "toml/Toml.hpeg" #-}
  {-# COLUMN 17 #-} 0 
-{-# LINE 2643 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2605 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k0)
-          }
+          })
       , do { peg'start <- PegRt.getOffset
           ; (s, peg'k1) <- PegRt.label "s" (peg'rule'Sign)
           ; PegRt.touch s
@@ -2659,13 +2621,13 @@ peg'rule'Offset =
           ; (_, peg'k9) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 215 "toml/Toml.hpeg" #-}
  {-# COLUMN 57 #-} num h <= 23 && num m <= 59 
-{-# LINE 2663 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2625 "toml/Conformance/Toml/Parser.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 215 "toml/Toml.hpeg" #-}
  {-# COLUMN 88 #-} signed (Just s) (num h * 60 + num m) 
-{-# LINE 2669 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2631 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k1, peg'k4, peg'k5, peg'k8, peg'k9])
           }
       ]))
@@ -2673,7 +2635,7 @@ peg'rule'Offset =
 peg'rule'Array :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 218 "toml/Toml.hpeg" #-}
  {-# COLUMN 10 #-}Val
-{-# LINE 2677 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2639 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Array =
   PegRt.memo peg'memo'Array "Array"
@@ -2689,7 +2651,7 @@ peg'rule'Array =
           ; PegPrelude.pure ((
 {-# LINE 219 "toml/Toml.hpeg" #-}
  {-# COLUMN 40 #-} VArray (fromMaybe [] vs) 
-{-# LINE 2693 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2655 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3, peg'k4])
           }
       ]))
@@ -2697,7 +2659,7 @@ peg'rule'Array =
 peg'rule'Elements :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 221 "toml/Toml.hpeg" #-}
  {-# COLUMN 13 #-}[Val]
-{-# LINE 2701 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2663 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Elements =
   PegRt.memo peg'memo'Elements "Elements"
@@ -2710,7 +2672,7 @@ peg'rule'Elements =
 peg'rule'InlineTable :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 224 "toml/Toml.hpeg" #-}
  {-# COLUMN 16 #-}Val
-{-# LINE 2714 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2676 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'InlineTable =
   PegRt.memo peg'memo'InlineTable "InlineTable"
@@ -2726,7 +2688,7 @@ peg'rule'InlineTable =
           ; PegPrelude.pure ((
 {-# LINE 225 "toml/Toml.hpeg" #-}
  {-# COLUMN 52 #-} VInline (fromMaybe [] kvs) 
-{-# LINE 2730 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2692 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3, peg'k4])
           }
       ]))
@@ -2734,7 +2696,7 @@ peg'rule'InlineTable =
 peg'rule'InlineKeyVals :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 227 "toml/Toml.hpeg" #-}
  {-# COLUMN 18 #-}[(Key, Val)]
-{-# LINE 2738 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2700 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'InlineKeyVals =
   PegRt.memo peg'memo'InlineKeyVals "InlineKeyVals"
@@ -2747,7 +2709,7 @@ peg'rule'InlineKeyVals =
 peg'rule'InlineKeyVal :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 234 "toml/Toml.hpeg" #-}
  {-# COLUMN 17 #-}(Key, Val)
-{-# LINE 2751 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2713 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'InlineKeyVal =
   PegRt.memo peg'memo'InlineKeyVal "InlineKeyVal"
@@ -2762,7 +2724,7 @@ peg'rule'InlineKeyVal =
           ; PegPrelude.pure ((
 {-# LINE 235 "toml/Toml.hpeg" #-}
  {-# COLUMN 40 #-} (k, v) 
-{-# LINE 2766 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2728 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
           }
       ]))
@@ -2783,30 +2745,30 @@ peg'rule'Wcn =
 
 peg'rule'Ws :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'Ws =
-  PegRt.memo peg'memo'Ws "Ws"
+  PegRt.nomemo "Ws"
     (PegRt.token syntaxKindWs (PegRt.choice
-      [ do { (_, peg'k0) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'Ws'1) "Ws*1") (PegRt.plain (PegRt.cls [(' ', ' '), ('\t', '\t')] "[ \\t]"))
+      [ do { (_, peg'k0) <- (PegRt.many1S PegPrelude.. PegRt.iteration "Ws*1") (PegRt.plain (PegRt.cls [(' ', ' '), ('\t', '\t')] "[ \\t]"))
           ; PegPrelude.pure ((), peg'k0)
           }
       ]))
 
 peg'rule'Comment :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'Comment =
-  PegRt.memo peg'memo'Comment "Comment"
+  PegRt.nomemo "Comment"
     (PegRt.token syntaxKindComment (PegRt.choice
       [ do { (_, peg'k0) <- PegRt.plain (PegRt.lit "#" "'#'")
-          ; (_, peg'k1) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'Comment'1) "Comment*1") (PegRt.plain (PegRt.cls [('\t', '\t'), (' ', '~'), ('\128', '\55295'), ('\57344', '\1114111')] "[\\t\\u{20}-\\u{7E}\\u{80}-\\u{D7FF}\\u{E000}-\\u{10FFFF}]"))
+          ; (_, peg'k1) <- (PegRt.manyS PegPrelude.. PegRt.iteration "Comment*1") (PegRt.plain (PegRt.cls [('\t', '\t'), (' ', '~'), ('\128', '\55295'), ('\57344', '\1114111')] "[\\t\\u{20}-\\u{7E}\\u{80}-\\u{D7FF}\\u{E000}-\\u{10FFFF}]"))
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }
       ]))
 
 peg'rule'Newline :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'Newline =
-  PegRt.memo peg'memo'Newline "Newline"
+  PegRt.nomemo "Newline"
     (PegRt.token syntaxKindNewline (PegRt.choice
-      [ do { (_, peg'k0) <- PegRt.plain (PegRt.lit "\n" "'\\n'")
+      [ PegRt.commitWindow (do { (_, peg'k0) <- PegRt.plain (PegRt.lit "\n" "'\\n'")
           ; PegPrelude.pure ((), peg'k0)
-          }
+          })
       , do { (_, peg'k1) <- PegRt.plain (PegRt.lit "\r\n" "'\\r\\n'")
           ; PegPrelude.pure ((), peg'k1)
           }
@@ -2814,9 +2776,9 @@ peg'rule'Newline =
 
 peg'rule'MissingEq :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'MissingEq =
-  PegRt.memo peg'memo'MissingEq "MissingEq"
+  PegRt.nomemo "MissingEq"
     (PegRt.node syntaxKindMissingEq (PegRt.choice
-      [ do { (_, peg'k0) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'MissingEq'1) "MissingEq*1") (PegRt.plain (PegRt.cls [(' ', ' '), ('\t', '\t')] "[ \\t]"))
+      [ do { (_, peg'k0) <- (PegRt.manyS PegPrelude.. PegRt.iteration "MissingEq*1") (PegRt.plain (PegRt.cls [(' ', ' '), ('\t', '\t')] "[ \\t]"))
           ; PegPrelude.pure ((), peg'k0)
           }
       ]))
@@ -2824,7 +2786,7 @@ peg'rule'MissingEq =
 peg'rule'SkipValue :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 254 "toml/Toml.hpeg" #-}
  {-# COLUMN 14 #-}Val
-{-# LINE 2828 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2790 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'SkipValue =
   PegRt.memo peg'memo'SkipValue "SkipValue"
@@ -2836,7 +2798,7 @@ peg'rule'SkipValue =
           ; PegPrelude.pure ((
 {-# LINE 255 "toml/Toml.hpeg" #-}
  {-# COLUMN 32 #-} VInvalid 
-{-# LINE 2840 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2802 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2850,7 +2812,7 @@ peg'rule'SkipValue =
           ; PegPrelude.pure ((
 {-# LINE 256 "toml/Toml.hpeg" #-}
  {-# COLUMN 48 #-} VInvalid 
-{-# LINE 2854 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2816 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k2, peg'k5, peg'k6])
           }
       , do { peg'start <- PegRt.getOffset
@@ -2859,7 +2821,7 @@ peg'rule'SkipValue =
           ; PegPrelude.pure ((
 {-# LINE 257 "toml/Toml.hpeg" #-}
  {-# COLUMN 26 #-} VInvalid 
-{-# LINE 2863 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2825 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k7)
           }
       , do { peg'start <- PegRt.getOffset
@@ -2871,16 +2833,16 @@ peg'rule'SkipValue =
           ; PegPrelude.pure ((
 {-# LINE 258 "toml/Toml.hpeg" #-}
  {-# COLUMN 28 #-} VInvalid 
-{-# LINE 2875 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2837 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k10)
           }
       ]))
 
 peg'rule'SkipString :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'SkipString =
-  PegRt.memo peg'memo'SkipString "SkipString"
+  PegRt.nomemo "SkipString"
     (PegRt.node syntaxKindSkipString (PegRt.choice
-      [ do { (_, peg'k5) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'SkipString'1) "SkipString*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "\"\"\"" "'\"\"\"'"))
+      [ do { (_, peg'k5) <- (PegRt.manyS PegPrelude.. PegRt.iteration "SkipString*1") (PegRt.choice [do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit "\"\"\"" "'\"\"\"'"))
           ; (_, peg'k4) <- PegRt.choice [do { (_, peg'k1) <- PegRt.plain (PegRt.lit "\\" "'\\\\'")
           ; (_, peg'k2) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k1, peg'k2])
@@ -2898,7 +2860,7 @@ peg'rule'SkipBracket :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'SkipBracket =
   PegRt.memo peg'memo'SkipBracket "SkipBracket"
     (PegRt.node syntaxKindSkipBracket (PegRt.choice
-      [ do { (_, peg'k0) <- PegRt.plain (PegRt.lit "[" "'['")
+      [ PegRt.commitWindow (do { (_, peg'k0) <- PegRt.plain (PegRt.lit "[" "'['")
           ; (_, peg'k1) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'SkipBracket'1) "SkipBracket*1") (peg'rule'SkipInBracket)
           ; (_, peg'k4) <- PegRt.choice [do { (_, peg'k2) <- PegRt.plain (PegRt.lit "]" "']'")
           ; PegPrelude.pure ((), peg'k2)
@@ -2906,7 +2868,7 @@ peg'rule'SkipBracket =
           ; PegPrelude.pure ((), peg'k3)
           }]
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1, peg'k4])
-          }
+          })
       , do { (_, peg'k5) <- PegRt.plain (PegRt.lit "{" "'{'")
           ; (_, peg'k6) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'SkipBracket'2) "SkipBracket*2") (peg'rule'SkipInBracket)
           ; (_, peg'k9) <- PegRt.choice [do { (_, peg'k7) <- PegRt.plain (PegRt.lit "}" "'}'")
@@ -2974,7 +2936,7 @@ peg'rule'SkipInBracket =
 peg'rule'SkipHeader :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 273 "toml/Toml.hpeg" #-}
  {-# COLUMN 15 #-}Key
-{-# LINE 2978 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2940 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'SkipHeader =
   PegRt.memo peg'memo'SkipHeader "SkipHeader"
@@ -2988,7 +2950,7 @@ peg'rule'SkipHeader =
           ; PegPrelude.pure ((
 {-# LINE 274 "toml/Toml.hpeg" #-}
  {-# COLUMN 30 #-} [] 
-{-# LINE 2992 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2954 "toml/Conformance/Toml/Parser.hs" #-}
     ), peg'k2)
           }
       ]))
@@ -3008,7 +2970,7 @@ peg'rule'SkipLine =
 peg'rule'Items'0 :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 231 "toml/Toml.hpeg" #-}
  {-# COLUMN 18 #-}[(Val)]
-{-# LINE 3012 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2974 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Items'0 =
   PegRt.memo peg'memo'Items'0 "Items'0"
@@ -3032,7 +2994,7 @@ peg'rule'Items'0 =
           ; PegPrelude.pure ((
 {-# LINE 232 "toml/Toml.hpeg" #-}
  {-# COLUMN 53 #-} x : xs 
-{-# LINE 3036 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 2998 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k7, peg'k10])
           }
       ])
@@ -3040,7 +3002,7 @@ peg'rule'Items'0 =
 peg'rule'Items'1 :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 231 "toml/Toml.hpeg" #-}
  {-# COLUMN 18 #-}[((Key, Val))]
-{-# LINE 3044 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 3006 "toml/Conformance/Toml/Parser.hs" #-}
     ), [PegRt.Child])
 peg'rule'Items'1 =
   PegRt.memo peg'memo'Items'1 "Items'1"
@@ -3064,7 +3026,7 @@ peg'rule'Items'1 =
           ; PegPrelude.pure ((
 {-# LINE 232 "toml/Toml.hpeg" #-}
  {-# COLUMN 53 #-} x : xs 
-{-# LINE 3068 "toml/Conformance/Toml/Parser.hs" #-}
+{-# LINE 3030 "toml/Conformance/Toml/Parser.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k7, peg'k10])
           }
       ])

@@ -1796,374 +1796,371 @@ data Peg'Store peg's = Peg'Store
  {-# COLUMN 18 #-}Int
 {-# LINE 1798 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
-  , peg'memo'Newline :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'EOL :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'BlankRest :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'rep'BlankRest'1 :: PegRt.RepTable peg's
   , peg'memo'LineRest1 :: PegRt.Table peg's ((
 {-# LINE 179 "commonmark/Block.hpeg" #-}
  {-# COLUMN 14 #-}Text
-{-# LINE 1807 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1806 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'rep'LineRest1'1 :: PegRt.RepTable peg's
   , peg'memo'LineNL :: PegRt.Table peg's ((
 {-# LINE 183 "commonmark/Block.hpeg" #-}
  {-# COLUMN 11 #-}Text
-{-# LINE 1813 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1812 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'rep'LineNL'1 :: PegRt.RepTable peg's
   , peg'rep'LineNL'2 :: PegRt.RepTable peg's
   , peg'memo'BlankLine :: PegRt.Table peg's ((
 {-# LINE 187 "commonmark/Block.hpeg" #-}
  {-# COLUMN 14 #-}Block
-{-# LINE 1820 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1819 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'rep'BlankLine'1 :: PegRt.RepTable peg's
   , peg'rep'BlankLine'2 :: PegRt.RepTable peg's
   , peg'memo'IndentedCode :: PegRt.ArgTable peg's ((
 {-# LINE 192 "commonmark/Block.hpeg" #-}
  {-# COLUMN 20 #-}[Container]
-{-# LINE 1827 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1826 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 192 "commonmark/Block.hpeg" #-}
  {-# COLUMN 38 #-}Int
-{-# LINE 1831 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1830 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )) ((
 {-# LINE 192 "commonmark/Block.hpeg" #-}
  {-# COLUMN 46 #-}Block
-{-# LINE 1835 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1834 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'rep'IndentedCode'1 :: PegRt.RepArgTable peg's ((
 {-# LINE 192 "commonmark/Block.hpeg" #-}
  {-# COLUMN 20 #-}[Container]
-{-# LINE 1840 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1839 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 192 "commonmark/Block.hpeg" #-}
  {-# COLUMN 38 #-}Int
-{-# LINE 1844 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1843 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
   , peg'memo'CodeLine :: PegRt.ArgTable peg's (
 {-# LINE 195 "commonmark/Block.hpeg" #-}
  {-# COLUMN 15 #-}Int
-{-# LINE 1849 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1848 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) ((
 {-# LINE 195 "commonmark/Block.hpeg" #-}
  {-# COLUMN 23 #-}Text
-{-# LINE 1853 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1852 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'rep'CodeLine'1 :: PegRt.RepArgTable peg's (
 {-# LINE 195 "commonmark/Block.hpeg" #-}
  {-# COLUMN 15 #-}Int
-{-# LINE 1858 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1857 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'memo'CodeMore :: PegRt.ArgTable peg's (
 {-# LINE 198 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}[Container]
-{-# LINE 1863 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1862 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) ((
 {-# LINE 198 "commonmark/Block.hpeg" #-}
  {-# COLUMN 32 #-}[Text]
-{-# LINE 1867 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1866 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'rep'CodeMore'1 :: PegRt.RepArgTable peg's (
 {-# LINE 198 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}[Container]
-{-# LINE 1872 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1871 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'memo'CodeBlank :: PegRt.ArgTable peg's (
 {-# LINE 201 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}[Container]
-{-# LINE 1877 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1876 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) ((
 {-# LINE 201 "commonmark/Block.hpeg" #-}
  {-# COLUMN 33 #-}Text
-{-# LINE 1881 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1880 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'memo'BlankIn :: PegRt.ArgTable peg's (
 {-# LINE 204 "commonmark/Block.hpeg" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 1886 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1885 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) ((
 {-# LINE 204 "commonmark/Block.hpeg" #-}
  {-# COLUMN 22 #-}Text
-{-# LINE 1890 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1889 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'rep'BlankIn'1 :: PegRt.RepArgTable peg's (
 {-# LINE 204 "commonmark/Block.hpeg" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 1895 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1894 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'rep'BlankIn'2 :: PegRt.RepArgTable peg's (
 {-# LINE 204 "commonmark/Block.hpeg" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 1900 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1899 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'memo'FenceOpen :: PegRt.ArgTable peg's (
 {-# LINE 209 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}Int
-{-# LINE 1905 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1904 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) ((
 {-# LINE 209 "commonmark/Block.hpeg" #-}
  {-# COLUMN 24 #-}(FenceInfo, Text)
-{-# LINE 1909 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1908 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'rep'FenceOpen'1 :: PegRt.RepArgTable peg's (
 {-# LINE 209 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}Int
-{-# LINE 1914 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1913 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'rep'FenceOpen'2 :: PegRt.RepArgTable peg's (
 {-# LINE 209 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}Int
-{-# LINE 1919 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1918 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'rep'FenceOpen'3 :: PegRt.RepArgTable peg's (
 {-# LINE 209 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}Int
-{-# LINE 1924 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1923 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'rep'FenceOpen'4 :: PegRt.RepArgTable peg's (
 {-# LINE 209 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}Int
-{-# LINE 1929 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1928 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'memo'FencedCode :: PegRt.ArgTable peg's ((
 {-# LINE 212 "commonmark/Block.hpeg" #-}
  {-# COLUMN 18 #-}[Container]
-{-# LINE 1934 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1933 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 212 "commonmark/Block.hpeg" #-}
  {-# COLUMN 36 #-}Int
-{-# LINE 1938 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1937 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )) ((
 {-# LINE 212 "commonmark/Block.hpeg" #-}
  {-# COLUMN 44 #-}Block
-{-# LINE 1942 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1941 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'memo'FenceLines :: PegRt.ArgTable peg's ((
 {-# LINE 215 "commonmark/Block.hpeg" #-}
  {-# COLUMN 18 #-}[Container]
-{-# LINE 1947 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1946 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 215 "commonmark/Block.hpeg" #-}
  {-# COLUMN 37 #-}FenceInfo
-{-# LINE 1951 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1950 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )) ((
 {-# LINE 215 "commonmark/Block.hpeg" #-}
  {-# COLUMN 51 #-}[Text]
-{-# LINE 1955 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1954 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'memo'ClosingFence :: PegRt.ArgTable peg's ((
 {-# LINE 220 "commonmark/Block.hpeg" #-}
  {-# COLUMN 20 #-}FenceInfo
-{-# LINE 1960 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1959 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 220 "commonmark/Block.hpeg" #-}
  {-# COLUMN 36 #-}Int
-{-# LINE 1964 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1963 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )) ((
 {-# LINE 220 "commonmark/Block.hpeg" #-}
  {-# COLUMN 44 #-}()
-{-# LINE 1968 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1967 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'rep'ClosingFence'1 :: PegRt.RepArgTable peg's ((
 {-# LINE 220 "commonmark/Block.hpeg" #-}
  {-# COLUMN 20 #-}FenceInfo
-{-# LINE 1973 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1972 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 220 "commonmark/Block.hpeg" #-}
  {-# COLUMN 36 #-}Int
-{-# LINE 1977 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1976 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
   , peg'rep'ClosingFence'2 :: PegRt.RepArgTable peg's ((
 {-# LINE 220 "commonmark/Block.hpeg" #-}
  {-# COLUMN 20 #-}FenceInfo
-{-# LINE 1982 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1981 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 220 "commonmark/Block.hpeg" #-}
  {-# COLUMN 36 #-}Int
-{-# LINE 1986 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1985 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
   , peg'rep'ClosingFence'3 :: PegRt.RepArgTable peg's ((
 {-# LINE 220 "commonmark/Block.hpeg" #-}
  {-# COLUMN 20 #-}FenceInfo
-{-# LINE 1991 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1990 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 220 "commonmark/Block.hpeg" #-}
  {-# COLUMN 36 #-}Int
-{-# LINE 1995 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1994 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
   , peg'memo'FenceContent :: PegRt.ArgTable peg's ((
 {-# LINE 223 "commonmark/Block.hpeg" #-}
  {-# COLUMN 20 #-}FenceInfo
-{-# LINE 2000 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 1999 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 223 "commonmark/Block.hpeg" #-}
  {-# COLUMN 36 #-}Int
-{-# LINE 2004 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2003 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )) ((
 {-# LINE 223 "commonmark/Block.hpeg" #-}
  {-# COLUMN 44 #-}Text
-{-# LINE 2008 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2007 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'rep'FenceContent'1 :: PegRt.RepArgTable peg's ((
 {-# LINE 223 "commonmark/Block.hpeg" #-}
  {-# COLUMN 20 #-}FenceInfo
-{-# LINE 2013 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2012 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 223 "commonmark/Block.hpeg" #-}
  {-# COLUMN 36 #-}Int
-{-# LINE 2017 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2016 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
   , peg'memo'StripUpTo :: PegRt.ArgTable peg's (
 {-# LINE 227 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}Int
-{-# LINE 2022 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2021 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) ((
 {-# LINE 227 "commonmark/Block.hpeg" #-}
  {-# COLUMN 24 #-}()
-{-# LINE 2026 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2025 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'memo'ThematicBreak :: PegRt.ArgTable peg's (
 {-# LINE 233 "commonmark/Block.hpeg" #-}
  {-# COLUMN 20 #-}Int
-{-# LINE 2031 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2030 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) ((
 {-# LINE 233 "commonmark/Block.hpeg" #-}
  {-# COLUMN 28 #-}Block
-{-# LINE 2035 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2034 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'rep'ThematicBreak'1 :: PegRt.RepArgTable peg's (
 {-# LINE 233 "commonmark/Block.hpeg" #-}
  {-# COLUMN 20 #-}Int
-{-# LINE 2040 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2039 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'rep'ThematicBreak'2 :: PegRt.RepArgTable peg's (
 {-# LINE 233 "commonmark/Block.hpeg" #-}
  {-# COLUMN 20 #-}Int
-{-# LINE 2045 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2044 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'rep'ThematicBreak'3 :: PegRt.RepArgTable peg's (
 {-# LINE 233 "commonmark/Block.hpeg" #-}
  {-# COLUMN 20 #-}Int
-{-# LINE 2050 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2049 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'rep'ThematicBreak'4 :: PegRt.RepArgTable peg's (
 {-# LINE 233 "commonmark/Block.hpeg" #-}
  {-# COLUMN 20 #-}Int
-{-# LINE 2055 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2054 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'rep'ThematicBreak'5 :: PegRt.RepArgTable peg's (
 {-# LINE 233 "commonmark/Block.hpeg" #-}
  {-# COLUMN 20 #-}Int
-{-# LINE 2060 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2059 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'rep'ThematicBreak'6 :: PegRt.RepArgTable peg's (
 {-# LINE 233 "commonmark/Block.hpeg" #-}
  {-# COLUMN 20 #-}Int
-{-# LINE 2065 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2064 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'memo'AtxHeading :: PegRt.ArgTable peg's (
 {-# LINE 238 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}Int
-{-# LINE 2070 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2069 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) ((
 {-# LINE 238 "commonmark/Block.hpeg" #-}
  {-# COLUMN 25 #-}Block
-{-# LINE 2074 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2073 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'rep'AtxHeading'1 :: PegRt.RepArgTable peg's (
 {-# LINE 238 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}Int
-{-# LINE 2079 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2078 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'rep'AtxHeading'2 :: PegRt.RepArgTable peg's (
 {-# LINE 238 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}Int
-{-# LINE 2084 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2083 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'rep'AtxHeading'3 :: PegRt.RepArgTable peg's (
 {-# LINE 238 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}Int
-{-# LINE 2089 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2088 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'memo'HtmlBlock :: PegRt.ArgTable peg's ((
 {-# LINE 242 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}[Container]
-{-# LINE 2094 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2093 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 242 "commonmark/Block.hpeg" #-}
  {-# COLUMN 35 #-}Int
-{-# LINE 2098 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2097 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )) ((
 {-# LINE 242 "commonmark/Block.hpeg" #-}
  {-# COLUMN 43 #-}Block
-{-# LINE 2102 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2101 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'memo'HtmlStart1 :: PegRt.ArgTable peg's (
 {-# LINE 251 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}Int
-{-# LINE 2107 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2106 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) ((
 {-# LINE 251 "commonmark/Block.hpeg" #-}
  {-# COLUMN 25 #-}()
-{-# LINE 2111 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2110 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'rep'HtmlStart1'1 :: PegRt.RepArgTable peg's (
 {-# LINE 251 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}Int
-{-# LINE 2116 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2115 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'memo'HtmlStart6 :: PegRt.ArgTable peg's (
 {-# LINE 254 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}Int
-{-# LINE 2121 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2120 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) ((
 {-# LINE 254 "commonmark/Block.hpeg" #-}
  {-# COLUMN 25 #-}()
-{-# LINE 2125 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2124 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'rep'HtmlStart6'1 :: PegRt.RepArgTable peg's (
 {-# LINE 254 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}Int
-{-# LINE 2130 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2129 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'memo'HtmlStart7 :: PegRt.ArgTable peg's (
 {-# LINE 257 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}Int
-{-# LINE 2135 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2134 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) ((
 {-# LINE 257 "commonmark/Block.hpeg" #-}
  {-# COLUMN 25 #-}()
-{-# LINE 2139 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2138 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'rep'HtmlStart7'1 :: PegRt.RepArgTable peg's (
 {-# LINE 257 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}Int
-{-# LINE 2144 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2143 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'rep'HtmlStart7'2 :: PegRt.RepArgTable peg's (
 {-# LINE 257 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}Int
-{-# LINE 2149 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2148 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'rep'HtmlStart7'3 :: PegRt.RepArgTable peg's (
 {-# LINE 257 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}Int
-{-# LINE 2154 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2153 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'rep'HtmlStart7'4 :: PegRt.RepArgTable peg's (
 {-# LINE 257 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}Int
-{-# LINE 2159 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2158 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'rep'HtmlStart7'5 :: PegRt.RepArgTable peg's (
 {-# LINE 257 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}Int
-{-# LINE 2164 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2163 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
-  , peg'memo'TagName :: PegRt.Table peg's ((()), [PegRt.Child])
-  , peg'rep'TagName'1 :: PegRt.RepTable peg's
   , peg'memo'Attr :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'rep'Attr'1 :: PegRt.RepTable peg's
   , peg'rep'Attr'2 :: PegRt.RepTable peg's
@@ -2180,249 +2177,247 @@ data Peg'Store peg's = Peg'Store
   , peg'memo'HtmlEndLines :: PegRt.ArgTable peg's ((
 {-# LINE 269 "commonmark/Block.hpeg" #-}
  {-# COLUMN 20 #-}[Container]
-{-# LINE 2184 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2181 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 269 "commonmark/Block.hpeg" #-}
  {-# COLUMN 38 #-}Int
-{-# LINE 2188 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2185 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 269 "commonmark/Block.hpeg" #-}
  {-# COLUMN 49 #-}[Text]
-{-# LINE 2192 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2189 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )) ((
 {-# LINE 269 "commonmark/Block.hpeg" #-}
  {-# COLUMN 60 #-}[Text]
-{-# LINE 2196 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2193 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'memo'HtmlEndMore :: PegRt.ArgTable peg's ((
 {-# LINE 273 "commonmark/Block.hpeg" #-}
  {-# COLUMN 19 #-}[Container]
-{-# LINE 2201 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2198 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 273 "commonmark/Block.hpeg" #-}
  {-# COLUMN 38 #-}[Text]
-{-# LINE 2205 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2202 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )) ((
 {-# LINE 273 "commonmark/Block.hpeg" #-}
  {-# COLUMN 49 #-}[Text]
-{-# LINE 2209 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2206 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'memo'HtmlBlankLines :: PegRt.ArgTable peg's ((
 {-# LINE 278 "commonmark/Block.hpeg" #-}
  {-# COLUMN 22 #-}[Container]
-{-# LINE 2214 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2211 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 278 "commonmark/Block.hpeg" #-}
  {-# COLUMN 40 #-}Int
-{-# LINE 2218 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2215 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )) ((
 {-# LINE 278 "commonmark/Block.hpeg" #-}
  {-# COLUMN 48 #-}[Text]
-{-# LINE 2222 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2219 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'memo'HtmlBlankMore :: PegRt.ArgTable peg's (
 {-# LINE 281 "commonmark/Block.hpeg" #-}
  {-# COLUMN 21 #-}[Container]
-{-# LINE 2227 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2224 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) ((
 {-# LINE 281 "commonmark/Block.hpeg" #-}
  {-# COLUMN 37 #-}[Text]
-{-# LINE 2231 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2228 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'memo'BlockQuoteB :: PegRt.ArgTable peg's ((
 {-# LINE 286 "commonmark/Block.hpeg" #-}
  {-# COLUMN 19 #-}[Container]
-{-# LINE 2236 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2233 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 286 "commonmark/Block.hpeg" #-}
  {-# COLUMN 37 #-}Int
-{-# LINE 2240 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2237 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )) ((
 {-# LINE 286 "commonmark/Block.hpeg" #-}
  {-# COLUMN 45 #-}Block
-{-# LINE 2244 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2241 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'memo'QuoteBody :: PegRt.ArgTable peg's ((
 {-# LINE 289 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}[Container]
-{-# LINE 2249 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2246 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 289 "commonmark/Block.hpeg" #-}
  {-# COLUMN 35 #-}Int
-{-# LINE 2253 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2250 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )) ((
 {-# LINE 289 "commonmark/Block.hpeg" #-}
  {-# COLUMN 43 #-}[Block]
-{-# LINE 2257 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2254 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'memo'ListItemB :: PegRt.ArgTable peg's ((
 {-# LINE 293 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}[Container]
-{-# LINE 2262 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2259 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 293 "commonmark/Block.hpeg" #-}
  {-# COLUMN 35 #-}Int
-{-# LINE 2266 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2263 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )) ((
 {-# LINE 293 "commonmark/Block.hpeg" #-}
  {-# COLUMN 43 #-}Block
-{-# LINE 2270 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2267 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'memo'Marker :: PegRt.Table peg's ((
 {-# LINE 296 "commonmark/Block.hpeg" #-}
  {-# COLUMN 11 #-}ListType
-{-# LINE 2275 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2272 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'rep'Marker'1 :: PegRt.RepTable peg's
   , peg'memo'ItemBody :: PegRt.ArgTable peg's ((
 {-# LINE 301 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}[Container]
-{-# LINE 2281 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2278 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 301 "commonmark/Block.hpeg" #-}
  {-# COLUMN 34 #-}Int
-{-# LINE 2285 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2282 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 301 "commonmark/Block.hpeg" #-}
  {-# COLUMN 44 #-}Int
-{-# LINE 2289 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2286 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )) ((
 {-# LINE 301 "commonmark/Block.hpeg" #-}
  {-# COLUMN 52 #-}[Block]
-{-# LINE 2293 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2290 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'rep'ItemBody'1 :: PegRt.RepArgTable peg's ((
 {-# LINE 301 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}[Container]
-{-# LINE 2298 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2295 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 301 "commonmark/Block.hpeg" #-}
  {-# COLUMN 34 #-}Int
-{-# LINE 2302 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2299 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 301 "commonmark/Block.hpeg" #-}
  {-# COLUMN 44 #-}Int
-{-# LINE 2306 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2303 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
   , peg'rep'ItemBody'2 :: PegRt.RepArgTable peg's ((
 {-# LINE 301 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}[Container]
-{-# LINE 2311 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2308 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 301 "commonmark/Block.hpeg" #-}
  {-# COLUMN 34 #-}Int
-{-# LINE 2315 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2312 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 301 "commonmark/Block.hpeg" #-}
  {-# COLUMN 44 #-}Int
-{-# LINE 2319 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2316 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
   , peg'rep'ItemBody'3 :: PegRt.RepArgTable peg's ((
 {-# LINE 301 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}[Container]
-{-# LINE 2324 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2321 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 301 "commonmark/Block.hpeg" #-}
  {-# COLUMN 34 #-}Int
-{-# LINE 2328 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2325 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 301 "commonmark/Block.hpeg" #-}
  {-# COLUMN 44 #-}Int
-{-# LINE 2332 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2329 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
   , peg'memo'ItemContent :: PegRt.ArgTable peg's ((
 {-# LINE 308 "commonmark/Block.hpeg" #-}
  {-# COLUMN 19 #-}[Container]
-{-# LINE 2337 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2334 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 308 "commonmark/Block.hpeg" #-}
  {-# COLUMN 37 #-}Int
-{-# LINE 2341 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2338 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 308 "commonmark/Block.hpeg" #-}
  {-# COLUMN 47 #-}Int
-{-# LINE 2345 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2342 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )) ((
 {-# LINE 308 "commonmark/Block.hpeg" #-}
  {-# COLUMN 55 #-}[Block]
-{-# LINE 2349 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2346 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'memo'EmptyStart :: PegRt.ArgTable peg's (
 {-# LINE 312 "commonmark/Block.hpeg" #-}
  {-# COLUMN 18 #-}[Container]
-{-# LINE 2354 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2351 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) ((
 {-# LINE 312 "commonmark/Block.hpeg" #-}
  {-# COLUMN 34 #-}[Block]
-{-# LINE 2358 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2355 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'memo'RefDef :: PegRt.ArgTable peg's ((
 {-# LINE 317 "commonmark/Block.hpeg" #-}
  {-# COLUMN 14 #-}[Container]
-{-# LINE 2363 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2360 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 317 "commonmark/Block.hpeg" #-}
  {-# COLUMN 32 #-}Int
-{-# LINE 2367 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2364 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )) ((
 {-# LINE 317 "commonmark/Block.hpeg" #-}
  {-# COLUMN 40 #-}Block
-{-# LINE 2371 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2368 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
-  , peg'memo'LabelBody :: PegRt.Table peg's ((()), [PegRt.Child])
-  , peg'rep'LabelBody'1 :: PegRt.RepTable peg's
   , peg'memo'DefWs :: PegRt.ArgTable peg's (
 {-# LINE 322 "commonmark/Block.hpeg" #-}
  {-# COLUMN 13 #-}[Container]
-{-# LINE 2378 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2373 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) ((
 {-# LINE 322 "commonmark/Block.hpeg" #-}
  {-# COLUMN 29 #-}()
-{-# LINE 2382 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2377 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'rep'DefWs'1 :: PegRt.RepArgTable peg's (
 {-# LINE 322 "commonmark/Block.hpeg" #-}
  {-# COLUMN 13 #-}[Container]
-{-# LINE 2387 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2382 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'rep'DefWs'2 :: PegRt.RepArgTable peg's (
 {-# LINE 322 "commonmark/Block.hpeg" #-}
  {-# COLUMN 13 #-}[Container]
-{-# LINE 2392 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2387 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'rep'DefWs'3 :: PegRt.RepArgTable peg's (
 {-# LINE 322 "commonmark/Block.hpeg" #-}
  {-# COLUMN 13 #-}[Container]
-{-# LINE 2397 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2392 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'memo'DefWs1 :: PegRt.ArgTable peg's (
 {-# LINE 326 "commonmark/Block.hpeg" #-}
  {-# COLUMN 14 #-}[Container]
-{-# LINE 2402 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2397 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) ((
 {-# LINE 326 "commonmark/Block.hpeg" #-}
  {-# COLUMN 30 #-}()
-{-# LINE 2406 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2401 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'rep'DefWs1'1 :: PegRt.RepArgTable peg's (
 {-# LINE 326 "commonmark/Block.hpeg" #-}
  {-# COLUMN 14 #-}[Container]
-{-# LINE 2411 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2406 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'rep'DefWs1'2 :: PegRt.RepArgTable peg's (
 {-# LINE 326 "commonmark/Block.hpeg" #-}
  {-# COLUMN 14 #-}[Container]
-{-# LINE 2416 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2411 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'rep'DefWs1'3 :: PegRt.RepArgTable peg's (
 {-# LINE 326 "commonmark/Block.hpeg" #-}
  {-# COLUMN 14 #-}[Container]
-{-# LINE 2421 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2416 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'memo'Dest :: PegRt.Table peg's ((
 {-# LINE 330 "commonmark/Block.hpeg" #-}
  {-# COLUMN 9 #-}Text
-{-# LINE 2426 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2421 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'rep'Dest'1 :: PegRt.RepTable peg's
   , peg'memo'DestRaw :: PegRt.Table peg's ((()), [PegRt.Child])
@@ -2430,196 +2425,196 @@ data Peg'Store peg's = Peg'Store
   , peg'memo'DefTitle :: PegRt.ArgTable peg's (
 {-# LINE 336 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}[Container]
-{-# LINE 2434 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2429 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) ((
 {-# LINE 336 "commonmark/Block.hpeg" #-}
  {-# COLUMN 32 #-}Maybe Text
-{-# LINE 2438 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2433 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'rep'DefTitle'1 :: PegRt.RepArgTable peg's (
 {-# LINE 336 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}[Container]
-{-# LINE 2443 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2438 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'rep'DefTitle'2 :: PegRt.RepArgTable peg's (
 {-# LINE 336 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}[Container]
-{-# LINE 2448 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2443 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'memo'Title :: PegRt.ArgTable peg's (
 {-# LINE 340 "commonmark/Block.hpeg" #-}
  {-# COLUMN 13 #-}[Container]
-{-# LINE 2453 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2448 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) ((
 {-# LINE 340 "commonmark/Block.hpeg" #-}
  {-# COLUMN 29 #-}Text
-{-# LINE 2457 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2452 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'rep'Title'1 :: PegRt.RepArgTable peg's (
 {-# LINE 340 "commonmark/Block.hpeg" #-}
  {-# COLUMN 13 #-}[Container]
-{-# LINE 2462 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2457 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'rep'Title'2 :: PegRt.RepArgTable peg's (
 {-# LINE 340 "commonmark/Block.hpeg" #-}
  {-# COLUMN 13 #-}[Container]
-{-# LINE 2467 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2462 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'rep'Title'3 :: PegRt.RepArgTable peg's (
 {-# LINE 340 "commonmark/Block.hpeg" #-}
  {-# COLUMN 13 #-}[Container]
-{-# LINE 2472 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2467 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'memo'TitleChar :: PegRt.ArgTable peg's ((
 {-# LINE 345 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}[Container]
-{-# LINE 2477 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2472 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 345 "commonmark/Block.hpeg" #-}
  {-# COLUMN 35 #-}Char
-{-# LINE 2481 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2476 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )) ((
 {-# LINE 345 "commonmark/Block.hpeg" #-}
  {-# COLUMN 44 #-}Text
-{-# LINE 2485 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2480 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'memo'ParagraphB :: PegRt.ArgTable peg's ((
 {-# LINE 351 "commonmark/Block.hpeg" #-}
  {-# COLUMN 18 #-}[Container]
-{-# LINE 2490 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2485 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 351 "commonmark/Block.hpeg" #-}
  {-# COLUMN 36 #-}Int
-{-# LINE 2494 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2489 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )) ((
 {-# LINE 351 "commonmark/Block.hpeg" #-}
  {-# COLUMN 44 #-}Block
-{-# LINE 2498 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2493 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'rep'ParagraphB'1 :: PegRt.RepArgTable peg's ((
 {-# LINE 351 "commonmark/Block.hpeg" #-}
  {-# COLUMN 18 #-}[Container]
-{-# LINE 2503 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2498 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 351 "commonmark/Block.hpeg" #-}
  {-# COLUMN 36 #-}Int
-{-# LINE 2507 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2502 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
   , peg'rep'ParagraphB'2 :: PegRt.RepArgTable peg's ((
 {-# LINE 351 "commonmark/Block.hpeg" #-}
  {-# COLUMN 18 #-}[Container]
-{-# LINE 2512 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2507 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), (
 {-# LINE 351 "commonmark/Block.hpeg" #-}
  {-# COLUMN 36 #-}Int
-{-# LINE 2516 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2511 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
   , peg'memo'ParaLine :: PegRt.Table peg's ((
 {-# LINE 355 "commonmark/Block.hpeg" #-}
  {-# COLUMN 13 #-}Text
-{-# LINE 2521 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2516 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'rep'ParaLine'1 :: PegRt.RepTable peg's
   , peg'memo'ParaCont :: PegRt.ArgTable peg's (
 {-# LINE 358 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}[Container]
-{-# LINE 2527 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2522 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) ((
 {-# LINE 358 "commonmark/Block.hpeg" #-}
  {-# COLUMN 32 #-}Text
-{-# LINE 2531 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2526 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'rep'ParaCont'1 :: PegRt.RepArgTable peg's (
 {-# LINE 358 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}[Container]
-{-# LINE 2536 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2531 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'rep'ParaCont'2 :: PegRt.RepArgTable peg's (
 {-# LINE 358 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}[Container]
-{-# LINE 2541 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2536 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'memo'SetextUnder :: PegRt.ArgTable peg's (
 {-# LINE 362 "commonmark/Block.hpeg" #-}
  {-# COLUMN 19 #-}[Container]
-{-# LINE 2546 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2541 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) ((
 {-# LINE 362 "commonmark/Block.hpeg" #-}
  {-# COLUMN 35 #-}Int
-{-# LINE 2550 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2545 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'memo'SetextLine :: PegRt.ArgTable peg's (
 {-# LINE 365 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}Int
-{-# LINE 2555 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2550 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) ((
 {-# LINE 365 "commonmark/Block.hpeg" #-}
  {-# COLUMN 25 #-}Int
-{-# LINE 2559 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2554 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'rep'SetextLine'1 :: PegRt.RepArgTable peg's (
 {-# LINE 365 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}Int
-{-# LINE 2564 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2559 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'rep'SetextLine'2 :: PegRt.RepArgTable peg's (
 {-# LINE 365 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}Int
-{-# LINE 2569 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2564 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'rep'SetextLine'3 :: PegRt.RepArgTable peg's (
 {-# LINE 365 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}Int
-{-# LINE 2574 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2569 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'rep'SetextLine'4 :: PegRt.RepArgTable peg's (
 {-# LINE 365 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}Int
-{-# LINE 2579 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2574 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'memo'AnyStart :: PegRt.ArgTable peg's (
 {-# LINE 371 "commonmark/Block.hpeg" #-}
  {-# COLUMN 15 #-}Int
-{-# LINE 2584 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2579 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) ((
 {-# LINE 371 "commonmark/Block.hpeg" #-}
  {-# COLUMN 23 #-}()
-{-# LINE 2588 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2583 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'rep'AnyStart'1 :: PegRt.RepArgTable peg's (
 {-# LINE 371 "commonmark/Block.hpeg" #-}
  {-# COLUMN 15 #-}Int
-{-# LINE 2593 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2588 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'memo'Interrupt :: PegRt.ArgTable peg's (
 {-# LINE 378 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}Int
-{-# LINE 2598 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2593 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) ((
 {-# LINE 378 "commonmark/Block.hpeg" #-}
  {-# COLUMN 24 #-}()
-{-# LINE 2602 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2597 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
   , peg'rep'Interrupt'1 :: PegRt.RepArgTable peg's (
 {-# LINE 378 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}Int
-{-# LINE 2607 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2602 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   , peg'rep'Interrupt'2 :: PegRt.RepArgTable peg's (
 {-# LINE 378 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}Int
-{-# LINE 2612 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2607 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable
 
 peg'rule'Document :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 108 "commonmark/Block.hpeg" #-}
  {-# COLUMN 13 #-}[Block]
-{-# LINE 2623 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2618 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'Document =
   PegRt.memo peg'memo'Document "Document"
@@ -2628,18 +2623,18 @@ peg'rule'Document =
           ; (bs, peg'k0) <- PegRt.label "bs" (PegRt.withCol (\_col -> peg'rule'Blocks (
 {-# LINE 109 "commonmark/Block.hpeg" #-}
  {-# COLUMN 23 #-}[]
-{-# LINE 2632 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2627 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 109 "commonmark/Block.hpeg" #-}
  {-# COLUMN 27 #-}0
-{-# LINE 2636 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2631 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch bs
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 109 "commonmark/Block.hpeg" #-}
  {-# COLUMN 31 #-} bs 
-{-# LINE 2643 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2638 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), peg'k0)
           }
       , do { peg'start <- PegRt.getOffset
@@ -2648,7 +2643,7 @@ peg'rule'Document =
           ; PegPrelude.pure ((
 {-# LINE 110 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-} [] 
-{-# LINE 2652 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2647 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), peg'k1)
           }
       ]))
@@ -2656,15 +2651,15 @@ peg'rule'Document =
 peg'rule'Blocks :: (
 {-# LINE 113 "commonmark/Block.hpeg" #-}
  {-# COLUMN 14 #-}[Container]
-{-# LINE 2660 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2655 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> (
 {-# LINE 113 "commonmark/Block.hpeg" #-}
  {-# COLUMN 32 #-}Int
-{-# LINE 2664 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2659 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 113 "commonmark/Block.hpeg" #-}
  {-# COLUMN 40 #-}[Block]
-{-# LINE 2668 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2663 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'Blocks cs b =
   let peg'key = (cs, b) in
@@ -2674,24 +2669,24 @@ peg'rule'Blocks cs b =
           ; (x, peg'k0) <- PegRt.label "x" (PegRt.withCol (\_col -> peg'rule'Block (
 {-# LINE 114 "commonmark/Block.hpeg" #-}
  {-# COLUMN 19 #-}cs
-{-# LINE 2678 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2673 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 114 "commonmark/Block.hpeg" #-}
  {-# COLUMN 23 #-}b
-{-# LINE 2682 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2677 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch x
           ; (xs, peg'k1) <- PegRt.label "xs" ((PegRt.manyMemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'Blocks'1) "Blocks*1") (PegRt.withCol (\_col -> peg'rule'MoreBlock (
 {-# LINE 114 "commonmark/Block.hpeg" #-}
  {-# COLUMN 39 #-}cs
-{-# LINE 2688 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2683 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))))
           ; PegRt.touch xs
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 114 "commonmark/Block.hpeg" #-}
  {-# COLUMN 45 #-} x : xs 
-{-# LINE 2695 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2690 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       ]))
@@ -2699,11 +2694,11 @@ peg'rule'Blocks cs b =
 peg'rule'MoreBlock :: (
 {-# LINE 116 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}[Container]
-{-# LINE 2703 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2698 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 116 "commonmark/Block.hpeg" #-}
  {-# COLUMN 33 #-}Block
-{-# LINE 2707 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2702 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'MoreBlock cs =
   PegRt.memoArg peg'memo'MoreBlock "MoreBlock" cs
@@ -2713,28 +2708,28 @@ peg'rule'MoreBlock cs =
           ; (p, peg'k1) <- PegRt.label "p" (PegRt.withCol (\_col -> peg'rule'Prefix (
 {-# LINE 117 "commonmark/Block.hpeg" #-}
  {-# COLUMN 26 #-}cs
-{-# LINE 2717 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2712 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 117 "commonmark/Block.hpeg" #-}
  {-# COLUMN 30 #-}_col
-{-# LINE 2721 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2716 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch p
           ; (x, peg'k2) <- PegRt.label "x" (PegRt.withCol (\_col -> peg'rule'Block (
 {-# LINE 117 "commonmark/Block.hpeg" #-}
  {-# COLUMN 44 #-}cs
-{-# LINE 2727 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2722 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 117 "commonmark/Block.hpeg" #-}
  {-# COLUMN 48 #-}p
-{-# LINE 2731 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2726 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch x
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 117 "commonmark/Block.hpeg" #-}
  {-# COLUMN 52 #-} x 
-{-# LINE 2738 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2733 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
           }
       ]))
@@ -2742,15 +2737,15 @@ peg'rule'MoreBlock cs =
 peg'rule'Block :: (
 {-# LINE 119 "commonmark/Block.hpeg" #-}
  {-# COLUMN 13 #-}[Container]
-{-# LINE 2746 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2741 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> (
 {-# LINE 119 "commonmark/Block.hpeg" #-}
  {-# COLUMN 31 #-}Int
-{-# LINE 2750 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2745 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 119 "commonmark/Block.hpeg" #-}
  {-# COLUMN 39 #-}Block
-{-# LINE 2754 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2749 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'Block cs b =
   PegRt.memoArg peg'memo'Block "Block" (cs, b)
@@ -2761,91 +2756,91 @@ peg'rule'Block cs b =
       , do { (peg'v3, peg'k2) <- PegRt.withCol (\_col -> peg'rule'IndentedCode (
 {-# LINE 121 "commonmark/Block.hpeg" #-}
  {-# COLUMN 22 #-}cs
-{-# LINE 2765 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2760 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 121 "commonmark/Block.hpeg" #-}
  {-# COLUMN 26 #-}b
-{-# LINE 2769 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2764 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; PegPrelude.pure (peg'v3, peg'k2)
           }
       , do { (peg'v5, peg'k4) <- PegRt.withCol (\_col -> peg'rule'FencedCode (
 {-# LINE 122 "commonmark/Block.hpeg" #-}
  {-# COLUMN 20 #-}cs
-{-# LINE 2776 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2771 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 122 "commonmark/Block.hpeg" #-}
  {-# COLUMN 24 #-}b
-{-# LINE 2780 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2775 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; PegPrelude.pure (peg'v5, peg'k4)
           }
       , do { (peg'v7, peg'k6) <- PegRt.withCol (\_col -> peg'rule'ThematicBreak (
 {-# LINE 123 "commonmark/Block.hpeg" #-}
  {-# COLUMN 23 #-}b
-{-# LINE 2787 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2782 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; PegPrelude.pure (peg'v7, peg'k6)
           }
       , do { (peg'v9, peg'k8) <- PegRt.withCol (\_col -> peg'rule'AtxHeading (
 {-# LINE 124 "commonmark/Block.hpeg" #-}
  {-# COLUMN 20 #-}b
-{-# LINE 2794 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2789 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; PegPrelude.pure (peg'v9, peg'k8)
           }
       , do { (peg'v11, peg'k10) <- PegRt.withCol (\_col -> peg'rule'HtmlBlock (
 {-# LINE 125 "commonmark/Block.hpeg" #-}
  {-# COLUMN 19 #-}cs
-{-# LINE 2801 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2796 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 125 "commonmark/Block.hpeg" #-}
  {-# COLUMN 23 #-}b
-{-# LINE 2805 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2800 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; PegPrelude.pure (peg'v11, peg'k10)
           }
       , do { (peg'v13, peg'k12) <- PegRt.withCol (\_col -> peg'rule'BlockQuoteB (
 {-# LINE 126 "commonmark/Block.hpeg" #-}
  {-# COLUMN 21 #-}cs
-{-# LINE 2812 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2807 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 126 "commonmark/Block.hpeg" #-}
  {-# COLUMN 25 #-}b
-{-# LINE 2816 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2811 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; PegPrelude.pure (peg'v13, peg'k12)
           }
       , do { (peg'v15, peg'k14) <- PegRt.withCol (\_col -> peg'rule'ListItemB (
 {-# LINE 127 "commonmark/Block.hpeg" #-}
  {-# COLUMN 19 #-}cs
-{-# LINE 2823 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2818 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 127 "commonmark/Block.hpeg" #-}
  {-# COLUMN 23 #-}b
-{-# LINE 2827 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2822 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; PegPrelude.pure (peg'v15, peg'k14)
           }
       , do { (peg'v17, peg'k16) <- PegRt.withCol (\_col -> peg'rule'RefDef (
 {-# LINE 128 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}cs
-{-# LINE 2834 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2829 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 128 "commonmark/Block.hpeg" #-}
  {-# COLUMN 20 #-}b
-{-# LINE 2838 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2833 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; PegPrelude.pure (peg'v17, peg'k16)
           }
       , do { (peg'v19, peg'k18) <- PegRt.withCol (\_col -> peg'rule'ParagraphB (
 {-# LINE 129 "commonmark/Block.hpeg" #-}
  {-# COLUMN 20 #-}cs
-{-# LINE 2845 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2840 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 129 "commonmark/Block.hpeg" #-}
  {-# COLUMN 24 #-}b
-{-# LINE 2849 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2844 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; PegPrelude.pure (peg'v19, peg'k18)
           }
@@ -2854,15 +2849,15 @@ peg'rule'Block cs b =
 peg'rule'Prefix :: (
 {-# LINE 135 "commonmark/Block.hpeg" #-}
  {-# COLUMN 14 #-}[Container]
-{-# LINE 2858 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2853 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> (
 {-# LINE 135 "commonmark/Block.hpeg" #-}
  {-# COLUMN 32 #-}Int
-{-# LINE 2862 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2857 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 135 "commonmark/Block.hpeg" #-}
  {-# COLUMN 40 #-}Int
-{-# LINE 2866 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2861 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'Prefix cs b =
   PegRt.memoArg peg'memo'Prefix "Prefix" (cs, b)
@@ -2871,114 +2866,114 @@ peg'rule'Prefix cs b =
           ; (_, peg'k0) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 136 "commonmark/Block.hpeg" #-}
  {-# COLUMN 13 #-} null cs 
-{-# LINE 2875 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2870 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 136 "commonmark/Block.hpeg" #-}
  {-# COLUMN 25 #-} b 
-{-# LINE 2881 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2876 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), peg'k0)
           }
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k1) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 137 "commonmark/Block.hpeg" #-}
  {-# COLUMN 12 #-} startsQuote cs 
-{-# LINE 2888 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2883 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (l, peg'k2) <- PegRt.label "l" (PegRt.withCol (\_col -> peg'rule'QPre (
 {-# LINE 137 "commonmark/Block.hpeg" #-}
  {-# COLUMN 37 #-}b
-{-# LINE 2893 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2888 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch l
           ; (r, peg'k3) <- PegRt.label "r" (PegRt.withCol (\_col -> peg'rule'Prefix (
 {-# LINE 137 "commonmark/Block.hpeg" #-}
  {-# COLUMN 49 #-}segRest cs
-{-# LINE 2899 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2894 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 137 "commonmark/Block.hpeg" #-}
  {-# COLUMN 61 #-}l
-{-# LINE 2903 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2898 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch r
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 137 "commonmark/Block.hpeg" #-}
  {-# COLUMN 65 #-} r 
-{-# LINE 2910 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2905 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k1, peg'k2, peg'k3])
           }
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k4) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 138 "commonmark/Block.hpeg" #-}
  {-# COLUMN 12 #-} itemsThenQuote cs 
-{-# LINE 2917 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2912 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k5) <- PegRt.withCol (\_col -> peg'rule'ToCol (
 {-# LINE 138 "commonmark/Block.hpeg" #-}
  {-# COLUMN 39 #-}b + segWidth cs
-{-# LINE 2922 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2917 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (l, peg'k6) <- PegRt.label "l" (PegRt.withCol (\_col -> peg'rule'QPre (
 {-# LINE 138 "commonmark/Block.hpeg" #-}
  {-# COLUMN 63 #-}b + segWidth cs
-{-# LINE 2927 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2922 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch l
           ; (r, peg'k7) <- PegRt.label "r" (PegRt.withCol (\_col -> peg'rule'Prefix (
 {-# LINE 138 "commonmark/Block.hpeg" #-}
  {-# COLUMN 89 #-}segRest cs
-{-# LINE 2933 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2928 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 138 "commonmark/Block.hpeg" #-}
  {-# COLUMN 101 #-}l
-{-# LINE 2937 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2932 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch r
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 138 "commonmark/Block.hpeg" #-}
  {-# COLUMN 105 #-} r 
-{-# LINE 2944 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2939 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k4, peg'k5, peg'k6, peg'k7])
           }
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k8) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 139 "commonmark/Block.hpeg" #-}
  {-# COLUMN 12 #-} onlyItems cs 
-{-# LINE 2951 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2946 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k9) <- (PegRt.plain PegPrelude.. PegRt.andP) (peg'rule'BlankRest)
           ; (c, peg'k10) <- PegRt.label "c" (PegRt.withCol (\_col -> peg'rule'Col (
 {-# LINE 139 "commonmark/Block.hpeg" #-}
  {-# COLUMN 45 #-}_col
-{-# LINE 2957 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2952 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch c
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 139 "commonmark/Block.hpeg" #-}
  {-# COLUMN 52 #-} c 
-{-# LINE 2964 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2959 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k8, peg'k9, peg'k10])
           }
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k11) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 140 "commonmark/Block.hpeg" #-}
  {-# COLUMN 12 #-} onlyItems cs 
-{-# LINE 2971 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2966 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k12) <- PegRt.withCol (\_col -> peg'rule'ToCol (
 {-# LINE 140 "commonmark/Block.hpeg" #-}
  {-# COLUMN 34 #-}b + segWidth cs
-{-# LINE 2976 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2971 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 140 "commonmark/Block.hpeg" #-}
  {-# COLUMN 52 #-} b + segWidth cs 
-{-# LINE 2982 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2977 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k11, peg'k12])
           }
       ]))
@@ -2986,15 +2981,15 @@ peg'rule'Prefix cs b =
 peg'rule'Partial :: (
 {-# LINE 143 "commonmark/Block.hpeg" #-}
  {-# COLUMN 15 #-}[Container]
-{-# LINE 2990 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2985 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> (
 {-# LINE 143 "commonmark/Block.hpeg" #-}
  {-# COLUMN 33 #-}Int
-{-# LINE 2994 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2989 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 143 "commonmark/Block.hpeg" #-}
  {-# COLUMN 41 #-}Int
-{-# LINE 2998 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 2993 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'Partial cs b =
   PegRt.memoArg peg'memo'Partial "Partial" (cs, b)
@@ -3003,95 +2998,95 @@ peg'rule'Partial cs b =
           ; (_, peg'k0) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 144 "commonmark/Block.hpeg" #-}
  {-# COLUMN 14 #-} startsQuote cs 
-{-# LINE 3007 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3002 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (l, peg'k1) <- PegRt.label "l" (PegRt.withCol (\_col -> peg'rule'QPre (
 {-# LINE 144 "commonmark/Block.hpeg" #-}
  {-# COLUMN 39 #-}b
-{-# LINE 3012 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3007 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch l
           ; (r, peg'k2) <- PegRt.label "r" (PegRt.withCol (\_col -> peg'rule'Partial (
 {-# LINE 144 "commonmark/Block.hpeg" #-}
  {-# COLUMN 52 #-}segRest cs
-{-# LINE 3018 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3013 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 144 "commonmark/Block.hpeg" #-}
  {-# COLUMN 64 #-}l
-{-# LINE 3022 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3017 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch r
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 144 "commonmark/Block.hpeg" #-}
  {-# COLUMN 68 #-} r 
-{-# LINE 3029 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3024 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
           }
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k3) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 145 "commonmark/Block.hpeg" #-}
  {-# COLUMN 13 #-} itemsThenQuote cs 
-{-# LINE 3036 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3031 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k4) <- PegRt.withCol (\_col -> peg'rule'ToCol (
 {-# LINE 145 "commonmark/Block.hpeg" #-}
  {-# COLUMN 40 #-}b + segWidth cs
-{-# LINE 3041 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3036 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (l, peg'k5) <- PegRt.label "l" (PegRt.withCol (\_col -> peg'rule'QPre (
 {-# LINE 145 "commonmark/Block.hpeg" #-}
  {-# COLUMN 64 #-}b + segWidth cs
-{-# LINE 3046 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3041 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch l
           ; (r, peg'k6) <- PegRt.label "r" (PegRt.withCol (\_col -> peg'rule'Partial (
 {-# LINE 145 "commonmark/Block.hpeg" #-}
  {-# COLUMN 91 #-}segRest cs
-{-# LINE 3052 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3047 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 145 "commonmark/Block.hpeg" #-}
  {-# COLUMN 103 #-}l
-{-# LINE 3056 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3051 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch r
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 145 "commonmark/Block.hpeg" #-}
  {-# COLUMN 107 #-} r 
-{-# LINE 3063 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3058 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k3, peg'k4, peg'k5, peg'k6])
           }
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k7) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 146 "commonmark/Block.hpeg" #-}
  {-# COLUMN 13 #-} onlyItems cs 
-{-# LINE 3070 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3065 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k8) <- PegRt.withCol (\_col -> peg'rule'ToCol (
 {-# LINE 146 "commonmark/Block.hpeg" #-}
  {-# COLUMN 35 #-}b + segWidth cs
-{-# LINE 3075 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3070 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 146 "commonmark/Block.hpeg" #-}
  {-# COLUMN 53 #-} b + segWidth cs 
-{-# LINE 3081 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3076 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k7, peg'k8])
           }
       , do { peg'start <- PegRt.getOffset
           ; (c, peg'k9) <- PegRt.label "c" (PegRt.withCol (\_col -> peg'rule'Col (
 {-# LINE 147 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}_col
-{-# LINE 3088 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3083 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch c
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 147 "commonmark/Block.hpeg" #-}
  {-# COLUMN 24 #-} c 
-{-# LINE 3095 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3090 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), peg'k9)
           }
       ]))
@@ -3099,11 +3094,11 @@ peg'rule'Partial cs b =
 peg'rule'QPre :: (
 {-# LINE 150 "commonmark/Block.hpeg" #-}
  {-# COLUMN 11 #-}Int
-{-# LINE 3103 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3098 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 150 "commonmark/Block.hpeg" #-}
  {-# COLUMN 19 #-}Int
-{-# LINE 3107 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3102 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'QPre b =
   let peg'key = b in
@@ -3114,26 +3109,26 @@ peg'rule'QPre b =
           ; (_, peg'k1) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 151 "commonmark/Block.hpeg" #-}
  {-# COLUMN 18 #-} _col - b <= 3 
-{-# LINE 3118 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3113 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k2) <- PegRt.plain (PegRt.lit ">" "'>'")
           ; (c, peg'k3) <- PegRt.label "c" (PegRt.withCol (\_col -> peg'rule'Col (
 {-# LINE 151 "commonmark/Block.hpeg" #-}
  {-# COLUMN 45 #-}_col
-{-# LINE 3124 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3119 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch c
           ; (l, peg'k4) <- PegRt.label "l" (PegRt.withCol (\_col -> peg'rule'QSp (
 {-# LINE 151 "commonmark/Block.hpeg" #-}
  {-# COLUMN 57 #-}c
-{-# LINE 3130 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3125 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch l
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 151 "commonmark/Block.hpeg" #-}
  {-# COLUMN 61 #-} l 
-{-# LINE 3137 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3132 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3, peg'k4])
           }
       ]))
@@ -3141,11 +3136,11 @@ peg'rule'QPre b =
 peg'rule'QSp :: (
 {-# LINE 153 "commonmark/Block.hpeg" #-}
  {-# COLUMN 10 #-}Int
-{-# LINE 3145 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3140 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 153 "commonmark/Block.hpeg" #-}
  {-# COLUMN 18 #-}Int
-{-# LINE 3149 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3144 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'QSp c =
   PegRt.memoArg peg'memo'QSp "QSp" c
@@ -3156,7 +3151,7 @@ peg'rule'QSp c =
           ; PegPrelude.pure ((
 {-# LINE 154 "commonmark/Block.hpeg" #-}
  {-# COLUMN 15 #-} c + 1 
-{-# LINE 3160 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3155 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), peg'k0)
           }
       , do { peg'start <- PegRt.getOffset
@@ -3164,7 +3159,7 @@ peg'rule'QSp c =
           ; PegPrelude.pure ((
 {-# LINE 155 "commonmark/Block.hpeg" #-}
  {-# COLUMN 8 #-} c 
-{-# LINE 3168 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3163 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [])
           }
       ]))
@@ -3172,11 +3167,11 @@ peg'rule'QSp c =
 peg'rule'ToCol :: (
 {-# LINE 158 "commonmark/Block.hpeg" #-}
  {-# COLUMN 12 #-}Int
-{-# LINE 3176 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3171 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 158 "commonmark/Block.hpeg" #-}
  {-# COLUMN 20 #-}()
-{-# LINE 3180 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3175 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'ToCol w =
   PegRt.memoArg peg'memo'ToCol "ToCol" w
@@ -3184,7 +3179,7 @@ peg'rule'ToCol w =
       [ do { (_, peg'k0) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 159 "commonmark/Block.hpeg" #-}
  {-# COLUMN 12 #-} _col >= w 
-{-# LINE 3188 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3183 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; PegPrelude.pure ((), peg'k0)
           }
@@ -3192,7 +3187,7 @@ peg'rule'ToCol w =
           ; (_, peg'k2) <- PegRt.withCol (\_col -> peg'rule'ToCol (
 {-# LINE 160 "commonmark/Block.hpeg" #-}
  {-# COLUMN 21 #-}w
-{-# LINE 3196 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3191 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k1, peg'k2])
           }
@@ -3201,11 +3196,11 @@ peg'rule'ToCol w =
 peg'rule'Sp3 :: (
 {-# LINE 163 "commonmark/Block.hpeg" #-}
  {-# COLUMN 10 #-}Int
-{-# LINE 3205 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3200 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 163 "commonmark/Block.hpeg" #-}
  {-# COLUMN 18 #-}()
-{-# LINE 3209 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3204 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'Sp3 b =
   let peg'key = b in
@@ -3215,7 +3210,7 @@ peg'rule'Sp3 b =
           ; (_, peg'k1) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 164 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-} _col - b <= 3 
-{-# LINE 3219 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3214 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }
@@ -3224,11 +3219,11 @@ peg'rule'Sp3 b =
 peg'rule'Col :: (
 {-# LINE 166 "commonmark/Block.hpeg" #-}
  {-# COLUMN 10 #-}Int
-{-# LINE 3228 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3223 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 166 "commonmark/Block.hpeg" #-}
  {-# COLUMN 18 #-}Int
-{-# LINE 3232 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3227 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'Col c =
   PegRt.memoArg peg'memo'Col "Col" c
@@ -3238,21 +3233,21 @@ peg'rule'Col c =
           ; PegPrelude.pure ((
 {-# LINE 167 "commonmark/Block.hpeg" #-}
  {-# COLUMN 9 #-} c 
-{-# LINE 3242 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3237 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [])
           }
       ]))
 
 peg'rule'Newline :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'Newline =
-  PegRt.memo peg'memo'Newline "Newline"
+  PegRt.nomemo "Newline"
     (PegRt.node syntaxKindNewline (PegRt.choice
       [ do { (_, peg'k0) <- PegRt.plain (PegRt.lit "\r\n" "'\\r\\n'")
           ; PegPrelude.pure ((), peg'k0)
           }
-      , do { (_, peg'k1) <- PegRt.plain (PegRt.lit "\n" "'\\n'")
+      , PegRt.commitWindow (do { (_, peg'k1) <- PegRt.plain (PegRt.lit "\n" "'\\n'")
           ; PegPrelude.pure ((), peg'k1)
-          }
+          })
       , do { (_, peg'k2) <- PegRt.plain (PegRt.lit "\r" "'\\r'")
           ; PegPrelude.pure ((), peg'k2)
           }
@@ -3283,7 +3278,7 @@ peg'rule'BlankRest =
 peg'rule'LineRest1 :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 179 "commonmark/Block.hpeg" #-}
  {-# COLUMN 14 #-}Text
-{-# LINE 3287 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3282 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'LineRest1 =
   PegRt.memo peg'memo'LineRest1 "LineRest1"
@@ -3299,7 +3294,7 @@ peg'rule'LineRest1 =
           ; PegPrelude.pure ((
 {-# LINE 180 "commonmark/Block.hpeg" #-}
  {-# COLUMN 36 #-} t 
-{-# LINE 3303 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3298 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k2, peg'k3])
           }
       ]))
@@ -3307,7 +3302,7 @@ peg'rule'LineRest1 =
 peg'rule'LineNL :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 183 "commonmark/Block.hpeg" #-}
  {-# COLUMN 11 #-}Text
-{-# LINE 3311 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3306 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'LineNL =
   PegRt.memo peg'memo'LineNL "LineNL"
@@ -3323,7 +3318,7 @@ peg'rule'LineNL =
           ; PegPrelude.pure ((
 {-# LINE 184 "commonmark/Block.hpeg" #-}
  {-# COLUMN 37 #-} t 
-{-# LINE 3327 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3322 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k2, peg'k3])
           }
       , do { peg'start <- PegRt.getOffset
@@ -3337,7 +3332,7 @@ peg'rule'LineNL =
           ; PegPrelude.pure ((
 {-# LINE 185 "commonmark/Block.hpeg" #-}
  {-# COLUMN 31 #-} t 
-{-# LINE 3341 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3336 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k6, peg'k7])
           }
       ]))
@@ -3345,7 +3340,7 @@ peg'rule'LineNL =
 peg'rule'BlankLine :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 187 "commonmark/Block.hpeg" #-}
  {-# COLUMN 14 #-}Block
-{-# LINE 3349 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3344 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'BlankLine =
   PegRt.memo peg'memo'BlankLine "BlankLine"
@@ -3357,7 +3352,7 @@ peg'rule'BlankLine =
           ; PegPrelude.pure ((
 {-# LINE 188 "commonmark/Block.hpeg" #-}
  {-# COLUMN 30 #-} BlankLine 
-{-# LINE 3361 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3356 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       , do { peg'start <- PegRt.getOffset
@@ -3367,7 +3362,7 @@ peg'rule'BlankLine =
           ; PegPrelude.pure ((
 {-# LINE 189 "commonmark/Block.hpeg" #-}
  {-# COLUMN 24 #-} BlankLine 
-{-# LINE 3371 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3366 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k2, peg'k3])
           }
       ]))
@@ -3375,15 +3370,15 @@ peg'rule'BlankLine =
 peg'rule'IndentedCode :: (
 {-# LINE 192 "commonmark/Block.hpeg" #-}
  {-# COLUMN 20 #-}[Container]
-{-# LINE 3379 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3374 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> (
 {-# LINE 192 "commonmark/Block.hpeg" #-}
  {-# COLUMN 38 #-}Int
-{-# LINE 3383 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3378 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 192 "commonmark/Block.hpeg" #-}
  {-# COLUMN 46 #-}Block
-{-# LINE 3387 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3382 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'IndentedCode cs b =
   let peg'key = (cs, b) in
@@ -3393,20 +3388,20 @@ peg'rule'IndentedCode cs b =
           ; (f, peg'k0) <- PegRt.label "f" (PegRt.withCol (\_col -> peg'rule'CodeLine (
 {-# LINE 193 "commonmark/Block.hpeg" #-}
  {-# COLUMN 28 #-}b
-{-# LINE 3397 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3392 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch f
           ; (ms, peg'k1) <- PegRt.label "ms" ((PegRt.manyMemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'IndentedCode'1) "IndentedCode*1") (PegRt.withCol (\_col -> peg'rule'CodeMore (
 {-# LINE 193 "commonmark/Block.hpeg" #-}
  {-# COLUMN 43 #-}cs
-{-# LINE 3403 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3398 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))))
           ; PegRt.touch ms
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 193 "commonmark/Block.hpeg" #-}
  {-# COLUMN 49 #-} CodeBlock Nothing (T.concat (f : concat ms)) 
-{-# LINE 3410 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3405 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       ]))
@@ -3414,11 +3409,11 @@ peg'rule'IndentedCode cs b =
 peg'rule'CodeLine :: (
 {-# LINE 195 "commonmark/Block.hpeg" #-}
  {-# COLUMN 15 #-}Int
-{-# LINE 3418 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3413 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 195 "commonmark/Block.hpeg" #-}
  {-# COLUMN 23 #-}Text
-{-# LINE 3422 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3417 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'CodeLine b =
   let peg'key = b in
@@ -3428,12 +3423,12 @@ peg'rule'CodeLine b =
           ; (_, peg'k0) <- PegRt.withCol (\_col -> peg'rule'ToCol (
 {-# LINE 196 "commonmark/Block.hpeg" #-}
  {-# COLUMN 19 #-}b + 4
-{-# LINE 3432 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3427 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (c, peg'k1) <- PegRt.label "c" (PegRt.withCol (\_col -> peg'rule'Col (
 {-# LINE 196 "commonmark/Block.hpeg" #-}
  {-# COLUMN 32 #-}_col
-{-# LINE 3437 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3432 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch c
           ; (_, peg'k2) <- (PegRt.plain PegPrelude.. PegRt.notP) (peg'rule'BlankRest)
@@ -3447,7 +3442,7 @@ peg'rule'CodeLine b =
           ; PegPrelude.pure ((
 {-# LINE 196 "commonmark/Block.hpeg" #-}
  {-# COLUMN 71 #-} virt (c - b - 4) <> t <> "\n" 
-{-# LINE 3451 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3446 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k5, peg'k6])
           }
       ]))
@@ -3455,11 +3450,11 @@ peg'rule'CodeLine b =
 peg'rule'CodeMore :: (
 {-# LINE 198 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}[Container]
-{-# LINE 3459 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3454 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 198 "commonmark/Block.hpeg" #-}
  {-# COLUMN 32 #-}[Text]
-{-# LINE 3463 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3458 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'CodeMore cs =
   let peg'key = cs in
@@ -3469,31 +3464,31 @@ peg'rule'CodeMore cs =
           ; (bl, peg'k0) <- PegRt.label "bl" ((PegRt.manyMemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'CodeMore'1) "CodeMore*1") (PegRt.withCol (\_col -> peg'rule'CodeBlank (
 {-# LINE 199 "commonmark/Block.hpeg" #-}
  {-# COLUMN 26 #-}cs
-{-# LINE 3473 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3468 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))))
           ; PegRt.touch bl
           ; (_, peg'k1) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.plain (PegRt.anyChar))
           ; (p, peg'k2) <- PegRt.label "p" (PegRt.withCol (\_col -> peg'rule'Prefix (
 {-# LINE 199 "commonmark/Block.hpeg" #-}
  {-# COLUMN 43 #-}cs
-{-# LINE 3480 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3475 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 199 "commonmark/Block.hpeg" #-}
  {-# COLUMN 47 #-}_col
-{-# LINE 3484 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3479 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch p
           ; (l, peg'k3) <- PegRt.label "l" (PegRt.withCol (\_col -> peg'rule'CodeLine (
 {-# LINE 199 "commonmark/Block.hpeg" #-}
  {-# COLUMN 64 #-}p
-{-# LINE 3490 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3485 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch l
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 199 "commonmark/Block.hpeg" #-}
  {-# COLUMN 68 #-} bl ++ [l] 
-{-# LINE 3497 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3492 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3])
           }
       ]))
@@ -3501,11 +3496,11 @@ peg'rule'CodeMore cs =
 peg'rule'CodeBlank :: (
 {-# LINE 201 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}[Container]
-{-# LINE 3505 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3500 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 201 "commonmark/Block.hpeg" #-}
  {-# COLUMN 33 #-}Text
-{-# LINE 3509 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3504 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'CodeBlank cs =
   PegRt.memoArg peg'memo'CodeBlank "CodeBlank" cs
@@ -3515,24 +3510,24 @@ peg'rule'CodeBlank cs =
           ; (p, peg'k1) <- PegRt.label "p" (PegRt.withCol (\_col -> peg'rule'Prefix (
 {-# LINE 202 "commonmark/Block.hpeg" #-}
  {-# COLUMN 26 #-}cs
-{-# LINE 3519 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3514 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 202 "commonmark/Block.hpeg" #-}
  {-# COLUMN 30 #-}_col
-{-# LINE 3523 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3518 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch p
           ; (t, peg'k2) <- PegRt.label "t" (PegRt.withCol (\_col -> peg'rule'BlankIn (
 {-# LINE 202 "commonmark/Block.hpeg" #-}
  {-# COLUMN 46 #-}p
-{-# LINE 3529 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3524 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch t
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 202 "commonmark/Block.hpeg" #-}
  {-# COLUMN 50 #-} t 
-{-# LINE 3536 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3531 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
           }
       ]))
@@ -3540,11 +3535,11 @@ peg'rule'CodeBlank cs =
 peg'rule'BlankIn :: (
 {-# LINE 204 "commonmark/Block.hpeg" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 3544 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3539 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 204 "commonmark/Block.hpeg" #-}
  {-# COLUMN 22 #-}Text
-{-# LINE 3548 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3543 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'BlankIn b =
   let peg'key = b in
@@ -3554,12 +3549,12 @@ peg'rule'BlankIn b =
           ; (_, peg'k0) <- PegRt.withCol (\_col -> peg'rule'ToCol (
 {-# LINE 205 "commonmark/Block.hpeg" #-}
  {-# COLUMN 18 #-}b + 4
-{-# LINE 3558 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3553 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (c, peg'k1) <- PegRt.label "c" (PegRt.withCol (\_col -> peg'rule'Col (
 {-# LINE 205 "commonmark/Block.hpeg" #-}
  {-# COLUMN 31 #-}_col
-{-# LINE 3563 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3558 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch c
           ; (t, peg'k2) <- PegRt.label "t" ((PegRt.captureS) ((PegRt.manyMemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'BlankIn'1) "BlankIn*1") (PegRt.plain (PegRt.cls [(' ', ' '), ('\t', '\t')] "[ \\t]"))))
@@ -3569,7 +3564,7 @@ peg'rule'BlankIn b =
           ; PegPrelude.pure ((
 {-# LINE 205 "commonmark/Block.hpeg" #-}
  {-# COLUMN 56 #-} virt (c - b - 4) <> t <> "\n" 
-{-# LINE 3573 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3568 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3])
           }
       , do { peg'start <- PegRt.getOffset
@@ -3579,7 +3574,7 @@ peg'rule'BlankIn b =
           ; PegPrelude.pure ((
 {-# LINE 206 "commonmark/Block.hpeg" #-}
  {-# COLUMN 27 #-} "\n" 
-{-# LINE 3583 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3578 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k4, peg'k5])
           }
       ]))
@@ -3587,11 +3582,11 @@ peg'rule'BlankIn b =
 peg'rule'FenceOpen :: (
 {-# LINE 209 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}Int
-{-# LINE 3591 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3586 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 209 "commonmark/Block.hpeg" #-}
  {-# COLUMN 24 #-}(FenceInfo, Text)
-{-# LINE 3595 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3590 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'FenceOpen b =
   let peg'key = b in
@@ -3601,12 +3596,12 @@ peg'rule'FenceOpen b =
           ; (_, peg'k0) <- PegRt.withCol (\_col -> peg'rule'Sp3 (
 {-# LINE 210 "commonmark/Block.hpeg" #-}
  {-# COLUMN 18 #-}b
-{-# LINE 3605 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3600 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (i, peg'k1) <- PegRt.label "i" (PegRt.withCol (\_col -> peg'rule'Col (
 {-# LINE 210 "commonmark/Block.hpeg" #-}
  {-# COLUMN 27 #-}_col
-{-# LINE 3610 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3605 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch i
           ; (f, peg'k4) <- PegRt.label "f" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k2) <- (PegRt.many1MemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'FenceOpen'1) "FenceOpen*1") (PegRt.plain (PegRt.lit "`" "'`'"))
@@ -3618,7 +3613,7 @@ peg'rule'FenceOpen b =
           ; (_, peg'k5) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 210 "commonmark/Block.hpeg" #-}
  {-# COLUMN 52 #-} T.length f >= 3 
-{-# LINE 3622 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3617 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k6) <- (PegRt.manyMemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'FenceOpen'3) "FenceOpen*3") (PegRt.plain (PegRt.cls [(' ', ' '), ('\t', '\t')] "[ \\t]"))
           ; (info, peg'k9) <- PegRt.label "info" ((PegRt.captureS) ((PegRt.manyMemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'FenceOpen'4) "FenceOpen*4") (PegRt.choice [do { (_, peg'k7) <- (PegRt.plain PegPrelude.. PegRt.notP) (peg'rule'Newline)
@@ -3629,14 +3624,14 @@ peg'rule'FenceOpen b =
           ; (_, peg'k10) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 210 "commonmark/Block.hpeg" #-}
  {-# COLUMN 100 #-} validInfo f info 
-{-# LINE 3633 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3628 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k11) <- peg'rule'EOL
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 210 "commonmark/Block.hpeg" #-}
  {-# COLUMN 125 #-} (FenceInfo (firstChar f) (T.length f) (i - b), info) 
-{-# LINE 3640 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3635 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k4, peg'k5, peg'k6, peg'k9, peg'k10, peg'k11])
           }
       ]))
@@ -3644,15 +3639,15 @@ peg'rule'FenceOpen b =
 peg'rule'FencedCode :: (
 {-# LINE 212 "commonmark/Block.hpeg" #-}
  {-# COLUMN 18 #-}[Container]
-{-# LINE 3648 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3643 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> (
 {-# LINE 212 "commonmark/Block.hpeg" #-}
  {-# COLUMN 36 #-}Int
-{-# LINE 3652 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3647 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 212 "commonmark/Block.hpeg" #-}
  {-# COLUMN 44 #-}Block
-{-# LINE 3656 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3651 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'FencedCode cs b =
   PegRt.memoArg peg'memo'FencedCode "FencedCode" (cs, b)
@@ -3661,24 +3656,24 @@ peg'rule'FencedCode cs b =
           ; (o, peg'k0) <- PegRt.label "o" (PegRt.withCol (\_col -> peg'rule'FenceOpen (
 {-# LINE 213 "commonmark/Block.hpeg" #-}
  {-# COLUMN 27 #-}b
-{-# LINE 3665 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3660 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch o
           ; (ls, peg'k1) <- PegRt.label "ls" (PegRt.withCol (\_col -> peg'rule'FenceLines (
 {-# LINE 213 "commonmark/Block.hpeg" #-}
  {-# COLUMN 44 #-}cs
-{-# LINE 3671 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3666 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 213 "commonmark/Block.hpeg" #-}
  {-# COLUMN 48 #-}fst o
-{-# LINE 3675 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3670 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch ls
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 213 "commonmark/Block.hpeg" #-}
  {-# COLUMN 56 #-} CodeBlock (infoOf (snd o)) (T.concat ls) 
-{-# LINE 3682 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3677 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       ]))
@@ -3686,15 +3681,15 @@ peg'rule'FencedCode cs b =
 peg'rule'FenceLines :: (
 {-# LINE 215 "commonmark/Block.hpeg" #-}
  {-# COLUMN 18 #-}[Container]
-{-# LINE 3690 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3685 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> (
 {-# LINE 215 "commonmark/Block.hpeg" #-}
  {-# COLUMN 37 #-}FenceInfo
-{-# LINE 3694 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3689 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 215 "commonmark/Block.hpeg" #-}
  {-# COLUMN 51 #-}[Text]
-{-# LINE 3698 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3693 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'FenceLines cs fi =
   PegRt.memoArg peg'memo'FenceLines "FenceLines" (cs, fi)
@@ -3704,27 +3699,27 @@ peg'rule'FenceLines cs fi =
           ; (p, peg'k1) <- PegRt.label "p" (PegRt.withCol (\_col -> peg'rule'Prefix (
 {-# LINE 216 "commonmark/Block.hpeg" #-}
  {-# COLUMN 27 #-}cs
-{-# LINE 3708 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3703 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 216 "commonmark/Block.hpeg" #-}
  {-# COLUMN 31 #-}_col
-{-# LINE 3712 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3707 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch p
           ; (_, peg'k2) <- PegRt.withCol (\_col -> peg'rule'ClosingFence (
 {-# LINE 216 "commonmark/Block.hpeg" #-}
  {-# COLUMN 50 #-}fi
-{-# LINE 3718 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3713 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 216 "commonmark/Block.hpeg" #-}
  {-# COLUMN 54 #-}p
-{-# LINE 3722 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3717 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 216 "commonmark/Block.hpeg" #-}
  {-# COLUMN 58 #-} [] 
-{-# LINE 3728 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3723 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
           }
       , do { peg'start <- PegRt.getOffset
@@ -3732,38 +3727,38 @@ peg'rule'FenceLines cs fi =
           ; (p, peg'k4) <- PegRt.label "p" (PegRt.withCol (\_col -> peg'rule'Prefix (
 {-# LINE 217 "commonmark/Block.hpeg" #-}
  {-# COLUMN 26 #-}cs
-{-# LINE 3736 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3731 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 217 "commonmark/Block.hpeg" #-}
  {-# COLUMN 30 #-}_col
-{-# LINE 3740 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3735 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch p
           ; (l, peg'k5) <- PegRt.label "l" (PegRt.withCol (\_col -> peg'rule'FenceContent (
 {-# LINE 217 "commonmark/Block.hpeg" #-}
  {-# COLUMN 51 #-}fi
-{-# LINE 3746 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3741 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 217 "commonmark/Block.hpeg" #-}
  {-# COLUMN 55 #-}p
-{-# LINE 3750 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3745 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch l
           ; (ls, peg'k6) <- PegRt.label "ls" (PegRt.withCol (\_col -> peg'rule'FenceLines (
 {-# LINE 217 "commonmark/Block.hpeg" #-}
  {-# COLUMN 72 #-}cs
-{-# LINE 3756 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3751 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 217 "commonmark/Block.hpeg" #-}
  {-# COLUMN 76 #-}fi
-{-# LINE 3760 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3755 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch ls
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 217 "commonmark/Block.hpeg" #-}
  {-# COLUMN 81 #-} l : ls 
-{-# LINE 3767 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3762 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k3, peg'k4, peg'k5, peg'k6])
           }
       , do { peg'start <- PegRt.getOffset
@@ -3771,7 +3766,7 @@ peg'rule'FenceLines cs fi =
           ; PegPrelude.pure ((
 {-# LINE 218 "commonmark/Block.hpeg" #-}
  {-# COLUMN 15 #-} [] 
-{-# LINE 3775 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3770 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [])
           }
       ]))
@@ -3779,15 +3774,15 @@ peg'rule'FenceLines cs fi =
 peg'rule'ClosingFence :: (
 {-# LINE 220 "commonmark/Block.hpeg" #-}
  {-# COLUMN 20 #-}FenceInfo
-{-# LINE 3783 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3778 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> (
 {-# LINE 220 "commonmark/Block.hpeg" #-}
  {-# COLUMN 36 #-}Int
-{-# LINE 3787 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3782 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 220 "commonmark/Block.hpeg" #-}
  {-# COLUMN 44 #-}()
-{-# LINE 3791 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3786 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'ClosingFence fi b =
   let peg'key = (fi, b) in
@@ -3797,7 +3792,7 @@ peg'rule'ClosingFence fi b =
           ; (_, peg'k0) <- PegRt.withCol (\_col -> peg'rule'Sp3 (
 {-# LINE 221 "commonmark/Block.hpeg" #-}
  {-# COLUMN 21 #-}b
-{-# LINE 3801 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3796 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (f, peg'k3) <- PegRt.label "f" ((PegRt.captureS) (PegRt.choice [do { (_, peg'k1) <- (PegRt.many1MemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'ClosingFence'1) "ClosingFence*1") (PegRt.plain (PegRt.lit "`" "'`'"))
           ; PegPrelude.pure ((), peg'k1)
@@ -3808,7 +3803,7 @@ peg'rule'ClosingFence fi b =
           ; (_, peg'k4) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 221 "commonmark/Block.hpeg" #-}
  {-# COLUMN 43 #-} closes fi f 
-{-# LINE 3812 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3807 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k5) <- (PegRt.manyMemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'ClosingFence'3) "ClosingFence*3") (PegRt.plain (PegRt.cls [(' ', ' '), ('\t', '\t')] "[ \\t]"))
           ; (_, peg'k6) <- peg'rule'EOL
@@ -3816,7 +3811,7 @@ peg'rule'ClosingFence fi b =
           ; PegPrelude.pure ((
 {-# LINE 221 "commonmark/Block.hpeg" #-}
  {-# COLUMN 70 #-} () 
-{-# LINE 3820 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3815 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k3, peg'k4, peg'k5, peg'k6])
           }
       ]))
@@ -3824,15 +3819,15 @@ peg'rule'ClosingFence fi b =
 peg'rule'FenceContent :: (
 {-# LINE 223 "commonmark/Block.hpeg" #-}
  {-# COLUMN 20 #-}FenceInfo
-{-# LINE 3828 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3823 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> (
 {-# LINE 223 "commonmark/Block.hpeg" #-}
  {-# COLUMN 36 #-}Int
-{-# LINE 3832 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3827 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 223 "commonmark/Block.hpeg" #-}
  {-# COLUMN 44 #-}Text
-{-# LINE 3836 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3831 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'FenceContent fi b =
   let peg'key = (fi, b) in
@@ -3842,12 +3837,12 @@ peg'rule'FenceContent fi b =
           ; (_, peg'k0) <- PegRt.withCol (\_col -> peg'rule'StripUpTo (
 {-# LINE 224 "commonmark/Block.hpeg" #-}
  {-# COLUMN 27 #-}b + fenceIndent fi
-{-# LINE 3846 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3841 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (c, peg'k1) <- PegRt.label "c" (PegRt.withCol (\_col -> peg'rule'Col (
 {-# LINE 224 "commonmark/Block.hpeg" #-}
  {-# COLUMN 53 #-}_col
-{-# LINE 3851 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3846 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch c
           ; (t, peg'k4) <- PegRt.label "t" ((PegRt.captureS) ((PegRt.many1MemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'FenceContent'1) "FenceContent*1") (PegRt.choice [do { (_, peg'k2) <- (PegRt.plain PegPrelude.. PegRt.notP) (peg'rule'Newline)
@@ -3860,21 +3855,21 @@ peg'rule'FenceContent fi b =
           ; PegPrelude.pure ((
 {-# LINE 224 "commonmark/Block.hpeg" #-}
  {-# COLUMN 81 #-} virt (c - b - fenceIndent fi) <> t <> "\n" 
-{-# LINE 3864 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3859 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k4, peg'k5])
           }
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k6) <- PegRt.withCol (\_col -> peg'rule'StripUpTo (
 {-# LINE 225 "commonmark/Block.hpeg" #-}
  {-# COLUMN 26 #-}b + fenceIndent fi
-{-# LINE 3871 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3866 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k7) <- peg'rule'Newline
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 225 "commonmark/Block.hpeg" #-}
  {-# COLUMN 55 #-} "\n" 
-{-# LINE 3878 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3873 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k6, peg'k7])
           }
       ]))
@@ -3882,11 +3877,11 @@ peg'rule'FenceContent fi b =
 peg'rule'StripUpTo :: (
 {-# LINE 227 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}Int
-{-# LINE 3886 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3881 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 227 "commonmark/Block.hpeg" #-}
  {-# COLUMN 24 #-}()
-{-# LINE 3890 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3885 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'StripUpTo w =
   PegRt.memoArg peg'memo'StripUpTo "StripUpTo" w
@@ -3894,7 +3889,7 @@ peg'rule'StripUpTo w =
       [ do { (_, peg'k0) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 228 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-} _col >= w 
-{-# LINE 3898 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3893 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; PegPrelude.pure ((), peg'k0)
           }
@@ -3902,7 +3897,7 @@ peg'rule'StripUpTo w =
           ; (_, peg'k2) <- PegRt.withCol (\_col -> peg'rule'StripUpTo (
 {-# LINE 229 "commonmark/Block.hpeg" #-}
  {-# COLUMN 27 #-}w
-{-# LINE 3906 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3901 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k1, peg'k2])
           }
@@ -3911,7 +3906,7 @@ peg'rule'StripUpTo w =
           ; PegPrelude.pure ((
 {-# LINE 230 "commonmark/Block.hpeg" #-}
  {-# COLUMN 14 #-} () 
-{-# LINE 3915 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3910 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [])
           }
       ]))
@@ -3919,11 +3914,11 @@ peg'rule'StripUpTo w =
 peg'rule'ThematicBreak :: (
 {-# LINE 233 "commonmark/Block.hpeg" #-}
  {-# COLUMN 20 #-}Int
-{-# LINE 3923 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3918 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 233 "commonmark/Block.hpeg" #-}
  {-# COLUMN 28 #-}Block
-{-# LINE 3927 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3922 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'ThematicBreak b =
   let peg'key = b in
@@ -3933,7 +3928,7 @@ peg'rule'ThematicBreak b =
           ; (_, peg'k0) <- PegRt.withCol (\_col -> peg'rule'Sp3 (
 {-# LINE 234 "commonmark/Block.hpeg" #-}
  {-# COLUMN 22 #-}b
-{-# LINE 3937 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3932 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (s, peg'k3) <- PegRt.label "s" ((PegRt.captureS) ((PegRt.many1MemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'ThematicBreak'1) "ThematicBreak*1") (PegRt.choice [do { (_, peg'k1) <- PegRt.plain (PegRt.lit "*" "'*'")
           ; (_, peg'k2) <- (PegRt.manyMemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'ThematicBreak'2) "ThematicBreak*2") (PegRt.plain (PegRt.cls [(' ', ' '), ('\t', '\t')] "[ \\t]"))
@@ -3943,21 +3938,21 @@ peg'rule'ThematicBreak b =
           ; (_, peg'k4) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 234 "commonmark/Block.hpeg" #-}
  {-# COLUMN 44 #-} T.count "*" s >= 3 
-{-# LINE 3947 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3942 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k5) <- peg'rule'EOL
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 234 "commonmark/Block.hpeg" #-}
  {-# COLUMN 71 #-} ThematicBreak 
-{-# LINE 3954 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3949 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k3, peg'k4, peg'k5])
           }
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k6) <- PegRt.withCol (\_col -> peg'rule'Sp3 (
 {-# LINE 235 "commonmark/Block.hpeg" #-}
  {-# COLUMN 21 #-}b
-{-# LINE 3961 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3956 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (s, peg'k9) <- PegRt.label "s" ((PegRt.captureS) ((PegRt.many1MemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'ThematicBreak'3) "ThematicBreak*3") (PegRt.choice [do { (_, peg'k7) <- PegRt.plain (PegRt.lit "-" "'-'")
           ; (_, peg'k8) <- (PegRt.manyMemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'ThematicBreak'4) "ThematicBreak*4") (PegRt.plain (PegRt.cls [(' ', ' '), ('\t', '\t')] "[ \\t]"))
@@ -3967,21 +3962,21 @@ peg'rule'ThematicBreak b =
           ; (_, peg'k10) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 235 "commonmark/Block.hpeg" #-}
  {-# COLUMN 43 #-} T.count "-" s >= 3 
-{-# LINE 3971 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3966 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k11) <- peg'rule'EOL
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 235 "commonmark/Block.hpeg" #-}
  {-# COLUMN 70 #-} ThematicBreak 
-{-# LINE 3978 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3973 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k6, peg'k9, peg'k10, peg'k11])
           }
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k12) <- PegRt.withCol (\_col -> peg'rule'Sp3 (
 {-# LINE 236 "commonmark/Block.hpeg" #-}
  {-# COLUMN 21 #-}b
-{-# LINE 3985 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3980 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (s, peg'k15) <- PegRt.label "s" ((PegRt.captureS) ((PegRt.many1MemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'ThematicBreak'5) "ThematicBreak*5") (PegRt.choice [do { (_, peg'k13) <- PegRt.plain (PegRt.lit "_" "'_'")
           ; (_, peg'k14) <- (PegRt.manyMemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'ThematicBreak'6) "ThematicBreak*6") (PegRt.plain (PegRt.cls [(' ', ' '), ('\t', '\t')] "[ \\t]"))
@@ -3991,14 +3986,14 @@ peg'rule'ThematicBreak b =
           ; (_, peg'k16) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 236 "commonmark/Block.hpeg" #-}
  {-# COLUMN 43 #-} T.count "_" s >= 3 
-{-# LINE 3995 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3990 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k17) <- peg'rule'EOL
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 236 "commonmark/Block.hpeg" #-}
  {-# COLUMN 70 #-} ThematicBreak 
-{-# LINE 4002 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 3997 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k12, peg'k15, peg'k16, peg'k17])
           }
       ]))
@@ -4006,11 +4001,11 @@ peg'rule'ThematicBreak b =
 peg'rule'AtxHeading :: (
 {-# LINE 238 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}Int
-{-# LINE 4010 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4005 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 238 "commonmark/Block.hpeg" #-}
  {-# COLUMN 25 #-}Block
-{-# LINE 4014 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4009 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'AtxHeading b =
   let peg'key = b in
@@ -4020,14 +4015,14 @@ peg'rule'AtxHeading b =
           ; (_, peg'k0) <- PegRt.withCol (\_col -> peg'rule'Sp3 (
 {-# LINE 239 "commonmark/Block.hpeg" #-}
  {-# COLUMN 19 #-}b
-{-# LINE 4024 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4019 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (h, peg'k1) <- PegRt.label "h" ((PegRt.captureS) ((PegRt.many1MemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'AtxHeading'1) "AtxHeading*1") (PegRt.plain (PegRt.lit "#" "'#'"))))
           ; PegRt.touch h
           ; (_, peg'k2) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 239 "commonmark/Block.hpeg" #-}
  {-# COLUMN 32 #-} T.length h <= 6 
-{-# LINE 4031 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4026 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k5) <- PegRt.choice [do { (_, peg'k3) <- (PegRt.plain PegPrelude.. PegRt.andP) (peg'rule'BlankRest)
           ; PegPrelude.pure ((), peg'k3)
@@ -4044,7 +4039,7 @@ peg'rule'AtxHeading b =
           ; PegPrelude.pure ((
 {-# LINE 239 "commonmark/Block.hpeg" #-}
  {-# COLUMN 95 #-} Heading (T.length h) (stripAtx t) 
-{-# LINE 4048 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4043 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k5, peg'k8, peg'k9])
           }
       ]))
@@ -4052,15 +4047,15 @@ peg'rule'AtxHeading b =
 peg'rule'HtmlBlock :: (
 {-# LINE 242 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}[Container]
-{-# LINE 4056 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4051 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> (
 {-# LINE 242 "commonmark/Block.hpeg" #-}
  {-# COLUMN 35 #-}Int
-{-# LINE 4060 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4055 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 242 "commonmark/Block.hpeg" #-}
  {-# COLUMN 43 #-}Block
-{-# LINE 4064 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4059 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'HtmlBlock cs b =
   PegRt.memoArg peg'memo'HtmlBlock "HtmlBlock" (cs, b)
@@ -4069,34 +4064,34 @@ peg'rule'HtmlBlock cs b =
           ; (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.withCol (\_col -> peg'rule'HtmlStart1 (
 {-# LINE 243 "commonmark/Block.hpeg" #-}
  {-# COLUMN 26 #-}b
-{-# LINE 4073 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4068 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; (ls, peg'k1) <- PegRt.label "ls" (PegRt.withCol (\_col -> peg'rule'HtmlEndLines (
 {-# LINE 243 "commonmark/Block.hpeg" #-}
  {-# COLUMN 45 #-}cs
-{-# LINE 4078 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4073 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 243 "commonmark/Block.hpeg" #-}
  {-# COLUMN 49 #-}b
-{-# LINE 4082 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4077 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 243 "commonmark/Block.hpeg" #-}
  {-# COLUMN 52 #-}["</pre>", "</script>", "</style>", "</textarea>"]
-{-# LINE 4086 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4081 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch ls
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 243 "commonmark/Block.hpeg" #-}
  {-# COLUMN 105 #-} HtmlBlock (T.intercalate "\n" ls) 
-{-# LINE 4093 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4088 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k4) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k2) <- PegRt.withCol (\_col -> peg'rule'Sp3 (
 {-# LINE 244 "commonmark/Block.hpeg" #-}
  {-# COLUMN 19 #-}b
-{-# LINE 4100 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4095 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k3) <- PegRt.plain (PegRt.lit "<!--" "'<!--'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k2, peg'k3])
@@ -4104,29 +4099,29 @@ peg'rule'HtmlBlock cs b =
           ; (ls, peg'k5) <- PegRt.label "ls" (PegRt.withCol (\_col -> peg'rule'HtmlEndLines (
 {-# LINE 244 "commonmark/Block.hpeg" #-}
  {-# COLUMN 46 #-}cs
-{-# LINE 4108 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4103 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 244 "commonmark/Block.hpeg" #-}
  {-# COLUMN 50 #-}b
-{-# LINE 4112 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4107 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 244 "commonmark/Block.hpeg" #-}
  {-# COLUMN 53 #-}["-->"]
-{-# LINE 4116 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4111 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch ls
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 244 "commonmark/Block.hpeg" #-}
  {-# COLUMN 63 #-} HtmlBlock (T.intercalate "\n" ls) 
-{-# LINE 4123 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4118 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k4, peg'k5])
           }
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k8) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k6) <- PegRt.withCol (\_col -> peg'rule'Sp3 (
 {-# LINE 245 "commonmark/Block.hpeg" #-}
  {-# COLUMN 19 #-}b
-{-# LINE 4130 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4125 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k7) <- PegRt.plain (PegRt.lit "<?" "'<?'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k6, peg'k7])
@@ -4134,29 +4129,29 @@ peg'rule'HtmlBlock cs b =
           ; (ls, peg'k9) <- PegRt.label "ls" (PegRt.withCol (\_col -> peg'rule'HtmlEndLines (
 {-# LINE 245 "commonmark/Block.hpeg" #-}
  {-# COLUMN 44 #-}cs
-{-# LINE 4138 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4133 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 245 "commonmark/Block.hpeg" #-}
  {-# COLUMN 48 #-}b
-{-# LINE 4142 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4137 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 245 "commonmark/Block.hpeg" #-}
  {-# COLUMN 51 #-}["?>"]
-{-# LINE 4146 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4141 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch ls
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 245 "commonmark/Block.hpeg" #-}
  {-# COLUMN 60 #-} HtmlBlock (T.intercalate "\n" ls) 
-{-# LINE 4153 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4148 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k8, peg'k9])
           }
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k13) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k10) <- PegRt.withCol (\_col -> peg'rule'Sp3 (
 {-# LINE 246 "commonmark/Block.hpeg" #-}
  {-# COLUMN 19 #-}b
-{-# LINE 4160 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4155 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k11) <- PegRt.plain (PegRt.lit "<!" "'<!'")
           ; (_, peg'k12) <- PegRt.plain (PegRt.cls [('A', 'Z'), ('a', 'z')] "[A-Za-z]")
@@ -4165,29 +4160,29 @@ peg'rule'HtmlBlock cs b =
           ; (ls, peg'k14) <- PegRt.label "ls" (PegRt.withCol (\_col -> peg'rule'HtmlEndLines (
 {-# LINE 246 "commonmark/Block.hpeg" #-}
  {-# COLUMN 53 #-}cs
-{-# LINE 4169 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4164 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 246 "commonmark/Block.hpeg" #-}
  {-# COLUMN 57 #-}b
-{-# LINE 4173 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4168 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 246 "commonmark/Block.hpeg" #-}
  {-# COLUMN 60 #-}[">"]
-{-# LINE 4177 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4172 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch ls
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 246 "commonmark/Block.hpeg" #-}
  {-# COLUMN 68 #-} HtmlBlock (T.intercalate "\n" ls) 
-{-# LINE 4184 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4179 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k13, peg'k14])
           }
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k17) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k15) <- PegRt.withCol (\_col -> peg'rule'Sp3 (
 {-# LINE 247 "commonmark/Block.hpeg" #-}
  {-# COLUMN 19 #-}b
-{-# LINE 4191 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4186 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k16) <- PegRt.plain (PegRt.lit "<![CDATA[" "'<![CDATA['")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k15, peg'k16])
@@ -4195,68 +4190,68 @@ peg'rule'HtmlBlock cs b =
           ; (ls, peg'k18) <- PegRt.label "ls" (PegRt.withCol (\_col -> peg'rule'HtmlEndLines (
 {-# LINE 247 "commonmark/Block.hpeg" #-}
  {-# COLUMN 51 #-}cs
-{-# LINE 4199 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4194 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 247 "commonmark/Block.hpeg" #-}
  {-# COLUMN 55 #-}b
-{-# LINE 4203 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4198 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 247 "commonmark/Block.hpeg" #-}
  {-# COLUMN 58 #-}["]]>"]
-{-# LINE 4207 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4202 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch ls
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 247 "commonmark/Block.hpeg" #-}
  {-# COLUMN 68 #-} HtmlBlock (T.intercalate "\n" ls) 
-{-# LINE 4214 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4209 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k17, peg'k18])
           }
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k19) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.withCol (\_col -> peg'rule'HtmlStart6 (
 {-# LINE 248 "commonmark/Block.hpeg" #-}
  {-# COLUMN 25 #-}b
-{-# LINE 4221 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4216 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; (ls, peg'k20) <- PegRt.label "ls" (PegRt.withCol (\_col -> peg'rule'HtmlBlankLines (
 {-# LINE 248 "commonmark/Block.hpeg" #-}
  {-# COLUMN 46 #-}cs
-{-# LINE 4226 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4221 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 248 "commonmark/Block.hpeg" #-}
  {-# COLUMN 50 #-}b
-{-# LINE 4230 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4225 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch ls
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 248 "commonmark/Block.hpeg" #-}
  {-# COLUMN 54 #-} HtmlBlock (T.intercalate "\n" ls) 
-{-# LINE 4237 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4232 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k19, peg'k20])
           }
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k21) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.withCol (\_col -> peg'rule'HtmlStart7 (
 {-# LINE 249 "commonmark/Block.hpeg" #-}
  {-# COLUMN 25 #-}b
-{-# LINE 4244 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4239 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; (ls, peg'k22) <- PegRt.label "ls" (PegRt.withCol (\_col -> peg'rule'HtmlBlankLines (
 {-# LINE 249 "commonmark/Block.hpeg" #-}
  {-# COLUMN 46 #-}cs
-{-# LINE 4249 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4244 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 249 "commonmark/Block.hpeg" #-}
  {-# COLUMN 50 #-}b
-{-# LINE 4253 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4248 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch ls
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 249 "commonmark/Block.hpeg" #-}
  {-# COLUMN 54 #-} HtmlBlock (T.intercalate "\n" ls) 
-{-# LINE 4260 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4255 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k21, peg'k22])
           }
       ]))
@@ -4264,11 +4259,11 @@ peg'rule'HtmlBlock cs b =
 peg'rule'HtmlStart1 :: (
 {-# LINE 251 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}Int
-{-# LINE 4268 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4263 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 251 "commonmark/Block.hpeg" #-}
  {-# COLUMN 25 #-}()
-{-# LINE 4272 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4267 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'HtmlStart1 b =
   let peg'key = b in
@@ -4278,7 +4273,7 @@ peg'rule'HtmlStart1 b =
           ; (_, peg'k0) <- PegRt.withCol (\_col -> peg'rule'Sp3 (
 {-# LINE 252 "commonmark/Block.hpeg" #-}
  {-# COLUMN 19 #-}b
-{-# LINE 4282 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4277 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k1) <- PegRt.plain (PegRt.lit "<" "'<'")
           ; (n, peg'k2) <- PegRt.label "n" ((PegRt.captureS) ((PegRt.many1MemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'HtmlStart1'1) "HtmlStart1*1") (PegRt.plain (PegRt.cls [('A', 'Z'), ('a', 'z')] "[A-Za-z]"))))
@@ -4286,7 +4281,7 @@ peg'rule'HtmlStart1 b =
           ; (_, peg'k3) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 252 "commonmark/Block.hpeg" #-}
  {-# COLUMN 41 #-} lowerIn type1Tags n 
-{-# LINE 4290 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4285 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k7) <- PegRt.choice [do { (_, peg'k4) <- PegRt.plain (PegRt.cls [(' ', ' '), ('\t', '\t')] "[ \\t]")
           ; PegPrelude.pure ((), peg'k4)
@@ -4299,7 +4294,7 @@ peg'rule'HtmlStart1 b =
           ; PegPrelude.pure ((
 {-# LINE 252 "commonmark/Block.hpeg" #-}
  {-# COLUMN 86 #-} () 
-{-# LINE 4303 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4298 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3, peg'k7])
           }
       ]))
@@ -4307,11 +4302,11 @@ peg'rule'HtmlStart1 b =
 peg'rule'HtmlStart6 :: (
 {-# LINE 254 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}Int
-{-# LINE 4311 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4306 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 254 "commonmark/Block.hpeg" #-}
  {-# COLUMN 25 #-}()
-{-# LINE 4315 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4310 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'HtmlStart6 b =
   let peg'key = b in
@@ -4321,7 +4316,7 @@ peg'rule'HtmlStart6 b =
           ; (_, peg'k0) <- PegRt.withCol (\_col -> peg'rule'Sp3 (
 {-# LINE 255 "commonmark/Block.hpeg" #-}
  {-# COLUMN 19 #-}b
-{-# LINE 4325 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4320 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k1) <- PegRt.plain (PegRt.lit "<" "'<'")
           ; (_, peg'k2) <- (PegRt.optionalS) (PegRt.plain (PegRt.lit "/" "'/'"))
@@ -4330,7 +4325,7 @@ peg'rule'HtmlStart6 b =
           ; (_, peg'k4) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 255 "commonmark/Block.hpeg" #-}
  {-# COLUMN 49 #-} lowerIn blockTags n 
-{-# LINE 4334 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4329 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k9) <- PegRt.choice [do { (_, peg'k5) <- PegRt.plain (PegRt.cls [(' ', ' '), ('\t', '\t')] "[ \\t]")
           ; PegPrelude.pure ((), peg'k5)
@@ -4345,7 +4340,7 @@ peg'rule'HtmlStart6 b =
           ; PegPrelude.pure ((
 {-# LINE 255 "commonmark/Block.hpeg" #-}
  {-# COLUMN 101 #-} () 
-{-# LINE 4349 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4344 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3, peg'k4, peg'k9])
           }
       ]))
@@ -4353,11 +4348,11 @@ peg'rule'HtmlStart6 b =
 peg'rule'HtmlStart7 :: (
 {-# LINE 257 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}Int
-{-# LINE 4357 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4352 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 257 "commonmark/Block.hpeg" #-}
  {-# COLUMN 25 #-}()
-{-# LINE 4361 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4356 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'HtmlStart7 b =
   let peg'key = b in
@@ -4367,7 +4362,7 @@ peg'rule'HtmlStart7 b =
           ; (_, peg'k0) <- PegRt.withCol (\_col -> peg'rule'Sp3 (
 {-# LINE 258 "commonmark/Block.hpeg" #-}
  {-# COLUMN 19 #-}b
-{-# LINE 4371 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4366 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k1) <- PegRt.plain (PegRt.lit "<" "'<'")
           ; (n, peg'k2) <- PegRt.label "n" ((PegRt.captureS) (peg'rule'TagName))
@@ -4375,7 +4370,7 @@ peg'rule'HtmlStart7 b =
           ; (_, peg'k3) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 258 "commonmark/Block.hpeg" #-}
  {-# COLUMN 39 #-} not (lowerIn type1Tags n) 
-{-# LINE 4379 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4374 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k4) <- (PegRt.manyMemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'HtmlStart7'1) "HtmlStart7*1") (peg'rule'Attr)
           ; (_, peg'k5) <- (PegRt.manyMemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'HtmlStart7'2) "HtmlStart7*2") (PegRt.plain (PegRt.cls [(' ', ' '), ('\t', '\t')] "[ \\t]"))
@@ -4387,13 +4382,13 @@ peg'rule'HtmlStart7 b =
           ; PegPrelude.pure ((
 {-# LINE 258 "commonmark/Block.hpeg" #-}
  {-# COLUMN 103 #-} () 
-{-# LINE 4391 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4386 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3, peg'k4, peg'k5, peg'k6, peg'k7, peg'k8, peg'k9])
           }
       , do { (_, peg'k10) <- PegRt.withCol (\_col -> peg'rule'Sp3 (
 {-# LINE 259 "commonmark/Block.hpeg" #-}
  {-# COLUMN 18 #-}b
-{-# LINE 4397 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4392 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k11) <- PegRt.plain (PegRt.lit "</" "'</'")
           ; (_, peg'k12) <- peg'rule'TagName
@@ -4407,10 +4402,10 @@ peg'rule'HtmlStart7 b =
 
 peg'rule'TagName :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'TagName =
-  PegRt.memo peg'memo'TagName "TagName"
+  PegRt.nomemo "TagName"
     (PegRt.node syntaxKindTagName (PegRt.choice
       [ do { (_, peg'k0) <- PegRt.plain (PegRt.cls [('A', 'Z'), ('a', 'z')] "[A-Za-z]")
-          ; (_, peg'k1) <- (PegRt.manyMemoS (PegRt.repSlot PegPrelude.. peg'rep'TagName'1) "TagName*1") (PegRt.plain (PegRt.cls [('A', 'Z'), ('a', 'z'), ('0', '9'), ('-', '-')] "[A-Za-z0-9\\-]"))
+          ; (_, peg'k1) <- (PegRt.manyS PegPrelude.. PegRt.iteration "TagName*1") (PegRt.plain (PegRt.cls [('A', 'Z'), ('a', 'z'), ('0', '9'), ('-', '-')] "[A-Za-z0-9\\-]"))
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }
       ]))
@@ -4469,19 +4464,19 @@ peg'rule'AttrValue =
 peg'rule'HtmlEndLines :: (
 {-# LINE 269 "commonmark/Block.hpeg" #-}
  {-# COLUMN 20 #-}[Container]
-{-# LINE 4473 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4468 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> (
 {-# LINE 269 "commonmark/Block.hpeg" #-}
  {-# COLUMN 38 #-}Int
-{-# LINE 4477 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4472 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> (
 {-# LINE 269 "commonmark/Block.hpeg" #-}
  {-# COLUMN 49 #-}[Text]
-{-# LINE 4481 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4476 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 269 "commonmark/Block.hpeg" #-}
  {-# COLUMN 60 #-}[Text]
-{-# LINE 4485 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4480 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'HtmlEndLines cs b es =
   PegRt.memoArg peg'memo'HtmlEndLines "HtmlEndLines" (cs, b, es)
@@ -4490,7 +4485,7 @@ peg'rule'HtmlEndLines cs b es =
           ; (c, peg'k0) <- PegRt.label "c" (PegRt.withCol (\_col -> peg'rule'Col (
 {-# LINE 270 "commonmark/Block.hpeg" #-}
  {-# COLUMN 23 #-}_col
-{-# LINE 4494 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4489 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch c
           ; (l, peg'k1) <- PegRt.label "l" (peg'rule'LineRest1)
@@ -4498,20 +4493,20 @@ peg'rule'HtmlEndLines cs b es =
           ; (_, peg'k2) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 270 "commonmark/Block.hpeg" #-}
  {-# COLUMN 43 #-} hasEnd es l 
-{-# LINE 4502 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4497 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 270 "commonmark/Block.hpeg" #-}
  {-# COLUMN 59 #-} [virt (c - b) <> l] 
-{-# LINE 4508 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4503 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
           }
       , do { peg'start <- PegRt.getOffset
           ; (c, peg'k3) <- PegRt.label "c" (PegRt.withCol (\_col -> peg'rule'Col (
 {-# LINE 271 "commonmark/Block.hpeg" #-}
  {-# COLUMN 22 #-}_col
-{-# LINE 4515 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4510 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch c
           ; (l, peg'k4) <- PegRt.label "l" (peg'rule'LineRest1)
@@ -4519,18 +4514,18 @@ peg'rule'HtmlEndLines cs b es =
           ; (ls, peg'k5) <- PegRt.label "ls" (PegRt.withCol (\_col -> peg'rule'HtmlEndMore (
 {-# LINE 271 "commonmark/Block.hpeg" #-}
  {-# COLUMN 55 #-}cs
-{-# LINE 4523 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4518 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 271 "commonmark/Block.hpeg" #-}
  {-# COLUMN 59 #-}es
-{-# LINE 4527 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4522 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch ls
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 271 "commonmark/Block.hpeg" #-}
  {-# COLUMN 64 #-} (virt (c - b) <> l) : ls 
-{-# LINE 4534 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4529 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k3, peg'k4, peg'k5])
           }
       ]))
@@ -4538,15 +4533,15 @@ peg'rule'HtmlEndLines cs b es =
 peg'rule'HtmlEndMore :: (
 {-# LINE 273 "commonmark/Block.hpeg" #-}
  {-# COLUMN 19 #-}[Container]
-{-# LINE 4542 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4537 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> (
 {-# LINE 273 "commonmark/Block.hpeg" #-}
  {-# COLUMN 38 #-}[Text]
-{-# LINE 4546 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4541 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 273 "commonmark/Block.hpeg" #-}
  {-# COLUMN 49 #-}[Text]
-{-# LINE 4550 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4545 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'HtmlEndMore cs es =
   PegRt.memoArg peg'memo'HtmlEndMore "HtmlEndMore" (cs, es)
@@ -4556,17 +4551,17 @@ peg'rule'HtmlEndMore cs es =
           ; (p, peg'k1) <- PegRt.label "p" (PegRt.withCol (\_col -> peg'rule'Prefix (
 {-# LINE 274 "commonmark/Block.hpeg" #-}
  {-# COLUMN 28 #-}cs
-{-# LINE 4560 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4555 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 274 "commonmark/Block.hpeg" #-}
  {-# COLUMN 32 #-}_col
-{-# LINE 4564 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4559 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch p
           ; (c, peg'k2) <- PegRt.label "c" (PegRt.withCol (\_col -> peg'rule'Col (
 {-# LINE 274 "commonmark/Block.hpeg" #-}
  {-# COLUMN 44 #-}_col
-{-# LINE 4570 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4565 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch c
           ; (l, peg'k3) <- PegRt.label "l" (peg'rule'LineNL)
@@ -4574,13 +4569,13 @@ peg'rule'HtmlEndMore cs es =
           ; (_, peg'k4) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 274 "commonmark/Block.hpeg" #-}
  {-# COLUMN 61 #-} hasEnd es l 
-{-# LINE 4578 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4573 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 274 "commonmark/Block.hpeg" #-}
  {-# COLUMN 77 #-} [virt (c - p) <> l] 
-{-# LINE 4584 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4579 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3, peg'k4])
           }
       , do { peg'start <- PegRt.getOffset
@@ -4588,17 +4583,17 @@ peg'rule'HtmlEndMore cs es =
           ; (p, peg'k6) <- PegRt.label "p" (PegRt.withCol (\_col -> peg'rule'Prefix (
 {-# LINE 275 "commonmark/Block.hpeg" #-}
  {-# COLUMN 27 #-}cs
-{-# LINE 4592 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4587 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 275 "commonmark/Block.hpeg" #-}
  {-# COLUMN 31 #-}_col
-{-# LINE 4596 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4591 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch p
           ; (c, peg'k7) <- PegRt.label "c" (PegRt.withCol (\_col -> peg'rule'Col (
 {-# LINE 275 "commonmark/Block.hpeg" #-}
  {-# COLUMN 43 #-}_col
-{-# LINE 4602 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4597 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch c
           ; (l, peg'k8) <- PegRt.label "l" (peg'rule'LineNL)
@@ -4606,18 +4601,18 @@ peg'rule'HtmlEndMore cs es =
           ; (ls, peg'k9) <- PegRt.label "ls" (PegRt.withCol (\_col -> peg'rule'HtmlEndMore (
 {-# LINE 275 "commonmark/Block.hpeg" #-}
  {-# COLUMN 73 #-}cs
-{-# LINE 4610 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4605 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 275 "commonmark/Block.hpeg" #-}
  {-# COLUMN 77 #-}es
-{-# LINE 4614 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4609 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch ls
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 275 "commonmark/Block.hpeg" #-}
  {-# COLUMN 82 #-} (virt (c - p) <> l) : ls 
-{-# LINE 4621 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4616 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k5, peg'k6, peg'k7, peg'k8, peg'k9])
           }
       , do { peg'start <- PegRt.getOffset
@@ -4625,7 +4620,7 @@ peg'rule'HtmlEndMore cs es =
           ; PegPrelude.pure ((
 {-# LINE 276 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-} [] 
-{-# LINE 4629 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4624 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [])
           }
       ]))
@@ -4633,15 +4628,15 @@ peg'rule'HtmlEndMore cs es =
 peg'rule'HtmlBlankLines :: (
 {-# LINE 278 "commonmark/Block.hpeg" #-}
  {-# COLUMN 22 #-}[Container]
-{-# LINE 4637 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4632 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> (
 {-# LINE 278 "commonmark/Block.hpeg" #-}
  {-# COLUMN 40 #-}Int
-{-# LINE 4641 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4636 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 278 "commonmark/Block.hpeg" #-}
  {-# COLUMN 48 #-}[Text]
-{-# LINE 4645 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4640 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'HtmlBlankLines cs b =
   PegRt.memoArg peg'memo'HtmlBlankLines "HtmlBlankLines" (cs, b)
@@ -4650,7 +4645,7 @@ peg'rule'HtmlBlankLines cs b =
           ; (c, peg'k0) <- PegRt.label "c" (PegRt.withCol (\_col -> peg'rule'Col (
 {-# LINE 279 "commonmark/Block.hpeg" #-}
  {-# COLUMN 25 #-}_col
-{-# LINE 4654 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4649 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch c
           ; (l, peg'k1) <- PegRt.label "l" (peg'rule'LineRest1)
@@ -4658,14 +4653,14 @@ peg'rule'HtmlBlankLines cs b =
           ; (ls, peg'k2) <- PegRt.label "ls" (PegRt.withCol (\_col -> peg'rule'HtmlBlankMore (
 {-# LINE 279 "commonmark/Block.hpeg" #-}
  {-# COLUMN 60 #-}cs
-{-# LINE 4662 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4657 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch ls
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 279 "commonmark/Block.hpeg" #-}
  {-# COLUMN 65 #-} (virt (c - b) <> l) : ls 
-{-# LINE 4669 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4664 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
           }
       ]))
@@ -4673,11 +4668,11 @@ peg'rule'HtmlBlankLines cs b =
 peg'rule'HtmlBlankMore :: (
 {-# LINE 281 "commonmark/Block.hpeg" #-}
  {-# COLUMN 21 #-}[Container]
-{-# LINE 4677 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4672 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 281 "commonmark/Block.hpeg" #-}
  {-# COLUMN 37 #-}[Text]
-{-# LINE 4681 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4676 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'HtmlBlankMore cs =
   PegRt.memoArg peg'memo'HtmlBlankMore "HtmlBlankMore" cs
@@ -4687,18 +4682,18 @@ peg'rule'HtmlBlankMore cs =
           ; (p, peg'k1) <- PegRt.label "p" (PegRt.withCol (\_col -> peg'rule'Prefix (
 {-# LINE 282 "commonmark/Block.hpeg" #-}
  {-# COLUMN 30 #-}cs
-{-# LINE 4691 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4686 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 282 "commonmark/Block.hpeg" #-}
  {-# COLUMN 34 #-}_col
-{-# LINE 4695 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4690 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch p
           ; (_, peg'k2) <- (PegRt.plain PegPrelude.. PegRt.notP) (peg'rule'BlankRest)
           ; (c, peg'k3) <- PegRt.label "c" (PegRt.withCol (\_col -> peg'rule'Col (
 {-# LINE 282 "commonmark/Block.hpeg" #-}
  {-# COLUMN 57 #-}_col
-{-# LINE 4702 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4697 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch c
           ; (l, peg'k4) <- PegRt.label "l" (peg'rule'LineNL)
@@ -4706,14 +4701,14 @@ peg'rule'HtmlBlankMore cs =
           ; (ls, peg'k5) <- PegRt.label "ls" (PegRt.withCol (\_col -> peg'rule'HtmlBlankMore (
 {-# LINE 282 "commonmark/Block.hpeg" #-}
  {-# COLUMN 89 #-}cs
-{-# LINE 4710 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4705 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch ls
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 282 "commonmark/Block.hpeg" #-}
  {-# COLUMN 94 #-} (virt (c - p) <> l) : ls 
-{-# LINE 4717 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4712 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3, peg'k4, peg'k5])
           }
       , do { peg'start <- PegRt.getOffset
@@ -4721,7 +4716,7 @@ peg'rule'HtmlBlankMore cs =
           ; PegPrelude.pure ((
 {-# LINE 283 "commonmark/Block.hpeg" #-}
  {-# COLUMN 18 #-} [] 
-{-# LINE 4725 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4720 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [])
           }
       ]))
@@ -4729,15 +4724,15 @@ peg'rule'HtmlBlankMore cs =
 peg'rule'BlockQuoteB :: (
 {-# LINE 286 "commonmark/Block.hpeg" #-}
  {-# COLUMN 19 #-}[Container]
-{-# LINE 4733 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4728 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> (
 {-# LINE 286 "commonmark/Block.hpeg" #-}
  {-# COLUMN 37 #-}Int
-{-# LINE 4737 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4732 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 286 "commonmark/Block.hpeg" #-}
  {-# COLUMN 45 #-}Block
-{-# LINE 4741 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4736 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'BlockQuoteB cs b =
   PegRt.memoArg peg'memo'BlockQuoteB "BlockQuoteB" (cs, b)
@@ -4746,36 +4741,36 @@ peg'rule'BlockQuoteB cs b =
           ; (_, peg'k0) <- PegRt.withCol (\_col -> peg'rule'Sp3 (
 {-# LINE 287 "commonmark/Block.hpeg" #-}
  {-# COLUMN 20 #-}b
-{-# LINE 4750 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4745 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k1) <- PegRt.plain (PegRt.lit ">" "'>'")
           ; (c, peg'k2) <- PegRt.label "c" (PegRt.withCol (\_col -> peg'rule'Col (
 {-# LINE 287 "commonmark/Block.hpeg" #-}
  {-# COLUMN 33 #-}_col
-{-# LINE 4756 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4751 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch c
           ; (l, peg'k3) <- PegRt.label "l" (PegRt.withCol (\_col -> peg'rule'QSp (
 {-# LINE 287 "commonmark/Block.hpeg" #-}
  {-# COLUMN 45 #-}c
-{-# LINE 4762 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4757 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch l
           ; (bs, peg'k4) <- PegRt.label "bs" (PegRt.withCol (\_col -> peg'rule'QuoteBody (
 {-# LINE 287 "commonmark/Block.hpeg" #-}
  {-# COLUMN 61 #-}cs
-{-# LINE 4768 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4763 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 287 "commonmark/Block.hpeg" #-}
  {-# COLUMN 65 #-}l
-{-# LINE 4772 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4767 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch bs
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 287 "commonmark/Block.hpeg" #-}
  {-# COLUMN 69 #-} BlockQuote bs 
-{-# LINE 4779 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4774 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3, peg'k4])
           }
       ]))
@@ -4783,15 +4778,15 @@ peg'rule'BlockQuoteB cs b =
 peg'rule'QuoteBody :: (
 {-# LINE 289 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}[Container]
-{-# LINE 4787 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4782 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> (
 {-# LINE 289 "commonmark/Block.hpeg" #-}
  {-# COLUMN 35 #-}Int
-{-# LINE 4791 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4786 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 289 "commonmark/Block.hpeg" #-}
  {-# COLUMN 43 #-}[Block]
-{-# LINE 4795 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4790 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'QuoteBody cs l =
   PegRt.memoArg peg'memo'QuoteBody "QuoteBody" (cs, l)
@@ -4800,18 +4795,18 @@ peg'rule'QuoteBody cs l =
           ; (bs, peg'k0) <- PegRt.label "bs" (PegRt.withCol (\_col -> peg'rule'Blocks (
 {-# LINE 290 "commonmark/Block.hpeg" #-}
  {-# COLUMN 24 #-}cs ++ [Quote]
-{-# LINE 4804 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4799 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 290 "commonmark/Block.hpeg" #-}
  {-# COLUMN 39 #-}l
-{-# LINE 4808 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4803 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch bs
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 290 "commonmark/Block.hpeg" #-}
  {-# COLUMN 43 #-} bs 
-{-# LINE 4815 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4810 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), peg'k0)
           }
       , do { peg'start <- PegRt.getOffset
@@ -4820,7 +4815,7 @@ peg'rule'QuoteBody cs l =
           ; PegPrelude.pure ((
 {-# LINE 291 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-} [] 
-{-# LINE 4824 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4819 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), peg'k1)
           }
       ]))
@@ -4828,15 +4823,15 @@ peg'rule'QuoteBody cs l =
 peg'rule'ListItemB :: (
 {-# LINE 293 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}[Container]
-{-# LINE 4832 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4827 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> (
 {-# LINE 293 "commonmark/Block.hpeg" #-}
  {-# COLUMN 35 #-}Int
-{-# LINE 4836 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4831 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 293 "commonmark/Block.hpeg" #-}
  {-# COLUMN 43 #-}Block
-{-# LINE 4840 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4835 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'ListItemB cs b =
   PegRt.memoArg peg'memo'ListItemB "ListItemB" (cs, b)
@@ -4845,35 +4840,35 @@ peg'rule'ListItemB cs b =
           ; (_, peg'k0) <- PegRt.withCol (\_col -> peg'rule'Sp3 (
 {-# LINE 294 "commonmark/Block.hpeg" #-}
  {-# COLUMN 18 #-}b
-{-# LINE 4849 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4844 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (m, peg'k1) <- PegRt.label "m" (peg'rule'Marker)
           ; PegRt.touch m
           ; (c, peg'k2) <- PegRt.label "c" (PegRt.withCol (\_col -> peg'rule'Col (
 {-# LINE 294 "commonmark/Block.hpeg" #-}
  {-# COLUMN 36 #-}_col
-{-# LINE 4856 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4851 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch c
           ; (bs, peg'k3) <- PegRt.label "bs" (PegRt.withCol (\_col -> peg'rule'ItemBody (
 {-# LINE 294 "commonmark/Block.hpeg" #-}
  {-# COLUMN 54 #-}cs
-{-# LINE 4862 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4857 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 294 "commonmark/Block.hpeg" #-}
  {-# COLUMN 58 #-}b
-{-# LINE 4866 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4861 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 294 "commonmark/Block.hpeg" #-}
  {-# COLUMN 61 #-}c
-{-# LINE 4870 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4865 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch bs
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 294 "commonmark/Block.hpeg" #-}
  {-# COLUMN 65 #-} Item m bs 
-{-# LINE 4877 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4872 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3])
           }
       ]))
@@ -4881,28 +4876,28 @@ peg'rule'ListItemB cs b =
 peg'rule'Marker :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 296 "commonmark/Block.hpeg" #-}
  {-# COLUMN 11 #-}ListType
-{-# LINE 4885 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4880 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'Marker =
   PegRt.memo peg'memo'Marker "Marker"
     (PegRt.node syntaxKindMarker (PegRt.choice
-      [ do { peg'start <- PegRt.getOffset
+      [ PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; (c, peg'k0) <- PegRt.label "c" ((PegRt.captureS) (PegRt.plain (PegRt.cls [('-', '-'), ('+', '+'), ('*', '*')] "[\\-+*]")))
           ; PegRt.touch c
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 297 "commonmark/Block.hpeg" #-}
  {-# COLUMN 22 #-} Bullet (firstChar c) 
-{-# LINE 4897 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4892 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), peg'k0)
-          }
+          })
       , do { peg'start <- PegRt.getOffset
           ; (n, peg'k1) <- PegRt.label "n" ((PegRt.captureS) ((PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'Marker'1) "Marker*1") (PegRt.plain (PegRt.cls [('0', '9')] "[0-9]"))))
           ; PegRt.touch n
           ; (_, peg'k2) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 298 "commonmark/Block.hpeg" #-}
  {-# COLUMN 22 #-} T.length n <= 9 
-{-# LINE 4906 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4901 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (d, peg'k3) <- PegRt.label "d" ((PegRt.captureS) (PegRt.plain (PegRt.cls [('.', '.'), (')', ')')] "[.)]")))
           ; PegRt.touch d
@@ -4910,7 +4905,7 @@ peg'rule'Marker =
           ; PegPrelude.pure ((
 {-# LINE 298 "commonmark/Block.hpeg" #-}
  {-# COLUMN 50 #-} Ordered (read (T.unpack n)) (firstChar d) 
-{-# LINE 4914 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4909 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k1, peg'k2, peg'k3])
           }
       ]))
@@ -4918,19 +4913,19 @@ peg'rule'Marker =
 peg'rule'ItemBody :: (
 {-# LINE 301 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}[Container]
-{-# LINE 4922 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4917 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> (
 {-# LINE 301 "commonmark/Block.hpeg" #-}
  {-# COLUMN 34 #-}Int
-{-# LINE 4926 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4921 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> (
 {-# LINE 301 "commonmark/Block.hpeg" #-}
  {-# COLUMN 44 #-}Int
-{-# LINE 4930 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4925 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 301 "commonmark/Block.hpeg" #-}
  {-# COLUMN 52 #-}[Block]
-{-# LINE 4934 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4929 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'ItemBody cs b c =
   let peg'key = (cs, b, c) in
@@ -4942,14 +4937,14 @@ peg'rule'ItemBody cs b c =
           ; (bs, peg'k2) <- PegRt.label "bs" (PegRt.withCol (\_col -> peg'rule'EmptyStart (
 {-# LINE 302 "commonmark/Block.hpeg" #-}
  {-# COLUMN 42 #-}cs ++ [ItemAt (c + 1 - b)]
-{-# LINE 4946 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4941 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch bs
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 302 "commonmark/Block.hpeg" #-}
  {-# COLUMN 71 #-} bs 
-{-# LINE 4953 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4948 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
           }
       , do { peg'start <- PegRt.getOffset
@@ -4959,14 +4954,14 @@ peg'rule'ItemBody cs b c =
           ; PegPrelude.pure ((
 {-# LINE 303 "commonmark/Block.hpeg" #-}
  {-# COLUMN 23 #-} [] 
-{-# LINE 4963 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4958 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k3, peg'k4])
           }
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k7) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.choice [do { (_, peg'k5) <- PegRt.withCol (\_col -> peg'rule'ToCol (
 {-# LINE 304 "commonmark/Block.hpeg" #-}
  {-# COLUMN 20 #-}c + 5
-{-# LINE 4970 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4965 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k6) <- (PegRt.plain PegPrelude.. PegRt.notP) (peg'rule'BlankRest)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k5, peg'k6])
@@ -4975,18 +4970,18 @@ peg'rule'ItemBody cs b c =
           ; (bs, peg'k9) <- PegRt.label "bs" (PegRt.withCol (\_col -> peg'rule'Blocks (
 {-# LINE 304 "commonmark/Block.hpeg" #-}
  {-# COLUMN 55 #-}cs ++ [ItemAt (c + 1 - b)]
-{-# LINE 4979 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4974 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 304 "commonmark/Block.hpeg" #-}
  {-# COLUMN 83 #-}c + 1
-{-# LINE 4983 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4978 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch bs
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 304 "commonmark/Block.hpeg" #-}
  {-# COLUMN 91 #-} bs 
-{-# LINE 4990 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4985 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k7, peg'k8, peg'k9])
           }
       , do { peg'start <- PegRt.getOffset
@@ -4994,28 +4989,28 @@ peg'rule'ItemBody cs b c =
           ; (w, peg'k11) <- PegRt.label "w" (PegRt.withCol (\_col -> peg'rule'Col (
 {-# LINE 305 "commonmark/Block.hpeg" #-}
  {-# COLUMN 25 #-}_col
-{-# LINE 4998 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4993 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch w
           ; (bs, peg'k12) <- PegRt.label "bs" (PegRt.withCol (\_col -> peg'rule'ItemContent (
 {-# LINE 305 "commonmark/Block.hpeg" #-}
  {-# COLUMN 46 #-}cs
-{-# LINE 5004 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 4999 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 305 "commonmark/Block.hpeg" #-}
  {-# COLUMN 50 #-}b
-{-# LINE 5008 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5003 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 305 "commonmark/Block.hpeg" #-}
  {-# COLUMN 53 #-}w
-{-# LINE 5012 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5007 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch bs
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 305 "commonmark/Block.hpeg" #-}
  {-# COLUMN 57 #-} bs 
-{-# LINE 5019 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5014 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k10, peg'k11, peg'k12])
           }
       ]))
@@ -5023,19 +5018,19 @@ peg'rule'ItemBody cs b c =
 peg'rule'ItemContent :: (
 {-# LINE 308 "commonmark/Block.hpeg" #-}
  {-# COLUMN 19 #-}[Container]
-{-# LINE 5027 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5022 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> (
 {-# LINE 308 "commonmark/Block.hpeg" #-}
  {-# COLUMN 37 #-}Int
-{-# LINE 5031 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5026 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> (
 {-# LINE 308 "commonmark/Block.hpeg" #-}
  {-# COLUMN 47 #-}Int
-{-# LINE 5035 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5030 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 308 "commonmark/Block.hpeg" #-}
  {-# COLUMN 55 #-}[Block]
-{-# LINE 5039 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5034 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'ItemContent cs b w =
   PegRt.memoArg peg'memo'ItemContent "ItemContent" (cs, b, w)
@@ -5044,18 +5039,18 @@ peg'rule'ItemContent cs b w =
           ; (bs, peg'k0) <- PegRt.label "bs" (PegRt.withCol (\_col -> peg'rule'Blocks (
 {-# LINE 309 "commonmark/Block.hpeg" #-}
  {-# COLUMN 26 #-}cs ++ [ItemAt (w - b)]
-{-# LINE 5048 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5043 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 309 "commonmark/Block.hpeg" #-}
  {-# COLUMN 50 #-}w
-{-# LINE 5052 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5047 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch bs
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 309 "commonmark/Block.hpeg" #-}
  {-# COLUMN 54 #-} bs 
-{-# LINE 5059 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5054 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), peg'k0)
           }
       ]))
@@ -5063,11 +5058,11 @@ peg'rule'ItemContent cs b w =
 peg'rule'EmptyStart :: (
 {-# LINE 312 "commonmark/Block.hpeg" #-}
  {-# COLUMN 18 #-}[Container]
-{-# LINE 5067 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5062 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 312 "commonmark/Block.hpeg" #-}
  {-# COLUMN 34 #-}[Block]
-{-# LINE 5071 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5066 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'EmptyStart cs =
   PegRt.memoArg peg'memo'EmptyStart "EmptyStart" cs
@@ -5077,29 +5072,29 @@ peg'rule'EmptyStart cs =
           ; (p, peg'k1) <- PegRt.label "p" (PegRt.withCol (\_col -> peg'rule'Prefix (
 {-# LINE 313 "commonmark/Block.hpeg" #-}
  {-# COLUMN 27 #-}cs
-{-# LINE 5081 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5076 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 313 "commonmark/Block.hpeg" #-}
  {-# COLUMN 31 #-}_col
-{-# LINE 5085 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5080 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch p
           ; (_, peg'k2) <- (PegRt.plain PegPrelude.. PegRt.notP) (peg'rule'BlankRest)
           ; (bs, peg'k3) <- PegRt.label "bs" (PegRt.withCol (\_col -> peg'rule'Blocks (
 {-# LINE 313 "commonmark/Block.hpeg" #-}
  {-# COLUMN 58 #-}cs
-{-# LINE 5092 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5087 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 313 "commonmark/Block.hpeg" #-}
  {-# COLUMN 62 #-}p
-{-# LINE 5096 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5091 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch bs
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 313 "commonmark/Block.hpeg" #-}
  {-# COLUMN 66 #-} bs 
-{-# LINE 5103 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5098 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3])
           }
       , do { peg'start <- PegRt.getOffset
@@ -5107,7 +5102,7 @@ peg'rule'EmptyStart cs =
           ; PegPrelude.pure ((
 {-# LINE 314 "commonmark/Block.hpeg" #-}
  {-# COLUMN 15 #-} [] 
-{-# LINE 5111 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5106 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [])
           }
       ]))
@@ -5115,15 +5110,15 @@ peg'rule'EmptyStart cs =
 peg'rule'RefDef :: (
 {-# LINE 317 "commonmark/Block.hpeg" #-}
  {-# COLUMN 14 #-}[Container]
-{-# LINE 5119 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5114 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> (
 {-# LINE 317 "commonmark/Block.hpeg" #-}
  {-# COLUMN 32 #-}Int
-{-# LINE 5123 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5118 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 317 "commonmark/Block.hpeg" #-}
  {-# COLUMN 40 #-}Block
-{-# LINE 5127 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5122 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'RefDef cs b =
   PegRt.memoArg peg'memo'RefDef "RefDef" (cs, b)
@@ -5132,7 +5127,7 @@ peg'rule'RefDef cs b =
           ; (_, peg'k0) <- PegRt.withCol (\_col -> peg'rule'Sp3 (
 {-# LINE 318 "commonmark/Block.hpeg" #-}
  {-# COLUMN 15 #-}b
-{-# LINE 5136 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5131 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k1) <- PegRt.plain (PegRt.lit "[" "'['")
           ; (l, peg'k2) <- PegRt.label "l" ((PegRt.captureS) (peg'rule'LabelBody))
@@ -5140,37 +5135,37 @@ peg'rule'RefDef cs b =
           ; (_, peg'k3) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 318 "commonmark/Block.hpeg" #-}
  {-# COLUMN 37 #-} validLabel l 
-{-# LINE 5144 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5139 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k4) <- PegRt.plain (PegRt.lit "]" "']'")
           ; (_, peg'k5) <- PegRt.plain (PegRt.lit ":" "':'")
           ; (_, peg'k6) <- PegRt.withCol (\_col -> peg'rule'DefWs (
 {-# LINE 318 "commonmark/Block.hpeg" #-}
  {-# COLUMN 67 #-}cs
-{-# LINE 5151 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5146 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (d, peg'k7) <- PegRt.label "d" (peg'rule'Dest)
           ; PegRt.touch d
           ; (t, peg'k8) <- PegRt.label "t" (PegRt.withCol (\_col -> peg'rule'DefTitle (
 {-# LINE 318 "commonmark/Block.hpeg" #-}
  {-# COLUMN 89 #-}cs
-{-# LINE 5158 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5153 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch t
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 318 "commonmark/Block.hpeg" #-}
  {-# COLUMN 94 #-} RefDef l d t 
-{-# LINE 5165 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5160 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3, peg'k4, peg'k5, peg'k6, peg'k7, peg'k8])
           }
       ]))
 
 peg'rule'LabelBody :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'LabelBody =
-  PegRt.memo peg'memo'LabelBody "LabelBody"
+  PegRt.nomemo "LabelBody"
     (PegRt.node syntaxKindLabelBody (PegRt.choice
-      [ do { (_, peg'k4) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'LabelBody'1) "LabelBody*1") (PegRt.choice [do { (_, peg'k0) <- PegRt.plain (PegRt.lit "\\" "'\\\\'")
+      [ do { (_, peg'k4) <- (PegRt.many1S PegPrelude.. PegRt.iteration "LabelBody*1") (PegRt.choice [do { (_, peg'k0) <- PegRt.plain (PegRt.lit "\\" "'\\\\'")
           ; (_, peg'k1) <- PegRt.plain (PegRt.anyChar)
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k0, peg'k1])
           }, do { (_, peg'k2) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.cls [('[', '['), (']', ']')] "[\\[\\]]"))
@@ -5184,11 +5179,11 @@ peg'rule'LabelBody =
 peg'rule'DefWs :: (
 {-# LINE 322 "commonmark/Block.hpeg" #-}
  {-# COLUMN 13 #-}[Container]
-{-# LINE 5188 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5183 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 322 "commonmark/Block.hpeg" #-}
  {-# COLUMN 29 #-}()
-{-# LINE 5192 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5187 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'DefWs cs =
   let peg'key = cs in
@@ -5200,18 +5195,18 @@ peg'rule'DefWs cs =
           ; (_, peg'k2) <- PegRt.withCol (\_col -> peg'rule'Prefix (
 {-# LINE 323 "commonmark/Block.hpeg" #-}
  {-# COLUMN 32 #-}cs
-{-# LINE 5204 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5199 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 323 "commonmark/Block.hpeg" #-}
  {-# COLUMN 36 #-}_col
-{-# LINE 5208 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5203 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k3) <- (PegRt.manyMemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'DefWs'2) "DefWs*2") (PegRt.plain (PegRt.cls [(' ', ' '), ('\t', '\t')] "[ \\t]"))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 323 "commonmark/Block.hpeg" #-}
  {-# COLUMN 50 #-} () 
-{-# LINE 5215 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5210 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3])
           }
       , do { (_, peg'k4) <- (PegRt.manyMemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'DefWs'3) "DefWs*3") (PegRt.plain (PegRt.cls [(' ', ' '), ('\t', '\t')] "[ \\t]"))
@@ -5222,11 +5217,11 @@ peg'rule'DefWs cs =
 peg'rule'DefWs1 :: (
 {-# LINE 326 "commonmark/Block.hpeg" #-}
  {-# COLUMN 14 #-}[Container]
-{-# LINE 5226 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5221 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 326 "commonmark/Block.hpeg" #-}
  {-# COLUMN 30 #-}()
-{-# LINE 5230 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5225 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'DefWs1 cs =
   let peg'key = cs in
@@ -5238,18 +5233,18 @@ peg'rule'DefWs1 cs =
           ; (_, peg'k2) <- PegRt.withCol (\_col -> peg'rule'Prefix (
 {-# LINE 327 "commonmark/Block.hpeg" #-}
  {-# COLUMN 33 #-}cs
-{-# LINE 5242 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5237 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 327 "commonmark/Block.hpeg" #-}
  {-# COLUMN 37 #-}_col
-{-# LINE 5246 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5241 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k3) <- (PegRt.manyMemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'DefWs1'2) "DefWs1*2") (PegRt.plain (PegRt.cls [(' ', ' '), ('\t', '\t')] "[ \\t]"))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 327 "commonmark/Block.hpeg" #-}
  {-# COLUMN 51 #-} () 
-{-# LINE 5253 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5248 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3])
           }
       , do { (_, peg'k4) <- (PegRt.many1MemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'DefWs1'3) "DefWs1*3") (PegRt.plain (PegRt.cls [(' ', ' '), ('\t', '\t')] "[ \\t]"))
@@ -5260,7 +5255,7 @@ peg'rule'DefWs1 cs =
 peg'rule'Dest :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 330 "commonmark/Block.hpeg" #-}
  {-# COLUMN 9 #-}Text
-{-# LINE 5264 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5259 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'Dest =
   PegRt.memo peg'memo'Dest "Dest"
@@ -5280,7 +5275,7 @@ peg'rule'Dest =
           ; PegPrelude.pure ((
 {-# LINE 331 "commonmark/Block.hpeg" #-}
  {-# COLUMN 45 #-} d 
-{-# LINE 5284 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5279 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k5, peg'k6])
           }
       , do { peg'start <- PegRt.getOffset
@@ -5291,7 +5286,7 @@ peg'rule'Dest =
           ; PegPrelude.pure ((
 {-# LINE 332 "commonmark/Block.hpeg" #-}
  {-# COLUMN 25 #-} d 
-{-# LINE 5295 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5290 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k7, peg'k8])
           }
       ]))
@@ -5318,11 +5313,11 @@ peg'rule'DestRaw =
 peg'rule'DefTitle :: (
 {-# LINE 336 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}[Container]
-{-# LINE 5322 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5317 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 336 "commonmark/Block.hpeg" #-}
  {-# COLUMN 32 #-}Maybe Text
-{-# LINE 5326 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5321 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'DefTitle cs =
   let peg'key = cs in
@@ -5332,12 +5327,12 @@ peg'rule'DefTitle cs =
           ; (_, peg'k0) <- PegRt.withCol (\_col -> peg'rule'DefWs1 (
 {-# LINE 337 "commonmark/Block.hpeg" #-}
  {-# COLUMN 20 #-}cs
-{-# LINE 5336 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5331 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (t, peg'k1) <- PegRt.label "t" (PegRt.withCol (\_col -> peg'rule'Title (
 {-# LINE 337 "commonmark/Block.hpeg" #-}
  {-# COLUMN 32 #-}cs
-{-# LINE 5341 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5336 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch t
           ; (_, peg'k2) <- (PegRt.manyMemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'DefTitle'1) "DefTitle*1") (PegRt.plain (PegRt.cls [(' ', ' '), ('\t', '\t')] "[ \\t]"))
@@ -5346,7 +5341,7 @@ peg'rule'DefTitle cs =
           ; PegPrelude.pure ((
 {-# LINE 337 "commonmark/Block.hpeg" #-}
  {-# COLUMN 48 #-} Just t 
-{-# LINE 5350 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5345 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3])
           }
       , do { peg'start <- PegRt.getOffset
@@ -5356,7 +5351,7 @@ peg'rule'DefTitle cs =
           ; PegPrelude.pure ((
 {-# LINE 338 "commonmark/Block.hpeg" #-}
  {-# COLUMN 24 #-} Nothing 
-{-# LINE 5360 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5355 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k4, peg'k5])
           }
       ]))
@@ -5364,26 +5359,26 @@ peg'rule'DefTitle cs =
 peg'rule'Title :: (
 {-# LINE 340 "commonmark/Block.hpeg" #-}
  {-# COLUMN 13 #-}[Container]
-{-# LINE 5368 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5363 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 340 "commonmark/Block.hpeg" #-}
  {-# COLUMN 29 #-}Text
-{-# LINE 5372 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5367 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'Title cs =
   let peg'key = cs in
   PegRt.memoArg peg'memo'Title "Title" cs
     (PegRt.node syntaxKindTitle (PegRt.choice
-      [ do { peg'start <- PegRt.getOffset
+      [ PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; (_, peg'k0) <- PegRt.plain (PegRt.lit "\"" "'\"'")
           ; (ts, peg'k1) <- PegRt.label "ts" ((PegRt.manyMemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'Title'1) "Title*1") (PegRt.withCol (\_col -> peg'rule'TitleChar (
 {-# LINE 341 "commonmark/Block.hpeg" #-}
  {-# COLUMN 27 #-}cs
-{-# LINE 5383 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5378 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 341 "commonmark/Block.hpeg" #-}
  {-# COLUMN 31 #-}'"'
-{-# LINE 5387 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5382 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))))
           ; PegRt.touch ts
           ; (_, peg'k2) <- PegRt.plain (PegRt.lit "\"" "'\"'")
@@ -5391,19 +5386,19 @@ peg'rule'Title cs =
           ; PegPrelude.pure ((
 {-# LINE 341 "commonmark/Block.hpeg" #-}
  {-# COLUMN 42 #-} T.concat ts 
-{-# LINE 5395 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5390 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
-          }
-      , do { peg'start <- PegRt.getOffset
+          })
+      , PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; (_, peg'k3) <- PegRt.plain (PegRt.lit "'" "'\\''")
           ; (ts, peg'k4) <- PegRt.label "ts" ((PegRt.manyMemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'Title'2) "Title*2") (PegRt.withCol (\_col -> peg'rule'TitleChar (
 {-# LINE 342 "commonmark/Block.hpeg" #-}
  {-# COLUMN 27 #-}cs
-{-# LINE 5403 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5398 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 342 "commonmark/Block.hpeg" #-}
  {-# COLUMN 31 #-}'\''
-{-# LINE 5407 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5402 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))))
           ; PegRt.touch ts
           ; (_, peg'k5) <- PegRt.plain (PegRt.lit "'" "'\\''")
@@ -5411,19 +5406,19 @@ peg'rule'Title cs =
           ; PegPrelude.pure ((
 {-# LINE 342 "commonmark/Block.hpeg" #-}
  {-# COLUMN 44 #-} T.concat ts 
-{-# LINE 5415 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5410 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k3, peg'k4, peg'k5])
-          }
+          })
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k6) <- PegRt.plain (PegRt.lit "(" "'('")
           ; (ts, peg'k7) <- PegRt.label "ts" ((PegRt.manyMemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'Title'3) "Title*3") (PegRt.withCol (\_col -> peg'rule'TitleChar (
 {-# LINE 343 "commonmark/Block.hpeg" #-}
  {-# COLUMN 26 #-}cs
-{-# LINE 5423 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5418 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 343 "commonmark/Block.hpeg" #-}
  {-# COLUMN 30 #-}')'
-{-# LINE 5427 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5422 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))))
           ; PegRt.touch ts
           ; (_, peg'k8) <- PegRt.plain (PegRt.lit ")" "')'")
@@ -5431,7 +5426,7 @@ peg'rule'Title cs =
           ; PegPrelude.pure ((
 {-# LINE 343 "commonmark/Block.hpeg" #-}
  {-# COLUMN 41 #-} T.concat ts 
-{-# LINE 5435 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5430 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k6, peg'k7, peg'k8])
           }
       ]))
@@ -5439,15 +5434,15 @@ peg'rule'Title cs =
 peg'rule'TitleChar :: (
 {-# LINE 345 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}[Container]
-{-# LINE 5443 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5438 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> (
 {-# LINE 345 "commonmark/Block.hpeg" #-}
  {-# COLUMN 35 #-}Char
-{-# LINE 5447 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5442 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 345 "commonmark/Block.hpeg" #-}
  {-# COLUMN 44 #-}Text
-{-# LINE 5451 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5446 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'TitleChar cs q =
   PegRt.memoArg peg'memo'TitleChar "TitleChar" (cs, q)
@@ -5460,7 +5455,7 @@ peg'rule'TitleChar cs q =
           ; PegPrelude.pure ((
 {-# LINE 346 "commonmark/Block.hpeg" #-}
  {-# COLUMN 25 #-} T.cons '\\' c 
-{-# LINE 5464 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5459 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       , do { peg'start <- PegRt.getOffset
@@ -5469,17 +5464,17 @@ peg'rule'TitleChar cs q =
           ; (_, peg'k4) <- PegRt.withCol (\_col -> peg'rule'Prefix (
 {-# LINE 347 "commonmark/Block.hpeg" #-}
  {-# COLUMN 39 #-}cs
-{-# LINE 5473 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5468 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 347 "commonmark/Block.hpeg" #-}
  {-# COLUMN 43 #-}_col
-{-# LINE 5477 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5472 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 347 "commonmark/Block.hpeg" #-}
  {-# COLUMN 50 #-} "\n" 
-{-# LINE 5483 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5478 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k2, peg'k3, peg'k4])
           }
       , do { peg'start <- PegRt.getOffset
@@ -5489,13 +5484,13 @@ peg'rule'TitleChar cs q =
           ; (_, peg'k7) <- PegRt.plain (PegRt.predicate (\_col -> 
 {-# LINE 348 "commonmark/Block.hpeg" #-}
  {-# COLUMN 29 #-} firstChar c /= q && not (q == ')' && firstChar c == '(') 
-{-# LINE 5493 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5488 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 348 "commonmark/Block.hpeg" #-}
  {-# COLUMN 90 #-} c 
-{-# LINE 5499 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5494 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k5, peg'k6, peg'k7])
           }
       ]))
@@ -5503,15 +5498,15 @@ peg'rule'TitleChar cs q =
 peg'rule'ParagraphB :: (
 {-# LINE 351 "commonmark/Block.hpeg" #-}
  {-# COLUMN 18 #-}[Container]
-{-# LINE 5507 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5502 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> (
 {-# LINE 351 "commonmark/Block.hpeg" #-}
  {-# COLUMN 36 #-}Int
-{-# LINE 5511 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5506 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 351 "commonmark/Block.hpeg" #-}
  {-# COLUMN 44 #-}Block
-{-# LINE 5515 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5510 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'ParagraphB cs b =
   let peg'key = (cs, b) in
@@ -5521,48 +5516,48 @@ peg'rule'ParagraphB cs b =
           ; (_, peg'k0) <- PegRt.withCol (\_col -> peg'rule'Sp3 (
 {-# LINE 352 "commonmark/Block.hpeg" #-}
  {-# COLUMN 19 #-}b
-{-# LINE 5525 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5520 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (f, peg'k1) <- PegRt.label "f" (peg'rule'ParaLine)
           ; PegRt.touch f
           ; (ls, peg'k2) <- PegRt.label "ls" ((PegRt.manyMemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'ParagraphB'1) "ParagraphB*1") (PegRt.withCol (\_col -> peg'rule'ParaCont (
 {-# LINE 352 "commonmark/Block.hpeg" #-}
  {-# COLUMN 45 #-}cs
-{-# LINE 5532 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5527 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))))
           ; PegRt.touch ls
           ; (u, peg'k3) <- PegRt.label "u" (PegRt.withCol (\_col -> peg'rule'SetextUnder (
 {-# LINE 352 "commonmark/Block.hpeg" #-}
  {-# COLUMN 64 #-}cs
-{-# LINE 5538 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5533 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch u
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 352 "commonmark/Block.hpeg" #-}
  {-# COLUMN 69 #-} Heading u (joinPara (f : ls)) 
-{-# LINE 5545 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5540 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3])
           }
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k4) <- PegRt.withCol (\_col -> peg'rule'Sp3 (
 {-# LINE 353 "commonmark/Block.hpeg" #-}
  {-# COLUMN 18 #-}b
-{-# LINE 5552 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5547 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (f, peg'k5) <- PegRt.label "f" (peg'rule'ParaLine)
           ; PegRt.touch f
           ; (ls, peg'k6) <- PegRt.label "ls" ((PegRt.manyMemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'ParagraphB'2) "ParagraphB*2") (PegRt.withCol (\_col -> peg'rule'ParaCont (
 {-# LINE 353 "commonmark/Block.hpeg" #-}
  {-# COLUMN 44 #-}cs
-{-# LINE 5559 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5554 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))))
           ; PegRt.touch ls
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 353 "commonmark/Block.hpeg" #-}
  {-# COLUMN 50 #-} Paragraph (joinPara (f : ls)) 
-{-# LINE 5566 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5561 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k4, peg'k5, peg'k6])
           }
       ]))
@@ -5570,7 +5565,7 @@ peg'rule'ParagraphB cs b =
 peg'rule'ParaLine :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 355 "commonmark/Block.hpeg" #-}
  {-# COLUMN 13 #-}Text
-{-# LINE 5574 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5569 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'ParaLine =
   PegRt.memo peg'memo'ParaLine "ParaLine"
@@ -5587,7 +5582,7 @@ peg'rule'ParaLine =
           ; PegPrelude.pure ((
 {-# LINE 356 "commonmark/Block.hpeg" #-}
  {-# COLUMN 46 #-} t 
-{-# LINE 5591 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5586 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k3, peg'k4])
           }
       ]))
@@ -5595,11 +5590,11 @@ peg'rule'ParaLine =
 peg'rule'ParaCont :: (
 {-# LINE 358 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}[Container]
-{-# LINE 5599 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5594 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 358 "commonmark/Block.hpeg" #-}
  {-# COLUMN 32 #-}Text
-{-# LINE 5603 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5598 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'ParaCont cs =
   let peg'key = cs in
@@ -5610,22 +5605,22 @@ peg'rule'ParaCont cs =
           ; (p, peg'k1) <- PegRt.label "p" (PegRt.withCol (\_col -> peg'rule'Prefix (
 {-# LINE 359 "commonmark/Block.hpeg" #-}
  {-# COLUMN 25 #-}cs
-{-# LINE 5614 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5609 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 359 "commonmark/Block.hpeg" #-}
  {-# COLUMN 29 #-}_col
-{-# LINE 5618 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5613 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch p
           ; (_, peg'k2) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.withCol (\_col -> peg'rule'SetextLine (
 {-# LINE 359 "commonmark/Block.hpeg" #-}
  {-# COLUMN 47 #-}p
-{-# LINE 5624 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5619 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; (_, peg'k3) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.withCol (\_col -> peg'rule'Interrupt (
 {-# LINE 359 "commonmark/Block.hpeg" #-}
  {-# COLUMN 61 #-}p
-{-# LINE 5629 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5624 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; (_, peg'k4) <- (PegRt.manyMemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'ParaCont'1) "ParaCont*1") (PegRt.plain (PegRt.cls [(' ', ' '), ('\t', '\t')] "[ \\t]"))
           ; (l, peg'k5) <- PegRt.label "l" (peg'rule'ParaLine)
@@ -5634,7 +5629,7 @@ peg'rule'ParaCont cs =
           ; PegPrelude.pure ((
 {-# LINE 359 "commonmark/Block.hpeg" #-}
  {-# COLUMN 83 #-} l 
-{-# LINE 5638 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5633 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3, peg'k4, peg'k5])
           }
       , do { peg'start <- PegRt.getOffset
@@ -5642,26 +5637,26 @@ peg'rule'ParaCont cs =
           ; (_, peg'k7) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.withCol (\_col -> peg'rule'Prefix (
 {-# LINE 360 "commonmark/Block.hpeg" #-}
  {-# COLUMN 23 #-}cs
-{-# LINE 5646 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5641 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 360 "commonmark/Block.hpeg" #-}
  {-# COLUMN 27 #-}_col
-{-# LINE 5650 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5645 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; (p, peg'k8) <- PegRt.label "p" (PegRt.withCol (\_col -> peg'rule'Partial (
 {-# LINE 360 "commonmark/Block.hpeg" #-}
  {-# COLUMN 43 #-}cs
-{-# LINE 5655 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5650 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 360 "commonmark/Block.hpeg" #-}
  {-# COLUMN 47 #-}_col
-{-# LINE 5659 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5654 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch p
           ; (_, peg'k9) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.withCol (\_col -> peg'rule'AnyStart (
 {-# LINE 360 "commonmark/Block.hpeg" #-}
  {-# COLUMN 63 #-}p
-{-# LINE 5665 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5660 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; (_, peg'k10) <- (PegRt.manyMemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'ParaCont'2) "ParaCont*2") (PegRt.plain (PegRt.cls [(' ', ' '), ('\t', '\t')] "[ \\t]"))
           ; (l, peg'k11) <- PegRt.label "l" (peg'rule'ParaLine)
@@ -5670,7 +5665,7 @@ peg'rule'ParaCont cs =
           ; PegPrelude.pure ((
 {-# LINE 360 "commonmark/Block.hpeg" #-}
  {-# COLUMN 85 #-} l 
-{-# LINE 5674 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5669 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k6, peg'k7, peg'k8, peg'k9, peg'k10, peg'k11])
           }
       ]))
@@ -5678,11 +5673,11 @@ peg'rule'ParaCont cs =
 peg'rule'SetextUnder :: (
 {-# LINE 362 "commonmark/Block.hpeg" #-}
  {-# COLUMN 19 #-}[Container]
-{-# LINE 5682 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5677 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 362 "commonmark/Block.hpeg" #-}
  {-# COLUMN 35 #-}Int
-{-# LINE 5686 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5681 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'SetextUnder cs =
   PegRt.memoArg peg'memo'SetextUnder "SetextUnder" cs
@@ -5692,24 +5687,24 @@ peg'rule'SetextUnder cs =
           ; (p, peg'k1) <- PegRt.label "p" (PegRt.withCol (\_col -> peg'rule'Prefix (
 {-# LINE 363 "commonmark/Block.hpeg" #-}
  {-# COLUMN 28 #-}cs
-{-# LINE 5696 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5691 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) (
 {-# LINE 363 "commonmark/Block.hpeg" #-}
  {-# COLUMN 32 #-}_col
-{-# LINE 5700 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5695 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch p
           ; (l, peg'k2) <- PegRt.label "l" (PegRt.withCol (\_col -> peg'rule'SetextLine (
 {-# LINE 363 "commonmark/Block.hpeg" #-}
  {-# COLUMN 51 #-}p
-{-# LINE 5706 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5701 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegRt.touch l
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 363 "commonmark/Block.hpeg" #-}
  {-# COLUMN 55 #-} l 
-{-# LINE 5713 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5708 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
           }
       ]))
@@ -5717,11 +5712,11 @@ peg'rule'SetextUnder cs =
 peg'rule'SetextLine :: (
 {-# LINE 365 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}Int
-{-# LINE 5721 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5716 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 365 "commonmark/Block.hpeg" #-}
  {-# COLUMN 25 #-}Int
-{-# LINE 5725 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5720 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'SetextLine b =
   let peg'key = b in
@@ -5731,7 +5726,7 @@ peg'rule'SetextLine b =
           ; (_, peg'k0) <- PegRt.withCol (\_col -> peg'rule'Sp3 (
 {-# LINE 366 "commonmark/Block.hpeg" #-}
  {-# COLUMN 19 #-}b
-{-# LINE 5735 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5730 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k1) <- (PegRt.many1MemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'SetextLine'1) "SetextLine*1") (PegRt.plain (PegRt.lit "=" "'='"))
           ; (_, peg'k2) <- (PegRt.manyMemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'SetextLine'2) "SetextLine*2") (PegRt.plain (PegRt.cls [(' ', ' '), ('\t', '\t')] "[ \\t]"))
@@ -5740,14 +5735,14 @@ peg'rule'SetextLine b =
           ; PegPrelude.pure ((
 {-# LINE 366 "commonmark/Block.hpeg" #-}
  {-# COLUMN 39 #-} 1 
-{-# LINE 5744 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5739 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2, peg'k3])
           }
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k4) <- PegRt.withCol (\_col -> peg'rule'Sp3 (
 {-# LINE 367 "commonmark/Block.hpeg" #-}
  {-# COLUMN 18 #-}b
-{-# LINE 5751 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5746 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k5) <- (PegRt.many1MemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'SetextLine'3) "SetextLine*3") (PegRt.plain (PegRt.lit "-" "'-'"))
           ; (_, peg'k6) <- (PegRt.manyMemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'SetextLine'4) "SetextLine*4") (PegRt.plain (PegRt.cls [(' ', ' '), ('\t', '\t')] "[ \\t]"))
@@ -5756,7 +5751,7 @@ peg'rule'SetextLine b =
           ; PegPrelude.pure ((
 {-# LINE 367 "commonmark/Block.hpeg" #-}
  {-# COLUMN 38 #-} 2 
-{-# LINE 5760 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5755 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), PegPrelude.concat [peg'k4, peg'k5, peg'k6, peg'k7])
           }
       ]))
@@ -5764,11 +5759,11 @@ peg'rule'SetextLine b =
 peg'rule'AnyStart :: (
 {-# LINE 371 "commonmark/Block.hpeg" #-}
  {-# COLUMN 15 #-}Int
-{-# LINE 5768 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5763 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 371 "commonmark/Block.hpeg" #-}
  {-# COLUMN 23 #-}()
-{-# LINE 5772 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5767 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'AnyStart b =
   let peg'key = b in
@@ -5777,14 +5772,14 @@ peg'rule'AnyStart b =
       [ do { (_, peg'k0) <- PegRt.withCol (\_col -> peg'rule'Interrupt (
 {-# LINE 372 "commonmark/Block.hpeg" #-}
  {-# COLUMN 23 #-}b
-{-# LINE 5781 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5776 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; PegPrelude.pure ((), peg'k0)
           }
       , do { (_, peg'k1) <- PegRt.withCol (\_col -> peg'rule'Sp3 (
 {-# LINE 373 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}b
-{-# LINE 5788 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5783 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k2) <- PegRt.plain (PegRt.cls [('-', '-'), ('+', '+'), ('*', '*')] "[\\-+*]")
           ; (_, peg'k3) <- (PegRt.plain PegPrelude.. PegRt.andP) (peg'rule'BlankRest)
@@ -5793,7 +5788,7 @@ peg'rule'AnyStart b =
       , do { (_, peg'k4) <- PegRt.withCol (\_col -> peg'rule'Sp3 (
 {-# LINE 374 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}b
-{-# LINE 5797 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5792 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k5) <- (PegRt.many1MemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'AnyStart'1) "AnyStart*1") (PegRt.plain (PegRt.cls [('0', '9')] "[0-9]"))
           ; (_, peg'k6) <- PegRt.plain (PegRt.cls [('.', '.'), (')', ')')] "[.)]")
@@ -5807,7 +5802,7 @@ peg'rule'AnyStart b =
       , do { (_, peg'k10) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.withCol (\_col -> peg'rule'HtmlStart7 (
 {-# LINE 375 "commonmark/Block.hpeg" #-}
  {-# COLUMN 24 #-}b
-{-# LINE 5811 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5806 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegPrelude.pure ((), peg'k10)
           }
@@ -5816,11 +5811,11 @@ peg'rule'AnyStart b =
 peg'rule'Interrupt :: (
 {-# LINE 378 "commonmark/Block.hpeg" #-}
  {-# COLUMN 16 #-}Int
-{-# LINE 5820 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5815 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 378 "commonmark/Block.hpeg" #-}
  {-# COLUMN 24 #-}()
-{-# LINE 5824 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5819 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ), [PegRt.Child])
 peg'rule'Interrupt b =
   let peg'key = b in
@@ -5829,28 +5824,28 @@ peg'rule'Interrupt b =
       [ do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.withCol (\_col -> peg'rule'ThematicBreak (
 {-# LINE 379 "commonmark/Block.hpeg" #-}
  {-# COLUMN 29 #-}b
-{-# LINE 5833 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5828 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegPrelude.pure ((), peg'k0)
           }
       , do { (_, peg'k1) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.withCol (\_col -> peg'rule'AtxHeading (
 {-# LINE 380 "commonmark/Block.hpeg" #-}
  {-# COLUMN 25 #-}b
-{-# LINE 5840 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5835 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegPrelude.pure ((), peg'k1)
           }
       , do { (_, peg'k2) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.withCol (\_col -> peg'rule'FenceOpen (
 {-# LINE 381 "commonmark/Block.hpeg" #-}
  {-# COLUMN 24 #-}b
-{-# LINE 5847 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5842 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegPrelude.pure ((), peg'k2)
           }
       , do { (_, peg'k3) <- PegRt.withCol (\_col -> peg'rule'Sp3 (
 {-# LINE 382 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}b
-{-# LINE 5854 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5849 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k4) <- PegRt.plain (PegRt.lit ">" "'>'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k3, peg'k4])
@@ -5858,7 +5853,7 @@ peg'rule'Interrupt b =
       , do { (_, peg'k5) <- PegRt.withCol (\_col -> peg'rule'Sp3 (
 {-# LINE 383 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}b
-{-# LINE 5862 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5857 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k6) <- PegRt.plain (PegRt.cls [('-', '-'), ('+', '+'), ('*', '*')] "[\\-+*]")
           ; (_, peg'k7) <- (PegRt.many1MemoS (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'Interrupt'1) "Interrupt*1") (PegRt.plain (PegRt.cls [(' ', ' '), ('\t', '\t')] "[ \\t]"))
@@ -5868,7 +5863,7 @@ peg'rule'Interrupt b =
       , do { (_, peg'k9) <- PegRt.withCol (\_col -> peg'rule'Sp3 (
 {-# LINE 384 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}b
-{-# LINE 5872 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5867 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k10) <- PegRt.plain (PegRt.lit "1" "'1'")
           ; (_, peg'k11) <- PegRt.plain (PegRt.cls [('.', '.'), (')', ')')] "[.)]")
@@ -5879,14 +5874,14 @@ peg'rule'Interrupt b =
       , do { (_, peg'k14) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.withCol (\_col -> peg'rule'HtmlStart1 (
 {-# LINE 385 "commonmark/Block.hpeg" #-}
  {-# COLUMN 25 #-}b
-{-# LINE 5883 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5878 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegPrelude.pure ((), peg'k14)
           }
       , do { (_, peg'k15) <- PegRt.withCol (\_col -> peg'rule'Sp3 (
 {-# LINE 386 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}b
-{-# LINE 5890 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5885 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k16) <- PegRt.plain (PegRt.lit "<!--" "'<!--'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k15, peg'k16])
@@ -5894,7 +5889,7 @@ peg'rule'Interrupt b =
       , do { (_, peg'k17) <- PegRt.withCol (\_col -> peg'rule'Sp3 (
 {-# LINE 387 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}b
-{-# LINE 5898 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5893 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k18) <- PegRt.plain (PegRt.lit "<?" "'<?'")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k17, peg'k18])
@@ -5902,7 +5897,7 @@ peg'rule'Interrupt b =
       , do { (_, peg'k19) <- PegRt.withCol (\_col -> peg'rule'Sp3 (
 {-# LINE 388 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}b
-{-# LINE 5906 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5901 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k20) <- PegRt.plain (PegRt.lit "<!" "'<!'")
           ; (_, peg'k21) <- PegRt.plain (PegRt.cls [('A', 'Z'), ('a', 'z')] "[A-Za-z]")
@@ -5911,7 +5906,7 @@ peg'rule'Interrupt b =
       , do { (_, peg'k22) <- PegRt.withCol (\_col -> peg'rule'Sp3 (
 {-# LINE 389 "commonmark/Block.hpeg" #-}
  {-# COLUMN 17 #-}b
-{-# LINE 5915 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5910 "commonmark/Conformance/CommonMark/Block.hs" #-}
     ))
           ; (_, peg'k23) <- PegRt.plain (PegRt.lit "<![CDATA[" "'<![CDATA['")
           ; PegPrelude.pure ((), PegPrelude.concat [peg'k22, peg'k23])
@@ -5919,7 +5914,7 @@ peg'rule'Interrupt b =
       , do { (_, peg'k24) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.withCol (\_col -> peg'rule'HtmlStart6 (
 {-# LINE 390 "commonmark/Block.hpeg" #-}
  {-# COLUMN 25 #-}b
-{-# LINE 5923 "commonmark/Conformance/CommonMark/Block.hs" #-}
+{-# LINE 5918 "commonmark/Conformance/CommonMark/Block.hs" #-}
     )))
           ; PegPrelude.pure ((), peg'k24)
           }

@@ -230,16 +230,13 @@ peg'config = PegRt.defaultConfig
 data Peg'Store peg's = Peg'Store
   { peg'memo'S :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'L :: PegRt.Table peg's ((()), [PegRt.Child])
-  , peg'memo'Empty :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'D :: PegRt.Table peg's ((()), [PegRt.Child])
   , peg'memo'DL :: PegRt.Table peg's ((()), [PegRt.Child])
-  , peg'memo'Item :: PegRt.Table peg's ((()), [PegRt.Child])
-  , peg'memo'BeforeClose :: PegRt.Table peg's ((()), [PegRt.Child])
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
 
 peg'rule'S :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'S =
@@ -255,7 +252,7 @@ peg'rule'L :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'L =
   PegRt.memoLR peg'memo'L "L"
     (PegRt.node syntaxKindL (PegRt.choice
-      [ do { (_, peg'k1) <- PegRt.choice [do { (_, peg'k0) <- PegRt.labeledS "a" (PegPrelude.Just (PegRt.voidS peg'rule'Empty)) (PegRt.voidS (PegRt.plain (PegRt.lit "a" "'a'")))
+      [ do { (_, peg'k1) <- PegRt.choice [do { (_, peg'k0) <- PegRt.labeledS "a" (PegPrelude.Just (PegRt.voidS peg'rule'Empty)) (PegRt.voidS (PegRt.commitWindow (PegRt.plain (PegRt.lit "a" "'a'"))))
           ; PegPrelude.pure ((), peg'k0)
           }]
           ; (_, peg'k4) <- PegRt.choice [do { (_, peg'k2) <- PegRt.plain (PegRt.lit ")" "')'")
@@ -269,7 +266,7 @@ peg'rule'L =
 
 peg'rule'Empty :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'Empty =
-  PegRt.memo peg'memo'Empty "Empty"
+  PegRt.nomemo "Empty"
     (PegRt.node syntaxKindEmpty (PegRt.choice
       [ do { (_, peg'k0) <- PegRt.plain (PegRt.lit "" "''")
           ; PegPrelude.pure ((), peg'k0)
@@ -291,7 +288,7 @@ peg'rule'DL :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'DL =
   PegRt.memoLR peg'memo'DL "DL"
     (PegRt.node syntaxKindDL (PegRt.choice
-      [ do { (_, peg'k1) <- PegRt.choice [do { (_, peg'k0) <- PegRt.labeledS "item" (PegPrelude.Just (PegRt.voidS peg'rule'BeforeClose)) (PegRt.voidS (peg'rule'Item))
+      [ do { (_, peg'k1) <- PegRt.choice [do { (_, peg'k0) <- PegRt.labeledS "item" (PegPrelude.Just (PegRt.voidS peg'rule'BeforeClose)) (PegRt.voidS (PegRt.commitWindow (peg'rule'Item)))
           ; PegPrelude.pure ((), peg'k0)
           }]
           ; (_, peg'k2) <- peg'rule'DL
@@ -304,7 +301,7 @@ peg'rule'DL =
 
 peg'rule'Item :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'Item =
-  PegRt.memo peg'memo'Item "Item"
+  PegRt.nomemo "Item"
     (PegRt.node syntaxKindItem (PegRt.choice
       [ do { (_, peg'k0) <- PegRt.plain (PegRt.lit "a" "'a'")
           ; PegPrelude.pure ((), peg'k0)
@@ -313,7 +310,7 @@ peg'rule'Item =
 
 peg'rule'BeforeClose :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'BeforeClose =
-  PegRt.memo peg'memo'BeforeClose "BeforeClose"
+  PegRt.nomemo "BeforeClose"
     (PegRt.node syntaxKindBeforeClose (PegRt.choice
       [ do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.andP) (PegRt.plain (PegRt.lit ")" "')'"))
           ; PegPrelude.pure ((), peg'k0)

@@ -15,5 +15,8 @@ lean -DwarningAsError=true StrictLabelObservationTest.lean
 printf '%s\n' 'ADR 0131: 9 Lean boundary checks, 3 theorems with no axioms'
 
 cd ..
-runghc-9.10.3 -XGHC2021 -XDerivingStrategies -XOverloadedStrings -XLambdaCase \
-  -ipackages/peg-grammar/src -ipackages/peg-runtime/src verification/StrictLabelObservationProbe.hs
+mkdir -p "$work/probe-obj"
+ghc-9.10.3 -O1 -XGHC2021 -XDerivingStrategies -XOverloadedStrings -XLambdaCase \
+  -ipackages/peg-grammar/src -ipackages/peg-runtime/src \
+  -outputdir "$work/probe-obj" -o "$work/probe" verification/StrictLabelObservationProbe.hs >/dev/null
+"$work/probe"

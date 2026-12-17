@@ -24,10 +24,10 @@ reject() {
   }
 }
 reject 'a changed EOF check' 's/Ok j x | j == ctxLen ctx/Ok j x | j <= ctxLen ctx/'
-reject 'dropped seed dependencies' 's/writeSTRef (ctxDeps c) (IS.union savedDeps d)/writeSTRef (ctxDeps c) savedDeps/'
-reject 'a choice that stops at an ordinary failure' 's/          Fail -> restoreErrors c saved >> go rest/          Fail -> pure Fail/'
-reject 'a memo hit that evaluates the body' 's/        Just e -> replay c e/        Just _ -> (\\(r, _, _, _) -> r) <$> evalBody c name i body/'
-reject 'a changed Entry' 's/^data Entry a = Entry !(Res a) !Failure !ErrSlice !IntSet$/data Entry a = Entry !(Res a) !Failure !ErrSlice/'
+reject 'dropped seed dependencies' 's/writeSTRef (ctxDeps c) (IS.union savedDeps d'\'')/writeSTRef (ctxDeps c) savedDeps/'
+reject 'a choice that stops at an ordinary failure' 's/                            (# s'\'''\'', () #) -> go rest s'\'''\''/                            (# s'\'''\'', () #) -> (# s'\'''\'', (# | (# #) | #) #)/'
+reject 'a memo hit that evaluates the body' 's/(\\e s1 -> replay# c e s1)/(\\_ s1 -> case evalBody# c name i body s1 of (# s2, r, _, _, _ #) -> (# s2, r #))/'
+reject 'a changed Entry' 's/EntryOkFull {-# UNPACK #-} !Int a !Failure !ErrSlice !IntSet/EntryOkFull {-# UNPACK #-} !Int a !Failure !ErrSlice/'
 
 # A deleted line still translates. The proofs must then fail.
 mkdir -p "$work/mutant"
@@ -35,7 +35,7 @@ lose() {
   awk -v header="$2" -v line="$3" '
     index($0, header) == 1 { inside = 1 }
     inside && $0 == "" { inside = 0 }
-    inside && $0 == line { dropped++; next }
+    inside && $0 == line && dropped == 0 { dropped++; next }
     { print }
     END { if (dropped != 1) exit 1 }
   ' "$runtime" > "$work/MutantRuntime.hs"
@@ -57,9 +57,9 @@ lose() {
     exit 1
   fi
 }
-lose 'a memo hit that does not replay the failure' 'replay c (Entry r f errs d) =' '  mergeFail c f'
-lose 'a body started with the caller failure record' 'evalBody c name i body =' '  writeSTRef (ctxFail c) NoFailure'
-lose 'a negative lookahead that reports its failures' 'notP p =' '  writeSTRef (ctxFail c) saved'
+lose 'a memo hit that does not replay the failure' 'replay# c entry s0 =' '       in case runST# (mergeFail c f) s0 of'
+lose 'a body started with the caller failure record' 'evalBody# c name i@(I# i#) body s0 =' '          case runST# (writeSTRef (ctxFail c) NoFailure) s2 of'
+lose 'a negative lookahead that reports its failures' 'notP p =' '                    case runST# (writeSTRef (ctxFail c) saved) s2 of'
 lose 'an entry that skips the EOF diagnostic position' 'runParser cfg mkStore start input =' '      mergeFail ctx (Failure j (S.singleton ExpectedEnd))'
 
 # SelfHostedRuntime.lean restates predicate, which the translation leaves out.
@@ -67,8 +67,10 @@ lose 'an entry that skips the EOF diagnostic position' 'runParser cfg mkStore st
 # `PegRt.predicate (\_col -> ...)` only).
 cat > "$work/predicate.source" <<'SOURCE'
 predicate :: (Int -> Bool) -> P r s ()
-predicate f = P $ \c i ->
-  pure (if f (colAt c i) then Ok i () else Fail)
+predicate f = P $ \c i# s0 ->
+  if f (colAt c (I# i#))
+    then (# s0, (# (# i#, () #) | | #) #)
+    else (# s0, (# | (# #) | #) #)
 SOURCE
 sed -n '/^predicate ::/,/^$/p' "$runtime" | sed '$d' | diff -u "$work/predicate.source" -
 
@@ -81,16 +83,17 @@ data Span = Span
   }
   deriving (Eq, Ord, Show)
 capture :: P r s a -> P r s Text
-capture p = P $ \c i ->
-  unP p c i >>= \case
-    Ok j _ -> pure (Ok j (slice (ctxInput c) i j))
-    bad -> pure (failed bad)
+capture p = P $ \c i# s0 ->
+  case unP p c i# s0 of
+    (# s1, (# (# j#, _ #) | | #) #) -> (# s1, (# (# j#, slice (ctxInput c) (I# i#) (I# j#) #) | | #) #)
+    (# s1, (# | (# #) | #) #) -> (# s1, (# | (# #) | #) #)
+    (# s1, (# | | err #) #) -> (# s1, (# | | err #) #)
 withCol :: (Int -> P r s a) -> P r s a
-withCol f = P $ \c i -> unP (f (colAt c i)) c i
+withCol f = P $ \c i# s0 -> unP (f (colAt c (I# i#))) c i# s0
 getOffset :: P r s Int
-getOffset = P $ \_ i -> pure (Ok i i)
+getOffset = P $ \_ i# s0 -> (# s0, (# (# i#, I# i# #) | | #) #)
 spanFrom :: Int -> P r s Span
-spanFrom start = P $ \c i -> pure (Ok i (Span (posAt c start) (posAt c i)))
+spanFrom start = P $ \c i# s0 -> (# s0, (# (# i#, Span (posAt c start) (posAt c (I# i#)) #) | | #) #)
 SOURCE
 for name in 'data Span' capture withCol getOffset spanFrom; do
   case $name in

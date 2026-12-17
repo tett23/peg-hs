@@ -46,22 +46,16 @@ data Peg'Store peg's = Peg'Store
  {-# COLUMN 9 #-}Expr
 {-# LINE 48 "test/generated/Fixture/Located.hs" #-}
     )
-  , peg'memo'Lit :: PegRt.Table peg's (
-{-# LINE 16 "test/fixtures/Located.hpeg" #-}
- {-# COLUMN 8 #-}Expr
-{-# LINE 53 "test/generated/Fixture/Located.hs" #-}
-    )
-  , peg'rep'Lit'1 :: PegRt.RepTable peg's
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable
+  Peg'Store PegPrelude.<$> PegRt.newTable
 
 peg'rule'Expr :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 12 "test/fixtures/Located.hpeg" #-}
  {-# COLUMN 9 #-}Expr
-{-# LINE 65 "test/generated/Fixture/Located.hs" #-}
+{-# LINE 59 "test/generated/Fixture/Located.hs" #-}
     )
 peg'rule'Expr =
   PegRt.memoLR peg'memo'Expr "Expr"
@@ -74,7 +68,7 @@ peg'rule'Expr =
           ; PegPrelude.pure (
 {-# LINE 13 "test/fixtures/Located.hpeg" #-}
  {-# COLUMN 27 #-} Add _span l r 
-{-# LINE 78 "test/generated/Fixture/Located.hs" #-}
+{-# LINE 72 "test/generated/Fixture/Located.hs" #-}
     )
           }
       , do { peg'v0 <- peg'rule'Lit
@@ -85,18 +79,18 @@ peg'rule'Expr =
 peg'rule'Lit :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 16 "test/fixtures/Located.hpeg" #-}
  {-# COLUMN 8 #-}Expr
-{-# LINE 89 "test/generated/Fixture/Located.hs" #-}
+{-# LINE 83 "test/generated/Fixture/Located.hs" #-}
     )
 peg'rule'Lit =
-  PegRt.memo peg'memo'Lit "Lit"
+  PegRt.nomemo "Lit"
     (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
-          ; ds <- PegRt.capture (PegRt.skipMany1Memo (PegRt.repSlot PegPrelude.. peg'rep'Lit'1) "Lit*1" (PegRt.cls [('0', '9')] "[0-9]"))
+          ; ds <- PegRt.capture (PegRt.skipMany1 (PegRt.iteration "Lit*1" (PegRt.cls [('0', '9')] "[0-9]")))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 17 "test/fixtures/Located.hpeg" #-}
  {-# COLUMN 20 #-} Lit _span (read (unpack ds)) 
-{-# LINE 100 "test/generated/Fixture/Located.hs" #-}
+{-# LINE 94 "test/generated/Fixture/Located.hs" #-}
     )
           }
       ])

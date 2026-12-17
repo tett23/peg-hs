@@ -109,7 +109,7 @@ peg'rule'Item =
 {-# LINE 110 "test/generated/Fixture/NoMemo.hs" #-}
     )
           }
-      , do { peg'start <- PegRt.getOffset
+      , PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; PegRt.lit "\"" "'\"'"
           ; s <- PegRt.capture (PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'Item'3) "Item*3" (PegRt.choice [do { PegRt.notP (PegRt.lit "\"" "'\"'")
           ; PegRt.choice [do { PegRt.lit "\\" "'\\\\'"
@@ -128,8 +128,8 @@ peg'rule'Item =
  {-# COLUMN 48 #-} Quoted s 
 {-# LINE 130 "test/generated/Fixture/NoMemo.hs" #-}
     )
-          }
-      , do { peg'start <- PegRt.getOffset
+          })
+      , PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; PegRt.lit "<" "'<'"
           ; a <- peg'rule'Key
           ; PegRt.lit "," "','"
@@ -142,8 +142,8 @@ peg'rule'Item =
  {-# COLUMN 40 #-} Pair a b 
 {-# LINE 144 "test/generated/Fixture/NoMemo.hs" #-}
     )
-          }
-      , do { peg'start <- PegRt.getOffset
+          })
+      , PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; PegRt.lit "\12354" "'\12354'"
           ; v <- PegRt.capture (PegRt.choice [do { PegRt.lit "\12356" "'\12356'"
           ; PegPrelude.pure ()
@@ -157,7 +157,7 @@ peg'rule'Item =
  {-# COLUMN 35 #-} Word (T.cons 'あ' v) 
 {-# LINE 159 "test/generated/Fixture/NoMemo.hs" #-}
     )
-          }
+          })
       , do { peg'start <- PegRt.getOffset
           ; PegRt.lit "\128512" "\"\\u{1F600}\""
           ; _ <- peg'rule'Spaces

@@ -40,37 +40,35 @@ peg'config = PegRt.defaultConfig
 
 data Peg'Store peg's = Peg'Store
   { peg'memo'S :: PegRt.Table peg's (())
-  , peg'memo'Skip :: PegRt.Table peg's (())
-  , peg'rep'Skip'1 :: PegRt.RepTable peg's
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable
+  Peg'Store PegPrelude.<$> PegRt.newTable
 
 peg'rule'S :: PegRt.P (Peg'Store peg's) peg's (())
 peg'rule'S =
   PegRt.memo peg'memo'S "S"
     (PegRt.choice
       [ do { PegRt.lit "(" "'('"
-          ; PegRt.labeled "a" (PegPrelude.Just (PegRt.voidP peg'rule'Skip)) (PegRt.voidP (PegRt.choice [do { PegRt.lit "x" "'x'"
+          ; PegRt.labeled "a" (PegPrelude.Just (PegRt.voidP peg'rule'Skip)) (PegRt.voidP (PegRt.commitWindow (PegRt.choice [do { PegRt.lit "x" "'x'"
           ; PegPrelude.pure ()
-          }]))
-          ; PegRt.labeled "b" (PegPrelude.Just (PegRt.voidP peg'rule'Skip)) (PegRt.voidP (PegRt.choice [do { PegRt.lit ")" "')'"
+          }])))
+          ; PegRt.labeled "b" (PegPrelude.Just (PegRt.voidP peg'rule'Skip)) (PegRt.voidP (PegRt.commitWindow (PegRt.choice [do { PegRt.lit ")" "')'"
           ; PegPrelude.pure ()
-          }]))
+          }])))
           ; PegPrelude.pure ()
           }
       ])
 
 peg'rule'Skip :: PegRt.P (Peg'Store peg's) peg's (())
 peg'rule'Skip =
-  PegRt.memo peg'memo'Skip "Skip"
+  PegRt.nomemo "Skip"
     (PegRt.choice
-      [ do { PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'Skip'1) "Skip*1" (PegRt.choice [do { PegRt.notP (PegRt.cls [(')', ')')] "[)]")
+      [ do { PegRt.skipMany (PegRt.iteration "Skip*1" (PegRt.choice [do { PegRt.notP (PegRt.cls [(')', ')')] "[)]")
           ; PegRt.anyChar
           ; PegPrelude.pure ()
-          }])
+          }]))
           ; PegPrelude.pure ()
           }
       ])

@@ -66,26 +66,16 @@ data Peg'Store peg's = Peg'Store
  {-# COLUMN 6 #-}String
 {-# LINE 68 "test/generated/Fixture/Calc.hs" #-}
     )
-  , peg'memo'Sign :: PegRt.Table peg's (
-{-# LINE 25 "test/fixtures/Calc.hpeg" #-}
- {-# COLUMN 9 #-}String
-{-# LINE 73 "test/generated/Fixture/Calc.hs" #-}
-    )
-  , peg'memo'Digit :: PegRt.Table peg's (
-{-# LINE 28 "test/fixtures/Calc.hpeg" #-}
- {-# COLUMN 10 #-}String
-{-# LINE 78 "test/generated/Fixture/Calc.hs" #-}
-    )
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
 
 peg'rule'Start :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 8 "test/fixtures/Calc.hpeg" #-}
  {-# COLUMN 10 #-}String
-{-# LINE 89 "test/generated/Fixture/Calc.hs" #-}
+{-# LINE 79 "test/generated/Fixture/Calc.hs" #-}
     )
 peg'rule'Start =
   PegRt.memo peg'memo'Start "Start"
@@ -98,7 +88,7 @@ peg'rule'Start =
 peg'rule'L :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 12 "test/fixtures/Calc.hpeg" #-}
  {-# COLUMN 6 #-}String
-{-# LINE 102 "test/generated/Fixture/Calc.hs" #-}
+{-# LINE 92 "test/generated/Fixture/Calc.hs" #-}
     )
 peg'rule'L =
   PegRt.memoLR peg'memo'L "L"
@@ -110,7 +100,7 @@ peg'rule'L =
           ; PegPrelude.pure (
 {-# LINE 13 "test/fixtures/Calc.hpeg" #-}
  {-# COLUMN 16 #-} p ++ ".x" 
-{-# LINE 114 "test/generated/Fixture/Calc.hs" #-}
+{-# LINE 104 "test/generated/Fixture/Calc.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
@@ -119,7 +109,7 @@ peg'rule'L =
           ; PegPrelude.pure (
 {-# LINE 14 "test/fixtures/Calc.hpeg" #-}
  {-# COLUMN 10 #-} "x" 
-{-# LINE 123 "test/generated/Fixture/Calc.hs" #-}
+{-# LINE 113 "test/generated/Fixture/Calc.hs" #-}
     )
           }
       ])
@@ -127,7 +117,7 @@ peg'rule'L =
 peg'rule'P :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 16 "test/fixtures/Calc.hpeg" #-}
  {-# COLUMN 6 #-}String
-{-# LINE 131 "test/generated/Fixture/Calc.hs" #-}
+{-# LINE 121 "test/generated/Fixture/Calc.hs" #-}
     )
 peg'rule'P =
   PegRt.memoLR peg'memo'P "P"
@@ -139,7 +129,7 @@ peg'rule'P =
           ; PegPrelude.pure (
 {-# LINE 17 "test/fixtures/Calc.hpeg" #-}
  {-# COLUMN 17 #-} p ++ "(n)" 
-{-# LINE 143 "test/generated/Fixture/Calc.hs" #-}
+{-# LINE 133 "test/generated/Fixture/Calc.hs" #-}
     )
           }
       , do { peg'v0 <- peg'rule'L
@@ -150,7 +140,7 @@ peg'rule'P =
 peg'rule'H :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 21 "test/fixtures/Calc.hpeg" #-}
  {-# COLUMN 6 #-}String
-{-# LINE 154 "test/generated/Fixture/Calc.hs" #-}
+{-# LINE 144 "test/generated/Fixture/Calc.hs" #-}
     )
 peg'rule'H =
   PegRt.memoLR peg'memo'H "H"
@@ -164,7 +154,7 @@ peg'rule'H =
           ; PegPrelude.pure (
 {-# LINE 22 "test/fixtures/Calc.hpeg" #-}
  {-# COLUMN 31 #-} maybe "" id s ++ "(" ++ h ++ "+" ++ n ++ ")" 
-{-# LINE 168 "test/generated/Fixture/Calc.hs" #-}
+{-# LINE 158 "test/generated/Fixture/Calc.hs" #-}
     )
           }
       , do { peg'v0 <- peg'rule'Digit
@@ -175,10 +165,10 @@ peg'rule'H =
 peg'rule'Sign :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 25 "test/fixtures/Calc.hpeg" #-}
  {-# COLUMN 9 #-}String
-{-# LINE 179 "test/generated/Fixture/Calc.hs" #-}
+{-# LINE 169 "test/generated/Fixture/Calc.hs" #-}
     )
 peg'rule'Sign =
-  PegRt.memo peg'memo'Sign "Sign"
+  PegRt.nomemo "Sign"
     (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
           ; PegRt.lit "-" "'-'"
@@ -186,7 +176,7 @@ peg'rule'Sign =
           ; PegPrelude.pure (
 {-# LINE 26 "test/fixtures/Calc.hpeg" #-}
  {-# COLUMN 14 #-} "-" 
-{-# LINE 190 "test/generated/Fixture/Calc.hs" #-}
+{-# LINE 180 "test/generated/Fixture/Calc.hs" #-}
     )
           }
       ])
@@ -194,10 +184,10 @@ peg'rule'Sign =
 peg'rule'Digit :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 28 "test/fixtures/Calc.hpeg" #-}
  {-# COLUMN 10 #-}String
-{-# LINE 198 "test/generated/Fixture/Calc.hs" #-}
+{-# LINE 188 "test/generated/Fixture/Calc.hs" #-}
     )
 peg'rule'Digit =
-  PegRt.memo peg'memo'Digit "Digit"
+  PegRt.nomemo "Digit"
     (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
           ; d <- PegRt.capture (PegRt.cls [('0', '9')] "[0-9]")
@@ -205,7 +195,7 @@ peg'rule'Digit =
           ; PegPrelude.pure (
 {-# LINE 29 "test/fixtures/Calc.hpeg" #-}
  {-# COLUMN 20 #-} unpack d 
-{-# LINE 209 "test/generated/Fixture/Calc.hs" #-}
+{-# LINE 199 "test/generated/Fixture/Calc.hs" #-}
     )
           }
       ])

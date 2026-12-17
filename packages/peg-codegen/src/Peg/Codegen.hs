@@ -905,8 +905,11 @@ ruleDecl env r =
       | paramName p == "_" = "()"
       | otherwise = paramName p
     alts
-      | envSyntax env = fst (runGen (mapM (altCodeS env' name) (ruleAlts r)) (GenState 0 0))
-      | otherwise = fst (runGen (mapM (altCode env' name) (ruleAlts r)) (GenState 0 0))
+      | envSyntax env = zipWith wrapCommit commits (fst (runGen (mapM (altCodeS env' name) (ruleAlts r)) (GenState 0 0)))
+      | otherwise = zipWith wrapCommit commits (fst (runGen (mapM (altCode env' name) (ruleAlts r)) (GenState 0 0)))
+    commits = disjointCommitAlts env (ruleAlts r)
+    wrapCommit True body = "PegRt.commitWindow (" <> body <> ")"
+    wrapCommit False body = body
     g = envGrammar env
     -- The display name of the rule, inside the memoising function (ADR 0089).
     (expectWrap, expectClose) = case [unLoc d | (Located _ n, d) <- grammarExpects g, n == name] of
@@ -1394,9 +1397,129 @@ labelCall :: Env -> Bool -> Bool -> Text -> Text -> Text
 labelCall env syntaxMode valued name e =
   case [unLoc r | (Located _ l, r) <- grammarRecovers (envGrammar env), l == name] of
     r : _
-      | valued -> call ("(PegPrelude.Just " <> ruleVar r <> ")") e
-      | otherwise -> call ("(PegPrelude.Just (" <> void <> " " <> ruleVar r <> "))") (void <> " (" <> e <> ")")
+      | valued -> call ("(PegPrelude.Just " <> ruleVar r <> ")") (wrapLeaf r e)
+      | otherwise -> call ("(PegPrelude.Just (" <> void <> " " <> ruleVar r <> "))") (void <> " (" <> wrapLeaf r e <> ")")
     [] -> call "PegPrelude.Nothing" e
   where
     call recovery body = labeledCode env syntaxMode name <> " " <> recovery <> " (" <> body <> ")"
     void = if syntaxMode then "PegRt.voidS" else "PegRt.voidP"
+    ruleMap = M.fromList [(ruleName rl, rl) | rl <- grammarRules (envGrammar env)]
+    wrapLeaf r body = case M.lookup r ruleMap of
+      Just rl | ruleMemoisation (envGrammar env) (envAnalysis env) rl == NotMemoised ->
+        "PegRt.commitWindow (" <> body <> ")"
+      _ -> body
+
+-- Static first-character disjointness for choice window commits (ADR 0149).
+disjointCommitAlts :: Env -> [Alt] -> [Bool]
+disjointCommitAlts _ [] = []
+disjointCommitAlts _ [_] = [False]
+disjointCommitAlts env [a1, a2] =
+  [disjointAlts [a1] [a2] || commonLeafPrefixDisjoint a1 a2, False]
+  where
+    g = envGrammar env
+    an = envAnalysis env
+    ruleMap = M.fromList [(ruleName rl, rl) | rl <- grammarRules g]
+    nullableSet = analysisNullable an
+    isLeafItem i = isLeafE (itemExpr i)
+    isLeafE = \case
+      ELit _ _ -> True
+      EClass _ _ -> True
+      EAny -> True
+      ERef _ n _ -> maybe False (\rl -> ruleMemoisation g an rl == NotMemoised) (M.lookup n ruleMap)
+      EGroup gs -> all (all isLeafItem) gs
+      EStar x -> isLeafE x
+      EPlus x -> isLeafE x
+      EOpt x -> isLeafE x
+      EAnd x -> isLeafE x
+      ENot x -> isLeafE x
+      ECapture x -> isLeafE x
+      ELabel _ x _ -> isLeafE x
+      EDiscard x -> isLeafE x
+      _ -> False
+    commonLeafPrefixDisjoint x y =
+      let (rem1, rem2) = stripPrefix (altItems x) (altItems y)
+       in case (seqFirst ruleMap nullableSet rem1, seqFirst ruleMap nullableSet rem2) of
+            (Just s1, Just s2) -> S.disjoint s1 s2
+            _ -> False
+    stripPrefix (i1 : is1) (i2 : is2)
+      | sameExpr (itemExpr i1) (itemExpr i2) && isLeafItem i1 = stripPrefix is1 is2
+    stripPrefix is1 is2 = (is1, is2)
+    sameExpr (ELit t1 _) (ELit t2 _) = t1 == t2
+    sameExpr (EClass r1 _) (EClass r2 _) = r1 == r2
+    sameExpr EAny EAny = True
+    sameExpr (ERef _ n1 args1) (ERef _ n2 args2) = n1 == n2 && map unLoc args1 == map unLoc args2
+    sameExpr (EDiscard x1) (EDiscard x2) = sameExpr x1 x2
+    sameExpr _ _ = False
+    disjointAlts xs ys =
+      case (altsFirst ruleMap nullableSet xs, altsFirst ruleMap nullableSet ys) of
+        (Just s1, Just s2) -> S.disjoint s1 s2
+        _ -> False
+disjointCommitAlts env (a : rest) =
+  let ruleMap = M.fromList [(ruleName rl, rl) | rl <- grammarRules (envGrammar env)]
+      nullableSet = analysisNullable (envAnalysis env)
+      canCommit = case (seqFirst ruleMap nullableSet (altItems a), altsFirst ruleMap nullableSet rest) of
+        (Just s1, Just s2) -> S.disjoint s1 s2
+        _ -> False
+   in canCommit : disjointCommitAlts env rest
+
+altsFirst :: M.Map Text Rule -> Set Text -> [Alt] -> Maybe (Set Char)
+altsFirst ruleMap nullableSet alts =
+  fmap S.unions (mapM (seqFirst ruleMap nullableSet . altItems) alts)
+
+seqFirst :: M.Map Text Rule -> Set Text -> [Item] -> Maybe (Set Char)
+seqFirst ruleMap nullableSet = goSeq S.empty (4 :: Int)
+  where
+    goSeq _ _ [] = Nothing
+    goSeq seen depth (i : is) = do
+      let e = itemExpr i
+      s <- exprFirst seen depth e
+      if exprIsNullable e
+        then case is of
+          [] -> pure s
+          _ -> S.union s <$> goSeq seen depth is
+        else pure s
+    exprIsNullable = \case
+      EStar _ -> True
+      EOpt _ -> True
+      EAnd _ -> True
+      ENot _ -> True
+      ELit t _ -> T.null t
+      ERef _ n _ -> S.member n nullableSet
+      EGroup alts -> any (all (exprIsNullable . itemExpr)) alts
+      EPlus x -> exprIsNullable x
+      ECapture x -> exprIsNullable x
+      ELabel _ x _ -> exprIsNullable x
+      EDiscard x -> exprIsNullable x
+      _ -> False
+    exprFirst seen depth = \case
+      ELit t _ -> case T.uncons t of
+        Just (c, _) -> Just (S.singleton c)
+        Nothing -> Nothing
+      EClass rs _ ->
+        let total = sum [fromEnum b - fromEnum a + 1 | (a, b) <- rs]
+         in if total <= 256
+              then Just (S.fromList [c | (a, b) <- rs, c <- [a .. b]])
+              else Nothing
+      EAny -> Nothing
+      ERef _ n _
+        | S.member n seen || depth <= 0 -> Nothing
+        | otherwise -> do
+            rl <- M.lookup n ruleMap
+            fmap S.unions (mapM (goSeqAlt (S.insert n seen) (depth - 1) . altItems) (ruleAlts rl))
+      EGroup alts -> fmap S.unions (mapM (goSeqAlt seen depth) alts)
+      EPlus x -> exprFirst seen depth x
+      EStar x -> exprFirst seen depth x
+      EOpt x -> exprFirst seen depth x
+      ECapture x -> exprFirst seen depth x
+      ELabel _ x _ -> exprFirst seen depth x
+      EDiscard x -> exprFirst seen depth x
+      _ -> Nothing
+    goSeqAlt _ _ [] = Nothing
+    goSeqAlt seen depth (i : is) = do
+      let e = itemExpr i
+      s <- exprFirst seen depth e
+      if exprIsNullable e
+        then case is of
+          [] -> pure s
+          _ -> S.union s <$> goSeqAlt seen depth is
+        else pure s

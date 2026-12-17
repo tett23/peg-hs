@@ -76,17 +76,16 @@ data Peg'Store peg's = Peg'Store
 {-# LINE 77 "test/generated/Fixture/UnitRepeats.hs" #-}
     )
   , peg'rep'Count'1 :: PegRt.RepTable peg's
-  , peg'memo'Ws :: PegRt.Table peg's (())
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable
 
 peg'rule'Start :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 5 "test/fixtures/UnitRepeats.hpeg" #-}
  {-# COLUMN 10 #-}((), (), (), (), (), (), Int)
-{-# LINE 90 "test/generated/Fixture/UnitRepeats.hs" #-}
+{-# LINE 89 "test/generated/Fixture/UnitRepeats.hs" #-}
     )
 peg'rule'Start =
   PegRt.memo peg'memo'Start "Start"
@@ -110,7 +109,7 @@ peg'rule'Start =
           ; PegPrelude.pure (
 {-# LINE 6 "test/fixtures/UnitRepeats.hpeg" #-}
  {-# COLUMN 94 #-} (a, b, c, d, e, f, length n) 
-{-# LINE 114 "test/generated/Fixture/UnitRepeats.hs" #-}
+{-# LINE 113 "test/generated/Fixture/UnitRepeats.hs" #-}
     )
           }
       ])
@@ -150,7 +149,7 @@ peg'rule'Bound =
           ; PegRt.predicate (\_col -> 
 {-# LINE 15 "test/fixtures/UnitRepeats.hpeg" #-}
  {-# COLUMN 18 #-} length x < 100 
-{-# LINE 154 "test/generated/Fixture/UnitRepeats.hs" #-}
+{-# LINE 153 "test/generated/Fixture/UnitRepeats.hs" #-}
     )
           ; PegPrelude.pure ()
           }
@@ -177,7 +176,7 @@ peg'rule'Single =
 peg'rule'Count :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 23 "test/fixtures/UnitRepeats.hpeg" #-}
  {-# COLUMN 10 #-}[()]
-{-# LINE 181 "test/generated/Fixture/UnitRepeats.hs" #-}
+{-# LINE 180 "test/generated/Fixture/UnitRepeats.hs" #-}
     )
 peg'rule'Count =
   PegRt.memo peg'memo'Count "Count"
@@ -189,7 +188,7 @@ peg'rule'Count =
 
 peg'rule'Ws :: PegRt.P (Peg'Store peg's) peg's (())
 peg'rule'Ws =
-  PegRt.memo peg'memo'Ws "Ws"
+  PegRt.nomemo "Ws"
     (PegRt.choice
       [ do { PegRt.lit " " "' '"
           ; PegPrelude.pure ()

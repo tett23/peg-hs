@@ -1,6 +1,6 @@
 # ADR 0149: 軽量葉規則の無メモ化、メモ表のウィンドウ解放、および構文木構築の一段化で解析常駐量を削減する
 
-Status: accepted-pending
+Status: accepted
 
 ## 文脈
 

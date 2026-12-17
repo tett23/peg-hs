@@ -165,9 +165,9 @@ peg'rule'Atom :: PegRt.P (Peg'Store peg's) peg's (())
 peg'rule'Atom =
   PegRt.memo peg'memo'Atom "Atom"
     (PegRt.choice
-      [ do { PegRt.lit "x" "'x'"
+      [ PegRt.commitWindow (do { PegRt.lit "x" "'x'"
           ; PegPrelude.pure ()
-          }
+          })
       , do { PegRt.lit "(" "'('"
           ; _ <- peg'rule'E0
           ; PegRt.lit ")" "')'"
