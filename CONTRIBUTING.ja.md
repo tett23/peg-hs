@@ -259,7 +259,7 @@ feat(cli): take --name=value in every option that takes a value (ADR 0046)
 ## CI のジョブ
 
 CI は十三のワークフローからなる。
-そのうち `.github/workflows/proofs.yml` は、`verification/check.sh` で Lean の証明を検査する再利用のワークフローで、`ci.yml`、`release.yml`、`nightly-proofs.yml` から呼ばれる（[ADR 0109](docs/adr/0109-run-the-lean-proofs-nightly.md)）。
+そのうち `.github/workflows/proofs.yml` は、`verification/check.sh` で Lean の証明を検査する再利用のワークフローで、`release.yml` と `nightly-proofs.yml` から呼ばれる（[ADR 0109](docs/adr/0109-run-the-lean-proofs-nightly.md)、[ADR 0148](docs/adr/0148-move-all-lean-proof-checks-to-nightly.md)）。
 
 `.github/workflows/ci.yml` は、main への push と pull request で動く。
 pull request に続けて push すると、前の push の実行は止まる。
@@ -295,7 +295,6 @@ pull request ではマージベースからヘッドまでの差分を、main �
 - **editors**：エディタの文法のテストを動かし、コミットした tree-sitter のパーサーが最新であることを確かめる（[ADR 0034](docs/adr/0034-syntax-highlighting.md)）
 - **wasm**：固定した ghc-wasm-meta の `nix shell` の中で `scripts/build-wasm.sh` により wasm の reactor をビルドし、ネイティブの `peg-hs` もビルドして、`wasm/test` の Deno のテストを動かす（[ADR 0078](docs/adr/0078-grammar-analysis-in-wasm.md)、[ADR 0079](docs/adr/0079-stub-wasi-imports-outside-the-contract.md)）
 - **lsp-latency**：pull request で動く。計測に影響する変更（`scripts/lsp-monitor-changes.mjs` の `shouldMeasure`）があれば、ヘッドと、`SOURCE` があればベースのために Lua と CommonMark のデータを取得し、ベースとヘッドを同じ実行環境で `scripts/lsp-measure.sh` により測り、ヘッドの言語サーバーの編集応答時間の 12 件の中央値のどれかが 16 ms を超えるか、12 件がそろわないと失敗する。ベースの値は比べるためだけにジョブサマリーに出す。計測に影響する変更が無ければ、測らずに成功する。両版のビルドと計測で、十数分かかる見込みである（[ADR 0102](docs/adr/0102-judge-performance-budgets-in-ci.md)）
-- **proofs**：証明の検査が要る pull request（`scripts/ci-changes.mjs` の `needsProofs`）で `proofs.yml` を動かす。要るのは、`verification/` の下の文書でないパスか、`proofs.yml` を変えるときである。ほかの pull request と main への push では飛ばす。検査には 1 時間半から 2 時間かかる（[ADR 0109](docs/adr/0109-run-the-lean-proofs-nightly.md)）
 
 テストのジョブ（`test-*`）の中では、スイートを一つずつ動かす。
 各スイートが実行環境のすべてのコアを使えるようにするためである（[ADR 0041](docs/adr/0041-split-test-jobs-and-cores.md)）。
@@ -310,10 +309,10 @@ adr-guard の後に、`scripts/check-specification-translation.sh` のテスト�
 
 `.github/workflows/nightly-proofs.yml` は、毎日 18:00 UTC（日本時間の 3:00）に、main の先端の Lean の証明を `proofs.yml` で検査する。
 手でも動かせる。
-Haskell のソースや文法の変更は、`verification/` を変えずに証明を壊すことがあるので、pull request で検査しなかったものをこの実行で見つける。
+pull request では証明を検査しないため、Haskell のソース、文法、または `verification/` の変更が証明を壊すと、この実行で見つかる。
 定時の実行が失敗すると、題 `Nightly Lean proofs fail on main` の issue を作るか、開いている issue にコメントする。
 次に通った定時の実行が、その issue を閉じる。
-マージは止めず、手で動かした実行は issue を書かない（[ADR 0109](docs/adr/0109-run-the-lean-proofs-nightly.md)）。
+マージは止めず、手で動かした実行は issue を書かない（[ADR 0109](docs/adr/0109-run-the-lean-proofs-nightly.md)、[ADR 0148](docs/adr/0148-move-all-lean-proof-checks-to-nightly.md)）。
 
 `.github/workflows/nightly-fuzz.yml` は、毎日 19:00 UTC（日本時間の 4:00）、証明の検査の 1 時間後に、JSON、TOML、Lua のデータを取得し、main の先端でテストスイート `fuzz` を、毎回新しいシードからプロパティごとに 100,000 ケース動かす。
 手でも動かせる。

@@ -28,15 +28,6 @@ export function needsBuild(paths) {
   return paths.some(path => !isDocument(path) || isInput(path));
 }
 
-// Whether a pull request needs the check of the Lean proofs (ADR 0109): a
-// path under verification/ that is not a document, or the workflow of the
-// check itself. Other changes are checked by the nightly run on main.
-export function needsProofs(paths) {
-  return paths.some(path =>
-    (path.startsWith('verification/') && !isDocument(path)) ||
-    path === '.github/workflows/proofs.yml');
-}
-
 // Whether a change needs the conformance tests of the languages with the
 // interpreter (ADR 0114): a path under conformance/ or packages/, one of
 // their two scripts, or the workflow.
@@ -55,12 +46,12 @@ const fail = message => {
 };
 
 if (import.meta.main) {
-  const modes = { '--proofs': needsProofs, '--languages': needsLanguages };
+  const modes = { '--languages': needsLanguages };
   const mode = Object.hasOwn(modes, process.argv[2]) ? modes[process.argv[2]] : undefined;
   const decide = mode ?? needsBuild;
   const args = process.argv.slice(mode ? 3 : 2);
   if (args.length !== 2 || args.some(arg => arg === '')) {
-    fail('Usage: node scripts/ci-changes.mjs [--proofs | --languages] <before> <after>');
+    fail('Usage: node scripts/ci-changes.mjs [--languages] <before> <after>');
   } else if (/^0{40}$/.test(args[0])) {
     // The first push of a branch has no commit before it.
     console.log('true');

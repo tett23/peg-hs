@@ -32,16 +32,14 @@ env:
   GHCUP_INSTALL_BASE_PREFIX: /home/runner/toolchain
 
 jobs:
-  # Whether the change needs the build and the tests (ADR 0072, ADR 0101),
-  # whether a pull request needs the check of the Lean proofs (ADR 0109), and
+  # Whether the change needs the build and the tests (ADR 0072, ADR 0101), and
   # whether the change needs the conformance tests of the languages with the
-  # interpreter (ADR 0114). A push to main does not check the proofs again;
-  # the nightly run does.
+  # interpreter (ADR 0114). Lean proofs run only in nightly-proofs.yml and
+  # release.yml (ADR 0148).
   changes:
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.diff.outputs.code }}
-      proofs: ${{ steps.diff.outputs.proofs }}
       languages: ${{ steps.diff.outputs.languages }}
     steps:
       - uses: actions/checkout@v7
@@ -67,15 +65,12 @@ jobs:
         run: |
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             code=$(node scripts/ci-changes.mjs "$(git merge-base "$BASE" "$HEAD")" "$HEAD")
-            proofs=$(node scripts/ci-changes.mjs --proofs "$(git merge-base "$BASE" "$HEAD")" "$HEAD")
             languages=$(node scripts/ci-changes.mjs --languages "$(git merge-base "$BASE" "$HEAD")" "$HEAD")
           else
             code=$(node scripts/ci-changes.mjs "$BEFORE" "$GITHUB_SHA")
-            proofs=false
             languages=$(node scripts/ci-changes.mjs --languages "$BEFORE" "$GITHUB_SHA")
           fi
           echo "code=$code" | tee -a "$GITHUB_OUTPUT"
-          echo "proofs=$proofs" | tee -a "$GITHUB_OUTPUT"
           echo "languages=$languages" | tee -a "$GITHUB_OUTPUT"
       - name: Test the issue scripts and the budgets
         if: steps.diff.outputs.code == 'true'
@@ -1022,19 +1017,12 @@ jobs:
           node scripts/lsp-median.mjs --fail-on-exceed "$RUNNER_TEMP/head-measured/Memo.json" "$RUNNER_TEMP/head-measured/Golem.json" | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
 
-  # The check of the Lean proofs, for a pull request that changes the proofs
-  # or proofs.yml (ADR 0109). Other changes are checked by nightly-proofs.yml.
-  proofs:
-    needs: changes
-    if: needs.changes.outputs.proofs == 'true'
-    uses: ./.github/workflows/proofs.yml
-
   # One result for the branch protection of main (ADR 0072): it fails when a
   # job failed or was cancelled, and passes when every job passed or was
-  # skipped because the change needs no build (ADR 0101) or no check of the
-  # proofs (ADR 0109). A new job goes to needs.
+  # skipped because the change needs no build (ADR 0101). A new job goes to
+  # needs.
   ci:
-    needs: [changes, haskell, test, fuzz, haddock, sdist, hooks, ffi, peghs, conformance-languages, editors, wasm, lsp-latency, proofs]
+    needs: [changes, haskell, test, fuzz, haddock, sdist, hooks, ffi, peghs, conformance-languages, editors, wasm, lsp-latency]
     if: always()
     runs-on: ubuntu-latest
     steps:

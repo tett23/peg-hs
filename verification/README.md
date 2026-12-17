@@ -1144,17 +1144,12 @@ verification/proof-graph.sh [-d 参照の回数] /tmp/work:/tmp/work/item-certif
 
 ### CI での動き方
 
-CI では、再利用のワークフロー `.github/workflows/proofs.yml` が check.sh を動かす（[ADR 0109](../docs/adr/0109-run-the-lean-proofs-nightly.md)）。
+CI では、再利用のワークフロー `.github/workflows/proofs.yml` が check.sh を動かす（[ADR 0109](../docs/adr/0109-run-the-lean-proofs-nightly.md)、[ADR 0148](../docs/adr/0148-move-all-lean-proof-checks-to-nightly.md)）。
 このワークフローは、`cabal build all` の後に、elan v4.2.4 を SHA-256 を確かめて入れ、Happy 2.1.7 を入れ、ghc/ghc のコミット `3f4d7d38b9661435bdde981451ac50c4335ed090` から `Parser.y` と `Lexer.x` を取得して `GHC_PARSER_Y` と `GHC_LEXER_X` に指定する。
-`proofs.yml` を呼ぶのは、プルリクエストの CI、夜間の検査、リリースの三つである。
-
-プルリクエストでは、`ci.yml` の `proofs` のジョブが、`scripts/ci-changes.mjs` の `needsProofs` が真のときだけ check.sh を動かす。
-`needsProofs` が真になるのは、`verification/` の下の文書でないパスか、`proofs.yml` を変えたときである。
-この README のような `verification/` の下の文書だけを変えたときは、check.sh は動かない。
-Haskell のソースや文法だけを変えたプルリクエストでも check.sh は動かず、main への push でも動かない。
+`proofs.yml` を呼ぶのは、夜間の検査（定時と手動実行）とリリースの二つであり、プルリクエストの CI では動かさない。
 
 夜間の検査は、`.github/workflows/nightly-proofs.yml` が毎日 18:00 UTC（日本時間の 3:00）に main の先端で check.sh を動かす。
-check.sh は Haskell のソースや文法も読むので、プルリクエストで検査しなかった変更が証明を壊すと、この検査で見つかる。
+check.sh は Haskell のソースや文法も読むため、プルリクエストで検査しなかった変更が証明を壊すと、この検査で見つかる。
 定時の実行が失敗すると、題 `Nightly Lean proofs fail on main` の issue を作るか、開いている issue にコメントし、次に通った定時の実行が issue を閉じる。
 `workflow_dispatch` で手で動かすこともでき、そのときは issue を書かない。
 

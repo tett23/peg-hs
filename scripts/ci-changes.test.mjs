@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { needsBuild, needsLanguages, needsProofs } from './ci-changes.mjs';
+import { needsBuild, needsLanguages } from './ci-changes.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const script = join(root, 'scripts', 'ci-changes.mjs');
@@ -102,8 +102,8 @@ test('ADR 0101 I3: a rename passes both of its paths to needsBuild', t => {
 });
 
 // The calls of scripts/ci-changes.mjs in the changes job of a workflow,
-// without an option, with --proofs and with --languages, and whether the
-// job runs git diff itself.
+// without an option and with --languages, and whether the job runs git diff
+// itself.
 const changesCalls = workflow => {
   const start = workflow.indexOf('\n  changes:\n');
   assert.notEqual(start, -1);
@@ -111,97 +111,38 @@ const changesCalls = workflow => {
   const next = rest.slice(1).search(/^ {2}[A-Za-z0-9_-]+:\n/m);
   const job = next === -1 ? rest : rest.slice(0, next + 1);
   return {
-    plain: job.split(/scripts\/ci-changes\.mjs(?! --proofs| --languages)/).length - 1,
-    proofs: job.split('scripts/ci-changes.mjs --proofs').length - 1,
+    plain: job.split(/scripts\/ci-changes\.mjs(?! --languages)/).length - 1,
     languages: job.split('scripts/ci-changes.mjs --languages').length - 1,
     gitDiff: /git diff/.test(job),
   };
 };
 
-test('ADR 0110 I2, ADR 0114 I8: ci.yml decides with two calls of ci-changes.mjs, one with --proofs and two with --languages, and has no paths-ignore', () => {
+test('ADR 0148 I1, ADR 0114 I8: ci.yml has no proofs job, no proofs in ci.needs or changes, two calls of ci-changes.mjs, two with --languages, and no paths-ignore', () => {
   const workflow = readFileSync(join(root, '.github', 'workflows', 'ci.yml'), 'utf8');
   assert.equal(workflow.includes('paths-ignore'), false);
-  assert.deepEqual(changesCalls(workflow), { plain: 2, proofs: 1, languages: 2, gitDiff: false });
-  // A copy without the call with --proofs is counted apart.
-  const copy = workflow.split('\n').filter(line => !line.includes('ci-changes.mjs --proofs')).join('\n');
-  assert.deepEqual(changesCalls(copy), { plain: 2, proofs: 0, languages: 2, gitDiff: false });
+  assert.equal(workflow.includes('scripts/ci-changes.mjs --proofs'), false);
+  assert.equal(/^ {2}proofs:\n/m.test(workflow), false);
+  const ciNeeds = workflow.match(/^ {2}ci:\n(?: {4}.*\n)*? {4}needs:\s*\[([^\]]*)\]/m);
+  assert.ok(ciNeeds);
+  assert.equal(ciNeeds[1].split(',').map(s => s.trim()).includes('proofs'), false);
+  const changesJob = workflow.slice(workflow.indexOf('\n  changes:\n'), workflow.indexOf('\n  haskell:\n'));
+  assert.equal(/^\s+proofs:/m.test(changesJob), false);
+  assert.deepEqual(changesCalls(workflow), { plain: 2, languages: 2, gitDiff: false });
 });
 
 test('ADR 0102 I8: docs/budgets.md needs a build', () => {
   assert.equal(needsBuild(['docs/budgets.md']), true);
 });
 
-test('ADR 0109 I1: no paths do not need the proofs', () => {
-  assert.equal(needsProofs([]), false);
-});
-
-test('ADR 0109 I1: a file under verification/ that is not a document needs the proofs', () => {
-  assert.equal(needsProofs(['verification/check.sh']), true);
-});
-
-test('ADR 0109 I1: one path under verification/ among others needs the proofs', () => {
-  assert.equal(needsProofs(['packages/peg-grammar/src/Peg/Grammar.hs', 'verification/Guard.lean']), true);
-});
-
-test('ADR 0109 I1: a directory that only starts with verification does not need the proofs', () => {
-  assert.equal(needsProofs(['verificationx/a.lean']), false);
-});
-
-test('ADR 0109 I1: a path with verification/ inside it does not need the proofs', () => {
-  assert.equal(needsProofs(['docs/verification/a.md']), false);
-});
-
-test('ADR 0109 I1: the bare name verification does not need the proofs', () => {
-  assert.equal(needsProofs(['verification']), false);
-});
-
-test('ADR 0109 I1: a document under verification/ does not need the proofs', () => {
-  assert.equal(needsProofs(['verification/README.md']), false);
-});
-
-test('ADR 0109 I1: the proofs workflow needs the proofs', () => {
-  assert.equal(needsProofs(['.github/workflows/proofs.yml']), true);
-});
-
-test('ADR 0109 I1: another workflow does not need the proofs', () => {
-  assert.equal(needsProofs(['.github/workflows/ci.yml']), false);
-});
-
-test('ADR 0109 I1: --proofs prints the decision of needsProofs for a range of commits', t => {
-  const dir = mkdtempSync(join(tmpdir(), 'ci-changes-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const git = (...args) =>
-    execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args],
-      { cwd: dir, encoding: 'utf8' }).trim();
-  git('init', '-q');
-  mkdirSync(join(dir, 'src'));
-  mkdirSync(join(dir, 'verification'));
-  writeFileSync(join(dir, 'src/A.hs'), 'a\n');
-  git('add', '-A');
-  git('commit', '-q', '-m', 'first');
-  const change = (path, content) => {
-    const before = git('rev-parse', 'HEAD');
-    writeFileSync(join(dir, path), content);
-    git('add', '-A');
-    git('commit', '-q', '-m', `change ${path}`);
-    const after = git('rev-parse', 'HEAD');
-    const proofs = run(['--proofs', before, after], { cwd: dir });
-    assert.equal(proofs.status, 0, proofs.stderr);
-    const build = run([before, after], { cwd: dir });
-    assert.equal(build.status, 0, build.stderr);
-    return [proofs.stdout, build.stdout];
-  };
-  assert.deepEqual(change('src/A.hs', 'b\n'), ['false\n', 'true\n']);
-  assert.deepEqual(change('verification/README.md', 'r\n'), ['false\n', 'false\n']);
-  assert.deepEqual(change('verification/Guard.lean', 'g\n'), ['true\n', 'true\n']);
-});
-
-test('ADR 0109 I1, ADR 0110 I1: --proofs with wrong arguments fails and prints nothing', () => {
-  for (const args of [['--proofs'], ['--proofs', 'HEAD'], ['--proofs', '', 'HEAD'], ['--proofs', 'HEAD', ''], ['--proofs', 'HEAD', 'HEAD', 'HEAD']]) {
+test('ADR 0148 I2: --proofs is rejected with non-zero exit and empty stdout, while --languages still works', () => {
+  for (const args of [['--proofs', 'HEAD', 'HEAD'], ['--proofs']]) {
     const result = run(args, { cwd: root });
     assert.notEqual(result.status, 0, JSON.stringify(args));
     assert.equal(result.stdout, '', JSON.stringify(args));
   }
+  const ok = run(['--languages', 'HEAD', 'HEAD'], { cwd: root });
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(ok.stdout, 'false\n');
 });
 
 test('ADR 0114 I8: no paths do not need the conformance tests of the languages', () => {
