@@ -1,6 +1,6 @@
 # ADR 0109: Lean の証明の検査を夜間に動かす
 
-Status: accepted
+Status: superseded [{"part":"証明を変えるプルリクエスト","by":["docs/adr/0148-move-all-lean-proof-checks-to-nightly.md"],"kind":"replace"}]
 
 ## 文脈
 
