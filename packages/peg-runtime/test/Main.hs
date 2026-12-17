@@ -13,7 +13,8 @@ import qualified Data.Text.Encoding as TE
 import qualified Data.Text.Unsafe as TU
 import Data.Word (Word8)
 import Peg.Runtime (Utf8Error (..), decodeInput, renderUtf8Error)
-import Peg.Runtime.Cbor (hPutParseResultCbor, renderCbor, renderParseResultCbor)
+import Peg.Runtime.Cbor (renderCbor)
+import Peg.Runtime.Cbor.Direct (hPutParseResultCbor, renderParseResultCbor)
 import Peg.Runtime.Internal
 import Peg.Runtime.Json (Json (..), parseResultJson)
 import qualified Peg.Runtime.Syntax as Syntax
@@ -675,7 +676,7 @@ inputTests =
 entryTests :: TestTree
 entryTests =
   testGroup
-    "parseCborCst (ADR 0136, ADR 0144)"
+    "parseCborCst (ADR 0136, ADR 0144, ADR 0147)"
     [ testCase "ADR 0144 I3: parseCborCst rejects invalid UTF-8 without parsing" $
         parseCborCst (error "parsed") (error "named") (BS.pack [0x61, 0x0A, 0xFF])
           @?= ( 2
@@ -686,6 +687,56 @@ entryTests =
                       ++ [0x66] ++ ascii "column" ++ [0x01]
                   )
               )
+    , testCase "ADR 0147 I1: Entry.parseCborCst matches Cbor.Direct.renderParseResultCbor (HUnit)" $ do
+        let kindName (Syntax.SyntaxKind 0) = "text"
+            kindName (Syntax.SyntaxKind 1) = "error"
+            kindName (Syntax.SyntaxKind 2) = "Root"
+            kindName (Syntax.SyntaxKind 3) = "Word"
+            kindName (Syntax.SyntaxKind k) = "K" <> T.pack (show k)
+            rootKind = Syntax.SyntaxKind 2
+            wordKind = Syntax.SyntaxKind 3
+            -- Empty input
+            emptyInput = ""
+            (emptyRoot, emptyErrs, _) = runSyntaxRecover defaultConfig (pure NoStore) (plain (pure ())) rootKind emptyInput
+        parseCborCst (\t -> let (r, es, _) = runSyntaxRecover defaultConfig (pure NoStore) (plain (pure ())) rootKind t in (r, es)) kindName (TE.encodeUtf8 emptyInput)
+          @?= (0, renderParseResultCbor kindName emptyRoot emptyErrs Nothing)
+
+        -- Multibyte UTF-8 input
+        let mbInput = "(あ\n\x1F600)"
+            mbGrammar = node rootKind $ do
+              lit "(" "'('"
+              (_, w) <- label "word" (node wordKind (plain (lit "あ\n\x1F600" "'あ\\n😀'")))
+              (_, c) <- labeledS "close" (Just (plain (pure ()))) (plain (lit ")" "')'"))
+              pure ((), w <> c)
+            (mbRoot, mbErrs, _) = runSyntaxRecover defaultConfig (pure NoStore) mbGrammar rootKind mbInput
+        parseCborCst (\t -> let (r, es, _) = runSyntaxRecover defaultConfig (pure NoStore) mbGrammar rootKind t in (r, es)) kindName (TE.encodeUtf8 mbInput)
+          @?= (0, renderParseResultCbor kindName mbRoot mbErrs Nothing)
+
+        -- Syntax error recovery
+        let errInput = "(あ\n\x1F600"
+            (errRoot, errErrs, _) = runSyntaxRecover defaultConfig (pure NoStore) mbGrammar rootKind errInput
+        assertBool "expected non-empty errors for recovery case" (not (null errErrs))
+        parseCborCst (\t -> let (r, es, _) = runSyntaxRecover defaultConfig (pure NoStore) mbGrammar rootKind t in (r, es)) kindName (TE.encodeUtf8 errInput)
+          @?= (1, renderParseResultCbor kindName errRoot errErrs Nothing)
+
+        -- Invalid UTF-8
+        parseCborCst (error "parsed") (error "named") (BS.pack [0x61, 0xFF])
+          @?= ( 2
+              , renderCbor
+                  ( JObject
+                      [ ("error", JString "invalid UTF-8")
+                      , ("offset", JNumber 1)
+                      , ("line", JNumber 1)
+                      , ("column", JNumber 2)
+                      ]
+                  )
+              )
+    , testProperty "ADR 0147 I1: Entry.parseCborCst matches Cbor.Direct.renderParseResultCbor (QuickCheck)" $
+        \(GenParseCase kindName root errs _) validTxt ->
+          let expectedCode = if null errs then 0 else 1
+              bytes = TE.encodeUtf8 (T.pack validTxt)
+           in parseCborCst (\_ -> (root, errs)) kindName bytes
+                === (expectedCode, renderParseResultCbor kindName root errs Nothing)
     ]
   where
     ascii = map (fromIntegral . ord)

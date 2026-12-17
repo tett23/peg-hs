@@ -401,11 +401,11 @@ The order is fixed, so the same value has the same bytes.
 Indefinite lengths, tags, floating-point numbers, byte strings (major type 2) and simple values other than 20 to 22 are not used.
 The JSON of a parse has no `false`, `true` or negative numbers, but the table decides them so that every value has its CBOR.
 
-Both parse paths write CBOR to standard output incrementally via `Peg.Runtime.Cbor.hPutParseResultCbor` without applying the text encoding of the output handle ([ADR 0128](adr/0128-stream-cbor-output.md), [ADR 0144](adr/0144-direct-cbor-encoding-from-green-tree.md)).
+Both parse paths write CBOR to standard output incrementally via `Peg.Runtime.Cbor.Direct.hPutParseResultCbor` without applying the text encoding of the output handle ([ADR 0128](adr/0128-stream-cbor-output.md), [ADR 0144](adr/0144-direct-cbor-encoding-from-green-tree.md), [ADR 0147](adr/0147-separate-pure-cbor-builder-for-mimoid-entry.md)).
 The compiled path runs the same executable as `--format json` and lets it write directly to the inherited standard output.
 If encoding or writing fails midway, the output may contain an incomplete CBOR data item.
 
-`hPutCbor :: Handle -> Json -> IO ()` writes the same bytes as `renderCbor` to the supplied handle, and `hPutParseResultCbor :: Handle -> (SyntaxKind -> Text) -> SyntaxNode -> [SyntaxError] -> Maybe Json -> IO ()` writes the same bytes as `renderParseResultCbor` directly from the green tree without constructing an intermediate `Json` value.
+In `Peg.Runtime.Cbor.Direct`, `hPutCbor :: Handle -> Json -> IO ()` writes the same bytes as `Peg.Runtime.Cbor.renderCbor` to the supplied handle, and `hPutParseResultCbor :: Handle -> (SyntaxKind -> Text) -> SyntaxNode -> [SyntaxError] -> Maybe Json -> IO ()` writes the same bytes as `renderParseResultCbor` directly from the green tree without constructing an intermediate `Json` value.
 The caller manages buffering and closes the handle.
 peg-runtime implements these functions with a shared encoder and has no CBOR library dependency.
 peg-hs has no CBOR reader.
