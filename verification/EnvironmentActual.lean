@@ -5,23 +5,23 @@ namespace PegHs.EnvironmentEval
 
 theorem invariant1_peg_environment_erasure (n : Nat) :
     erase (MetaTerminal1.environmentBody n) = Meta1.rules n := by
-  by_cases h : n < 59
+  by_cases h : n < 62
   · exact MetaTerminal1.invariant1_environment_erasure ⟨n, h⟩
   · have bodyMiss : MetaTerminal1.environmentBodyTable[n]? = none :=
-      Array.getElem?_eq_none (by change 59 ≤ n; omega)
+      Array.getElem?_eq_none (by change 62 ≤ n; omega)
     have callMiss : Meta1.table[n]? = none :=
-      Array.getElem?_eq_none (by change 59 ≤ n; omega)
+      Array.getElem?_eq_none (by change 62 ≤ n; omega)
     simp [MetaTerminal1.environmentBody, bodyMiss, Meta1.rules, Meta1.entry,
       callMiss, erase]
 
 theorem invariant1_syntax_environment_erasure (n : Nat) :
     erase (MetaTerminal2.environmentBody n) = Meta2.rules n := by
-  by_cases h : n < 63
+  by_cases h : n < 66
   · exact MetaTerminal2.invariant1_environment_erasure ⟨n, h⟩
   · have bodyMiss : MetaTerminal2.environmentBodyTable[n]? = none :=
-      Array.getElem?_eq_none (by change 63 ≤ n; omega)
+      Array.getElem?_eq_none (by change 66 ≤ n; omega)
     have callMiss : Meta2.table[n]? = none :=
-      Array.getElem?_eq_none (by change 63 ≤ n; omega)
+      Array.getElem?_eq_none (by change 66 ≤ n; omega)
     simp [MetaTerminal2.environmentBody, bodyMiss, Meta2.rules, Meta2.entry,
       callMiss, erase]
 
