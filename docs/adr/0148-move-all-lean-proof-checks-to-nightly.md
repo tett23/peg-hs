@@ -1,6 +1,6 @@
 # ADR 0148: Lean の証明の検査をプルリクエストの CI から外し夜間検査へ統一する
 
-Status: proposed
+Status: accepted-pending
 
 ## 文脈
 
