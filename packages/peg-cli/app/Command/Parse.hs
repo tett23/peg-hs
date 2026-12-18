@@ -381,7 +381,7 @@ writeUtf8String path = BS.writeFile path . TE.encodeUtf8 . T.pack
 -- The version of the main module below, in the key of the cache: a parser
 -- built with an older main module is built again.
 mainVersion :: String
-mainVersion = "7"
+mainVersion = "8"
 
 -- The main module of the parser. It reads the input as UTF-8 without a byte
 -- order mark, and writes UTF-8, whatever the locale (ADR 0045). The JSON
