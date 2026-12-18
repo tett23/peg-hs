@@ -20,7 +20,7 @@
 # fails at mimoid-hs, with the output of mimoid-hs.
 set -eu
 
-mimoid_rev=bd58e5299905920d31942425c2497320c3ed3622
+mimoid_rev=6d3f431a37ad653933f78350bdb0db87dba81104
 
 if [ $# -eq 1 ] && [ "$1" = --mimoid-rev ]; then
   echo "$mimoid_rev"
@@ -56,7 +56,7 @@ while read -r m; do
 done < "$work/runtime.txt"
 
 # shellcheck disable=SC2046
-if ! (cd "$work/src" && "$MIMOID_HS" Gen.hs PegHsEntry.hs $(sed 's|^\./||' "$work/runtime.txt") -o "$work/out.mcor" --emit mcor) > "$work/mimoid.log" 2>&1; then
+if ! (cd "$work/src" && "$MIMOID_HS" Gen.hs PegHsEntry.hs $(sed 's|^\./||' "$work/runtime.txt") --export peghs_parse_cbor_cst -o "$work/out.mcor" --emit mcor) > "$work/mimoid.log" 2>&1; then
   cat "$work/mimoid.log" >&2
   echo "$0: mimoid-hs (mimoid $mimoid_rev) cannot compile the parser of $grammar yet; ADR 0136 lists what mimoid lacks" >&2
   exit 1
