@@ -36,6 +36,8 @@ Memo の文法は両版ともベースのものを使う。
 計測に影響しない変更では、測らずに成功する（[ADR 0102](adr/0102-judge-performance-budgets-in-ci.md)）。
 計測に影響する変更が main に入ったときも測り、中央値が 16 ms を超えたケースを、一つの issue にまとめる。
 実行環境による揺れも含め、一度の超過で記録する（[ADR 0099](adr/0099-open-an-issue-for-lsp-median-latency.md)）。
+Haskell と Node.js のテストスイート全体のスキップ合計件数も、0 件以下の予算として [`docs/budgets.md`](budgets.md) に置き、`scripts/test-skip-budget.sh` で計測する（[ADR 0151](adr/0151-enforce-zero-test-skips-budget.md)）。
+プルリクエストと push では `test`、`peghs`、`editors` の各ジョブがスキップを 1 件でも検出すると失敗し、main への push では `budget-measure` と `budget-report` が [`docs/budgets.md`](budgets.md) の予算を計測して違反を issue に記録する。
 
 ## 目的
 

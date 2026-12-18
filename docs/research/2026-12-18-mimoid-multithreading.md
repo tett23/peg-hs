@@ -36,7 +36,7 @@
 | 複数ファイル一括パースと並列 CBOR 符号化 | `mimoid-hs` でコンパイルした Haskell バイナリ内部ではスレッドを起動できない。外部ホストから `peghs_parse_cbor_cst` を並列呼び出しする経路も、`mimoid-hs` から `MultiThread` モードでコード生成できないため安全性が保証されない。 | [P9] 90 行、[P10] 531–575 行、[P11] 452–747 行 | `mimoid-hs` に `--concurrency multi-thread` 等が追加され、[mimoid ADR 0095](https://github.com/tett23/mimoid/blob/755c17731763d79c7d50194cfd0f4f3ecce73952/docs/adr/0095-multithreaded-concurrent-runtime.md) が `accepted` になれば外部ホスト並列呼び出しは可能になる。 |
 | GHC `-threaded` 経路との比較 | `peg-cli` はすでに `-threaded -rtsopts`（`-A64m`、ベンチマークは `-N`）でビルドされ、`Control.Concurrent.forkIO` と `MVar` を利用している。 | [P18] 63,105 行、[P19] 6–23 行 | `mimoid` 側には STW GC 停止がない潜在的利点があるものの、現状ではマルチスレッド実行の前提機能が欠けている。 |
 
-以上より、ADR 0151 として `peg-hs` の高速化設計を起案するために不足している前提は次の三点に集約される。
+以上より、[ADR 0151](../adr/0151-enforce-zero-test-skips-budget.md) として `peg-hs` の高速化設計を起案するために不足している前提は次の三点に集約される。
 
 1. `mimoid-hs` および `mimoid compile` の CLI（または MCOR リンカ）に `ConcurrencyMode::MultiThread` を有効化するオプションがないこと。
 2. `mimoid` の Haskell フロントエンド（`languages/haskell`）および `mcore-ir` に、`forkIO`、`par`、または `WorkStealingPool` を呼び出すユーザーレベルの並列実行プリミティブがないこと。
