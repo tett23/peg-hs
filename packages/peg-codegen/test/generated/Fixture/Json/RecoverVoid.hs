@@ -46,23 +46,16 @@ data Peg'Store peg's = Peg'Store
  {-# COLUMN 9 #-}Int
 {-# LINE 48 "test/generated/Fixture/Json/RecoverVoid.hs" #-}
     )
-  , peg'memo'X :: PegRt.Table peg's (
-{-# LINE 17 "test/fixtures/RecoverVoid.hpeg" #-}
- {-# COLUMN 6 #-}Int
-{-# LINE 53 "test/generated/Fixture/Json/RecoverVoid.hs" #-}
-    )
-  , peg'memo'Skip :: PegRt.Table peg's (())
-  , peg'rep'Skip'1 :: PegRt.RepTable peg's
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable
 
 peg'rule'Items :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 9 "test/fixtures/RecoverVoid.hpeg" #-}
  {-# COLUMN 10 #-}[Int]
-{-# LINE 66 "test/generated/Fixture/Json/RecoverVoid.hs" #-}
+{-# LINE 59 "test/generated/Fixture/Json/RecoverVoid.hs" #-}
     )
 peg'rule'Items =
   PegRt.memo peg'memo'Items "Items"
@@ -75,25 +68,25 @@ peg'rule'Items =
 peg'rule'Item :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 13 "test/fixtures/RecoverVoid.hpeg" #-}
  {-# COLUMN 9 #-}Int
-{-# LINE 79 "test/generated/Fixture/Json/RecoverVoid.hs" #-}
+{-# LINE 72 "test/generated/Fixture/Json/RecoverVoid.hs" #-}
     )
 peg'rule'Item =
   PegRt.memo peg'memo'Item "Item"
     (PegRt.choice
-      [ do { peg'start <- PegRt.getOffset
+      [ PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; PegRt.lit "r" "'r'"
-          ; _ <- PegRt.labeled "r" (PegPrelude.Just (PegRt.voidP peg'rule'Skip)) (PegRt.voidP (peg'rule'X))
+          ; _ <- PegRt.labeled "r" (PegPrelude.Just (PegRt.voidP peg'rule'Skip)) (PegRt.voidP (PegRt.commitWindow (peg'rule'X)))
           ; PegRt.lit ";" "';'"
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 14 "test/fixtures/RecoverVoid.hpeg" #-}
  {-# COLUMN 23 #-} 1 
-{-# LINE 92 "test/generated/Fixture/Json/RecoverVoid.hs" #-}
+{-# LINE 85 "test/generated/Fixture/Json/RecoverVoid.hs" #-}
     )
-          }
+          })
       , do { peg'start <- PegRt.getOffset
           ; PegRt.lit "&" "'&'"
-          ; PegRt.andP (PegRt.choice [do { _ <- PegRt.labeled "a" (PegPrelude.Just (PegRt.voidP peg'rule'Skip)) (PegRt.voidP (peg'rule'X))
+          ; PegRt.andP (PegRt.choice [do { _ <- PegRt.labeled "a" (PegPrelude.Just (PegRt.voidP peg'rule'Skip)) (PegRt.voidP (PegRt.commitWindow (peg'rule'X)))
           ; PegPrelude.pure ()
           }, do { PegRt.lit "y" "'y'"
           ; PegPrelude.pure ()
@@ -104,7 +97,7 @@ peg'rule'Item =
           ; PegPrelude.pure (
 {-# LINE 15 "test/fixtures/RecoverVoid.hpeg" #-}
  {-# COLUMN 35 #-} 2 
-{-# LINE 108 "test/generated/Fixture/Json/RecoverVoid.hs" #-}
+{-# LINE 101 "test/generated/Fixture/Json/RecoverVoid.hs" #-}
     )
           }
       ])
@@ -112,10 +105,10 @@ peg'rule'Item =
 peg'rule'X :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 17 "test/fixtures/RecoverVoid.hpeg" #-}
  {-# COLUMN 6 #-}Int
-{-# LINE 116 "test/generated/Fixture/Json/RecoverVoid.hs" #-}
+{-# LINE 109 "test/generated/Fixture/Json/RecoverVoid.hs" #-}
     )
 peg'rule'X =
-  PegRt.memo peg'memo'X "X"
+  PegRt.nomemo "X"
     (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
           ; PegRt.lit "x" "'x'"
@@ -123,19 +116,19 @@ peg'rule'X =
           ; PegPrelude.pure (
 {-# LINE 18 "test/fixtures/RecoverVoid.hpeg" #-}
  {-# COLUMN 11 #-} 1 
-{-# LINE 127 "test/generated/Fixture/Json/RecoverVoid.hs" #-}
+{-# LINE 120 "test/generated/Fixture/Json/RecoverVoid.hs" #-}
     )
           }
       ])
 
 peg'rule'Skip :: PegRt.P (Peg'Store peg's) peg's (())
 peg'rule'Skip =
-  PegRt.memo peg'memo'Skip "Skip"
+  PegRt.nomemo "Skip"
     (PegRt.choice
-      [ do { PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'Skip'1) "Skip*1" (PegRt.choice [do { PegRt.notP (PegRt.lit ";" "';'")
+      [ do { PegRt.skipMany (PegRt.iteration "Skip*1" (PegRt.choice [do { PegRt.notP (PegRt.lit ";" "';'")
           ; PegRt.anyChar
           ; PegPrelude.pure ()
-          }])
+          }]))
           ; PegPrelude.pure ()
           }
       ])
@@ -144,6 +137,6 @@ peg'rule'Skip =
 peg'jsonValue :: (
 {-# LINE 9 "test/fixtures/RecoverVoid.hpeg" #-}
  {-# COLUMN 10 #-}[Int]
-{-# LINE 148 "test/generated/Fixture/Json/RecoverVoid.hs" #-}
+{-# LINE 141 "test/generated/Fixture/Json/RecoverVoid.hs" #-}
     ) -> PegJson.Json
 peg'jsonValue = PegJson.nullJson

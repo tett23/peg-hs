@@ -126,37 +126,23 @@ data Peg'Store peg's = Peg'Store
 {-# LINE 127 "test/generated/Fixture/RecoverExports.hs" #-}
     ), [PegRt.Child])
   , peg'rep'Command'1 :: PegRt.RepTable peg's
-  , peg'memo'Name :: PegRt.Table peg's ((
-{-# LINE 46 "test/derived/RecoverExports.hpeg" #-}
- {-# COLUMN 9 #-}Text
-{-# LINE 133 "test/generated/Fixture/RecoverExports.hs" #-}
-    ), [PegRt.Child])
-  , peg'rep'Name'1 :: PegRt.RepTable peg's
-  , peg'memo'ParaEnd :: PegRt.Table peg's ((()), [PegRt.Child])
-  , peg'memo'Sep :: PegRt.Table peg's ((()), [PegRt.Child])
-  , peg'rep'Sep'1 :: PegRt.RepTable peg's
   , peg'memo'SkipBlock :: PegRt.Table peg's ((
 {-# LINE 55 "test/derived/RecoverExports.hpeg" #-}
  {-# COLUMN 14 #-}Block
-{-# LINE 142 "test/generated/Fixture/RecoverExports.hs" #-}
+{-# LINE 133 "test/generated/Fixture/RecoverExports.hs" #-}
     ), [PegRt.Child])
   , peg'rep'SkipBlock'1 :: PegRt.RepTable peg's
   , peg'memo'CloseAtParagraphEnd :: PegRt.Table peg's ((()), [PegRt.Child])
-  , peg'memo'MissingName :: PegRt.Table peg's ((
-{-# LINE 60 "test/derived/RecoverExports.hpeg" #-}
- {-# COLUMN 16 #-}Text
-{-# LINE 149 "test/generated/Fixture/RecoverExports.hs" #-}
-    ), [PegRt.Child])
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable
 
 peg'rule'Doc :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 29 "test/derived/RecoverExports.hpeg" #-}
  {-# COLUMN 8 #-}[Block]
-{-# LINE 160 "test/generated/Fixture/RecoverExports.hs" #-}
+{-# LINE 146 "test/generated/Fixture/RecoverExports.hs" #-}
     ), [PegRt.Child])
 peg'rule'Doc =
   PegRt.memo peg'memo'Doc "Doc"
@@ -169,7 +155,7 @@ peg'rule'Doc =
           ; PegPrelude.pure ((
 {-# LINE 30 "test/derived/RecoverExports.hpeg" #-}
  {-# COLUMN 23 #-} bs 
-{-# LINE 173 "test/generated/Fixture/RecoverExports.hs" #-}
+{-# LINE 159 "test/generated/Fixture/RecoverExports.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1])
           }
       ]))
@@ -177,7 +163,7 @@ peg'rule'Doc =
 peg'rule'Item :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 33 "test/derived/RecoverExports.hpeg" #-}
  {-# COLUMN 9 #-}Block
-{-# LINE 181 "test/generated/Fixture/RecoverExports.hs" #-}
+{-# LINE 167 "test/generated/Fixture/RecoverExports.hs" #-}
     ), [PegRt.Child])
 peg'rule'Item =
   PegRt.memo peg'memo'Item "Item"
@@ -193,7 +179,7 @@ peg'rule'Item =
           ; PegPrelude.pure ((
 {-# LINE 34 "test/derived/RecoverExports.hpeg" #-}
  {-# COLUMN 34 #-} b 
-{-# LINE 197 "test/generated/Fixture/RecoverExports.hs" #-}
+{-# LINE 183 "test/generated/Fixture/RecoverExports.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k3, peg'k4])
           }
       ]))
@@ -201,7 +187,7 @@ peg'rule'Item =
 peg'rule'Para :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 36 "test/derived/RecoverExports.hpeg" #-}
  {-# COLUMN 9 #-}Block
-{-# LINE 205 "test/generated/Fixture/RecoverExports.hs" #-}
+{-# LINE 191 "test/generated/Fixture/RecoverExports.hs" #-}
     ), [PegRt.Child])
 peg'rule'Para =
   PegRt.memo peg'memo'Para "Para"
@@ -213,7 +199,7 @@ peg'rule'Para =
           ; PegPrelude.pure ((
 {-# LINE 37 "test/derived/RecoverExports.hpeg" #-}
  {-# COLUMN 21 #-} Para is 
-{-# LINE 217 "test/generated/Fixture/RecoverExports.hs" #-}
+{-# LINE 203 "test/generated/Fixture/RecoverExports.hs" #-}
     ), peg'k0)
           }
       ]))
@@ -221,7 +207,7 @@ peg'rule'Para =
 peg'rule'Inline :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 39 "test/derived/RecoverExports.hpeg" #-}
  {-# COLUMN 11 #-}Inline
-{-# LINE 225 "test/generated/Fixture/RecoverExports.hs" #-}
+{-# LINE 211 "test/generated/Fixture/RecoverExports.hs" #-}
     ), [PegRt.Child])
 peg'rule'Inline =
   PegRt.memo peg'memo'Inline "Inline"
@@ -240,7 +226,7 @@ peg'rule'Inline =
           ; PegPrelude.pure ((
 {-# LINE 41 "test/derived/RecoverExports.hpeg" #-}
  {-# COLUMN 36 #-} Plain t 
-{-# LINE 244 "test/generated/Fixture/RecoverExports.hs" #-}
+{-# LINE 230 "test/generated/Fixture/RecoverExports.hs" #-}
     ), peg'k5)
           }
       ]))
@@ -248,14 +234,14 @@ peg'rule'Inline =
 peg'rule'Command :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 43 "test/derived/RecoverExports.hpeg" #-}
  {-# COLUMN 12 #-}Inline
-{-# LINE 252 "test/generated/Fixture/RecoverExports.hs" #-}
+{-# LINE 238 "test/generated/Fixture/RecoverExports.hs" #-}
     ), [PegRt.Child])
 peg'rule'Command =
   PegRt.memo peg'memo'Command "Command"
     (PegRt.node syntaxKindCommand (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
           ; (_, peg'k0) <- PegRt.plain (PegRt.lit "[" "'['")
-          ; (n, peg'k3) <- PegRt.label "n" (PegRt.choice [do { (peg'v2, peg'k1) <- PegRt.labeledS "name" (PegPrelude.Just peg'rule'MissingName) (peg'rule'Name)
+          ; (n, peg'k3) <- PegRt.label "n" (PegRt.choice [do { (peg'v2, peg'k1) <- PegRt.labeledS "name" (PegPrelude.Just peg'rule'MissingName) (PegRt.commitWindow (peg'rule'Name))
           ; PegPrelude.pure (peg'v2, peg'k1)
           }])
           ; PegRt.touch n
@@ -268,7 +254,7 @@ peg'rule'Command =
           ; PegPrelude.pure ((
 {-# LINE 44 "test/derived/RecoverExports.hpeg" #-}
  {-# COLUMN 58 #-} Command n body 
-{-# LINE 272 "test/generated/Fixture/RecoverExports.hs" #-}
+{-# LINE 258 "test/generated/Fixture/RecoverExports.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k3, peg'k4, peg'k6])
           }
       ]))
@@ -276,26 +262,26 @@ peg'rule'Command =
 peg'rule'Name :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 46 "test/derived/RecoverExports.hpeg" #-}
  {-# COLUMN 9 #-}Text
-{-# LINE 280 "test/generated/Fixture/RecoverExports.hs" #-}
+{-# LINE 266 "test/generated/Fixture/RecoverExports.hs" #-}
     ), [PegRt.Child])
 peg'rule'Name =
-  PegRt.memo peg'memo'Name "Name"
+  PegRt.nomemo "Name"
     (PegRt.node syntaxKindName (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
-          ; (n, peg'k0) <- PegRt.label "n" ((PegRt.captureS) ((PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'Name'1) "Name*1") (PegRt.plain (PegRt.cls [('a', 'z')] "[a-z]"))))
+          ; (n, peg'k0) <- PegRt.label "n" ((PegRt.captureS) ((PegRt.many1S PegPrelude.. PegRt.iteration "Name*1") (PegRt.plain (PegRt.cls [('a', 'z')] "[a-z]"))))
           ; PegRt.touch n
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 47 "test/derived/RecoverExports.hpeg" #-}
  {-# COLUMN 20 #-} n 
-{-# LINE 292 "test/generated/Fixture/RecoverExports.hs" #-}
+{-# LINE 278 "test/generated/Fixture/RecoverExports.hs" #-}
     ), peg'k0)
           }
       ]))
 
 peg'rule'ParaEnd :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'ParaEnd =
-  PegRt.memo peg'memo'ParaEnd "ParaEnd"
+  PegRt.nomemo "ParaEnd"
     (PegRt.node syntaxKindParaEnd (PegRt.choice
       [ do { (_, peg'k0) <- PegRt.plain (PegRt.lit "\n" "'\\n'")
           ; (_, peg'k3) <- PegRt.choice [do { (_, peg'k1) <- PegRt.plain (PegRt.lit "\n" "'\\n'")
@@ -312,9 +298,9 @@ peg'rule'ParaEnd =
 
 peg'rule'Sep :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'Sep =
-  PegRt.memo peg'memo'Sep "Sep"
+  PegRt.nomemo "Sep"
     (PegRt.token syntaxKindSep (PegRt.choice
-      [ do { (_, peg'k0) <- (PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'Sep'1) "Sep*1") (PegRt.plain (PegRt.lit "\n" "'\\n'"))
+      [ do { (_, peg'k0) <- (PegRt.many1S PegPrelude.. PegRt.iteration "Sep*1") (PegRt.plain (PegRt.lit "\n" "'\\n'"))
           ; PegPrelude.pure ((), peg'k0)
           }
       ]))
@@ -322,7 +308,7 @@ peg'rule'Sep =
 peg'rule'SkipBlock :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 55 "test/derived/RecoverExports.hpeg" #-}
  {-# COLUMN 14 #-}Block
-{-# LINE 326 "test/generated/Fixture/RecoverExports.hs" #-}
+{-# LINE 312 "test/generated/Fixture/RecoverExports.hs" #-}
     ), [PegRt.Child])
 peg'rule'SkipBlock =
   PegRt.memo peg'memo'SkipBlock "SkipBlock"
@@ -336,7 +322,7 @@ peg'rule'SkipBlock =
           ; PegPrelude.pure ((
 {-# LINE 56 "test/derived/RecoverExports.hpeg" #-}
  {-# COLUMN 29 #-} ErrorBlock 
-{-# LINE 340 "test/generated/Fixture/RecoverExports.hs" #-}
+{-# LINE 326 "test/generated/Fixture/RecoverExports.hs" #-}
     ), peg'k2)
           }
       ]))
@@ -353,17 +339,17 @@ peg'rule'CloseAtParagraphEnd =
 peg'rule'MissingName :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 60 "test/derived/RecoverExports.hpeg" #-}
  {-# COLUMN 16 #-}Text
-{-# LINE 357 "test/generated/Fixture/RecoverExports.hs" #-}
+{-# LINE 343 "test/generated/Fixture/RecoverExports.hs" #-}
     ), [PegRt.Child])
 peg'rule'MissingName =
-  PegRt.memo peg'memo'MissingName "MissingName"
+  PegRt.nomemo "MissingName"
     (PegRt.node syntaxKindMissingName (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 61 "test/derived/RecoverExports.hpeg" #-}
  {-# COLUMN 17 #-} T.pack "?" 
-{-# LINE 367 "test/generated/Fixture/RecoverExports.hs" #-}
+{-# LINE 353 "test/generated/Fixture/RecoverExports.hs" #-}
     ), [])
           }
       ]))

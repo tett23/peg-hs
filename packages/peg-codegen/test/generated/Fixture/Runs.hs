@@ -240,161 +240,153 @@ data Peg'Store peg's = Peg'Store
  {-# COLUMN 21 #-}Int
 {-# LINE 242 "test/generated/Fixture/Runs.hs" #-}
     )
-  , peg'memo'Line :: PegRt.Table peg's (
-{-# LINE 91 "test/fixtures/Runs.hpeg" #-}
- {-# COLUMN 9 #-}Text
-{-# LINE 247 "test/generated/Fixture/Runs.hs" #-}
-    )
-  , peg'rep'Line'1 :: PegRt.RepTable peg's
-  , peg'memo'BlankLine :: PegRt.Table peg's (())
-  , peg'rep'BlankLine'1 :: PegRt.RepTable peg's
   , peg'memo'BlankLines :: PegRt.Table peg's (())
   , peg'rep'BlankLines'1 :: PegRt.RepTable peg's
   , peg'memo'Ind :: PegRt.ArgTable peg's (
 {-# LINE 99 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 10 #-}Int
-{-# LINE 257 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 249 "test/generated/Fixture/Runs.hs" #-}
     ) (
 {-# LINE 99 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 18 #-}()
-{-# LINE 261 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 253 "test/generated/Fixture/Runs.hs" #-}
     )
   , peg'memo'Run'0 :: PegRt.ArgTable peg's (
 {-# LINE 28 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 15 #-}Int
-{-# LINE 266 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 258 "test/generated/Fixture/Runs.hs" #-}
     ) (
 {-# LINE 21 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 22 #-}[(Block)]
-{-# LINE 270 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 262 "test/generated/Fixture/Runs.hs" #-}
     )
   , peg'rep'Run'0'1 :: PegRt.RepArgTable peg's (
 {-# LINE 28 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 15 #-}Int
-{-# LINE 275 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 267 "test/generated/Fixture/Runs.hs" #-}
     )
   , peg'memo'Run'1 :: PegRt.ArgTable peg's (
 {-# LINE 31 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 280 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 272 "test/generated/Fixture/Runs.hs" #-}
     ) (
 {-# LINE 21 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 22 #-}[((Text, [Block]))]
-{-# LINE 284 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 276 "test/generated/Fixture/Runs.hs" #-}
     )
   , peg'rep'Run'1'1 :: PegRt.RepArgTable peg's (
 {-# LINE 31 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 289 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 281 "test/generated/Fixture/Runs.hs" #-}
     )
   , peg'memo'Run'2 :: PegRt.ArgTable peg's (
 {-# LINE 31 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 294 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 286 "test/generated/Fixture/Runs.hs" #-}
     ) (
 {-# LINE 21 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 22 #-}[((Text, [Block]))]
-{-# LINE 298 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 290 "test/generated/Fixture/Runs.hs" #-}
     )
   , peg'rep'Run'2'1 :: PegRt.RepArgTable peg's (
 {-# LINE 31 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 303 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 295 "test/generated/Fixture/Runs.hs" #-}
     )
   , peg'memo'Gap'3 :: PegRt.ArgTable peg's (
 {-# LINE 36 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 17 #-}Int
-{-# LINE 308 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 300 "test/generated/Fixture/Runs.hs" #-}
     ) (
 {-# LINE 25 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 11 #-}()
-{-# LINE 312 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 304 "test/generated/Fixture/Runs.hs" #-}
     )
   , peg'rep'Gap'3'1 :: PegRt.RepArgTable peg's (
 {-# LINE 36 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 17 #-}Int
-{-# LINE 317 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 309 "test/generated/Fixture/Runs.hs" #-}
     )
   , peg'memo'Run'4 :: PegRt.ArgTable peg's (
 {-# LINE 45 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 16 #-}Int
-{-# LINE 322 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 314 "test/generated/Fixture/Runs.hs" #-}
     ) (
 {-# LINE 21 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 22 #-}[(Block)]
-{-# LINE 326 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 318 "test/generated/Fixture/Runs.hs" #-}
     )
   , peg'rep'Run'4'1 :: PegRt.RepArgTable peg's (
 {-# LINE 45 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 16 #-}Int
-{-# LINE 331 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 323 "test/generated/Fixture/Runs.hs" #-}
     )
   , peg'memo'Run'5 :: PegRt.Table peg's (
 {-# LINE 21 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 22 #-}[(Block)]
-{-# LINE 336 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 328 "test/generated/Fixture/Runs.hs" #-}
     )
   , peg'rep'Run'5'1 :: PegRt.RepTable peg's
   , peg'memo'Run'6 :: PegRt.ArgTable peg's (
 {-# LINE 55 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 18 #-}Int
-{-# LINE 342 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 334 "test/generated/Fixture/Runs.hs" #-}
     ) (
 {-# LINE 21 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 22 #-}[((Text, [Block]))]
-{-# LINE 346 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 338 "test/generated/Fixture/Runs.hs" #-}
     )
   , peg'rep'Run'6'1 :: PegRt.RepArgTable peg's (
 {-# LINE 55 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 18 #-}Int
-{-# LINE 351 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 343 "test/generated/Fixture/Runs.hs" #-}
     )
   , peg'memo'Run'7 :: PegRt.ArgTable peg's (
 {-# LINE 55 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 18 #-}Int
-{-# LINE 356 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 348 "test/generated/Fixture/Runs.hs" #-}
     ) (
 {-# LINE 21 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 22 #-}[((Text, [Block]))]
-{-# LINE 360 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 352 "test/generated/Fixture/Runs.hs" #-}
     )
   , peg'rep'Run'7'1 :: PegRt.RepArgTable peg's (
 {-# LINE 55 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 18 #-}Int
-{-# LINE 365 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 357 "test/generated/Fixture/Runs.hs" #-}
     )
   , peg'memo'Indented'8 :: PegRt.ArgTable peg's ((
 {-# LINE 49 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 23 #-}Int
-{-# LINE 370 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 362 "test/generated/Fixture/Runs.hs" #-}
     ), (
 {-# LINE 60 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 21 #-}Int
-{-# LINE 374 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 366 "test/generated/Fixture/Runs.hs" #-}
     )) (
 {-# LINE 49 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 31 #-}[(Block)]
-{-# LINE 378 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 370 "test/generated/Fixture/Runs.hs" #-}
     )
   , peg'rep'Indented'8'1 :: PegRt.RepArgTable peg's ((
 {-# LINE 49 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 23 #-}Int
-{-# LINE 383 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 375 "test/generated/Fixture/Runs.hs" #-}
     ), (
 {-# LINE 60 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 21 #-}Int
-{-# LINE 387 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 379 "test/generated/Fixture/Runs.hs" #-}
     ))
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable PegPrelude.<*> PegRt.newArgTable PegPrelude.<*> PegRt.newRepArgTable
 
 peg'rule'Doc :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 17 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 8 #-}[Block]
-{-# LINE 398 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 390 "test/generated/Fixture/Runs.hs" #-}
     )
 peg'rule'Doc =
   PegRt.memo peg'memo'Doc "Doc"
@@ -403,7 +395,7 @@ peg'rule'Doc =
           ; peg'v0 <- PegRt.withCol (\_col -> peg'rule'Blocks (
 {-# LINE 18 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 27 #-}0
-{-# LINE 407 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 399 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; _ <- PegRt.skipOptional (peg'rule'BlankLines)
           ; PegPrelude.pure peg'v0
@@ -413,11 +405,11 @@ peg'rule'Doc =
 peg'rule'Blocks :: (
 {-# LINE 28 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 15 #-}Int
-{-# LINE 417 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 409 "test/generated/Fixture/Runs.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 28 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 23 #-}[Block]
-{-# LINE 421 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 413 "test/generated/Fixture/Runs.hs" #-}
     )
 peg'rule'Blocks ind =
   PegRt.memoArg peg'memo'Blocks "Blocks" ind
@@ -425,7 +417,7 @@ peg'rule'Blocks ind =
       [ do { peg'v0 <- PegRt.withCol (\_col -> peg'rule'Run'0 (
 {-# LINE 29 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 11 #-}ind
-{-# LINE 429 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 421 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegPrelude.pure peg'v0
           }
@@ -434,11 +426,11 @@ peg'rule'Blocks ind =
 peg'rule'Block :: (
 {-# LINE 31 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 438 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 430 "test/generated/Fixture/Runs.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 31 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 22 #-}Block
-{-# LINE 442 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 434 "test/generated/Fixture/Runs.hs" #-}
     )
 peg'rule'Block ind =
   PegRt.memoArg peg'memo'Block "Block" ind
@@ -447,33 +439,33 @@ peg'rule'Block ind =
           ; is <- PegRt.withCol (\_col -> peg'rule'Run'1 (
 {-# LINE 32 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 13 #-}ind
-{-# LINE 451 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 443 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 32 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 54 #-} Bullets is 
-{-# LINE 457 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 449 "test/generated/Fixture/Runs.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
           ; ds <- PegRt.withCol (\_col -> peg'rule'Run'2 (
 {-# LINE 33 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 12 #-}ind
-{-# LINE 464 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 456 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 33 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 53 #-} Defs ds 
-{-# LINE 470 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 462 "test/generated/Fixture/Runs.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
           ; _ <- PegRt.withCol (\_col -> peg'rule'Ind (
 {-# LINE 34 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 13 #-}ind
-{-# LINE 477 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 469 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegRt.notP (PegRt.cls [('-', '-'), ('=', '='), (' ', ' ')] "[-= ]")
           ; t <- peg'rule'Line
@@ -481,7 +473,7 @@ peg'rule'Block ind =
           ; PegPrelude.pure (
 {-# LINE 34 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 33 #-} Para t 
-{-# LINE 485 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 477 "test/generated/Fixture/Runs.hs" #-}
     )
           }
       ])
@@ -489,11 +481,11 @@ peg'rule'Block ind =
 peg'rule'ListItem :: (
 {-# LINE 36 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 17 #-}Int
-{-# LINE 493 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 485 "test/generated/Fixture/Runs.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 36 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 25 #-}(Text, [Block])
-{-# LINE 497 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 489 "test/generated/Fixture/Runs.hs" #-}
     )
 peg'rule'ListItem ind =
   PegRt.memoArg peg'memo'ListItem "ListItem" ind
@@ -502,25 +494,25 @@ peg'rule'ListItem ind =
           ; _ <- PegRt.withCol (\_col -> peg'rule'Ind (
 {-# LINE 37 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 17 #-}ind
-{-# LINE 506 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 498 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegRt.lit "-" "'-'"
           ; _ <- PegRt.withCol (\_col -> peg'rule'Gap'3 (
 {-# LINE 37 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 26 #-}ind
-{-# LINE 512 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 504 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; t <- peg'rule'Line
           ; bs <- PegRt.optional (PegRt.withCol (\_col -> peg'rule'Sub (
 {-# LINE 37 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 54 #-}ind
-{-# LINE 518 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 510 "test/generated/Fixture/Runs.hs" #-}
     )))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 37 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 61 #-} (t, maybe [] id bs) 
-{-# LINE 524 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 516 "test/generated/Fixture/Runs.hs" #-}
     )
           }
       ])
@@ -528,11 +520,11 @@ peg'rule'ListItem ind =
 peg'rule'Sub :: (
 {-# LINE 39 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 12 #-}Int
-{-# LINE 532 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 524 "test/generated/Fixture/Runs.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 39 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 20 #-}[Block]
-{-# LINE 536 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 528 "test/generated/Fixture/Runs.hs" #-}
     )
 peg'rule'Sub ind =
   PegRt.memoArg peg'memo'Sub "Sub" ind
@@ -541,7 +533,7 @@ peg'rule'Sub ind =
           ; PegRt.andP (PegRt.choice [do { _ <- PegRt.withCol (\_col -> peg'rule'Ind (
 {-# LINE 40 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 26 #-}ind + 2
-{-# LINE 545 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 537 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegRt.notP (PegRt.cls [(' ', ' ')] "[ ]")
           ; PegRt.notP (peg'rule'BlankLine)
@@ -551,7 +543,7 @@ peg'rule'Sub ind =
           ; peg'v0 <- PegRt.withCol (\_col -> peg'rule'Blocks (
 {-# LINE 40 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 61 #-}ind + 2
-{-# LINE 555 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 547 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegPrelude.pure peg'v0
           }
@@ -560,11 +552,11 @@ peg'rule'Sub ind =
 peg'rule'DefGroup :: (
 {-# LINE 42 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 17 #-}Int
-{-# LINE 564 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 556 "test/generated/Fixture/Runs.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 42 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 25 #-}(Text, [Block])
-{-# LINE 568 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 560 "test/generated/Fixture/Runs.hs" #-}
     )
 peg'rule'DefGroup ind =
   PegRt.memoArg peg'memo'DefGroup "DefGroup" ind
@@ -573,7 +565,7 @@ peg'rule'DefGroup ind =
           ; _ <- PegRt.withCol (\_col -> peg'rule'Ind (
 {-# LINE 43 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 17 #-}ind
-{-# LINE 577 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 569 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegRt.lit "=" "'='"
           ; PegRt.lit " " "' '"
@@ -581,13 +573,13 @@ peg'rule'DefGroup ind =
           ; bs <- PegRt.withCol (\_col -> peg'rule'DefBody (
 {-# LINE 43 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 48 #-}ind
-{-# LINE 585 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 577 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 43 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 54 #-} (t, bs) 
-{-# LINE 591 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 583 "test/generated/Fixture/Runs.hs" #-}
     )
           }
       ])
@@ -595,11 +587,11 @@ peg'rule'DefGroup ind =
 peg'rule'DefBody :: (
 {-# LINE 45 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 16 #-}Int
-{-# LINE 599 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 591 "test/generated/Fixture/Runs.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 45 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 24 #-}[Block]
-{-# LINE 603 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 595 "test/generated/Fixture/Runs.hs" #-}
     )
 peg'rule'DefBody ind =
   PegRt.memoArg peg'memo'DefBody "DefBody" ind
@@ -608,7 +600,7 @@ peg'rule'DefBody ind =
           ; PegRt.andP (PegRt.choice [do { _ <- PegRt.withCol (\_col -> peg'rule'Ind (
 {-# LINE 46 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 30 #-}ind + 2
-{-# LINE 612 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 604 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegRt.notP (PegRt.cls [(' ', ' ')] "[ ]")
           ; PegRt.notP (peg'rule'BlankLine)
@@ -618,7 +610,7 @@ peg'rule'DefBody ind =
           ; peg'v0 <- PegRt.withCol (\_col -> peg'rule'Run'4 (
 {-# LINE 46 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 58 #-}ind
-{-# LINE 622 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 614 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegPrelude.pure peg'v0
           }
@@ -627,7 +619,7 @@ peg'rule'DefBody ind =
 peg'rule'DeepDoc :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 52 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 12 #-}[Block]
-{-# LINE 631 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 623 "test/generated/Fixture/Runs.hs" #-}
     )
 peg'rule'DeepDoc =
   PegRt.memo peg'memo'DeepDoc "DeepDoc"
@@ -642,11 +634,11 @@ peg'rule'DeepDoc =
 peg'rule'DeepBlock :: (
 {-# LINE 55 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 18 #-}Int
-{-# LINE 646 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 638 "test/generated/Fixture/Runs.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 55 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 26 #-}Block
-{-# LINE 650 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 642 "test/generated/Fixture/Runs.hs" #-}
     )
 peg'rule'DeepBlock ind =
   PegRt.memoArg peg'memo'DeepBlock "DeepBlock" ind
@@ -655,33 +647,33 @@ peg'rule'DeepBlock ind =
           ; is <- PegRt.withCol (\_col -> peg'rule'Run'6 (
 {-# LINE 56 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 17 #-}ind
-{-# LINE 659 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 651 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 56 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 62 #-} Bullets is 
-{-# LINE 665 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 657 "test/generated/Fixture/Runs.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
           ; ds <- PegRt.withCol (\_col -> peg'rule'Run'7 (
 {-# LINE 57 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 16 #-}ind
-{-# LINE 672 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 664 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 57 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 61 #-} Defs ds 
-{-# LINE 678 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 670 "test/generated/Fixture/Runs.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
           ; _ <- PegRt.withCol (\_col -> peg'rule'Ind (
 {-# LINE 58 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 17 #-}ind
-{-# LINE 685 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 677 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegRt.notP (PegRt.cls [('-', '-'), ('=', '='), (' ', ' ')] "[-= ]")
           ; t <- peg'rule'Line
@@ -689,7 +681,7 @@ peg'rule'DeepBlock ind =
           ; PegPrelude.pure (
 {-# LINE 58 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 37 #-} Para t 
-{-# LINE 693 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 685 "test/generated/Fixture/Runs.hs" #-}
     )
           }
       ])
@@ -697,11 +689,11 @@ peg'rule'DeepBlock ind =
 peg'rule'DeepListItem :: (
 {-# LINE 60 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 21 #-}Int
-{-# LINE 701 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 693 "test/generated/Fixture/Runs.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 60 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 29 #-}(Text, [Block])
-{-# LINE 705 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 697 "test/generated/Fixture/Runs.hs" #-}
     )
 peg'rule'DeepListItem ind =
   let peg'key = ind in
@@ -711,7 +703,7 @@ peg'rule'DeepListItem ind =
           ; _ <- PegRt.withCol (\_col -> peg'rule'Ind (
 {-# LINE 61 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 21 #-}ind
-{-# LINE 715 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 707 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegRt.lit "-" "'-'"
           ; PegRt.skipMany1Memo (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'DeepListItem'1) "DeepListItem*1" (PegRt.lit " " "' '")
@@ -719,17 +711,17 @@ peg'rule'DeepListItem ind =
           ; bs <- PegRt.optional (PegRt.withCol (\_col -> peg'rule'Indented'8 (
 {-# LINE 61 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 74 #-}ind + 2
-{-# LINE 723 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 715 "test/generated/Fixture/Runs.hs" #-}
     ) (
 {-# LINE 61 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 45 #-}ind
-{-# LINE 727 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 719 "test/generated/Fixture/Runs.hs" #-}
     )))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 61 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 85 #-} (t, maybe [] id bs) 
-{-# LINE 733 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 725 "test/generated/Fixture/Runs.hs" #-}
     )
           }
       ])
@@ -737,11 +729,11 @@ peg'rule'DeepListItem ind =
 peg'rule'DeepDefGroup :: (
 {-# LINE 63 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 21 #-}Int
-{-# LINE 741 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 733 "test/generated/Fixture/Runs.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 63 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 29 #-}(Text, [Block])
-{-# LINE 745 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 737 "test/generated/Fixture/Runs.hs" #-}
     )
 peg'rule'DeepDefGroup ind =
   PegRt.memoArg peg'memo'DeepDefGroup "DeepDefGroup" ind
@@ -750,7 +742,7 @@ peg'rule'DeepDefGroup ind =
           ; _ <- PegRt.withCol (\_col -> peg'rule'Ind (
 {-# LINE 64 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 21 #-}ind
-{-# LINE 754 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 746 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegRt.lit "=" "'='"
           ; PegRt.lit " " "' '"
@@ -758,17 +750,17 @@ peg'rule'DeepDefGroup ind =
           ; bs <- PegRt.withCol (\_col -> peg'rule'Indented'8 (
 {-# LINE 64 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 73 #-}ind + 2
-{-# LINE 762 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 754 "test/generated/Fixture/Runs.hs" #-}
     ) (
 {-# LINE 64 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 44 #-}ind
-{-# LINE 766 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 758 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 64 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 83 #-} (t, bs) 
-{-# LINE 772 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 764 "test/generated/Fixture/Runs.hs" #-}
     )
           }
       ])
@@ -776,7 +768,7 @@ peg'rule'DeepDefGroup ind =
 peg'rule'PlainDoc :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 67 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 13 #-}[Block]
-{-# LINE 780 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 772 "test/generated/Fixture/Runs.hs" #-}
     )
 peg'rule'PlainDoc =
   PegRt.memo peg'memo'PlainDoc "PlainDoc"
@@ -785,7 +777,7 @@ peg'rule'PlainDoc =
           ; peg'v0 <- PegRt.withCol (\_col -> peg'rule'PlainBlocks (
 {-# LINE 68 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 37 #-}0
-{-# LINE 789 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 781 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; _ <- PegRt.skipOptional (peg'rule'BlankLines)
           ; PegPrelude.pure peg'v0
@@ -795,11 +787,11 @@ peg'rule'PlainDoc =
 peg'rule'PlainBlocks :: (
 {-# LINE 70 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 20 #-}Int
-{-# LINE 799 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 791 "test/generated/Fixture/Runs.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 70 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 28 #-}[Block]
-{-# LINE 803 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 795 "test/generated/Fixture/Runs.hs" #-}
     )
 peg'rule'PlainBlocks ind =
   let peg'key = ind in
@@ -809,13 +801,13 @@ peg'rule'PlainBlocks ind =
           ; x <- PegRt.withCol (\_col -> peg'rule'PlainBlock (
 {-# LINE 71 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 29 #-}ind
-{-# LINE 813 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 805 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; xs <- PegRt.manyMemo (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'PlainBlocks'1) "PlainBlocks*1" (PegRt.choice [do { _ <- PegRt.skipOptional (peg'rule'BlankLines)
           ; PegRt.andP (PegRt.choice [do { _ <- PegRt.withCol (\_col -> peg'rule'Ind (
 {-# LINE 71 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 56 #-}ind
-{-# LINE 819 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 811 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegRt.notP (peg'rule'BlankLine)
           ; PegRt.anyChar
@@ -824,7 +816,7 @@ peg'rule'PlainBlocks ind =
           ; peg'v0 <- PegRt.withCol (\_col -> peg'rule'PlainBlock (
 {-# LINE 71 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 86 #-}ind
-{-# LINE 828 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 820 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegPrelude.pure peg'v0
           }])
@@ -832,7 +824,7 @@ peg'rule'PlainBlocks ind =
           ; PegPrelude.pure (
 {-# LINE 71 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 94 #-} x : xs 
-{-# LINE 836 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 828 "test/generated/Fixture/Runs.hs" #-}
     )
           }
       ])
@@ -840,11 +832,11 @@ peg'rule'PlainBlocks ind =
 peg'rule'PlainBlock :: (
 {-# LINE 73 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 19 #-}Int
-{-# LINE 844 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 836 "test/generated/Fixture/Runs.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 73 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 27 #-}Block
-{-# LINE 848 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 840 "test/generated/Fixture/Runs.hs" #-}
     )
 peg'rule'PlainBlock ind =
   let peg'key = ind in
@@ -854,13 +846,13 @@ peg'rule'PlainBlock ind =
           ; i <- PegRt.withCol (\_col -> peg'rule'PlainListItem (
 {-# LINE 74 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 31 #-}ind
-{-# LINE 858 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 850 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; is <- PegRt.manyMemo (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'PlainBlock'1) "PlainBlock*1" (PegRt.choice [do { _ <- PegRt.skipOptional (peg'rule'BlankLines)
           ; PegRt.andP (PegRt.choice [do { _ <- PegRt.withCol (\_col -> peg'rule'Ind (
 {-# LINE 74 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 58 #-}ind
-{-# LINE 864 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 856 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegRt.lit "-" "'-'"
           ; PegRt.lit " " "' '"
@@ -869,7 +861,7 @@ peg'rule'PlainBlock ind =
           ; peg'v0 <- PegRt.withCol (\_col -> peg'rule'PlainListItem (
 {-# LINE 74 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 86 #-}ind
-{-# LINE 873 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 865 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegPrelude.pure peg'v0
           }])
@@ -877,20 +869,20 @@ peg'rule'PlainBlock ind =
           ; PegPrelude.pure (
 {-# LINE 74 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 94 #-} Bullets (i : is) 
-{-# LINE 881 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 873 "test/generated/Fixture/Runs.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
           ; d <- PegRt.withCol (\_col -> peg'rule'PlainDefGroup (
 {-# LINE 75 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 30 #-}ind
-{-# LINE 888 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 880 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; ds <- PegRt.manyMemo (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'PlainBlock'2) "PlainBlock*2" (PegRt.choice [do { _ <- PegRt.skipOptional (peg'rule'BlankLines)
           ; PegRt.andP (PegRt.choice [do { _ <- PegRt.withCol (\_col -> peg'rule'Ind (
 {-# LINE 75 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 57 #-}ind
-{-# LINE 894 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 886 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegRt.lit "=" "'='"
           ; PegRt.lit " " "' '"
@@ -899,7 +891,7 @@ peg'rule'PlainBlock ind =
           ; peg'v1 <- PegRt.withCol (\_col -> peg'rule'PlainDefGroup (
 {-# LINE 75 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 85 #-}ind
-{-# LINE 903 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 895 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegPrelude.pure peg'v1
           }])
@@ -907,14 +899,14 @@ peg'rule'PlainBlock ind =
           ; PegPrelude.pure (
 {-# LINE 75 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 93 #-} Defs (d : ds) 
-{-# LINE 911 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 903 "test/generated/Fixture/Runs.hs" #-}
     )
           }
       , do { peg'start <- PegRt.getOffset
           ; _ <- PegRt.withCol (\_col -> peg'rule'Ind (
 {-# LINE 76 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 18 #-}ind
-{-# LINE 918 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 910 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegRt.notP (PegRt.cls [('-', '-'), ('=', '='), (' ', ' ')] "[-= ]")
           ; t <- peg'rule'Line
@@ -922,7 +914,7 @@ peg'rule'PlainBlock ind =
           ; PegPrelude.pure (
 {-# LINE 76 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 38 #-} Para t 
-{-# LINE 926 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 918 "test/generated/Fixture/Runs.hs" #-}
     )
           }
       ])
@@ -930,11 +922,11 @@ peg'rule'PlainBlock ind =
 peg'rule'PlainListItem :: (
 {-# LINE 78 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 22 #-}Int
-{-# LINE 934 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 926 "test/generated/Fixture/Runs.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 78 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 30 #-}(Text, [Block])
-{-# LINE 938 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 930 "test/generated/Fixture/Runs.hs" #-}
     )
 peg'rule'PlainListItem ind =
   let peg'key = ind in
@@ -944,7 +936,7 @@ peg'rule'PlainListItem ind =
           ; _ <- PegRt.withCol (\_col -> peg'rule'Ind (
 {-# LINE 79 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 22 #-}ind
-{-# LINE 948 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 940 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegRt.lit "-" "'-'"
           ; PegRt.skipMany1Memo (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'PlainListItem'1) "PlainListItem*1" (PegRt.lit " " "' '")
@@ -952,13 +944,13 @@ peg'rule'PlainListItem ind =
           ; bs <- PegRt.optional (PegRt.withCol (\_col -> peg'rule'PlainSub (
 {-# LINE 79 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 55 #-}ind
-{-# LINE 956 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 948 "test/generated/Fixture/Runs.hs" #-}
     )))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 79 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 62 #-} (t, maybe [] id bs) 
-{-# LINE 962 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 954 "test/generated/Fixture/Runs.hs" #-}
     )
           }
       ])
@@ -966,11 +958,11 @@ peg'rule'PlainListItem ind =
 peg'rule'PlainSub :: (
 {-# LINE 81 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 17 #-}Int
-{-# LINE 970 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 962 "test/generated/Fixture/Runs.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 81 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 25 #-}[Block]
-{-# LINE 974 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 966 "test/generated/Fixture/Runs.hs" #-}
     )
 peg'rule'PlainSub ind =
   PegRt.memoArg peg'memo'PlainSub "PlainSub" ind
@@ -979,7 +971,7 @@ peg'rule'PlainSub ind =
           ; PegRt.andP (PegRt.choice [do { _ <- PegRt.withCol (\_col -> peg'rule'Ind (
 {-# LINE 82 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 31 #-}ind + 2
-{-# LINE 983 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 975 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegRt.notP (PegRt.cls [(' ', ' ')] "[ ]")
           ; PegRt.notP (peg'rule'BlankLine)
@@ -989,7 +981,7 @@ peg'rule'PlainSub ind =
           ; peg'v0 <- PegRt.withCol (\_col -> peg'rule'PlainBlocks (
 {-# LINE 82 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 71 #-}ind + 2
-{-# LINE 993 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 985 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegPrelude.pure peg'v0
           }
@@ -998,11 +990,11 @@ peg'rule'PlainSub ind =
 peg'rule'PlainDefGroup :: (
 {-# LINE 84 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 22 #-}Int
-{-# LINE 1002 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 994 "test/generated/Fixture/Runs.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 84 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 30 #-}(Text, [Block])
-{-# LINE 1006 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 998 "test/generated/Fixture/Runs.hs" #-}
     )
 peg'rule'PlainDefGroup ind =
   PegRt.memoArg peg'memo'PlainDefGroup "PlainDefGroup" ind
@@ -1011,7 +1003,7 @@ peg'rule'PlainDefGroup ind =
           ; _ <- PegRt.withCol (\_col -> peg'rule'Ind (
 {-# LINE 85 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 22 #-}ind
-{-# LINE 1015 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1007 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegRt.lit "=" "'='"
           ; PegRt.lit " " "' '"
@@ -1019,13 +1011,13 @@ peg'rule'PlainDefGroup ind =
           ; bs <- PegRt.withCol (\_col -> peg'rule'PlainDefBody (
 {-# LINE 85 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 58 #-}ind
-{-# LINE 1023 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1015 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure (
 {-# LINE 85 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 64 #-} (t, bs) 
-{-# LINE 1029 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1021 "test/generated/Fixture/Runs.hs" #-}
     )
           }
       ])
@@ -1033,11 +1025,11 @@ peg'rule'PlainDefGroup ind =
 peg'rule'PlainDefBody :: (
 {-# LINE 87 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 21 #-}Int
-{-# LINE 1037 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1029 "test/generated/Fixture/Runs.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 87 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 29 #-}[Block]
-{-# LINE 1041 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1033 "test/generated/Fixture/Runs.hs" #-}
     )
 peg'rule'PlainDefBody ind =
   let peg'key = ind in
@@ -1048,7 +1040,7 @@ peg'rule'PlainDefBody ind =
           ; PegRt.andP (PegRt.choice [do { _ <- PegRt.withCol (\_col -> peg'rule'Ind (
 {-# LINE 88 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 35 #-}ind + 2
-{-# LINE 1052 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1044 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegRt.notP (PegRt.cls [(' ', ' ')] "[ ]")
           ; PegRt.notP (peg'rule'BlankLine)
@@ -1058,13 +1050,13 @@ peg'rule'PlainDefBody ind =
           ; x <- PegRt.withCol (\_col -> peg'rule'PlainBlock (
 {-# LINE 88 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 76 #-}ind + 2
-{-# LINE 1062 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1054 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; xs <- PegRt.manyMemo (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'PlainDefBody'1) "PlainDefBody*1" (PegRt.choice [do { _ <- PegRt.skipOptional (peg'rule'BlankLines)
           ; PegRt.andP (PegRt.choice [do { _ <- PegRt.withCol (\_col -> peg'rule'Ind (
 {-# LINE 88 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 107 #-}ind + 2
-{-# LINE 1068 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1060 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegRt.notP (PegRt.cls [(' ', ' ')] "[ ]")
           ; PegRt.notP (peg'rule'BlankLine)
@@ -1074,7 +1066,7 @@ peg'rule'PlainDefBody ind =
           ; peg'v0 <- PegRt.withCol (\_col -> peg'rule'PlainBlock (
 {-# LINE 88 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 146 #-}ind + 2
-{-# LINE 1078 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1070 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegPrelude.pure peg'v0
           }])
@@ -1082,7 +1074,7 @@ peg'rule'PlainDefBody ind =
           ; PegPrelude.pure (
 {-# LINE 88 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 158 #-} x : xs 
-{-# LINE 1086 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1078 "test/generated/Fixture/Runs.hs" #-}
     )
           }
       ])
@@ -1090,15 +1082,15 @@ peg'rule'PlainDefBody ind =
 peg'rule'Line :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 91 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 9 #-}Text
-{-# LINE 1094 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1086 "test/generated/Fixture/Runs.hs" #-}
     )
 peg'rule'Line =
-  PegRt.memo peg'memo'Line "Line"
+  PegRt.nomemo "Line"
     (PegRt.choice
-      [ do { peg'v0 <- PegRt.capture (PegRt.skipMany1Memo (PegRt.repSlot PegPrelude.. peg'rep'Line'1) "Line*1" (PegRt.choice [do { PegRt.notP (PegRt.cls [('\n', '\n')] "[\\n]")
+      [ do { peg'v0 <- PegRt.capture (PegRt.skipMany1 (PegRt.iteration "Line*1" (PegRt.choice [do { PegRt.notP (PegRt.cls [('\n', '\n')] "[\\n]")
           ; PegRt.anyChar
           ; PegPrelude.pure ()
-          }]))
+          }])))
           ; PegRt.choice [do { PegRt.lit "\n" "'\\n'"
           ; PegPrelude.pure ()
           }, do { PegRt.notP (PegRt.anyChar)
@@ -1110,9 +1102,9 @@ peg'rule'Line =
 
 peg'rule'BlankLine :: PegRt.P (Peg'Store peg's) peg's (())
 peg'rule'BlankLine =
-  PegRt.memo peg'memo'BlankLine "BlankLine"
+  PegRt.nomemo "BlankLine"
     (PegRt.choice
-      [ do { PegRt.skipManyMemo (PegRt.repSlot PegPrelude.. peg'rep'BlankLine'1) "BlankLine*1" (PegRt.cls [(' ', ' ')] "[ ]")
+      [ do { PegRt.skipMany (PegRt.iteration "BlankLine*1" (PegRt.cls [(' ', ' ')] "[ ]"))
           ; PegRt.lit "\n" "'\\n'"
           ; PegPrelude.pure ()
           }
@@ -1130,11 +1122,11 @@ peg'rule'BlankLines =
 peg'rule'Ind :: (
 {-# LINE 99 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 10 #-}Int
-{-# LINE 1134 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1126 "test/generated/Fixture/Runs.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 99 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 18 #-}()
-{-# LINE 1138 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1130 "test/generated/Fixture/Runs.hs" #-}
     )
 peg'rule'Ind n =
   PegRt.memoArg peg'memo'Ind "Ind" n
@@ -1142,20 +1134,20 @@ peg'rule'Ind n =
       [ do { PegRt.predicate (\_col -> 
 {-# LINE 100 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 10 #-} n == 0 
-{-# LINE 1146 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1138 "test/generated/Fixture/Runs.hs" #-}
     )
           ; PegPrelude.pure ()
           }
       , do { PegRt.predicate (\_col -> 
 {-# LINE 101 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 9 #-} n > 0 
-{-# LINE 1153 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1145 "test/generated/Fixture/Runs.hs" #-}
     )
           ; PegRt.lit " " "' '"
           ; _ <- PegRt.withCol (\_col -> peg'rule'Ind (
 {-# LINE 101 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 26 #-}n - 1
-{-# LINE 1159 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1151 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegPrelude.pure ()
           }
@@ -1164,11 +1156,11 @@ peg'rule'Ind n =
 peg'rule'Run'0 :: (
 {-# LINE 28 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 15 #-}Int
-{-# LINE 1168 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1160 "test/generated/Fixture/Runs.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 21 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 22 #-}[(Block)]
-{-# LINE 1172 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1164 "test/generated/Fixture/Runs.hs" #-}
     )
 peg'rule'Run'0 ind =
   let peg'key = ind in
@@ -1178,13 +1170,13 @@ peg'rule'Run'0 ind =
           ; x <- PegRt.withCol (\_col -> peg'rule'Block (
 {-# LINE 29 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 21 #-}ind
-{-# LINE 1182 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1174 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; xs <- PegRt.manyMemo (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'Run'0'1) "Run'0*1" (PegRt.choice [do { _ <- PegRt.skipOptional (peg'rule'BlankLines)
           ; PegRt.voidP (PegRt.andP (PegRt.choice [do { _ <- PegRt.withCol (\_col -> peg'rule'Ind (
 {-# LINE 29 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 33 #-}ind
-{-# LINE 1188 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1180 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegRt.notP (peg'rule'BlankLine)
           ; PegRt.anyChar
@@ -1193,7 +1185,7 @@ peg'rule'Run'0 ind =
           ; peg'v0 <- PegRt.withCol (\_col -> peg'rule'Block (
 {-# LINE 29 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 21 #-}ind
-{-# LINE 1197 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1189 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegPrelude.pure peg'v0
           }])
@@ -1201,7 +1193,7 @@ peg'rule'Run'0 ind =
           ; PegPrelude.pure (
 {-# LINE 22 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 47 #-} x : xs 
-{-# LINE 1205 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1197 "test/generated/Fixture/Runs.hs" #-}
     )
           }
       ])
@@ -1209,11 +1201,11 @@ peg'rule'Run'0 ind =
 peg'rule'Run'1 :: (
 {-# LINE 31 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 1213 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1205 "test/generated/Fixture/Runs.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 21 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 22 #-}[((Text, [Block]))]
-{-# LINE 1217 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1209 "test/generated/Fixture/Runs.hs" #-}
     )
 peg'rule'Run'1 ind =
   let peg'key = ind in
@@ -1223,13 +1215,13 @@ peg'rule'Run'1 ind =
           ; x <- PegRt.withCol (\_col -> peg'rule'ListItem (
 {-# LINE 32 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 26 #-}ind
-{-# LINE 1227 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1219 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; xs <- PegRt.manyMemo (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'Run'1'1) "Run'1*1" (PegRt.choice [do { _ <- PegRt.skipOptional (peg'rule'BlankLines)
           ; PegRt.voidP (PegRt.andP (PegRt.choice [do { _ <- PegRt.withCol (\_col -> peg'rule'Ind (
 {-# LINE 32 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 38 #-}ind
-{-# LINE 1233 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1225 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegRt.lit "-" "'-'"
           ; PegRt.lit " " "' '"
@@ -1238,7 +1230,7 @@ peg'rule'Run'1 ind =
           ; peg'v0 <- PegRt.withCol (\_col -> peg'rule'ListItem (
 {-# LINE 32 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 26 #-}ind
-{-# LINE 1242 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1234 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegPrelude.pure peg'v0
           }])
@@ -1246,7 +1238,7 @@ peg'rule'Run'1 ind =
           ; PegPrelude.pure (
 {-# LINE 22 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 47 #-} x : xs 
-{-# LINE 1250 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1242 "test/generated/Fixture/Runs.hs" #-}
     )
           }
       ])
@@ -1254,11 +1246,11 @@ peg'rule'Run'1 ind =
 peg'rule'Run'2 :: (
 {-# LINE 31 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 14 #-}Int
-{-# LINE 1258 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1250 "test/generated/Fixture/Runs.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 21 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 22 #-}[((Text, [Block]))]
-{-# LINE 1262 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1254 "test/generated/Fixture/Runs.hs" #-}
     )
 peg'rule'Run'2 ind =
   let peg'key = ind in
@@ -1268,13 +1260,13 @@ peg'rule'Run'2 ind =
           ; x <- PegRt.withCol (\_col -> peg'rule'DefGroup (
 {-# LINE 33 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 25 #-}ind
-{-# LINE 1272 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1264 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; xs <- PegRt.manyMemo (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'Run'2'1) "Run'2*1" (PegRt.choice [do { _ <- PegRt.skipOptional (peg'rule'BlankLines)
           ; PegRt.voidP (PegRt.andP (PegRt.choice [do { _ <- PegRt.withCol (\_col -> peg'rule'Ind (
 {-# LINE 33 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 37 #-}ind
-{-# LINE 1278 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1270 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegRt.lit "=" "'='"
           ; PegRt.lit " " "' '"
@@ -1283,7 +1275,7 @@ peg'rule'Run'2 ind =
           ; peg'v0 <- PegRt.withCol (\_col -> peg'rule'DefGroup (
 {-# LINE 33 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 25 #-}ind
-{-# LINE 1287 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1279 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegPrelude.pure peg'v0
           }])
@@ -1291,7 +1283,7 @@ peg'rule'Run'2 ind =
           ; PegPrelude.pure (
 {-# LINE 22 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 47 #-} x : xs 
-{-# LINE 1295 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1287 "test/generated/Fixture/Runs.hs" #-}
     )
           }
       ])
@@ -1299,11 +1291,11 @@ peg'rule'Run'2 ind =
 peg'rule'Gap'3 :: (
 {-# LINE 36 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 17 #-}Int
-{-# LINE 1303 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1295 "test/generated/Fixture/Runs.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 25 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 11 #-}()
-{-# LINE 1307 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1299 "test/generated/Fixture/Runs.hs" #-}
     )
 peg'rule'Gap'3 _ind' =
   let peg'key = _ind' in
@@ -1317,11 +1309,11 @@ peg'rule'Gap'3 _ind' =
 peg'rule'Run'4 :: (
 {-# LINE 45 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 16 #-}Int
-{-# LINE 1321 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1313 "test/generated/Fixture/Runs.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 21 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 22 #-}[(Block)]
-{-# LINE 1325 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1317 "test/generated/Fixture/Runs.hs" #-}
     )
 peg'rule'Run'4 ind =
   let peg'key = ind in
@@ -1331,13 +1323,13 @@ peg'rule'Run'4 ind =
           ; x <- PegRt.withCol (\_col -> peg'rule'Block (
 {-# LINE 46 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 68 #-}ind + 2
-{-# LINE 1335 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1327 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; xs <- PegRt.manyMemo (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'Run'4'1) "Run'4*1" (PegRt.choice [do { _ <- PegRt.skipOptional (peg'rule'BlankLines)
           ; PegRt.voidP (PegRt.andP (PegRt.choice [do { _ <- PegRt.withCol (\_col -> peg'rule'Ind (
 {-# LINE 46 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 84 #-}ind + 2
-{-# LINE 1341 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1333 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegRt.notP (PegRt.cls [(' ', ' ')] "[ ]")
           ; PegRt.notP (peg'rule'BlankLine)
@@ -1347,7 +1339,7 @@ peg'rule'Run'4 ind =
           ; peg'v0 <- PegRt.withCol (\_col -> peg'rule'Block (
 {-# LINE 46 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 68 #-}ind + 2
-{-# LINE 1351 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1343 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegPrelude.pure peg'v0
           }])
@@ -1355,7 +1347,7 @@ peg'rule'Run'4 ind =
           ; PegPrelude.pure (
 {-# LINE 22 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 47 #-} x : xs 
-{-# LINE 1359 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1351 "test/generated/Fixture/Runs.hs" #-}
     )
           }
       ])
@@ -1363,7 +1355,7 @@ peg'rule'Run'4 ind =
 peg'rule'Run'5 :: PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 21 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 22 #-}[(Block)]
-{-# LINE 1367 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1359 "test/generated/Fixture/Runs.hs" #-}
     )
 peg'rule'Run'5 =
   PegRt.memo peg'memo'Run'5 "Run'5"
@@ -1372,13 +1364,13 @@ peg'rule'Run'5 =
           ; x <- PegRt.withCol (\_col -> peg'rule'DeepBlock (
 {-# LINE 53 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 38 #-}0
-{-# LINE 1376 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1368 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; xs <- PegRt.manyMemo (PegRt.repSlot PegPrelude.. peg'rep'Run'5'1) "Run'5*1" (PegRt.choice [do { _ <- PegRt.skipOptional (peg'rule'BlankLines)
           ; PegRt.voidP (PegRt.andP (PegRt.choice [do { _ <- PegRt.withCol (\_col -> peg'rule'Ind (
 {-# LINE 53 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 48 #-}0
-{-# LINE 1382 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1374 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegRt.notP (peg'rule'BlankLine)
           ; PegRt.anyChar
@@ -1387,7 +1379,7 @@ peg'rule'Run'5 =
           ; peg'v0 <- PegRt.withCol (\_col -> peg'rule'DeepBlock (
 {-# LINE 53 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 38 #-}0
-{-# LINE 1391 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1383 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegPrelude.pure peg'v0
           }])
@@ -1395,7 +1387,7 @@ peg'rule'Run'5 =
           ; PegPrelude.pure (
 {-# LINE 22 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 47 #-} x : xs 
-{-# LINE 1399 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1391 "test/generated/Fixture/Runs.hs" #-}
     )
           }
       ])
@@ -1403,11 +1395,11 @@ peg'rule'Run'5 =
 peg'rule'Run'6 :: (
 {-# LINE 55 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 18 #-}Int
-{-# LINE 1407 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1399 "test/generated/Fixture/Runs.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 21 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 22 #-}[((Text, [Block]))]
-{-# LINE 1411 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1403 "test/generated/Fixture/Runs.hs" #-}
     )
 peg'rule'Run'6 ind =
   let peg'key = ind in
@@ -1417,13 +1409,13 @@ peg'rule'Run'6 ind =
           ; x <- PegRt.withCol (\_col -> peg'rule'DeepListItem (
 {-# LINE 56 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 34 #-}ind
-{-# LINE 1421 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1413 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; xs <- PegRt.manyMemo (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'Run'6'1) "Run'6*1" (PegRt.choice [do { _ <- PegRt.skipOptional (peg'rule'BlankLines)
           ; PegRt.voidP (PegRt.andP (PegRt.choice [do { _ <- PegRt.withCol (\_col -> peg'rule'Ind (
 {-# LINE 56 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 46 #-}ind
-{-# LINE 1427 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1419 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegRt.lit "-" "'-'"
           ; PegRt.lit " " "' '"
@@ -1432,7 +1424,7 @@ peg'rule'Run'6 ind =
           ; peg'v0 <- PegRt.withCol (\_col -> peg'rule'DeepListItem (
 {-# LINE 56 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 34 #-}ind
-{-# LINE 1436 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1428 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegPrelude.pure peg'v0
           }])
@@ -1440,7 +1432,7 @@ peg'rule'Run'6 ind =
           ; PegPrelude.pure (
 {-# LINE 22 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 47 #-} x : xs 
-{-# LINE 1444 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1436 "test/generated/Fixture/Runs.hs" #-}
     )
           }
       ])
@@ -1448,11 +1440,11 @@ peg'rule'Run'6 ind =
 peg'rule'Run'7 :: (
 {-# LINE 55 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 18 #-}Int
-{-# LINE 1452 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1444 "test/generated/Fixture/Runs.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 21 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 22 #-}[((Text, [Block]))]
-{-# LINE 1456 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1448 "test/generated/Fixture/Runs.hs" #-}
     )
 peg'rule'Run'7 ind =
   let peg'key = ind in
@@ -1462,13 +1454,13 @@ peg'rule'Run'7 ind =
           ; x <- PegRt.withCol (\_col -> peg'rule'DeepDefGroup (
 {-# LINE 57 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 33 #-}ind
-{-# LINE 1466 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1458 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; xs <- PegRt.manyMemo (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'Run'7'1) "Run'7*1" (PegRt.choice [do { _ <- PegRt.skipOptional (peg'rule'BlankLines)
           ; PegRt.voidP (PegRt.andP (PegRt.choice [do { _ <- PegRt.withCol (\_col -> peg'rule'Ind (
 {-# LINE 57 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 45 #-}ind
-{-# LINE 1472 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1464 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegRt.lit "=" "'='"
           ; PegRt.lit " " "' '"
@@ -1477,7 +1469,7 @@ peg'rule'Run'7 ind =
           ; peg'v0 <- PegRt.withCol (\_col -> peg'rule'DeepDefGroup (
 {-# LINE 57 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 33 #-}ind
-{-# LINE 1481 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1473 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegPrelude.pure peg'v0
           }])
@@ -1485,7 +1477,7 @@ peg'rule'Run'7 ind =
           ; PegPrelude.pure (
 {-# LINE 22 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 47 #-} x : xs 
-{-# LINE 1489 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1481 "test/generated/Fixture/Runs.hs" #-}
     )
           }
       ])
@@ -1493,15 +1485,15 @@ peg'rule'Run'7 ind =
 peg'rule'Indented'8 :: (
 {-# LINE 49 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 23 #-}Int
-{-# LINE 1497 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1489 "test/generated/Fixture/Runs.hs" #-}
     ) -> (
 {-# LINE 60 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 21 #-}Int
-{-# LINE 1501 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1493 "test/generated/Fixture/Runs.hs" #-}
     ) -> PegRt.P (Peg'Store peg's) peg's (
 {-# LINE 49 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 31 #-}[(Block)]
-{-# LINE 1505 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1497 "test/generated/Fixture/Runs.hs" #-}
     )
 peg'rule'Indented'8 n ind =
   let peg'key = (n, ind) in
@@ -1512,7 +1504,7 @@ peg'rule'Indented'8 n ind =
           ; PegRt.andP (PegRt.choice [do { _ <- PegRt.withCol (\_col -> peg'rule'Ind (
 {-# LINE 50 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 34 #-}n
-{-# LINE 1516 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1508 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegRt.notP (PegRt.cls [(' ', ' ')] "[ ]")
           ; PegRt.notP (peg'rule'BlankLine)
@@ -1522,13 +1514,13 @@ peg'rule'Indented'8 n ind =
           ; x <- PegRt.withCol (\_col -> peg'rule'DeepBlock (
 {-# LINE 61 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 64 #-}ind + 2
-{-# LINE 1526 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1518 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; xs <- PegRt.manyMemo (PegRt.repArgSlot peg'key PegPrelude.. peg'rep'Indented'8'1) "Indented'8*1" (PegRt.choice [do { _ <- PegRt.skipOptional (peg'rule'BlankLines)
           ; PegRt.andP (PegRt.choice [do { _ <- PegRt.withCol (\_col -> peg'rule'Ind (
 {-# LINE 50 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 82 #-}n
-{-# LINE 1532 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1524 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegRt.notP (PegRt.cls [(' ', ' ')] "[ ]")
           ; PegRt.notP (peg'rule'BlankLine)
@@ -1538,7 +1530,7 @@ peg'rule'Indented'8 n ind =
           ; peg'v0 <- PegRt.withCol (\_col -> peg'rule'DeepBlock (
 {-# LINE 61 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 64 #-}ind + 2
-{-# LINE 1542 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1534 "test/generated/Fixture/Runs.hs" #-}
     ))
           ; PegPrelude.pure peg'v0
           }])
@@ -1546,7 +1538,7 @@ peg'rule'Indented'8 n ind =
           ; PegPrelude.pure (
 {-# LINE 50 "test/fixtures/Runs.hpeg" #-}
  {-# COLUMN 109 #-} x : xs 
-{-# LINE 1550 "test/generated/Fixture/Runs.hs" #-}
+{-# LINE 1542 "test/generated/Fixture/Runs.hs" #-}
     )
           }
       ])

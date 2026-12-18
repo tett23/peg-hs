@@ -118,22 +118,16 @@ data Peg'Store peg's = Peg'Store
  {-# COLUMN 6 #-}Int
 {-# LINE 120 "test/generated/Fixture/UnicodeSyntax.hs" #-}
     ), [PegRt.Child])
-  , peg'memo'_項 :: PegRt.Table peg's ((
-{-# LINE 9 "test/fixtures/UnicodeSyntax.hpeg" #-}
- {-# COLUMN 7 #-}Int
-{-# LINE 125 "test/generated/Fixture/UnicodeSyntax.hs" #-}
-    ), [PegRt.Child])
-  , peg'rep'_項'1 :: PegRt.RepTable peg's
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable
+  Peg'Store PegPrelude.<$> PegRt.newTable
 
 peg'rule'式 :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 5 "test/fixtures/UnicodeSyntax.hpeg" #-}
  {-# COLUMN 6 #-}Int
-{-# LINE 137 "test/generated/Fixture/UnicodeSyntax.hs" #-}
+{-# LINE 131 "test/generated/Fixture/UnicodeSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'式 =
   PegRt.memoLR peg'memo'式 "\24335"
@@ -148,7 +142,7 @@ peg'rule'式 =
           ; PegPrelude.pure ((
 {-# LINE 6 "test/fixtures/UnicodeSyntax.hpeg" #-}
  {-# COLUMN 20 #-} 左 + 右 
-{-# LINE 152 "test/generated/Fixture/UnicodeSyntax.hs" #-}
+{-# LINE 146 "test/generated/Fixture/UnicodeSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
           }
       , do { (peg'v4, peg'k3) <- peg'rule'_項
@@ -159,19 +153,19 @@ peg'rule'式 =
 peg'rule'_項 :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 9 "test/fixtures/UnicodeSyntax.hpeg" #-}
  {-# COLUMN 7 #-}Int
-{-# LINE 163 "test/generated/Fixture/UnicodeSyntax.hs" #-}
+{-# LINE 157 "test/generated/Fixture/UnicodeSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'_項 =
-  PegRt.memo peg'memo'_項 "_\38917"
+  PegRt.nomemo "_\38917"
     (PegRt.node syntaxKind_項 (PegRt.choice
       [ do { peg'start <- PegRt.getOffset
-          ; (桁, peg'k0) <- PegRt.label "\26689" ((PegRt.captureS) ((PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'_項'1) "_\38917*1") (PegRt.plain (PegRt.cls [('0', '9')] "[0-9]"))))
+          ; (桁, peg'k0) <- PegRt.label "\26689" ((PegRt.captureS) ((PegRt.many1S PegPrelude.. PegRt.iteration "_\38917*1") (PegRt.plain (PegRt.cls [('0', '9')] "[0-9]"))))
           ; PegRt.touch 桁
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 10 "test/fixtures/UnicodeSyntax.hpeg" #-}
  {-# COLUMN 18 #-} read (unpack 桁) 
-{-# LINE 175 "test/generated/Fixture/UnicodeSyntax.hs" #-}
+{-# LINE 169 "test/generated/Fixture/UnicodeSyntax.hs" #-}
     ), peg'k0)
           }
       ]))

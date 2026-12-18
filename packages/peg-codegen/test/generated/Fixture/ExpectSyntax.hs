@@ -228,18 +228,16 @@ data Peg'Store peg's = Peg'Store
 {-# LINE 229 "test/generated/Fixture/ExpectSyntax.hs" #-}
     ), [PegRt.Child])
   , peg'rep'Expr'1 :: PegRt.RepTable peg's
-  , peg'memo'Odd :: PegRt.Table peg's ((()), [PegRt.Child])
-  , peg'memo'Close :: PegRt.Table peg's ((()), [PegRt.Child])
   }
 
 peg'newStore :: PegRt.ST peg's (Peg'Store peg's)
 peg'newStore =
-  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newTable
+  Peg'Store PegPrelude.<$> PegRt.newTable PegPrelude.<*> PegRt.newTable PegPrelude.<*> PegRt.newRepTable
 
 peg'rule'Sum :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 19 "test/fixtures/ExpectSyntax.hpeg" #-}
  {-# COLUMN 8 #-}Int
-{-# LINE 243 "test/generated/Fixture/ExpectSyntax.hs" #-}
+{-# LINE 241 "test/generated/Fixture/ExpectSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'Sum =
   PegRt.memo peg'memo'Sum "Sum"
@@ -254,7 +252,7 @@ peg'rule'Sum =
           ; PegPrelude.pure ((
 {-# LINE 20 "test/fixtures/ExpectSyntax.hpeg" #-}
  {-# COLUMN 27 #-} a + b 
-{-# LINE 258 "test/generated/Fixture/ExpectSyntax.hs" #-}
+{-# LINE 256 "test/generated/Fixture/ExpectSyntax.hs" #-}
     ), PegPrelude.concat [peg'k0, peg'k1, peg'k2])
           }
       , do { (peg'v4, peg'k3) <- peg'rule'Expr
@@ -265,28 +263,28 @@ peg'rule'Sum =
 peg'rule'Expr :: PegRt.P (Peg'Store peg's) peg's ((
 {-# LINE 23 "test/fixtures/ExpectSyntax.hpeg" #-}
  {-# COLUMN 9 #-}Int
-{-# LINE 269 "test/generated/Fixture/ExpectSyntax.hs" #-}
+{-# LINE 267 "test/generated/Fixture/ExpectSyntax.hs" #-}
     ), [PegRt.Child])
 peg'rule'Expr =
   PegRt.memo peg'memo'Expr "Expr"
     (PegRt.expecting "expression" (PegRt.node syntaxKindExpr (PegRt.choice
-      [ do { (_, peg'k0) <- PegRt.plain (PegRt.lit "(" "'('")
+      [ PegRt.commitWindow (do { (_, peg'k0) <- PegRt.plain (PegRt.lit "(" "'('")
           ; (peg'v2, peg'k1) <- peg'rule'Sum
-          ; (_, peg'k4) <- PegRt.choice [do { (_, peg'k3) <- PegRt.labeledMessageS "close" "missing ')'" (PegPrelude.Just (PegRt.voidS peg'rule'Close)) (PegRt.voidS (PegRt.plain (PegRt.lit ")" "')'")))
+          ; (_, peg'k4) <- PegRt.choice [do { (_, peg'k3) <- PegRt.labeledMessageS "close" "missing ')'" (PegPrelude.Just (PegRt.voidS peg'rule'Close)) (PegRt.voidS (PegRt.commitWindow (PegRt.plain (PegRt.lit ")" "')'"))))
           ; PegPrelude.pure ((), peg'k3)
           }]
           ; PegPrelude.pure (peg'v2, PegPrelude.concat [peg'k0, peg'k1, peg'k4])
-          }
-      , do { peg'start <- PegRt.getOffset
+          })
+      , PegRt.commitWindow (do { peg'start <- PegRt.getOffset
           ; (n, peg'k5) <- PegRt.label "n" ((PegRt.captureS) ((PegRt.many1MemoS (PegRt.repSlot PegPrelude.. peg'rep'Expr'1) "Expr*1") (PegRt.plain (PegRt.cls [('0', '9')] "[0-9]"))))
           ; PegRt.touch n
           ; _span <- PegRt.spanFrom peg'start
           ; PegPrelude.pure ((
 {-# LINE 25 "test/fixtures/ExpectSyntax.hpeg" #-}
  {-# COLUMN 19 #-} read (T.unpack n) 
-{-# LINE 288 "test/generated/Fixture/ExpectSyntax.hs" #-}
+{-# LINE 286 "test/generated/Fixture/ExpectSyntax.hs" #-}
     ), peg'k5)
-          }
+          })
       , do { peg'start <- PegRt.getOffset
           ; (_, peg'k6) <- PegRt.plain (PegRt.lit "-" "'-'")
           ; (e, peg'k7) <- PegRt.label "e" (peg'rule'Expr)
@@ -295,14 +293,14 @@ peg'rule'Expr =
           ; PegPrelude.pure ((
 {-# LINE 26 "test/fixtures/ExpectSyntax.hpeg" #-}
  {-# COLUMN 20 #-} negate e 
-{-# LINE 299 "test/generated/Fixture/ExpectSyntax.hs" #-}
+{-# LINE 297 "test/generated/Fixture/ExpectSyntax.hs" #-}
     ), PegPrelude.concat [peg'k6, peg'k7])
           }
       ])))
 
 peg'rule'Odd :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'Odd =
-  PegRt.memo peg'memo'Odd "Odd"
+  PegRt.nomemo "Odd"
     (PegRt.expecting "a \"quoted\" \\ name \12354" (PegRt.node syntaxKindOdd (PegRt.choice
       [ do { (_, peg'k0) <- PegRt.plain (PegRt.lit "o" "'o'")
           ; (_, peg'k2) <- PegRt.choice [do { (_, peg'k1) <- PegRt.labeledMessageS "odd" "x\" ++ undefined ++ \"y # z" PegPrelude.Nothing (PegRt.plain (PegRt.lit "k" "'k'"))
@@ -314,7 +312,7 @@ peg'rule'Odd =
 
 peg'rule'Close :: PegRt.P (Peg'Store peg's) peg's ((()), [PegRt.Child])
 peg'rule'Close =
-  PegRt.memo peg'memo'Close "Close"
+  PegRt.nomemo "Close"
     (PegRt.node syntaxKindClose (PegRt.choice
       [ do { (_, peg'k0) <- (PegRt.plain PegPrelude.. PegRt.notP) (PegRt.plain (PegRt.lit ")" "')'"))
           ; PegPrelude.pure ((), peg'k0)

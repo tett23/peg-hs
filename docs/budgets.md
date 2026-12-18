@@ -12,6 +12,7 @@
 | --- | --- | --- | --- | --- | --- |
 | 言語サーバーの編集の診断 | 6 ケースの中央値の最大（ms） | `<=` | 16 | `scripts/lsp-budget.sh diagnostics` | [ADR 0102 A3](adr/0102-judge-performance-budgets-in-ci.md) |
 | 言語サーバーの編集の semantic tokens | 6 ケースの中央値の最大（ms） | `<=` | 16 | `scripts/lsp-budget.sh semantic-tokens` | [ADR 0102 A3](adr/0102-judge-performance-budgets-in-ci.md) |
+| テストのスキップ件数 | 全テストスイートのスキップ合計（件） | <= | 0 | `scripts/test-skip-budget.sh` | [ADR 0151 A1](adr/0151-enforce-zero-test-skips-budget.md) |
 
 ケースは、Memo と Golem の 2 文法で、文書の先頭、中ほど、末尾を編集する 6 件である。
 中央値は、Criterion の標本ごとに経過時間を反復数で割った値の中央値である（[ADR 0099](adr/0099-open-an-issue-for-lsp-median-latency.md)）。
