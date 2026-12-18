@@ -1,6 +1,6 @@
 # ADR 0152: 純粋 Builder で Green tree から直接 CBOR を符号化する
 
-Status: accepted-pending
+Status: accepted
 
 ## 文脈
 
