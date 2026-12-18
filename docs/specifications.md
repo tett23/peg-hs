@@ -36,6 +36,8 @@ The values of the base are written to the job summary only for comparison, and t
 A change that does not affect the measurement succeeds without measuring ([ADR 0102](adr/0102-judge-performance-budgets-in-ci.md)).
 A change that affects the measurement is also measured when it enters main, and the cases whose median exceeds 16 ms are gathered into one issue.
 Even a single excess is recorded, including one caused by variation in the environment ([ADR 0099](adr/0099-open-an-issue-for-lsp-median-latency.md)).
+The total number of skipped tests across the Haskell and Node.js test suites is also kept in [`docs/budgets.md`](budgets.md) with a budget of 0, measured by `scripts/test-skip-budget.sh` ([ADR 0151](adr/0151-enforce-zero-test-skips-budget.md)).
+On pull requests and pushes, the `test`, `peghs`, and `editors` jobs fail if any test is skipped, and on pushes to main, `budget-measure` and `budget-report` measure the budgets in [`docs/budgets.md`](budgets.md) and record violations as issues.
 
 ## Purpose
 

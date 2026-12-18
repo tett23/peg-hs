@@ -74,7 +74,7 @@ jobs:
           echo "languages=$languages" | tee -a "$GITHUB_OUTPUT"
       - name: Test the issue scripts and the budgets
         if: steps.diff.outputs.code == 'true'
-        run: node --test scripts/lsp-median*.test.mjs scripts/lsp-monitor-changes.test.mjs scripts/lsp-budget.test.mjs scripts/proofs-issue.test.mjs scripts/fuzz-issue.test.mjs
+        run: node --test scripts/lsp-median*.test.mjs scripts/lsp-monitor-changes.test.mjs scripts/lsp-budget.test.mjs scripts/proofs-issue.test.mjs scripts/fuzz-issue.test.mjs scripts/test-skip-budget.test.mjs
       # The fetch of the test files of the languages (ADR 0114 T3), from
       # archives that the tests make, without the network.
       - name: Test the fetch of the conformance tests
@@ -226,7 +226,14 @@ jobs:
       - name: Build
         run: cabal build ${{ matrix.suites }}
       - name: Test
-        run: cabal test -j1 --test-show-details=direct ${{ matrix.options }} ${{ matrix.suites }}
+        shell: bash
+        run: |
+          set -o pipefail
+          cabal test -j1 --test-show-details=direct ${{ matrix.options }} ${{ matrix.suites }} | tee "$RUNNER_TEMP/test.log"
+          if grep -Eq '^[[:space:]]*skipped:' "$RUNNER_TEMP/test.log"; then
+            echo "Skipped tests detected in cabal test output" >&2
+            exit 1
+          fi
 
   # The fuzzing of grammar loading and of the interpreter (ADR 0121): the
   # regressions, and 2,000 cases of each property from a fixed seed, so
@@ -591,7 +598,9 @@ jobs:
             echo "codes.c accepted a grammar with an ignored predicate" >&2
             exit 1
           fi
-          node --test scripts/conformance-languages.test.mjs
+          set -o pipefail
+          node --test --test-reporter=tap scripts/conformance-languages.test.mjs | tee "$RUNNER_TEMP/conformance-languages.tap"
+          node scripts/test-skip-count.mjs --fail-on-skip "$RUNNER_TEMP/conformance-languages.tap" > /dev/null
           scripts/conformance-languages.sh lua "$LIBPEGHS" "$PEG_HS" --cases | tee -a "$GITHUB_STEP_SUMMARY"
 
   # The parsers compiled with mimoid (ADR 0136): the job builds the
@@ -852,7 +861,13 @@ jobs:
           cabal build exe:peg-hs
           echo "PEG_HS=$(cabal list-bin exe:peg-hs)" >> "$GITHUB_ENV"
       - run: npm ci
-      - run: npm test
+      - name: Test
+        shell: bash
+        run: |
+          set -o pipefail
+          npm run test:tree-sitter
+          PATH="$PWD/node_modules/.bin:$PATH" node --test --test-reporter=tap test/*.test.js | tee "$RUNNER_TEMP/editors.tap"
+          node ../scripts/test-skip-count.mjs --fail-on-skip "$RUNNER_TEMP/editors.tap" > /dev/null
       # The generated parser is committed and up to date.
       - run: git diff --exit-code -- tree-sitter-hpeg/src
 
@@ -1017,12 +1032,78 @@ jobs:
           node scripts/lsp-median.mjs --fail-on-exceed "$RUNNER_TEMP/head-measured/Memo.json" "$RUNNER_TEMP/head-measured/Golem.json" | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
 
+  budget-measure:
+    needs: changes
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: tett23/dotfiles
+          ref: fc39cd029f784c4dfd04776ecd2cf1d7846d3032
+          path: .dotfiles
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - uses: actions/cache/restore@v6
+        with:
+          path: /home/runner/toolchain/.ghcup
+          key: ghcup-${{ runner.os }}-${{ env.GHC_VERSION }}-${{ env.CABAL_VERSION }}
+      - name: Install GHC and cabal
+        run: |
+          mkdir -p "$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin"
+          ghcup install ghc "$GHC_VERSION" --set
+          ghcup install cabal "$CABAL_VERSION" --set
+          echo "$GHCUP_INSTALL_BASE_PREFIX/.ghcup/bin" >> "$GITHUB_PATH"
+      - name: Install patchelf
+        run: sudo apt-get install -y patchelf libgmp-dev libffi-dev
+      - name: Update cabal index
+        run: cabal update
+      - name: Measure budgets
+        run: .dotfiles/bin/budget-check --measure-to "$RUNNER_TEMP/budget/results"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: budget-results
+          path: ${{ runner.temp }}/budget/results
+
+  budget-report:
+    needs: budget-measure
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.budget-measure.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    concurrency:
+      group: budget-${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: tett23/dotfiles
+          ref: fc39cd029f784c4dfd04776ecd2cf1d7846d3032
+          path: .dotfiles
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: budget-results
+          path: ${{ runner.temp }}/budget
+      - name: Report budget results
+        run: .dotfiles/bin/budget-check --report-from "$RUNNER_TEMP/budget/results"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+
   # One result for the branch protection of main (ADR 0072): it fails when a
   # job failed or was cancelled, and passes when every job passed or was
   # skipped because the change needs no build (ADR 0101). A new job goes to
   # needs.
   ci:
-    needs: [changes, haskell, test, fuzz, haddock, sdist, hooks, ffi, peghs, conformance-languages, editors, wasm, lsp-latency]
+    needs: [changes, haskell, test, fuzz, haddock, sdist, hooks, ffi, peghs, conformance-languages, editors, wasm, lsp-latency, budget-measure, budget-report]
     if: always()
     runs-on: ubuntu-latest
     steps:
