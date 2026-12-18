@@ -1,6 +1,6 @@
 # ADR 0136: 生成したパーサーを mimoid でコンパイルする経路を置く
 
-Status: accepted-pending
+Status: accepted
 
 ## 文脈
 

@@ -55,6 +55,147 @@ fail() {
   failed=1
 }
 
+# The C host driver that calls peghs_parse_cbor_cst in a mimoid staticlib (I1).
+cat > "$work/driver.c" << 'EOF'
+#include <pthread.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define TAG_BYTEARRAY 0x42415252u
+#define TAG_THUNK 0x54484e4bu
+
+extern void *__mimoid_alloc(int64_t size);
+extern void __mimoid_drop(uint64_t val);
+extern uint64_t peghs_parse_cbor_cst(uint64_t input);
+
+static uint64_t unwrap_thunk(uint64_t v) {
+  while (v > 0xfffu && (v & 7u) == 0) {
+    const uint32_t *h = (const uint32_t *)(uintptr_t)v;
+    if (h[1] != TAG_THUNK) break;
+    if (h[2] != 2u) {
+      fprintf(stderr, "unforced thunk: state=%u\n", h[2]);
+      return 0;
+    }
+    v = ((const uint64_t *)(uintptr_t)v)[3];
+  }
+  return v;
+}
+
+typedef struct {
+  const char *path;
+  int exit_code;
+} DriverArgs;
+
+static void *run_parser(void *arg) {
+  DriverArgs *da = (DriverArgs *)arg;
+  FILE *f = fopen(da->path, "rb");
+  if (!f) {
+    perror(da->path);
+    da->exit_code = 66;
+    return NULL;
+  }
+  if (fseek(f, 0, SEEK_END) != 0) {
+    fclose(f);
+    da->exit_code = 74;
+    return NULL;
+  }
+  long fsize = ftell(f);
+  if (fsize < 0) {
+    fclose(f);
+    da->exit_code = 74;
+    return NULL;
+  }
+  rewind(f);
+  size_t len = (size_t)fsize;
+  size_t aligned = (len + 7u) & ~(size_t)7u;
+  uint8_t *ptr = (uint8_t *)__mimoid_alloc((int64_t)(16u + aligned));
+  if (!ptr) {
+    fclose(f);
+    da->exit_code = 71;
+    return NULL;
+  }
+  uint32_t *hdr = (uint32_t *)ptr;
+  hdr[0] = 1u;
+  hdr[1] = TAG_BYTEARRAY;
+  hdr[2] = (uint32_t)len;
+  hdr[3] = 0u;
+  if (len > 0 && fread(ptr + 16, 1, len, f) != len) {
+    fclose(f);
+    da->exit_code = 74;
+    return NULL;
+  }
+  fclose(f);
+
+  uint64_t tup = unwrap_thunk(peghs_parse_cbor_cst((uint64_t)(uintptr_t)ptr));
+  if (tup == 0 || (tup & 7u) != 0) {
+    fprintf(stderr, "invalid tuple pointer: 0x%llx\n", (unsigned long long)tup);
+    da->exit_code = 70;
+    return NULL;
+  }
+  const uint32_t *th = (const uint32_t *)(uintptr_t)tup;
+  if (th[2] != 2u) {
+    fprintf(stderr, "unexpected tuple arity: %u\n", th[2]);
+    __mimoid_drop(tup);
+    da->exit_code = 70;
+    return NULL;
+  }
+  const uint64_t *fields = (const uint64_t *)(uintptr_t)tup;
+  uint64_t raw_code = unwrap_thunk(fields[2]);
+  int64_t code;
+  if (raw_code & 1u) {
+    code = (int64_t)raw_code >> 1;
+  } else if (raw_code > 0xfffu && (raw_code & 7u) == 0) {
+    code = ((const int64_t *)(uintptr_t)raw_code)[2];
+  } else {
+    code = (int64_t)raw_code;
+  }
+  uint64_t bp = unwrap_thunk(fields[3]);
+  if (bp == 0 || (bp & 7u) != 0) {
+    fprintf(stderr, "invalid ByteString pointer: 0x%llx\n", (unsigned long long)bp);
+    __mimoid_drop(tup);
+    da->exit_code = 70;
+    return NULL;
+  }
+  const uint32_t *bh = (const uint32_t *)(uintptr_t)bp;
+  if (bh[1] != TAG_BYTEARRAY) {
+    fprintf(stderr, "unexpected ByteString tag: 0x%x\n", bh[1]);
+    __mimoid_drop(tup);
+    da->exit_code = 70;
+    return NULL;
+  }
+  uint32_t blen = bh[2];
+  const uint8_t *payload = (const uint8_t *)(uintptr_t)bp + 16;
+  if (blen > 0 && fwrite(payload, 1, blen, stdout) != blen) {
+    __mimoid_drop(tup);
+    da->exit_code = 74;
+    return NULL;
+  }
+  __mimoid_drop(tup);
+  da->exit_code = (int)code;
+  return NULL;
+}
+
+int main(int argc, char **argv) {
+  if (argc != 2) {
+    return 64;
+  }
+  DriverArgs da = { argv[1], 70 };
+  pthread_t th;
+  pthread_attr_t attr;
+  pthread_attr_init(&attr);
+  pthread_attr_setstacksize(&attr, 64u * 1024u * 1024u);
+  if (pthread_create(&th, &attr, run_parser, &da) != 0) {
+    pthread_attr_destroy(&attr);
+    return 71;
+  }
+  pthread_join(th, NULL);
+  pthread_attr_destroy(&attr);
+  return da.exit_code;
+}
+EOF
+
 # The program that prints the CBOR of peghs_parse_cbor_cst for a file and
 # exits with its code.
 cat > "$work/Main.hs" << 'EOF'
@@ -95,9 +236,10 @@ compile() {
     mkdir -p "$dir/src"
     cp -R "$root/packages/peg-runtime/src/." "$dir/src/"
     rm -f "$dir/src/Peg/Runtime/Cbor/Direct.hs"
-    cp "$work/Main.hs" "$dir/Gen.hs" "$dir/PegHsEntry.hs" "$dir/src/"
+    cp "$dir/Gen.hs" "$dir/PegHsEntry.hs" "$dir/src/"
     # shellcheck disable=SC2046
-    (cd "$dir/src" && "$MIMOID_HS" Main.hs PegHsEntry.hs Gen.hs $(find Peg -name '*.hs' ! -path 'Peg/Runtime/Cbor/Direct.hs' | LC_ALL=C sort) -o "$dir/entry" --emit exe)
+    (cd "$dir/src" && "$MIMOID_HS" Gen.hs PegHsEntry.hs $(find Peg -name '*.hs' ! -path 'Peg/Runtime/Cbor/Direct.hs' | LC_ALL=C sort) --export peghs_parse_cbor_cst -o "$dir/libparser.a" --emit staticlib) && \
+      "${CC:-cc}" -O2 "$work/driver.c" "$dir/libparser.a" -lm -lpthread -o "$dir/entry"
   else
     # The objects of peg-runtime are shared; the generated modules have
     # names of their own, and Main and PegHsEntry are compiled again for each.
