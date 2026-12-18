@@ -2,6 +2,8 @@
 module Main (main) where
 
 import Control.Exception (ErrorCall, bracket, try)
+import Control.Monad (filterM)
+import Data.List (isInfixOf, isPrefixOf)
 import qualified Data.ByteString as BS
 import Data.Char (ord)
 import Data.Either (isRight)
@@ -13,14 +15,14 @@ import qualified Data.Text.Encoding as TE
 import qualified Data.Text.Unsafe as TU
 import Data.Word (Word8)
 import Peg.Runtime (Utf8Error (..), decodeInput, renderUtf8Error)
-import Peg.Runtime.Cbor (renderCbor)
+import Peg.Runtime.Cbor (renderCbor, renderInvalidUtf8ErrorCbor, renderParseResultCborPure)
 import Peg.Runtime.Cbor.Direct (hPutParseResultCbor, renderParseResultCbor)
 import Peg.Runtime.Internal
 import Peg.Runtime.Json (Json (..), parseResultJson)
 import qualified Peg.Runtime.Syntax as Syntax
 import Peg.Runtime.Entry (parseCborCst)
 import CborTests (cborTests)
-import System.Directory (getTemporaryDirectory, removeFile)
+import System.Directory (doesFileExist, getTemporaryDirectory, removeFile)
 import System.IO (BufferMode (NoBuffering), Handle, SeekMode (AbsoluteSeek), hClose, hSeek, hSetBuffering, openBinaryTempFile)
 import Test.Tasty
 import Test.Tasty.HUnit
@@ -47,6 +49,7 @@ main =
       , entryTests
       , adr0145Tests
       , adr0149Tests
+      , adr0152Tests
       ]
 
 -- A store with no tables, for parsers that do not use rules.
@@ -1124,4 +1127,103 @@ adr0149Tests =
         assertBool "each (rule, offset) evaluated at most once" (all (<= 1) (M.elems (statsEvaluations st)))
         M.lookup ("W", 0) (statsEvaluations st) @?= Just 1
         M.lookup ("W", 41) (statsEvaluations st) @?= Just 1
+    ]
+
+adr0152Tests :: TestTree
+adr0152Tests =
+  testGroup
+    "ADR 0152"
+    [ testCase "ADR 0152 I1: renderParseResultCborPure matches Cbor.Direct.renderParseResultCbor (HUnit)" $ do
+        let kindName (Syntax.SyntaxKind 0) = "text"
+            kindName (Syntax.SyntaxKind 1) = "error"
+            kindName (Syntax.SyntaxKind 2) = "Root"
+            kindName (Syntax.SyntaxKind 3) = "Word"
+            kindName (Syntax.SyntaxKind 4) = "Deep"
+            kindName (Syntax.SyntaxKind k) = "K" <> T.pack (show k)
+            rootKind = Syntax.SyntaxKind 2
+            wordKind = Syntax.SyntaxKind 3
+            deepKind = Syntax.SyntaxKind 4
+            highKind = Syntax.SyntaxKind 300
+
+            -- Empty input
+            (emptyRoot, emptyErrs, _) = runSyntaxRecover defaultConfig (pure NoStore) (plain (pure ())) rootKind ""
+        renderParseResultCborPure kindName emptyRoot emptyErrs Nothing
+          @?= renderParseResultCbor kindName emptyRoot emptyErrs Nothing
+        renderParseResultCborPure kindName emptyRoot emptyErrs (Just (JObject [("ok", JBool True)]))
+          @?= renderParseResultCbor kindName emptyRoot emptyErrs (Just (JObject [("ok", JBool True)]))
+
+        -- Multibyte UTF-8, newlines, deep nesting, ast = Just / Nothing
+        let mbInput = "a\nあ\x1F600\&b"
+            deepNode d p =
+              if d <= 0
+                then p
+                else node deepKind p
+            mbGrammar = node rootKind $ deepNode (5 :: Int) $ do
+              (_, w1) <- label "head" (node wordKind (plain (lit "a\n" "'a\\n'")))
+              (_, w2) <- labeledS "tail" (Just (plain (pure ()))) (plain (lit "あ\x1F600\&b" "'あ😀b'"))
+              pure ((), w1 <> w2)
+            (mbRoot, mbErrs, _) = runSyntaxRecover defaultConfig (pure NoStore) mbGrammar rootKind mbInput
+            sampleAst = JArray [JNumber 1, JNumber (-42), JString "あ\n", JNull, JBool False, JBool True]
+        renderParseResultCborPure kindName mbRoot mbErrs Nothing
+          @?= renderParseResultCbor kindName mbRoot mbErrs Nothing
+        renderParseResultCborPure kindName mbRoot mbErrs (Just sampleAst)
+          @?= renderParseResultCbor kindName mbRoot mbErrs (Just sampleAst)
+
+        -- Syntax error recovery including zero-width recovery node
+        let recInput = "a\n"
+            recGrammar = node rootKind $ do
+              (_, c1) <- plain (lit "a" "'a'")
+              (_, c2) <- label "missing" (node wordKind (plain (lit "Z" "'Z'")))
+              pure ((), c1 <> c2)
+            (recRoot, recErrs, _) = runSyntaxRecover defaultConfig (pure NoStore) recGrammar rootKind recInput
+        assertBool "expected recovery errors" (not (null recErrs))
+        renderParseResultCborPure kindName recRoot recErrs Nothing
+          @?= renderParseResultCbor kindName recRoot recErrs Nothing
+        renderParseResultCborPure kindName recRoot recErrs (Just sampleAst)
+          @?= renderParseResultCbor kindName recRoot recErrs (Just sampleAst)
+
+        -- SyntaxKind >= 256 fallback
+        let highGrammar = node highKind (plain (lit "x" "'x'"))
+            (highRoot, highErrs, _) = runSyntaxRecover defaultConfig (pure NoStore) highGrammar highKind "x"
+        renderParseResultCborPure kindName highRoot highErrs Nothing
+          @?= renderParseResultCbor kindName highRoot highErrs Nothing
+
+        -- renderInvalidUtf8ErrorCbor
+        let errPos = Pos 12 3 5
+        renderInvalidUtf8ErrorCbor errPos
+          @?= renderCbor
+            ( JObject
+                [ ("error", JString "invalid UTF-8")
+                , ("offset", JNumber (posOffset errPos))
+                , ("line", JNumber (posLine errPos))
+                , ("column", JNumber (posColumn errPos))
+                ]
+            )
+    , testProperty "ADR 0152 I1: renderParseResultCborPure matches Cbor.Direct.renderParseResultCbor (QuickCheck)" $
+        \(GenParseCase kindName root errs ast) ->
+          renderParseResultCborPure kindName root errs ast
+            === renderParseResultCbor kindName root errs ast
+    , testCase "ADR 0152 I2: Peg.Runtime.Cbor has no forbidden imports" $ do
+        let candidates =
+              [ "packages/peg-runtime/src/Peg/Runtime/Cbor.hs"
+              , "src/Peg/Runtime/Cbor.hs"
+              ]
+        existing <- filterM doesFileExist candidates
+        srcPath <- case existing of
+          (p : _) -> pure p
+          [] -> assertFailure ("Cbor.hs not found in " <> show candidates) >> error "unreachable"
+        src <- readFile srcPath
+        let importLines = filter (\l -> "import " `isPrefixOf` dropWhile (== ' ') l) (lines src)
+            forbidden =
+              [ "Foreign."
+              , "Data.ByteString.Unsafe"
+              , "Data.ByteString.Builder.Internal"
+              , "Data.Text.Foreign"
+              , "Data.Array"
+              , "Control.Exception"
+              , "System.IO"
+              , "System.IO.Unsafe"
+              ]
+            violations = [l | l <- importLines, any (`isInfixOf` l) forbidden]
+        violations @?= []
     ]

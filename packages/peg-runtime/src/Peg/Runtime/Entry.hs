@@ -1,5 +1,3 @@
-{-# LANGUAGE OverloadedStrings #-}
-
 -- | The entry of a generated parser for compilers other than GHC (ADR
 -- 0136): the value of @PEGHS_CBOR_CST@ of libpeghs (ADR 0135) from the
 -- functions of a module that @peg-hs gen@ generated for a grammar with
@@ -18,10 +16,9 @@ module Peg.Runtime.Entry
 
 import Data.ByteString (ByteString)
 import Data.Text (Text)
-import Peg.Runtime.Cbor (renderCbor)
+import Peg.Runtime.Cbor (renderInvalidUtf8ErrorCbor, renderParseResultCborPure)
 import Peg.Runtime.Input (Utf8Error (..), decodeInput)
-import Peg.Runtime.Internal (Pos (..), SyntaxError)
-import Peg.Runtime.Json (Json (..), parseResultJson)
+import Peg.Runtime.Internal (SyntaxError)
 import Peg.Runtime.Syntax (SyntaxKind, SyntaxNode)
 
 -- | Parse UTF-8 bytes with the @parseSyntaxRecover@ and the
@@ -44,17 +41,7 @@ parseCborCst
   -> ByteString
   -> (Int, ByteString)
 parseCborCst parser name bytes = case decodeInput bytes of
-  Left (Utf8Error p) ->
-    ( 2
-    , renderCbor
-        ( JObject
-            [ ("error", JString "invalid UTF-8")
-            , ("offset", JNumber (posOffset p))
-            , ("line", JNumber (posLine p))
-            , ("column", JNumber (posColumn p))
-            ]
-        )
-    )
+  Left (Utf8Error p) -> (2, renderInvalidUtf8ErrorCbor p)
   Right text ->
     let (tree, errs) = parser text
-     in (if null errs then 0 else 1, renderCbor (parseResultJson name tree errs Nothing))
+     in (if null errs then 0 else 1, renderParseResultCborPure name tree errs Nothing)
