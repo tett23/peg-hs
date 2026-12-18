@@ -128,15 +128,51 @@ GHC `-O2` ではこれらがインライン展開とレジスタ渡しにより�
 4. **配列および 32 ビットワード演算のネイティブ `PrimOp` 化（`mimoid` 側）**:
    [mimoid ADR 0120](https://github.com/tett23/mimoid/blob/main/docs/adr/0120-peghs-0136-parser-compilation.md) が後続課題とした `readWord32Array#`、`writeWord32Array#`、および `copyMutableByteArray#` の単一 `PrimOp` 化を行う。ただし、本調査のプロファイルによれば、上記 1 から 3 の解消が先行しない限り全体時間への寄与は限定的である。
 
-## 限界と残る問い
+## `mimoid` 側の変更による高速化提案
 
-- `peghs_phase_parse` における `countGreen` 走査自体の純粋なオーバーヘッドは分離していない（GHC `-O2` 版で同じ `countGreen` を含めた計測を行い公平な相対比較としている）。
-- 4 KB 入力 3 回連続実行で物理メモリフットプリントが 2.0 GiB に達し、`iter=0`（6.74 s）から `iter=2`（9.58 s）へ時間が増加した現象は、メモリーリーク（参照循環や `free_list` 未返却）かアロケータの断片化によるものか未特定である。
-- 各改善候補を適用した場合の具体的な高速化倍率は実装前のため未確認である。
+`mimoid`（`6d3f431`）の一次根拠に基づき、`mimoid` 側の変更によって高速化できる施策を優先度順にまとめる。
+
+| 優先度 | 施策 | 主な変更対象（`file:line`） | 期待効果 | トレードオフ |
+| ---: | --- | --- | --- | --- |
+| 1 | `INLINE` プラグマ対応とインライン展開の緩和 | `languages/haskell/src/program.rs:280-297`、`languages/haskell/lib/GHC/Exts.hs:226-227`、`crates/mimoid-ir/src/mcore.rs:7759-7830` | モナド合成と `ST` 境界のクロージャ生成を解消し、後続最適化の前提を作る | 生成コードサイズとコンパイル時間が増大する |
+| 2 | プリミティブ演算と正格式への `LetThunk` 回避 | `languages/haskell/src/lower.rs:511-520, 1025-1033, 1061-1068` | パース 1 ステップごとのサンク確保（18.5%）と強制（9.5%）の大半を削減 | 正格性判定の誤りによる早期例外や無限ループのリスク（`Int#` や `!` 指定は安全） |
+| 3 | `UnboxedTuples` / `UnboxedSums` と `State# s` の非ボックス化 | `languages/haskell/src/lower.rs:639-657`、`languages/haskell/lib/GHC/ST.hs:12-26` | `runST#`、`evalBody#`、および配列読み取りごとの `_UTupleN` 確保と直後の `drop` を消滅 | バックエンドの多値返しまたは幽霊型消去の実装コストが増える |
+| 4 | `Data.Text` と `ByteString.Builder` の一括処理 | `languages/haskell/lib/Data/Text.hs:43-44`、`Data/Text/Encoding.hs:19-30`、`Data/ByteString/Internal.hs:43-62`、`Data/ByteString/Builder.hs:52-109` | 出力段（4 KB で 44.2%、20 KB で 59.1%）と `decodeInput`（122x から 668x）を短縮 | 文字列リテラルの静的 UTF-8 化に `OverloadedStrings` 認識の拡張が要る |
+| 5 | Perceus RC 削減と未解放メモリ原因の解消 | `crates/mimoid-ir/src/mssa.rs:55, 788-793, 823-830`、`crates/mimoid-native/src/aarch64.rs:1025-1036, 1417-1467, 1623-1693` | `__mimoid_drop`（19.8%）、`__mimoid_dup`（7.9%）、1.48 GiB/回のメモリ消費を削減 | スレッドローカル高速化とゼロクリア省略の安全性検証が要る |
+| 6 | 32 ビット配列および一括コピーのネイティブ `PrimOp` 化 | `languages/haskell/lib/GHC/Exts.hs:139-208`、`crates/mimoid-ir/src/mcore.rs` | `ChunkTable` の 4 バイト分解ループとバイト単位コピーを単一命令へ置換 | MCOR 仕様と全 7 バックエンドへの変更が要る（[mimoid ADR 0120](https://github.com/tett23/mimoid/blob/main/docs/adr/0120-peghs-0136-parser-compilation.md) 参照） |
+
+1. **`INLINE` プラグマ対応と `inline_small_funcs` の緩和（優先度 1）**:
+   現在の `program.rs:280-297` は `{-# INLINE ... #-}` を展開指示として扱わず、`lib/GHC/Exts.hs:227` の `inline` も恒等関数となっている。さらに `mcore.rs:7759-7830` の `inline_small_funcs` は、ノード数 32 以下（`expr_node_count <= 32`）、非再帰、`Purity::PartialPure` 以下、かつ引数数完全一致に限定されているため、`evalBody#` や `chunkLookupRes#`、`memo` が一切展開されない。`INLINE` 指定関数のサイズ上限を緩和し、部分適用後の展開も許すことで、`ST` 境界やパーサーコンビネータの多段呼び出しを平準化できる。
+2. **プリミティブおよび正格式への `LetThunk` 回避（優先度 2）**:
+   `lower.rs:511-520` の `is_atomic` が変数とリテラル等に限られるため、`lower.rs:1025-1033` の `delay` がスカラー演算（`+#`、`and#` 等）や正格（`!`）指定のある引数まで `LetThunk` で包んでいる。unboxed 型（`Int#`、`Word#`、`Word32#`）、プリミティブ演算、および正格注釈付き束縛を正格評価（`Let`）へ切り替えることで、サンク生成と `_mimoid_force` 呼び出しを直接減らせる。
+3. **`UnboxedTuples` / `UnboxedSums` と `State# s` の非ボックス化（優先度 3）**:
+   `lower.rs:639-657` は `(# State# s, a #)` 等をヒープオブジェクト `_UTupleN` として確保し、`GHC/ST.hs:12-26` の `ST` モナドが毎回それを構築および分解している。幽霊型 `State# s` を消去し、小規模な非ボックス化タプルと直和をレジスタまたはスタック上の多値返しにすることで、`runST#` や配列読み取りに伴うヒープ確保を解消できる。
+4. **`Data.Text` と `Data.ByteString.Builder` の一括処理（優先度 4）**:
+   `Data/Text.hs:43-44` の `pack` は文字列リテラルごとに `foldr encodeChar []` と `fromBytes`（`ByteString/Internal.hs:56-62`）の 1 バイトずつ書き出しを行う。リテラル文字列のコンパイル時 UTF-8 バイト列化、`copyBytes`（`ByteString/Internal.hs:43-54`）の `memcpy` 化、および `Builder`（`ByteString/Builder.hs:52-109`）の単一バッファ直書きにより、出力段と `decodeInput` の時間を大幅に短縮できる。
+5. **Perceus RC 削減と未解放メモリ原因の解消（優先度 5）**:
+   `mssa.rs:788-793` に `borrowed_params` 推論があるものの、サンクとクロージャのキャプチャ（`aarch64.rs:1955, 1969, 2008`）で毎回 `__mimoid_dup` が走る。優先度 1 から 3 と連動して借用範囲を広げつつ、フリーリスト取得時の全ゼロクリアループ（`aarch64.rs:1025-1036`）の最小化と、実行終了後に約 1.48 GiB 分のセルが解放されず残存する原因の解消を進める。
+6. **32 ビット配列および一括コピーのネイティブ `PrimOp` 化（優先度 6）**:
+   `GHC/Exts.hs:139-208` の `readWord32Array#` や `writeWord32Array#`、`copyMutableByteArray#` を単一の `PrimOp` へ置き換える。ただし現在のプロファイルではこれら自体のリーフ時間は 1% 未満であるため、優先度 1 から 5 を先行させた後に実施するのが効果的である。
+
+## 追加調査の結果と残る問い
+
+前回の調査で未確認だった限界について追加計測と検証を行い、次の三点を確認した。
+
+- **`countGreen` と `countJson` 走査の分離（4 KB 入力、N=5 中央値）**:
+  `countGreen` を 1 回呼ぶ `peghs_phase_parse`（2,640.40 ms、min 2,432.14 / max 3,024.12 ms）と 2 回呼ぶ `peghs_phase_parse2`（2,820.62 ms、min 2,702.28 / max 3,425.49 ms）の差分から、`countGreen` 1 回あたりの純粋な走査コストは約 180.2 ms（`parse` 段の約 6.8%）、純粋な `parseSyntaxRecover` は約 2,460 ms と特定した。`countJson` については 1 回（3,163.88 ms）と 2 回（3,004.21 ms）の差が測定ばらつきの範囲内に収まり、走査自体の負荷は限定的だった。
+- **出力段の内訳と 20 KB で出力段比率が 59.1% へ増えた要因**:
+  `sample_4k.txt` の出力段（1,413 サンプル）の内訳は、`calcLen` パス（長さ計算および遅延されていた `syntaxJson` と `encodeUtf8` の評価）が 812 サンプル（57.5%）、`writeChunks` パス（`BAppend` 走査、`copyBytes`、`_hs_io_bytesset`）が 601 サンプル（42.5%）であった。また、`peg-hs parse --interpret` で CST 要素数を数えたところ、4 KB 入力（4,273 B）は `rule` 3,700、トークン 2,403、`error` 0 の計 6,103 要素（CBOR 651,137 B）であるのに対し、20 KB 入力（20,000 B）は `rule` 40,002、トークン 20,000、`error` 1 の計 60,003 要素（CBOR 6,637,137 B）であった。入力サイズは 4.68 倍だが CST 要素数は 9.83 倍、CBOR サイズは 10.19 倍に達しており、出力段が要素数と出力長に比例して約 6.2 倍（2,427 ms から 14,978 ms）に増えた結果、`parse` 段（約 3.4 倍）を上回った。
+- **メモリフットプリントの増加と時間悪化の検証**:
+  `/usr/bin/time -l` で 4 KB 入力を実行したところ、最大 RSS は 1 回実行で 1,583,906,816 B（1.48 GiB、page reclaims 96,399）、2 回連続実行で 3,138,306,048 B（2.92 GiB、page reclaims 192,582）となり、1 回あたり約 1.55 GB ずつ線形増加していることを確認した。単発のフェーズ別最大 RSS は `decode` が 5.0 MB、`parse` が 1,182.2 MB、`json` が 1,478.0 MB、`cbor` が 1,583.9 MB であり、確保されたセルの大部分が `parse` 段で生じている。`aarch64.rs:1623-1693` の `__mimoid_free_cell` は解放セルをフリーリストまたは `_munmap` へ返す実装を持つため、2 回目で page reclaims が約 2 倍に増えた事実は、`parse` 段で確保されたセルが解放されずに残存していることを示す。
+
+なお、次の問いは今後の調査または実装段階に残る。
+
+- 1 回あたり約 1.48 GiB のうち、どのオブジェクト（`ChunkTable` の `MutArray`、未評価サンク、クロージャ循環など）が解放されず残存しているかの具体的な特定。
+- 上記 `mimoid` 側の各施策および `peg-hs` 側の直接 CBOR 経路を実装した場合の具体的な高速化倍率の実測。
 
 ## 参考文献
 
 - [P1] [ADR 0136: 生成したパーサーを mimoid でコンパイルする経路を置く](../adr/0136-compile-generated-parsers-with-mimoid.md)、および [ADR 0136 三つのパーサーの性能計測](../benchmarks/2026-12-18-adr-0136-mimoid-parser.md)、2026-12-18 参照。
 - [P2] [peg-hs `Peg.Runtime.Entry`](../../packages/peg-runtime/src/Peg/Runtime/Entry.hs)（`7b924e0`、39-60 行）、[`Peg.Runtime.Internal`](../../packages/peg-runtime/src/Peg/Runtime/Internal.hs)（1085-1535, 1700-1780, 2007-2008 行）、[`Peg.Runtime.Json`](../../packages/peg-runtime/src/Peg/Runtime/Json.hs)（98-147 行）、[`Peg.Runtime.Cbor`](../../packages/peg-runtime/src/Peg/Runtime/Cbor.hs)（41-80 行）、2026-12-18 参照。
-- [P3] [mimoid ADR 0120](https://github.com/tett23/mimoid/blob/main/docs/adr/0120-peghs-0136-parser-compilation.md)（`6d3f431`）、`languages/haskell/src/lower.rs`（15, 639-657, 1025-1033 行）、`languages/haskell/lib/GHC/Exts.hs`（125-208 行）、`languages/haskell/lib/GHC/ST.hs`（12-26 行）、`languages/haskell/lib/Data/Text.hs`（43-44 行）、`languages/haskell/lib/Data/ByteString/Internal.hs`（43-62 行）、`languages/haskell/lib/Data/ByteString/Builder.hs`（52-109 行）、`crates/mimoid-native/src/aarch64.rs`（939-1050, 1409-1510, 1975-2030 行）、2026-12-18 参照。
-- [P4] 本調査の計測生ログおよびプロファイル出力: `/tmp/mimoid-prof/phase_bench.tsv`、`/tmp/mimoid-prof/sample_4k.txt`（2026-12-18 採取）。
+- [P3] [mimoid ADR 0120](https://github.com/tett23/mimoid/blob/main/docs/adr/0120-peghs-0136-parser-compilation.md)（`6d3f431`）、`languages/haskell/src/program.rs`（280-297 行）、`languages/haskell/src/lower.rs`（15, 511-520, 639-657, 1025-1033, 1061-1068 行）、`languages/haskell/lib/GHC/Exts.hs`（125-227 行）、`languages/haskell/lib/GHC/ST.hs`（12-26 行）、`languages/haskell/lib/Data/Text.hs`（43-44 行）、`languages/haskell/lib/Data/Text/Encoding.hs`（19-30 行）、`languages/haskell/lib/Data/ByteString/Internal.hs`（43-62 行）、`languages/haskell/lib/Data/ByteString/Builder.hs`（52-109 行）、`crates/mimoid-ir/src/mcore.rs`（7759-7830 行）、`crates/mimoid-ir/src/mssa.rs`（55, 788-793, 823-830 行）、`crates/mimoid-native/src/aarch64.rs`（939-1050, 1409-1510, 1618-1693, 1955-2030 行）、2026-12-18 参照。
+- [P4] 本調査の計測生ログおよびプロファイル出力: `/tmp/mimoid-prof/phase_bench.tsv`、`/tmp/mimoid-prof/sample_4k.txt`、`/tmp/mimoid-prof/phases2/`（2026-12-18 採取）。
