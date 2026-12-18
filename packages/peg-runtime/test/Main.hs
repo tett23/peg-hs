@@ -844,7 +844,79 @@ directCborTests =
             (root, errs, _) = runSyntaxRecover defaultConfig (pure NoStore) grammar rootKind "あ\x1F600\n"
         renderParseResultCbor kindName root errs Nothing
           @?= renderCbor (parseResultJson kindName root errs Nothing)
+    , testCase "ADR 0150 I1: optimized Direct CBOR matches pure renderCbor byte-for-byte" $ do
+        let kindName (Syntax.SyntaxKind 0) = "text"
+            kindName (Syntax.SyntaxKind 1) = "error"
+            kindName (Syntax.SyntaxKind 2) = "Root"
+            kindName (Syntax.SyntaxKind 3) = "Deep"
+            kindName (Syntax.SyntaxKind 4) = "Item"
+            kindName (Syntax.SyntaxKind k) = "K" <> T.pack (show k)
+            rootKind = Syntax.SyntaxKind 2
+            deepKind = Syntax.SyntaxKind 3
+            itemKind = Syntax.SyntaxKind 4
+            -- Deep nesting (depth 40)
+            deepTxt = "a\nあ\x1F600z"
+            deepLen = TU.lengthWord8 deepTxt
+            nest 0 = [Syntax.CToken itemKind 0 deepLen (Just "leaf")]
+            nest d = [Syntax.CNode deepKind 0 deepLen (nest (d - 1)) (Just "n")]
+            deepRoot = Syntax.syntaxRoot deepTxt rootKind (nest (40 :: Int))
+        renderParseResultCbor kindName deepRoot [] Nothing
+          @?= renderCbor (parseResultJson kindName deepRoot [] Nothing)
+
+        -- Wide array (> 256 children, crossing 24 and 256 CBOR length boundaries)
+        let nKids = 300 :: Int
+            wideUnit = "abc\nあ"
+            wideUnitLen = TU.lengthWord8 wideUnit
+            wideTxt = T.replicate nKids wideUnit
+            wideKids =
+              [ Syntax.CNode
+                  itemKind
+                  (i * wideUnitLen)
+                  ((i + 1) * wideUnitLen)
+                  [Syntax.CToken (Syntax.SyntaxKind 0) (i * wideUnitLen) ((i + 1) * wideUnitLen) Nothing]
+                  Nothing
+              | i <- [0 .. nKids - 1]
+              ]
+            wideRoot = Syntax.syntaxRoot wideTxt rootKind wideKids
+        renderParseResultCbor kindName wideRoot [] Nothing
+          @?= renderCbor (parseResultJson kindName wideRoot [] Nothing)
+
+        -- Boundary of 24 children
+        let kids24Txt = T.replicate 24 "x"
+            kids24 = [Syntax.CToken itemKind i (i + 1) Nothing | i <- [0 .. 23]]
+            root24 = Syntax.syntaxRoot kids24Txt rootKind kids24
+        renderParseResultCbor kindName root24 [] Nothing
+          @?= renderCbor (parseResultJson kindName root24 [] Nothing)
+
+    , testProperty "ADR 0150 I2: unboxed advance# with ASCII fast path matches reference advance" $
+        forAll genAdvanceTokens $ \tokens ->
+          let kindName (Syntax.SyntaxKind 0) = "text"
+              kindName (Syntax.SyntaxKind 2) = "Root"
+              kindName (Syntax.SyntaxKind k) = "K" <> T.pack (show k)
+              rootKind = Syntax.SyntaxKind 2
+              fullTxt = T.concat tokens
+              buildKids _ [] = []
+              buildKids off (t : ts) =
+                let len = TU.lengthWord8 t
+                    off' = off + len
+                 in Syntax.CToken (Syntax.SyntaxKind 0) off off' Nothing : buildKids off' ts
+              root = Syntax.syntaxRoot fullTxt rootKind (buildKids 0 tokens)
+           in renderParseResultCbor kindName root [] Nothing
+                === renderCbor (parseResultJson kindName root [] Nothing)
     ]
+
+genAdvanceTokens :: Gen [T.Text]
+genAdvanceTokens =
+  listOf $ do
+    chunks <- listOf $
+      oneof
+        [ pure ""
+        , pure "\n"
+        , pure "\r\n"
+        , T.pack <$> listOf1 (elements ([' ' .. '~'] ++ "\t"))
+        , elements ["\x00e9", "\x03b1", "\x3042", "\x1f600", "\x1f4a9"]
+        ]
+    pure (T.concat chunks)
 
 withTempCborHandle :: (Handle -> IO a) -> IO a
 withTempCborHandle act = do
@@ -874,7 +946,7 @@ instance Arbitrary GenParseCase where
           | otherwise = do
               let mid = s + ((e - s) `div` 2)
               -- Ensure mid is on a UTF-8 char boundary
-              let prefixLen = TU.lengthWord8 (T.takeWhile (\_ -> True) (TU.takeWord8 (mid - s) (TU.dropWord8 s txt)))
+              let prefixLen = TU.lengthWord8 (T.take (max 1 ((mid - s) `div` 2)) (TU.dropWord8 s txt))
                   splitAt' = s + prefixLen
               mode <- choose (0 :: Int, 3)
               lbl <- oneof [pure Nothing, Just <$> elements ["lhs", "rhs", "lbl"]]
