@@ -666,7 +666,7 @@ static class Peghs
 ## Commands
 
 `peg-hs` has a subcommand for each purpose ([ADR 0037](docs/adr/0037-cli-subcommands.md)).
-`peg-hs help COMMAND` shows the options and examples of a command.
+Running `peg-hs` with no arguments or `peg-hs help [<SUBCOMMAND>...] [--human | --ai]` shows the options and examples of a command (or machine-readable JSON with `--ai`, [ADR 0153](docs/adr/0153-cli-help-human-and-ai-json.md)).
 An option that takes a value takes it as `--output FILE` or as `--output=FILE`.
 Files are read and written as UTF-8, whatever the locale ([ADR 0045](docs/adr/0045-fixes-before-v0-1-0.md)).
 

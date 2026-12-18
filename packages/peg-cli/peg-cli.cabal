@@ -47,6 +47,7 @@ executable peg-hs
     Embedded
     FileIO
     GhcVersion
+    HelpJson
     HighlightTreeSitter
     Imports
     Options
@@ -94,6 +95,7 @@ test-suite peg-cli-test
     FileIO
     Files
     GhcVersion
+    HelpJson
     Imports
     Options
     Paths_peg_cli

@@ -682,7 +682,7 @@ static class Peghs
 ## コマンド
 
 `peg-hs` は、目的ごとのサブコマンドを持つ（[ADR 0037](docs/adr/0037-cli-subcommands.md)）。
-オプションと例は `peg-hs help COMMAND` で表示できる。
+引数なしでの起動や `peg-hs help [<SUBCOMMAND>...] [--human | --ai]` で、オプションと例を表示できる（`--ai` で機械可読な JSON を出力する、[ADR 0153](docs/adr/0153-cli-help-human-and-ai-json.md)）。
 値を取るオプションは、`--output FILE` と `--output=FILE` のどちらの形でも書ける。
 ファイルは、ロケールによらず UTF-8 で読み書きする（[ADR 0045](docs/adr/0045-fixes-before-v0-1-0.md)）。
 

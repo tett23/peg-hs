@@ -4,7 +4,7 @@
 -- warnings, --Werror and --strip-labels of gen (ADR 0028).
 module Main (main) where
 
-import Control.Monad (forM, when)
+import Control.Monad (forM, when, (>=>))
 import qualified Data.ByteString.Char8 as BC
 import qualified Peg.Lsp.Json as L
 import Data.Char (isDigit)
@@ -47,6 +47,7 @@ import System.Process (withCreateProcess)
 import System.Directory (doesPathExist, emptyPermissions, setOwnerWritable)
 import FileIO (utf8ErrorOffset, decodeUtf8File)
 import GhcVersion (supportedGhc)
+import HelpJson (escapeJsonString)
 import EditDistance (editDistance)
 import Control.Exception (IOException, throwIO, try)
 import Data.IORef (modifyIORef', newIORef, readIORef)
@@ -426,17 +427,11 @@ main = do
       [ testGroup
           "commands (ADR 0037)"
           [ goldenVsString "peg-hs help" "test/golden/help.txt" (stdoutOf ["help"])
-          , goldenVsString "peg-hs, on stderr" "test/golden/no-command.txt" ((\(_, _, err) -> BL.pack err) <$> pegHs [])
           , goldenVsString "peg-hs help gen" "test/golden/help-gen.txt" (stdoutOf ["help", "gen"])
           , testCase "peg-hs gen --help is peg-hs help gen" $ do
               a <- stdoutOf ["gen", "--help"]
               b <- stdoutOf ["help", "gen"]
               a @?= b
-          , testCase "no command is a usage error" $ do
-              (code, out, err) <- pegHs []
-              code @?= ExitFailure 2
-              out @?= ""
-              assertBool err ("commands:" `isInfixOf` err)
           , testCase "an unknown command is a usage error" $ do
               (code, _, err) <- pegHs ["frobnicate"]
               code @?= ExitFailure 2
@@ -474,6 +469,74 @@ main = do
               code @?= ExitSuccess
               assertBool out ("wrote " `isInfixOf` out)
               err @?= ""
+          ]
+      , testGroup
+          "help human and AI JSON (ADR 0153)"
+          [ testCase "ADR 0153 I1: help defaults to human and rejects conflicting flags" $ do
+              (c1, o1, e1) <- pegHs ["help"]
+              (c2, o2, e2) <- pegHs ["help", "--human"]
+              c1 @?= ExitSuccess
+              c2 @?= ExitSuccess
+              e1 @?= ""
+              e2 @?= ""
+              o1 @?= o2
+              forM_ [["help", "--human", "--ai"], ["help", "gen", "--human", "--ai"]] $ \args -> do
+                (c, o, e) <- pegHs args
+                c @?= ExitFailure 2
+                o @?= ""
+                assertBool ("expected stderr error for " <> show args) (not (null e))
+          , testCase "ADR 0153 I2: no args outputs human help with AI Help guidance" $ do
+              (code, out, err) <- pegHs []
+              code @?= ExitSuccess
+              err @?= ""
+              assertBool ("expected commands: in " <> out) ("commands:" `isInfixOf` out)
+              assertBool ("expected help subcommand in " <> out) ("  help" `isInfixOf` out)
+              assertBool ("expected AI Help: in " <> out) ("AI Help:" `isInfixOf` out)
+              assertBool ("expected --ai guidance in " <> out) ("peg-hs help [<SUBCOMMAND>...] --ai" `isInfixOf` out)
+              (_, helpOut, _) <- pegHs ["help"]
+              out @?= helpOut
+          , testCase "ADR 0153 I3: help --ai outputs valid JSON for root and commands" $ do
+              let checkDoc expectedCmd expectedPath out = case L.parseJson (T.pack out) of
+                    Nothing -> assertFailure ("invalid JSON: " <> out)
+                    Just val -> do
+                      (L.member (T.pack "schema_version") val >>= L.asText) @?= Just (T.pack "1")
+                      (L.member (T.pack "command") val >>= L.asText) @?= Just (T.pack expectedCmd)
+                      let p = L.member (T.pack "path") val >>= L.asArray >>= mapM L.asText
+                      p @?= Just (map T.pack expectedPath)
+                      forM_ ["about", "usage", "args", "options", "subcommands", "examples"] $ \k ->
+                        assertBool ("missing field " <> k) (L.member (T.pack k) val /= Nothing)
+                      pure val
+              (codeR, outR, errR) <- pegHs ["help", "--ai"]
+              codeR @?= ExitSuccess
+              errR @?= ""
+              rootVal <- checkDoc "peg-hs" ["peg-hs"] outR
+              let subs = L.member (T.pack "subcommands") rootVal >>= L.asArray >>= mapM (L.member (T.pack "name") >=> L.asText)
+                  expectedSubs = map T.pack ["gen", "fmt", "lint", "label", "lsp", "parse", "test", "ffi", "highlight", "help"]
+              subs @?= Just expectedSubs
+              forM_ ["gen", "fmt", "lint", "label", "lsp", "parse", "test", "ffi", "highlight", "help"] $ \cmd -> do
+                (c, o, e) <- pegHs ["help", cmd, "--ai"]
+                c @?= ExitSuccess
+                e @?= ""
+                _ <- checkDoc cmd ["peg-hs", cmd] o
+                pure ()
+          , testCase "ADR 0153 I4: help unknown subcommand fails with exit 2" $ do
+              forM_ [["help", "unknown-cmd"], ["help", "unknown-cmd", "--ai"], ["help", "gen", "fmt", "--ai"], ["help", "gen", "fmt"]] $ \args -> do
+                (c, o, e) <- pegHs args
+                c @?= ExitFailure 2
+                o @?= ""
+                assertBool ("expected stderr error for " <> show args) (not (null e))
+          , testCase "ADR 0153 I5, A1: legacy --help flags remain human readable" $ do
+              forM_ [["--help"], ["-h"], ["gen", "--help"], ["gen", "-h"]] $ \args -> do
+                (c, o, e) <- pegHs args
+                c @?= ExitSuccess
+                e @?= ""
+                assertBool ("expected usage: in " <> o) ("usage:" `isInfixOf` o)
+          , testCase "ADR 0153: JSON string escaping handles quotes, backslashes, and control chars" $ do
+              let sampleStr = "a\"b\\c\nd\te\r\x00\x1f"
+                  jsonText = T.pack ("{\"v\":\"" <> escapeJsonString sampleStr <> "\"}")
+              case L.parseJson jsonText of
+                Nothing -> assertFailure ("failed to parse escaped JSON: " <> T.unpack jsonText)
+                Just val -> (L.member (T.pack "v") val >>= L.asText) @?= Just (T.pack sampleStr)
           ]
       , testGroup
           "RTS options and nonmoving GC (ADR 0146)"

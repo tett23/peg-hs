@@ -18,3 +18,6 @@ options:
 
 Run peg-hs help <command> for the options and examples of a command. An option that
 takes a value takes it as --name VALUE or as --name=VALUE.
+
+AI Help:
+  Run `peg-hs help [<SUBCOMMAND>...] --ai` for machine-readable JSON help.
