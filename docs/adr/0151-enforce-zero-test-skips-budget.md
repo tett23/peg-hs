@@ -1,6 +1,6 @@
 # ADR 0151: テストのスキップ件数を 0 件の予算として強制する
 
-Status: proposed
+Status: accepted-pending
 
 ## 文脈
 
