@@ -2,24 +2,23 @@
 
 ## 概要
 
-本調査は、`peg-hs`（`main` `4ced2f0`）と `mimoid`（`9acdc6e`）の組み合わせについて、先の [mimoid ADR 0131 および ADR 0132 再計測](../benchmarks/2026-12-19-mimoid-0131-0132-rebench.md) が限界として残した三つの問いと、初版の本調査に残っていた未検証項目を実測で検証した。
+本調査は、`peg-hs`（`main` `4ced2f0`）と `mimoid`（履歴 `9acdc6e` および最新 `1a5382d`）の組み合わせについて、先の [mimoid ADR 0131 および ADR 0132 再計測](../benchmarks/2026-12-19-mimoid-0131-0132-rebench.md) が限界として残した三つの問いと、初版の本調査に残っていた未検証項目を実測で検証した。
 検証項目は、`20 KB parse` 反復計測で `ru_maxrss` が約 2.43 GB に達する原因の特定と修正検証、GHC `-O2` との同一時刻比較、および `emet` 全 1,256 件と `peg-hs` 内のラベル付き `%syntax` 文法群のパリティ確認である。
 
 第一の問いである `20 KB parse` の RSS 増加原因は、`SyntaxError` の遅延フィールド `syntaxErrorPos`（[`Internal.hs:231`](../../packages/peg-runtime/src/Peg/Runtime/Internal.hs#L231)）が `posAt ctx`（[`Internal.hs:626`](../../packages/peg-runtime/src/Peg/Runtime/Internal.hs#L626)、[`637-638`](../../packages/peg-runtime/src/Peg/Runtime/Internal.hs#L637-L638)、[`2089`](../../packages/peg-runtime/src/Peg/Runtime/Internal.hs#L2089)）経由で `ctx` を捕捉して参照循環を作る点であると特定した。
 `peghs_phase_parse` は `length errs` しか呼ばず `syntaxErrorPos` を評価しないため、循環回収を持たない `mimoid` の Perceus 参照カウントでは `ctx` が 1 回あたり正確に 183,339,784 B（2 B の構文エラー入力 `081e5307b4da6cd4.emet` でも 483,568 B）残留する。
-`Internal.hs:626` および `Internal.hs:2089` のみを一時コピー上で修正して `!inp` と `!ls` のみを捕捉させ、`mimoid` `9acdc6e` で再ビルドしたところ、`20 KB parse` は 1 回、2 回、6 回のいずれでも `final_heap_in_use=0`（入力 `ByteString` も含めて完全解放）、6 回連続の `ru_maxrss` は 440,729,600 B（無変更 `9acdc6e` の 2,429,681,664 B 比 -81.9%、単発比 +0.76%）に収まった。
-また、`src_force`（`posLine` のみ評価）が 183,368,568 B/iter 残留し続けた原因も、`mimoid` `9acdc6e` の `infer.rs:3306-3307` と `lower.rs:1598-1602` の二点により `Pos` の `!Int` 注釈が失われ、未評価の `posColumn` サンクが `ctxInput` 経由で `ctx` を保持し続けるためと特定した。
+`Internal.hs:626` および `Internal.hs:2089` のみを一時コピー上で修正して `!inp` と `!ls` のみを捕捉させた `src_noctx` では、`mimoid` `9acdc6e` と `1a5382d` の双方で `20 KB parse` が 1 回、2 回、6 回のいずれでも `final_heap_in_use=0`（入力 `ByteString` も含めて完全解放）となり、6 回連続の `ru_maxrss` は 440,729,600 B（`9acdc6e`、無変更比 -81.9%）および 440,778,752 B（`1a5382d`、無変更 2,429,665,280 B 比 -81.9%、単発比 +0.8%）に収まった。
+また、`src_force`（`posLine` のみ評価）が 183,368,568 B/iter 残留し続けた原因も、`mimoid` の `infer.rs`（`9acdc6e` の 3306-3307 行、`1a5382d` の 3563-3564 行）と `lower.rs`（`9acdc6e` の 1598-1602 行、`1a5382d` の 1930-1934 行）の二点により `Pos` の `!Int` 注釈が失われ、未評価の `posColumn` サンクが `ctxInput` 経由で `ctx` を保持し続けるためと特定した（`1a5382d` でも当該ロジックは未修正である）。
 
-第二の問いである GHC `-O2` との同一時刻比較は、計測時間帯のホスト負荷が 30.70 から 52.36 と高く、低負荷での壁時計時間比較は未達成に終わった。
-一方、負荷変動に強い `instructions retired` の単発比は、`4 KB` で除外構成が 42.1 倍（18,351,844,601 対 436,291,547）、`Direct.hs` 有効構成が 50.2 倍（18,276,279,143 対 364,291,914）、`20 KB` で除外構成が 42.8 倍（72,659,828,112 対 1,697,895,142）、`Direct.hs` 有効構成が 62.6 倍（71,618,505,806 対 1,143,658,520）であった。
-また、`mimoid` 側の `instructions retired` は前回再計測と -0.09% から +0.85% の範囲で一致した。
+第二の問いである GHC `-O2` との同一時刻比較は、`9acdc6e` 実施時はホスト負荷が 30.70 から 52.36 と高く壁時計時間の解釈が限定的であったが、`1a5382d` 再計測時は 9.65 から 15.41 まで低下し、GHC 9.10.3 `-O2` の `N=5` 中央値が `4 KB direct` で 46.573 ms、`20 KB direct` で 93.580 ms と安定して採取できた。
+一方、負荷変動に強い単発 `instructions retired` の対 GHC `-O2` 比は、`1a5382d` で `4 KB` 除外構成が 42.0 倍（18,257,692,963 対 434,681,394）、`4 KB direct` が 50.2 倍（18,202,381,387 対 362,526,656）、`20 KB` 除外構成が 43.1 倍（72,499,094,496 対 1,683,859,641）、`20 KB direct` が 63.1 倍（71,452,008,140 対 1,133,069,713）であり、履歴の `9acdc6e`（それぞれ 42.1 倍、50.2 倍、42.8 倍、62.6 倍）と -0.5% から -0.2% の範囲で一致した。
 
-第三の問いであるパリティ試験は、`emet` 全 1,256 フィクスチャ（`code=0` が 1,180 件、`code=1` が 76 件、`code=2` が 0 件、合計 CBOR 27,207,240 B）について、`peghs_parse_cbor_direct` と `peghs_parse_cbor_cst` の双方で 1,256 件中 1,256 件すべてが終了コードと出力 CBOR バイト列まで完全一致した。
-さらに、`peg-hs` 内の既定 `%syntax` 14 文法に対しても `scripts/test-entry-parity.sh --mimoid`（`Direct.hs` 除外）および `Direct.hs` 有効構成の双方を実行し、ラベル付き 7 文法で各 70 件（合計 140 件）すべてが完全一致し、ラベル無し 7 文法は `parseSyntaxRecover` 未定義のためスキップされた。
+第三の問いであるパリティ試験は、`emet` 全 1,256 フィクスチャ（`code=0` が 1,180 件、`code=1` が 76 件、`code=2` が 0 件、合計 CBOR 27,207,240 B）について、履歴 `9acdc6e` では `peghs_parse_cbor_direct` と `peghs_parse_cbor_cst` の双方で、最新 `1a5382d` でも `peghs_parse_cbor_direct` 全 1,256 件（および `Direct.hs` 除外と有効の代表 3 入力）で 100% 終了コードと出力 CBOR バイト列が完全一致した。
+さらに、`peg-hs` 内の既定 `%syntax` 14 文法に対しても `9acdc6e` と `1a5382d` の双方で `scripts/test-entry-parity.sh --mimoid`（`Direct.hs` 除外）および `Direct.hs` 有効構成を実行し、ラベル付き 7 文法で各 70 件（合計 140 件）すべてが完全一致し、ラベル無し 7 文法は `parseSyntaxRecover` 未定義のためスキップされた。
 
 ## 測定経路
 
-三つの検証では、既存の `mimoid` `9acdc6e` 静的ライブラリ実行バイナリ（`/tmp/mimoid-rebench-0132/`）を再利用しつつ、一時ワークツリーで再ビルドした `mimoid-hs` `9acdc6e` による修正検証、GHC 9.10.3 `-O2` 比較バイナリ、および一括パリティスクリプトを `/tmp/peg-hs-investigate-2026-12-19/` に置いた。
+三つの検証では、履歴の `mimoid` `9acdc6e` 実行バイナリ（`/tmp/mimoid-rebench-0132/`）および検証スクリプト（`/tmp/peg-hs-investigate-2026-12-19/`）に加え、最新の `mimoid` `1a5382d` で再ビルドした各バイナリと再計測ログを `/tmp/mimoid-rebench-1a5382d/` に置いた。
 
 ```mermaid
 flowchart TD
@@ -27,10 +26,10 @@ flowchart TD
   Src --> T2["検証 2: 同一時刻比較（N=5, time -l）"]
   Src --> T3["検証 3: 全件パリティ（Direct / 純粋 CBOR / 7 文法）"]
   T1 --> C1["参照循環と mimoid の strict_fields 欠落を特定"]
-  C1 -.-> Fix["src_noctx を mimoid 9acdc6e で再ビルド"]
+  C1 -.-> Fix["src_noctx を mimoid 9acdc6e と 1a5382d で再ビルド"]
   Fix --> Zero["20 KB parse 1/2/6 回で final_heap_in_use=0"]
-  T2 --> M2["GHC -O2 対 mimoid 9acdc6e（除外 / Direct）"]
-  T3 --> M3["emet 1,256x2 一致 / 7 文法 70x2 一致"]
+  T2 --> M2["GHC -O2 対 mimoid 1a5382d（履歴 9acdc6e 併記）"]
+  T3 --> M3["emet 1,256 件と 7 文法 70 件で完全一致"]
 ```
 
 ## 環境と方法
@@ -38,7 +37,7 @@ flowchart TD
 計測対象のリポジトリ版、実行環境、およびツールは次のとおりである。
 
 - `peg-hs`: `main` `4ced2f0`（ソースコードは無変更）。`peg-hs` CLI は GHC 9.10.3 ビルド済みの `dist-newstyle/build/aarch64-osx/ghc-9.10.3/peg-cli-0.1.0.0/x/peg-hs/build/peg-hs/peg-hs` を使用した。なお、`/tmp/mimoid-rebench-0132/bench_direct_entry/src/Peg` と `packages/peg-runtime/src/Peg` に差分が無いことを `diff -rq` で確認した。
-- `mimoid`: 既存比較と全件パリティ試験には `9acdc6e` でビルド済みの `/tmp/mimoid-rebench-0132/bench/bench`（`Direct.hs` 除外）と `/tmp/mimoid-rebench-0132/bench_direct_entry/bench_direct`（`Direct.hs` 有効）を再利用した。一時修正 `src_noctx` の再ビルド、最小再現 `Cycle3` から `Cycle5`、および `peg-hs` 既定文法パリティには、一時ワークツリー `/Users/tett23/repositories/src/github.com/tett23/mimoid/.worktrees/rebench-9acdc6e`（`LIBPEGHS_DIR=.../mimoid/languages/.libpeghs/7b924e0`）でビルドした `mimoid-hs` `9acdc6e` を使用し、完了後にその一時ワークツリーだけを削除した。初回の切り分け比較（`src_orig`、`src_force`、`src_noctx` の三者比較および `src_force.mcore`）のみ、手元にあった `mimoid/languages/haskell/target/release/mimoid-hs`（2026-12-18 20:43 ビルド、`mimoid` [ADR 0131](https://github.com/tett23/mimoid/blob/main/docs/adr/0131-auto-force-ffi-return-and-reclaim-remaining-parser-heap.md) と [ADR 0132](https://github.com/tett23/mimoid/blob/main/docs/adr/0132-support-ghc-io-and-cbor-direct-for-parser-speedup.md) 反映前）を使用した。
+- `mimoid`: 履歴比較には `9acdc6e` でビルドした `/tmp/mimoid-rebench-0132/` と `/tmp/peg-hs-investigate-2026-12-19/noctx_9acdc6e/` を、最新再計測には `1a5382d5de3ea2524eae9316a2e36bf46745b841`（`9acdc6e` 以降に [ADR 0136](https://github.com/tett23/mimoid/blob/main/docs/adr/0136-haskell-pattern-guards-pattern-synonyms-and-view-patterns.md)、[ADR 0137](https://github.com/tett23/mimoid/blob/main/docs/adr/0137-system-directory-and-io-error-for-peg-grammar.md)、[ADR 0139](https://github.com/tett23/mimoid/blob/main/docs/adr/0139-peg-hs-pure-stdlib-symbols.md)、[ADR 0140](https://github.com/tett23/mimoid/blob/main/docs/adr/0140-standalone-native-host-dispatch-bs-io-and-lib-api.md)、および CI 更新を含む）の一時ワークツリー `/Users/tett23/repositories/src/github.com/tett23/mimoid/.worktrees/rebench-1a5382d`（`LIBPEGHS_DIR=.../mimoid/languages/.libpeghs/7b924e0`）でビルドした `mimoid-hs` と `/tmp/mimoid-rebench-1a5382d/` を使用し、完了後に一時ワークツリーだけを削除した。初回の切り分け比較（`src_orig`、`src_force`、`src_noctx` の三者比較および `src_force.mcore`）のみ、手元にあった `mimoid/languages/haskell/target/release/mimoid-hs`（2026-12-18 20:43 ビルド、`mimoid` [ADR 0131](https://github.com/tett23/mimoid/blob/main/docs/adr/0131-auto-force-ffi-return-and-reclaim-remaining-parser-heap.md) と [ADR 0132](https://github.com/tett23/mimoid/blob/main/docs/adr/0132-support-ghc-io-and-cbor-direct-for-parser-speedup.md) 反映前）を使用した。
 - `emet`: ローカル `HEAD` は `ef2faa5`（`grammar/Emet.hpeg` の最新コミットは `563af19`）。フィクスチャ `tests/fixtures/adr0063/sources/` は全 1,256 ファイル、合計 174,538 B、最小 2 B、中央値 47 B、90 パーセンタイル 250 B、99 パーセンタイル 1,325 B、最大 20,000 B であった。代表入力は `a275c32349f9fcf0.emet`（4,273 B、構文エラー無し、CBOR 651,137 B）、`92b581dc8bb18a45.emet`（20,000 B、構文エラー 1 件、CBOR 6,637,137 B）、および最小構文エラー入力 `081e5307b4da6cd4.emet`（2 B、`b':q'`、構文エラー有り、CBOR 1,071 B）を使用した。
 - OS とハードウェア: macOS 27.0（Build 26A428、arm64）、Apple M1 Max、メモリ 64 GiB（68,719,476,736 B）、GHC 9.10.3（`-O2`）、Python 3.15.3。
 
@@ -114,40 +113,79 @@ flowchart TD
 しかし、`posIn` の lowered IR は `Peg.Runtime.Position.Pos`（[`Position.hs:17-22`](../../packages/peg-runtime/src/Peg/Runtime/Position.hs#L17-L22)）の `!Int` フィールド `posColumn` を未評価の `LetThunk`（`_t_2606`）として構築し、そのサンクが `_x0`（`ctxInput _lx_5663` の未評価サンク `_t_3433`）を保持していた。
 `posLine` だけを評価しても `_t_2606` は評価されないため、参照循環が `SyntaxError -> Pos -> thunk(posColumn) -> thunk(ctxInput ctx) -> ctx` の形へ移動したまま残る（`src_force` の +696 B/iter は評価済み `Pos` と付随サンクの確保分）。
 
-さらに、`mimoid` `9acdc6e` が `Pos` の `!Int` 注釈を落として `LetThunk` にする原因として、フロントエンドの二箇所のバグを確認した。
+さらに、`mimoid` が `Pos` の `!Int` 注釈を落として `LetThunk` にする原因として、フロントエンドの二箇所のバグを確認した（行番号は `9acdc6e` / `1a5382d` の順）。
 
-- `languages/haskell/src/infer.rs:3306-3307` の `FieldDecl` 検査は `fd.has_token("!") || fd.collect_text().trim_start().starts_with('!')` を使っており、レコードフィールド構文（`posLine :: !Int`）の `!` を検出できない。
-- `languages/haskell/src/lower.rs:1598-1602` の `build_con` は `name.split_once('.')` で `prog.ctors`（`infer.rs:2964` が `(c.module.clone(), c.name.clone())` をキーに登録）を引いており、`"Peg.Runtime.Position.Pos"` のようなドット入りモジュール名を `("Peg", "Runtime.Position.Pos")` と誤分割して全 `strict_fields` を取りこぼす。
+- `languages/haskell/src/infer.rs:3306-3307`（`1a5382d` では `3563-3564`）の `FieldDecl` 検査は `fd.has_token("!") || fd.collect_text().trim_start().starts_with('!')` を使っており、レコードフィールド構文（`posLine :: !Int`）の `!` を検出できない。
+- `languages/haskell/src/lower.rs:1598-1602`（`1a5382d` では `1930-1934`）の `build_con` は `name.split_once('.')` で `prog.ctors`（`infer.rs:2964`、`1a5382d` では `3206` が `(c.module.clone(), c.name.clone())` をキーに登録）を引いており、`"Peg.Runtime.Position.Pos"` のようなドット入りモジュール名を `("Peg", "Runtime.Position.Pos")` と誤分割して全 `strict_fields` を取りこぼす。
+
+なお、`1a5382d` での差分確認により、これら二箇所のロジックがいずれも未変更であることを確認した（`aarch64.rs` のサンク評価後クロージャ解放も `2360-2363` 行から `2398-2401` 行へ移動したのみで同等のままである）。
 
 最小再現 `Cycle5.hs`（`mimoid` `9acdc6e` でビルド、要素数 10,000 のリストを `ctx` に保持）で `posLine` のみ、`posColumn` のみ、および双方を評価したところ、`t_line` は `delta=704 B`（`ctxInput` 側が残留）、`t_col` は `delta=640,528 B`（`ctxLines` 側が残留しリストも評価済みで残留）、`t_both` は `delta=0 B` となり、機構を完全に再現した。
 
-続いて、`src_noctx`（`Internal.hs:626` と `Internal.hs:2089` の 2 箇所で `!inp = ctxInput ctx` と `!ls = ctxLines ctx` を束縛して `posIn inp ls ...` を渡す）を `mimoid` `9acdc6e` で再ビルドし、`Direct.hs` 有効構成と除外構成の双方で計測した結果は次のとおりである。
+続いて、`src_noctx`（`Internal.hs:626` と `Internal.hs:2089` の 2 箇所で `!inp = ctxInput ctx` と `!ls = ctxLines ctx` を束縛して `posIn inp ls ...` を渡す）を `mimoid` `1a5382d`（および履歴として `9acdc6e`）で再ビルドし、`Direct.hs` 有効構成と除外構成の双方で計測した結果は次のとおりである。
 
-| 構成と計測 | 呼び出し回数 | `ru_maxrss` (B) | `peak memory footprint` (B) | `final_heap_in_use` (B) |
-| --- | ---: | ---: | ---: | ---: |
-| `diag_noctx_direct parse` `20 KB` | 1 | 437,452,800 | 未採取 | 0 |
-| `diag_noctx_direct parse` `20 KB` | 2 | 440,713,216 | 未採取 | 0 |
-| `diag_noctx_direct parse` `20 KB` | 6 | 440,713,216 | 未採取 | 0 |
-| `diag_noctx_direct parse` `2 B` | 2 | 13,205,504 | 未採取 | 0 |
-| `diag_noctx_direct parse` `4 KB` | 2 | 471,252,992 | 未採取 | 0 |
-| `diag_noctx_direct direct` `20 KB` | 2 | 442,384,384 | 未採取 | 0 |
-| `bench_noctx_direct parse` `20 KB`（`time -l`） | 1 | 437,420,032 | 427,475,664 | 未採取 |
-| `bench_noctx_direct parse` `20 KB`（`time -l`） | 2 | 440,696,832 | 430,686,928 | 未採取 |
-| `bench_noctx_direct parse` `20 KB`（`time -l`） | 6 | 440,729,600 | 430,719,696 | 未採取 |
-| `bench_noctx_excl parse` `20 KB`（`time -l`） | 1 | 437,452,800 | 427,475,664 | 未採取 |
-| `bench_noctx_excl parse` `20 KB`（`time -l`） | 2 | 440,713,216 | 430,686,928 | 未採取 |
-| `bench_noctx_excl parse` `20 KB`（`time -l`） | 6 | 440,729,600 | 430,703,312 | 未採取 |
+| 構成と計測 | 呼び出し回数 | `9acdc6e` `ru_maxrss` (B) | `1a5382d` `ru_maxrss` (B) | `1a5382d` `peak memory footprint` (B) | `final_heap_in_use` (B) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `diag_noctx_direct parse` `20 KB` | 1 | 437,452,800 | 437,518,336 | 未採取 | 0 |
+| `diag_noctx_direct parse` `20 KB` | 2 | 440,713,216 | 440,778,752 | 未採取 | 0 |
+| `diag_noctx_direct parse` `20 KB` | 6 | 440,713,216 | 440,778,752 | 未採取 | 0 |
+| `diag_noctx_direct parse` `2 B` | 2 | 13,205,504 | 13,287,424 | 未採取 | 0 |
+| `diag_noctx_direct parse` `4 KB` | 2 | 471,252,992 | 471,236,608 | 未採取 | 0 |
+| `diag_noctx_direct direct` `20 KB` | 2 | 442,384,384 | 442,417,152 | 未採取 | 0 |
+| `bench_noctx_direct parse` `20 KB`（`time -l`） | 1 | 437,420,032 | 437,485,568 | 427,459,280 | 未採取 |
+| `bench_noctx_direct parse` `20 KB`（`time -l`） | 2 | 440,696,832 | 440,778,752 | 430,719,744 | 未採取 |
+| `bench_noctx_direct parse` `20 KB`（`time -l`） | 6 | 440,729,600 | 440,778,752 | 430,686,928 | 未採取 |
+| `bench_noctx_excl parse` `20 KB`（`time -l`） | 1 | 437,452,800 | 437,354,496 | 427,459,280 | 未採取 |
+| `bench_noctx_excl parse` `20 KB`（`time -l`） | 2 | 440,713,216 | 440,614,912 | 430,670,544 | 未採取 |
+| `bench_noctx_excl parse` `20 KB`（`time -l`） | 6 | 440,729,600 | 440,631,296 | 430,686,928 | 未採取 |
 
-`mimoid` `9acdc6e` 上の `src_noctx` では、`mimoid` [ADR 0131](https://github.com/tett23/mimoid/blob/main/docs/adr/0131-auto-force-ffi-return-and-reclaim-remaining-parser-heap.md) 反映前の版に残っていた 1 回あたり 11,896 B（および入力長を合わせた 32,376 B）の残留も完全に消滅し、`20 KB`、`4 KB`、`2 B` のすべてで毎回 `final_heap_in_use=0`（`20 KB` は `h_before=20480` から `h_after=0`）になった。
-`20 KB parse` の 6 回連続 `ru_maxrss` は `Direct.hs` 有効構成と除外構成の双方で 440,729,600 B（無変更 `9acdc6e` の 2,429,681,664 B / 2,429,534,208 B 比で -81.9%、単発比 +0.76% / +0.75%）へ縮小した。
-さらに `20 KB direct` の 2 回実行 `ru_maxrss` も 503,152,640 B から 442,384,384 B（-12.1%）へ低下した。
-パリティ確認では、`bench_noctx_direct` の `empty.txt`（`code=0`, 121 B）、`2 B`（`code=1`, 1,071 B）、`4 KB`（`code=0`, 651,137 B）、`20 KB`（`code=1`, 6,637,137 B）、および `Boundary/*` 全 8 ファイル（`code=0` 2 件、`code=1` 3 件、`code=2` 3 件を `Boundary.tsv` および CLI と照合）のすべてで完全一致した。
+`mimoid` `1a5382d` 上の `src_noctx` でも（`9acdc6e` と同様に）、`mimoid` [ADR 0131](https://github.com/tett23/mimoid/blob/main/docs/adr/0131-auto-force-ffi-return-and-reclaim-remaining-parser-heap.md) 反映前の版に残っていた 1 回あたり 11,896 B（および入力長を合わせた 32,376 B）の残留は完全に消滅し、`20 KB`、`4 KB`、`2 B` のすべてで毎回 `final_heap_in_use=0`（`20 KB` は `h_before=20480` から `h_after=0`、`20 KB direct` は `after_drop_tup heap_in_use=0`）になった。
+`20 KB parse` の 6 回連続 `ru_maxrss` は `1a5382d` の `Direct.hs` 有効構成で 440,778,752 B（無変更 `1a5382d` の 2,429,665,280 B 比 -81.9%、単発比 +0.8%）、除外構成で 440,631,296 B（無変更 `1a5382d` の 2,429,599,744 B 比 -81.9%、単発比 +0.7%）へ縮小した。
+さらに `20 KB direct` の 2 回実行 `ru_maxrss` も無変更 `1a5382d` の 503,119,872 B から 442,417,152 B（-12.1%）へ低下した（`src_noctx` 計測時のロードアベレージは開始時 12.51、終了時 6.72 であった）。
+なお、`9acdc6e` でのパリティ確認では、`bench_noctx_direct` の `empty.txt`（`code=0`, 121 B）、`2 B`（`code=1`, 1,071 B）、`4 KB`（`code=0`, 651,137 B）、`20 KB`（`code=1`, 6,637,137 B）、および `Boundary/*` 全 8 ファイル（`code=0` 2 件、`code=1` 3 件、`code=2` 3 件を `Boundary.tsv` および CLI と照合）のすべてで完全一致している。
 
-### 2. `mimoid` `9acdc6e` と GHC `-O2` の同一時刻比較
+### 2. `mimoid`（`1a5382d` と履歴 `9acdc6e`）および GHC `-O2` の同一時刻比較
 
-本比較の開始時は `2026-12-19T12:08:33Z`（ロードアベレージ `30.70 39.78 34.46`、上位プロセスに `WindowServer` 92.3%、`adr0064-08362b998846fe5a` 78.1%、`OBS` 43.2%、`rustc` 複数本、`VCam` 30.7%、`golem` 29.4%）、終了時は `2026-12-19T12:26:16Z`（ロードアベレージ `52.36 64.66 52.01`、上位プロセスに `WindowServer` 97.6%、`ghc-9.10.3` 5 本以上、`rustc` 複数本）であった。
+`1a5382d` 再計測時のロードアベレージは、除外計測開始 `2026-12-19T13:10:28Z` が `14.09 28.13 37.68`（終了 `13:13:17Z` が `9.65 20.21 32.66`）、`Direct.hs` 有効計測開始 `13:13:17Z` が `9.65 20.21 32.66`（終了 `13:19:00Z` が `15.41 17.79 27.47`）、GHC 9.10.3 `-O2` 計測開始 `13:19:00Z` が `15.41 17.79 27.47`（終了 `13:19:03Z` が `14.82 17.63 27.35`）、`sample` 採取終了 `13:19:17Z` が `12.90 17.07 26.98` であった。
+比較の履歴として、先に採取した `9acdc6e`（`2026-12-19T12:08:33Z` から `12:26:16Z`、ロードアベレージ `30.70` から `52.36`）の測定値も以下に示す。
 
-単発実行（`/usr/bin/time -l`、ウォームアップ無し）における負荷耐性の高い指標の比較は次のとおりである。
+`1a5382d` の単発実行（`/usr/bin/time -l`、ウォームアップ無し）における負荷耐性の高い指標の比較は次のとおりである。
+
+| 入力と経路 | エンジン | `instructions retired` | 対 GHC 比 | `cycles elapsed` | 対 GHC 比 | `ru_maxrss` (B) | 対 GHC 比 | `involuntary ctx sw` |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `4 KB` `cbor`（除外） | GHC `-O2` | 434,681,394 | 1.0x | 187,786,835 | 1.0x | 47,824,896 | 1.0x | 87 |
+| `4 KB` `cbor`（除外） | `mimoid` `1a5382d` | 18,257,692,963 | 42.0x | 5,304,718,567 | 28.2x | 470,843,392 | 9.8x | 1,509 |
+| `4 KB` `direct` | GHC `-O2` | 362,526,656 | 1.0x | 162,539,158 | 1.0x | 47,923,200 | 1.0x | 42 |
+| `4 KB` `direct` | `mimoid` `1a5382d` | 18,202,381,387 | 50.2x | 5,391,901,708 | 33.2x | 471,105,536 | 9.8x | 3,510 |
+| `20 KB` `cbor`（除外） | GHC `-O2` | 1,683,859,641 | 1.0x | 416,344,507 | 1.0x | 69,386,240 | 1.0x | 118 |
+| `20 KB` `cbor`（除外） | `mimoid` `1a5382d` | 72,499,094,496 | 43.1x | 17,176,324,822 | 41.3x | 734,658,560 | 10.6x | 5,112 |
+| `20 KB` `direct` | GHC `-O2` | 1,133,069,713 | 1.0x | 281,471,052 | 1.0x | 80,658,432 | 1.0x | 73 |
+| `20 KB` `direct` | `mimoid` `1a5382d` | 71,452,008,140 | 63.1x | 18,742,450,789 | 66.6x | 501,989,376 | 6.2x | 14,067 |
+
+`1a5382d` の `N=5`（ウォームアップ 1 回）壁時計時間の中央値と範囲、および 6 回連続 `ru_maxrss` は次のとおりである。
+
+| 入力と経路 | エンジン | 中央値 (ms) | min..max (ms) | `ru_maxrss` (B) |
+| --- | --- | ---: | --- | ---: |
+| `4 KB` `parse` | GHC `-O2` | 45.256 | 39.452..49.609 | 未個別採取 |
+| `4 KB` `cbor` | GHC `-O2` | 50.411 | 46.724..55.964 | 未個別採取 |
+| `4 KB` `direct` | GHC `-O2` | 46.573 | 45.018..50.932 | 未個別採取 |
+| `20 KB` `parse` | GHC `-O2` | 85.680 | 81.503..94.427 | 未個別採取 |
+| `20 KB` `cbor` | GHC `-O2` | 126.493 | 125.125..132.703 | 未個別採取 |
+| `20 KB` `direct` | GHC `-O2` | 93.580 | 89.833..97.977 | 未個別採取 |
+| `4 KB` `cbor`（除外） | `mimoid` `1a5382d` | 2,082.785 | 1,983.805..4,097.769 | 472,825,856 |
+| `20 KB` `cbor`（除外） | `mimoid` `1a5382d` | 7,098.515 | 6,443.066..9,163.347 | 738,885,632 |
+| `4 KB` `parse`（Direct バイナリ） | `mimoid` `1a5382d` | 1,854.480 | 1,755.258..2,247.328 | 471,269,376 |
+| `4 KB` `cbor`（Direct バイナリ） | `mimoid` `1a5382d` | 2,285.647 | 2,210.063..2,293.094 | 473,088,000 |
+| `4 KB` `direct` | `mimoid` `1a5382d` | 2,019.521 | 1,967.036..2,081.936 | 472,891,392 |
+| `20 KB` `parse`（Direct バイナリ） | `mimoid` `1a5382d` | 12,149.174 | 11,222.693..29,025.632 | 2,429,665,280 |
+| `20 KB` `cbor`（Direct バイナリ） | `mimoid` `1a5382d` | 8,982.869 | 7,218.566..10,156.701 | 739,082,240 |
+| `20 KB` `direct` | `mimoid` `1a5382d` | 7,170.435 | 6,723.085..12,534.237 | 503,136,256 |
+
+`1a5382d` の `bench_direct` における全実行で `raw_is_thunk=0` を確認した。
+また、`1a5382d` の `20 KB direct`（`sample_20k_direct.txt`、`__ulock_wait` 3,316 サンプルを除く）の上位ワーカースレッドシンボルは、`__mimoid_drop`（887）、`__mimoid_alloc_uninit`（440）、`_mimoid_force`（382）、`_mimoid_free_cell`（364）、`__mimoid_dup`（246）、`<deduplicated_symbol>`（150）、`_mimoid_dispatch`（123）、`_mimoid_apply1`（77）、`Peg__Runtime__Internal__chunkLookupRes_`（34）、`Peg__Runtime__Internal__evalBody_`（31）であり、履歴 `9acdc6e` と同じボトルネック構成であった。
+`GHC -O2` との同一時間帯比較では、`direct` の壁時計時間中央値比が `4 KB` で 43.4 倍（2,019.521 ms 対 46.573 ms）、`20 KB` で 76.6 倍（7,170.435 ms 対 93.580 ms）であった（`20 KB rss_direct 6x` の各回は 5,733.788 ms から 7,115.495 ms、単発 `GHC -O2` `direct` は 82.483 ms）。
+
+履歴として、`9acdc6e` 時の単発実行（`/usr/bin/time -l`、ウォームアップ無し）は次のとおりであった。
 
 | 入力と経路 | エンジン | `instructions retired` | 対 GHC 比 | `cycles elapsed` | 対 GHC 比 | `ru_maxrss` (B) | 対 GHC 比 | `involuntary ctx sw` |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -187,22 +225,26 @@ flowchart TD
 
 ### 3. `emet` 全 1,256 フィクスチャおよび `peg-hs` 既定文法のパリティ試験
 
-最初に 20 ファイルでスループットを計測したところ、4 並列で 1.445 秒（20 件すべて一致）であったため、`peghs_parse_cbor_direct` と `peghs_parse_cbor_cst` の双方で全 1,256 ファイルを検証した。
+`9acdc6e` と `1a5382d` の双方で実施した全件パリティ試験の結果は次のとおりである（4 並列、タイムアウト 180 秒、SHA-256 照合）。
 
-| 対象と経路 | 対象総数 | 実行数 | 一致 | 不一致 | タイムアウト / スキップ | 所要時間 |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `emet` 全件 `peghs_parse_cbor_direct` | 1,256 | 1,256 | 1,256 | 0 | 0 / 0 | 171.343 s |
-| `emet` 全件 `peghs_parse_cbor_cst` | 1,256 | 1,256 | 1,256 | 0 | 0 / 0 | 180.001 s |
+| 対象と経路 | `mimoid` 版 | 対象総数 | 実行数 | 一致 | 不一致 | タイムアウト / スキップ | 所要時間 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `emet` 全件 `peghs_parse_cbor_direct` | `9acdc6e`（履歴） | 1,256 | 1,256 | 1,256 | 0 | 0 / 0 | 171.343 s |
+| `emet` 全件 `peghs_parse_cbor_cst` | `9acdc6e`（履歴） | 1,256 | 1,256 | 1,256 | 0 | 0 / 0 | 180.001 s |
+| `emet` 全件 `peghs_parse_cbor_direct` | `1a5382d` | 1,256 | 1,256 | 1,256 | 0 | 0 / 0 | 121.622 s |
+| `emet` 代表 3 入力（除外 / Direct） | `1a5382d` | 3 x 2 | 6 | 6 | 0 | 0 / 0 | 該当なし |
 
 `emet` 全 1,256 件の終了コード内訳は、`code=0` が 1,180 件、`code=1` が 76 件、`code=2` が 0 件であった。
 出力 CBOR バイト列の合計は 27,207,240 B（25.95 MiB）、最小は 755 B（`0fcc0755840ecbd5.emet`）、最大は 6,637,137 B（`92b581dc8bb18a45.emet`）であった。
 
-続いて、`peg-hs` 内の既定 `%syntax` 14 文法（`packages/peg-codegen/test/fixtures/*.hpeg` および `packages/peg-clib/test/grammars/*.hpeg`）について、`Direct.hs` 除外構成（`scripts/test-entry-parity.sh --mimoid`）と `Direct.hs` 有効構成（`test_direct_grammars.sh`）を検証した結果は次のとおりである。
+続いて、`peg-hs` 内の既定 `%syntax` 14 文法（`packages/peg-codegen/test/fixtures/*.hpeg` および `packages/peg-clib/test/grammars/*.hpeg`）について、`Direct.hs` 除外構成（`scripts/test-entry-parity.sh --mimoid`）と `Direct.hs` 有効構成（`test_direct_grammars.sh`）を `9acdc6e` と `1a5382d` の双方で検証した結果は次のとおりである。
 
-| 構成 | 対象文法数 | 検証文法数 | スキップ文法数 | 総パース数 | 一致 / 失敗 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `Direct.hs` 除外（`peghs_parse_cbor_cst`） | 14 | 7 | 7 | 70 | 70 / 0 |
-| `Direct.hs` 有効（`peghs_parse_cbor_direct`） | 14 | 7 | 7 | 70 | 70 / 0 |
+| 構成 | `mimoid` 版 | 対象文法数 | 検証文法数 | スキップ文法数 | 総パース数 | 一致 / 失敗 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `Direct.hs` 除外（`peghs_parse_cbor_cst`） | `9acdc6e`（履歴） | 14 | 7 | 7 | 70 | 70 / 0 |
+| `Direct.hs` 有効（`peghs_parse_cbor_direct`） | `9acdc6e`（履歴） | 14 | 7 | 7 | 70 | 70 / 0 |
+| `Direct.hs` 除外（`peghs_parse_cbor_cst`） | `1a5382d` | 14 | 7 | 7 | 70 | 70 / 0 |
+| `Direct.hs` 有効（`peghs_parse_cbor_direct`） | `1a5382d` | 14 | 7 | 7 | 70 | 70 / 0 |
 
 検証に通過したラベル付き 7 文法は、`DiscardSyntax`、`ExpectSyntax`、`Recover`、`RecoverInsert`、`RecoverLeft`、`RecoverVoidSyntax`、`UnitRepeatsSyntax`（各 10 パース、合計 70 パース）である。
 スキップされた 7 文法は、`RunsSyntax`、`Syntax`、`TemplatesSyntax`、`UnicodeSyntax`、`UnitActionsSyntax`、`UnitsSyntax`、`UntypedSyntax` であり、いずれもラベルを持たないため `peg-hs gen` が `parseSyntaxRecover` を生成しない（`build-mimoid-parser.sh` が `RunsSyntax` を拒否することも確認済み）。
@@ -211,9 +253,9 @@ flowchart TD
 
 検証で生成したスクリプト、バイナリ、および生ログは `/tmp/peg-hs-investigate-2026-12-19/` に保存した。
 
-- 検証 1 のプローブと出力: `diag_parse_rss.c`、`diag_parse_rss`、`verify_fix/`、`src_force.mcore`、`noctx_9acdc6e/`、`noctx_9acdc6e_verify.log`。
-- 検証 2 のバイナリと生ログ: `ghc_bench/Main.hs`、`ghc_bench/ghc_bench`、`task2_same_time.log`。
-- 検証 3 のスクリプトと結果ログ: `parity_bulk.py`、`parity_probe20.json`、`parity_all_1256.json`、`parity_cbor_and_codes.py`、`parity_cbor_1256.json`、`other_grammars_nodirect.log`、`test_direct_grammars.sh`、`other_grammars_direct.log`。
+- 検証 1 のプローブと出力: `diag_parse_rss.c`、`diag_parse_rss`、`verify_fix/`、`src_force.mcore`、`noctx_9acdc6e/`、`noctx_9acdc6e_verify.log`（`1a5382d` 分は `/tmp/mimoid-rebench-1a5382d/noctx_1a5382d_verify.log`）。
+- 検証 2 のバイナリと生ログ: `ghc_bench/Main.hs`、`ghc_bench/ghc_bench`、`task2_same_time.log`（`1a5382d` 分は `/tmp/mimoid-rebench-1a5382d/bench_results_nodirect.txt`、`bench_results_direct.txt`、`bench_results_ghc.txt`、`sample_20k_direct.txt`）。
+- 検証 3 のスクリプトと結果ログ: `parity_bulk.py`、`parity_probe20.json`、`parity_all_1256.json`、`parity_cbor_and_codes.py`、`parity_cbor_1256.json`、`other_grammars_nodirect.log`、`test_direct_grammars.sh`、`other_grammars_direct.log`（`1a5382d` 分は `/tmp/mimoid-rebench-1a5382d/parity/`）。
 
 再現コマンドは次のとおりである。
 
@@ -246,14 +288,16 @@ sh /tmp/peg-hs-investigate-2026-12-19/test_direct_grammars.sh
 
 本調査には以下の限界が残る。
 
-- 検証 2 の時間帯はロードアベレージが 30.70 から 52.36 まで上昇しており、他プロセスの `ghc-9.10.3` と `rustc` による CPU 競合が壁時計時間を大きく悪化させた。低負荷環境での壁時計時間比較は未取得である。
-- `peg-hs` 本体（[`Internal.hs:626`](../../packages/peg-runtime/src/Peg/Runtime/Internal.hs#L626)、[`2089`](../../packages/peg-runtime/src/Peg/Runtime/Internal.hs#L2089)）への修正適用、および `mimoid` 側（`languages/haskell/src/infer.rs:3306-3307`、`languages/haskell/src/lower.rs:1598-1602`）への `strict_fields` 修正適用は本調査の対象外とした。
+- 検証 2 の時間帯は、`9acdc6e` 時でロードアベレージが 30.70 から 52.36、`1a5382d` 時でも 9.65 から 15.41 であり、`1a5382d` の `20 KB parse`（11,222.693 ms から 29,025.632 ms）のように CPU 競合による揺れが一部に残った。低負荷環境での壁時計時間再比較は未取得である。
+- `peg-hs` 本体（[`Internal.hs:626`](../../packages/peg-runtime/src/Peg/Runtime/Internal.hs#L626)、[`2089`](../../packages/peg-runtime/src/Peg/Runtime/Internal.hs#L2089)）への修正適用、および `mimoid` 側（`9acdc6e` の `infer.rs:3306-3307` と `lower.rs:1598-1602`、`1a5382d` の `infer.rs:3563-3564` と `lower.rs:1930-1934`）への `strict_fields` 修正適用は本調査の対象外とした。
 - `scripts/test-entry-parity.sh --mimoid` の既定対象外にある `%syntax` 文法（`packages/peg-grammar/grammar/PegSyntax.hpeg`、`conformance/bench/JsonRecover.hpeg`、`conformance/bench/Memo.hpeg`、`conformance/commonmark/Inline.hpeg`、`conformance/lua/Lua.hpeg`、`conformance/toml/Toml.hpeg` など）は未検証である。
+- `1a5382d` では `peghs_parse_cbor_cst`（`Direct.hs` 除外）の全 1,256 件一括再実行は行わず、代表 3 入力（`empty.txt`、`4 KB`、`20 KB`）と既定 7 文法で確認した（`peghs_parse_cbor_direct` は全 1,256 件を再実行した）。
 
 ## 参考文献
 
 - [P1] `peg-hs` `main` `4ced2f0`: [`packages/peg-runtime/src/Peg/Runtime/Internal.hs`](../../packages/peg-runtime/src/Peg/Runtime/Internal.hs)（224-240, 380-399, 533-547, 621-639, 2089-2090 行）、[`packages/peg-runtime/src/Peg/Runtime/Position.hs`](../../packages/peg-runtime/src/Peg/Runtime/Position.hs)（17-22, 54-58 行）、[`packages/peg-runtime/src/Peg/Runtime/Cbor/Direct.hs`](../../packages/peg-runtime/src/Peg/Runtime/Cbor/Direct.hs)（466-475 行）、[`packages/peg-runtime/src/Peg/Runtime/Json.hs`](../../packages/peg-runtime/src/Peg/Runtime/Json.hs)（173-181 行）、2026-12-19 参照。
-- [P2] `mimoid` `9acdc6e`: `crates/mimoid-native/src/aarch64.rs`（2360-2363 行）、`languages/haskell/src/infer.rs`（2964, 3306-3307 行）、`languages/haskell/src/lower.rs`（1598-1615 行）、[ADR 0131](https://github.com/tett23/mimoid/blob/main/docs/adr/0131-auto-force-ffi-return-and-reclaim-remaining-parser-heap.md)、[ADR 0132](https://github.com/tett23/mimoid/blob/main/docs/adr/0132-support-ghc-io-and-cbor-direct-for-parser-speedup.md)、2026-12-19 参照。
+- [P2] `mimoid` `9acdc6e`（履歴）および `1a5382d`: `crates/mimoid-native/src/aarch64.rs`（2360-2363 行 / 2398-2401 行）、`languages/haskell/src/infer.rs`（2964, 3306-3307 行 / 3206, 3563-3564 行）、`languages/haskell/src/lower.rs`（1598-1615 行 / 1930-1945 行）、[ADR 0131](https://github.com/tett23/mimoid/blob/main/docs/adr/0131-auto-force-ffi-return-and-reclaim-remaining-parser-heap.md)、[ADR 0132](https://github.com/tett23/mimoid/blob/main/docs/adr/0132-support-ghc-io-and-cbor-direct-for-parser-speedup.md)、[ADR 0136](https://github.com/tett23/mimoid/blob/main/docs/adr/0136-haskell-pattern-guards-pattern-synonyms-and-view-patterns.md)、[ADR 0137](https://github.com/tett23/mimoid/blob/main/docs/adr/0137-system-directory-and-io-error-for-peg-grammar.md)、[ADR 0139](https://github.com/tett23/mimoid/blob/main/docs/adr/0139-peg-hs-pure-stdlib-symbols.md)、[ADR 0140](https://github.com/tett23/mimoid/blob/main/docs/adr/0140-standalone-native-host-dispatch-bs-io-and-lib-api.md)、2026-12-19 参照。
 - [P3] 既存再計測記録: [2026-12-19-mimoid-0131-0132-rebench.md](../benchmarks/2026-12-19-mimoid-0131-0132-rebench.md)、2026-12-19 参照。
 - [P4] 既存ボトルネック調査: [2026-12-18-mimoid-parser-bottleneck.md](2026-12-18-mimoid-parser-bottleneck.md) および [ADR 0152](../adr/0152-encode-pure-cbor-directly-from-green-tree.md)、2026-12-19 参照。
-- [P5] 本調査の生ログと検証スクリプト: `/tmp/peg-hs-investigate-2026-12-19/noctx_9acdc6e_verify.log`、`/tmp/peg-hs-investigate-2026-12-19/src_force.mcore`、`/tmp/peg-hs-investigate-2026-12-19/task2_same_time.log`、`/tmp/peg-hs-investigate-2026-12-19/parity_all_1256.json`、`/tmp/peg-hs-investigate-2026-12-19/parity_cbor_1256.json`、`/tmp/peg-hs-investigate-2026-12-19/other_grammars_nodirect.log`、`/tmp/peg-hs-investigate-2026-12-19/other_grammars_direct.log`、2026-12-19 採取。
+- [P5] `9acdc6e` 調査の生ログと検証スクリプト: `/tmp/peg-hs-investigate-2026-12-19/noctx_9acdc6e_verify.log`、`/tmp/peg-hs-investigate-2026-12-19/src_force.mcore`、`/tmp/peg-hs-investigate-2026-12-19/task2_same_time.log`、`/tmp/peg-hs-investigate-2026-12-19/parity_all_1256.json`、`/tmp/peg-hs-investigate-2026-12-19/parity_cbor_1256.json`、`/tmp/peg-hs-investigate-2026-12-19/other_grammars_nodirect.log`、`/tmp/peg-hs-investigate-2026-12-19/other_grammars_direct.log`、2026-12-19 採取。
+- [P6] `1a5382d` 再計測の生ログと検証スクリプト: `/tmp/mimoid-rebench-1a5382d/bench_results_nodirect.txt`、`/tmp/mimoid-rebench-1a5382d/bench_results_direct.txt`、`/tmp/mimoid-rebench-1a5382d/bench_results_ghc.txt`、`/tmp/mimoid-rebench-1a5382d/sample_20k_direct.txt`、`/tmp/mimoid-rebench-1a5382d/noctx_1a5382d_verify.log`、`/tmp/mimoid-rebench-1a5382d/parity/recover_nodirect.txt`、`/tmp/mimoid-rebench-1a5382d/parity/parity_emet_3.txt`、`/tmp/mimoid-rebench-1a5382d/parity/parity_direct_1256.json`、`/tmp/mimoid-rebench-1a5382d/parity/other_grammars_nodirect.log`、`/tmp/mimoid-rebench-1a5382d/parity/other_grammars_direct.log`、2026-12-19 採取。
