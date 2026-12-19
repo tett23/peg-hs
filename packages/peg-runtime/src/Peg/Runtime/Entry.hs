@@ -16,7 +16,8 @@ module Peg.Runtime.Entry
 
 import Data.ByteString (ByteString)
 import Data.Text (Text)
-import Peg.Runtime.Cbor (renderInvalidUtf8ErrorCbor, renderParseResultCborPure)
+import Peg.Runtime.Cbor (renderInvalidUtf8ErrorCbor)
+import Peg.Runtime.Cbor.Direct (renderParseResultCbor)
 import Peg.Runtime.Input (Utf8Error (..), decodeInput)
 import Peg.Runtime.Internal (SyntaxError)
 import Peg.Runtime.Syntax (SyntaxKind, SyntaxNode)
@@ -44,4 +45,4 @@ parseCborCst parser name bytes = case decodeInput bytes of
   Left (Utf8Error p) -> (2, renderInvalidUtf8ErrorCbor p)
   Right text ->
     let (tree, errs) = parser text
-     in (if null errs then 0 else 1, renderParseResultCborPure name tree errs Nothing)
+     in (if null errs then 0 else 1, renderParseResultCbor name tree errs Nothing)

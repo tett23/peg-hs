@@ -1,6 +1,6 @@
 # ADR 0155: mimoid の固定リビジョンを 1a5382d に更新する
 
-Status: proposed
+Status: accepted
 
 ## 文脈
 

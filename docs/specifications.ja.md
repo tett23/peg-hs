@@ -566,7 +566,6 @@ Linux では、TOML と CommonMark の適合性テストの正しい入力の全
 
 生成したパーサーは、musl や `wasm32` などに出力するコンパイラのバックエンド [mimoid](https://github.com/tett23/mimoid) でコンパイルできる。プログラムは、GHC の実行時システムなしで文法のパーサーを使える（[ADR 0136](adr/0136-compile-generated-parsers-with-mimoid.md)）。
 この経路は、`%syntax` とラベルを持つ文法、つまり `peg-hs gen` が `parseSyntaxRecover` を定義する文法に限る（[ADR 0137](adr/0137-name-kinds-and-limit-the-mimoid-entry-to-grammars-with-labels.md)）。
-今の mimoid は peg-runtime も生成したモジュールもコンパイルできないので、この経路ではまだパーサーができない。
 
 このパーサーの入口は `Peg.Runtime.Entry` の `parseCborCst` で、文法によらない。
 
@@ -580,15 +579,19 @@ parseCborCst
 
 `parseCborCst` は、同じ入力に対する [libpeghs](#文法のインタプリタの-c-のライブラリ) の `PEGHS_CBOR_CST` の符号とバイト列を返す。構文エラーが無ければ 0、あれば 1、UTF-8 でない入力には 2 とエラーの値を返す。
 先頭のバイト順マークは読み飛ばす。
+正常な UTF-8 入力では `Peg.Runtime.Cbor.Direct.renderParseResultCbor`（`ast` 引数は `Nothing`）で CST と構文エラーを符号化し、不正な UTF-8 入力ではパースを行わずに `Peg.Runtime.Cbor.renderInvalidUtf8ErrorCbor` でエラーを符号化する（[ADR 0153](adr/0153-switch-entry-to-direct-cbor-and-bump-mimoid.md)）。
+`Peg.Runtime.Cbor` は引き続き純粋モジュールのまま残り、`Foreign.*` などの禁止モジュールを `import` せずに `renderCbor`、`renderParseResultCborPure`、および `renderInvalidUtf8ErrorCbor` を公開する（[ADR 0147](adr/0147-separate-pure-cbor-builder-for-mimoid-entry.md)、[ADR 0152](adr/0152-encode-pure-cbor-directly-from-green-tree.md)）。
 `scripts/gen-entry-binding.sh GENERATED.hs` は、生成したモジュールの束縛のモジュール `PegHsEntry` を書く。その `peghs_parse_cbor_cst :: ByteString -> (Int, ByteString)` は、生成したモジュールの二つの関数を `parseCborCst` に渡す。
 
-`scripts/build-mimoid-parser.sh GRAMMAR.hpeg OUT.mcor` は、文法のモジュール（`parseSyntaxRecover` と `nameOfSyntaxKind` だけを持つ）と束縛のモジュールを作り、peg-runtime のモジュールとともに `mimoid-hs --emit mcor` で一つの MCOR にする。MCOR は、ターゲットによらない mimoid の中間表現である。
-使う `mimoid-hs` は `MIMOID_HS` で指定し、スクリプトが受け付ける一つの版の mimoid のものでなければならない。その版のコミットは `scripts/build-mimoid-parser.sh --mimoid-rev` が出す。
+`scripts/build-mimoid-parser.sh GRAMMAR.hpeg OUT.mcor` は、文法のモジュール（`parseSyntaxRecover` と `nameOfSyntaxKind` だけを持つ）と束縛のモジュールを作り、`Peg/Runtime/Cbor/Direct.hs` を含む `packages/peg-runtime/src` 配下の全 `.hs` モジュールとともに `mimoid-hs --emit mcor` で一つの MCOR にする（[ADR 0153](adr/0153-switch-entry-to-direct-cbor-and-bump-mimoid.md)）。
+MCOR は、ターゲットによらない mimoid の中間表現である。
+使う `mimoid-hs` は `MIMOID_HS` で指定し、スクリプトが受け付ける一つの版の mimoid のものでなければならない。
+その版のコミットは `scripts/build-mimoid-parser.sh --mimoid-rev` が出し、現在は `1a5382d5de3ea2524eae9316a2e36bf46745b841` である（[ADR 0155](adr/0155-bump-mimoid-pin-to-1a5382d.md)）。
 同じ文法と同じ版からは、同じバイト列ができる。
-mimoid がパーサーをコンパイルできるようになるまで、スクリプトは `mimoid-hs` の出力を示して失敗する。
 
 CI は、`packages/peg-codegen/test/fixtures/` と `packages/peg-clib/test/grammars/` の文法のうち `%syntax` とラベルを持つものそれぞれで `parseCborCst` を GHC でコンパイルする。`packages/peg-clib/test/inputs/` の入力で、符号とバイト列が `peg-hs parse --interpret --ignore-predicates --no-ast --format cbor` と同じであり、UTF-8 でない入力では libpeghs と同じであることを確かめる（`scripts/test-entry-parity.sh`）。
-`mimoid-parser` のジョブは、受け付ける版の `mimoid-hs` を作り、これらの文法と Emet の文法の MCOR を作る。2 回作ったものが同じバイト列であることを確かめ（`scripts/test-mimoid-reproducible.sh`）、mimoid でコンパイルしたパーサーを同じ方法で libpeghs と比べる（`scripts/test-entry-parity.sh --mimoid`）。
+`mimoid-parser` のジョブは、受け付ける版の `mimoid-hs` を作り、これらの文法と Emet の文法の MCOR を作る。
+2 回作ったものが同じバイト列であることを確かめ（`scripts/test-mimoid-reproducible.sh`）、`Peg/Runtime/Cbor/Direct.hs` を含めて mimoid でコンパイルしたパーサーを同じ方法で libpeghs と比べる（`scripts/test-entry-parity.sh --mimoid`）。
 このジョブは結果を報告するだけで、プルリクエストを止めない。
 
 ### 文法ファイルの道具

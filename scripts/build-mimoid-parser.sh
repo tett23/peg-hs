@@ -20,7 +20,7 @@
 # fails at mimoid-hs, with the output of mimoid-hs.
 set -eu
 
-mimoid_rev=6d3f431a37ad653933f78350bdb0db87dba81104
+mimoid_rev=1a5382d5de3ea2524eae9316a2e36bf46745b841
 
 if [ $# -eq 1 ] && [ "$1" = --mimoid-rev ]; then
   echo "$mimoid_rev"
@@ -49,7 +49,7 @@ if ! "$peg_hs" gen --export parseSyntaxRecover --export nameOfSyntaxKind "$gramm
   exit 1
 fi
 "$root/scripts/gen-entry-binding.sh" "$work/src/Gen.hs" > "$work/src/PegHsEntry.hs"
-(cd "$root/packages/peg-runtime/src" && find . -name '*.hs' ! -path './Peg/Runtime/Cbor/Direct.hs' | LC_ALL=C sort) > "$work/runtime.txt"
+(cd "$root/packages/peg-runtime/src" && find . -name '*.hs' | LC_ALL=C sort) > "$work/runtime.txt"
 while read -r m; do
   mkdir -p "$work/src/$(dirname "$m")"
   cp "$root/packages/peg-runtime/src/$m" "$work/src/$m"
