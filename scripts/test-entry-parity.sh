@@ -235,10 +235,9 @@ compile() {
     rm -rf "$dir/src"
     mkdir -p "$dir/src"
     cp -R "$root/packages/peg-runtime/src/." "$dir/src/"
-    rm -f "$dir/src/Peg/Runtime/Cbor/Direct.hs"
     cp "$dir/Gen.hs" "$dir/PegHsEntry.hs" "$dir/src/"
     # shellcheck disable=SC2046
-    (cd "$dir/src" && "$MIMOID_HS" Gen.hs PegHsEntry.hs $(find Peg -name '*.hs' ! -path 'Peg/Runtime/Cbor/Direct.hs' | LC_ALL=C sort) --export peghs_parse_cbor_cst -o "$dir/libparser.a" --emit staticlib) && \
+    (cd "$dir/src" && "$MIMOID_HS" Gen.hs PegHsEntry.hs $(find Peg -name '*.hs' | LC_ALL=C sort) --export peghs_parse_cbor_cst -o "$dir/libparser.a" --emit staticlib) && \
       "${CC:-cc}" -O2 "$work/driver.c" "$dir/libparser.a" -lm -lpthread -o "$dir/entry"
   else
     # The objects of peg-runtime are shared; the generated modules have

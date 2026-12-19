@@ -11,7 +11,7 @@
 
 ## 扱う事項
 
-- **mimoid によるパーサのコンパイル**（未実装）：[ADR 0136](adr/0136-compile-generated-parsers-with-mimoid.md) が定めた `mimoid` による生成パーサのコンパイル経路であり、受けいれ条件 A2 および A3 が `mimoid` 側の機能追加待ちである。
+- **mimoid によるパーサのコンパイルの CI 必須化**：[ADR 0136](adr/0136-compile-generated-parsers-with-mimoid.md)、[ADR 0153](adr/0153-switch-entry-to-direct-cbor-and-bump-mimoid.md)、および [ADR 0155](adr/0155-bump-mimoid-pin-to-1a5382d.md) により、`mimoid` `1a5382d5de3ea2524eae9316a2e36bf46745b841` で `Peg/Runtime/Cbor/Direct.hs` を含むコンパイル経路が動作する。CI の `mimoid-parser` ジョブの `continue-on-error: true` を外す判断は、`main` での安定を確認した後に別 ADR で行う。
 - **Stop-the-World GC を起こさない実行系へのコード生成**：通常の GHC ランタイムシステムでは Gen 0 などの Stop-the-World（STW）を完全に無くせないため（[調査記録](research/2026-12-16-zero-stw-parsing.md)）、[ADR 0136](adr/0136-compile-generated-parsers-with-mimoid.md) に基づく `mimoid` へのコンパイル拡張または `peg-codegen` からの C もしくは Rust アリーナコード生成により、STW GC なしでパースと CBOR 出力を実行できるようにする。着手時に個別の ADR を作成する。
 
 ## 課題にしなかった事項
