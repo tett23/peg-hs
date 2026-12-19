@@ -743,6 +743,46 @@ entryTests =
               bytes = TE.encodeUtf8 (T.pack validTxt)
            in parseCborCst (\_ -> (root, errs)) kindName bytes
                 === (expectedCode, renderParseResultCbor kindName root errs Nothing)
+    , testCase "ADR 0153 I1: Entry.parseCborCst uses Cbor.Direct and matches renderParseResultCborPure" $ do
+        let kindName (Syntax.SyntaxKind 0) = "text"
+            kindName (Syntax.SyntaxKind 1) = "error"
+            kindName (Syntax.SyntaxKind 2) = "Root"
+            kindName (Syntax.SyntaxKind 3) = "Word"
+            kindName (Syntax.SyntaxKind k) = "K" <> T.pack (show k)
+            rootKind = Syntax.SyntaxKind 2
+            wordKind = Syntax.SyntaxKind 3
+            highKind = Syntax.SyntaxKind 300
+            checkCase :: Int -> (forall s. P (NoStore s) s ((), [Syntax.Child])) -> Syntax.SyntaxKind -> T.Text -> IO ()
+            checkCase expectedCode g k input = do
+              let (root, errs, _) = runSyntaxRecover defaultConfig (pure NoStore) g k input
+                  actual = parseCborCst (\t -> let (r, es, _) = runSyntaxRecover defaultConfig (pure NoStore) g k t in (r, es)) kindName (TE.encodeUtf8 input)
+                  directBytes = renderParseResultCbor kindName root errs Nothing
+                  pureBytes = renderParseResultCborPure kindName root errs Nothing
+              actual @?= (expectedCode, directBytes)
+              actual @?= (expectedCode, pureBytes)
+
+        -- Empty input
+        checkCase 0 (plain (pure ())) rootKind ""
+
+        -- Multibyte UTF-8 and newlines
+        let mbGrammar = node rootKind $ do
+              lit "(" "'('"
+              (_, w) <- label "word" (node wordKind (plain (lit "あ\n\x1F600" "'あ\\n😀'")))
+              (_, c) <- labeledS "close" (Just (plain (pure ()))) (plain (lit ")" "')'"))
+              pure ((), w <> c)
+        checkCase 0 mbGrammar rootKind "(あ\n\x1F600)"
+
+        -- Error recovery with zero-width recovery node
+        let recGrammar = node rootKind $ do
+              (_, c1) <- plain (lit "a" "'a'")
+              (_, c2) <- label "missing" (node wordKind (plain (lit "Z" "'Z'")))
+              pure ((), c1 <> c2)
+            (_, recErrs, _) = runSyntaxRecover defaultConfig (pure NoStore) recGrammar rootKind "a\n"
+        assertBool "expected non-empty errors for recovery case" (not (null recErrs))
+        checkCase 1 recGrammar rootKind "a\n"
+
+        -- SyntaxKind >= 256 fallback path in kindCache
+        checkCase 0 (node highKind (plain (lit "x" "'x'"))) highKind "x"
     ]
   where
     ascii = map (fromIntegral . ord)

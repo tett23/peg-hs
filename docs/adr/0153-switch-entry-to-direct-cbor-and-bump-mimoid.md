@@ -1,6 +1,6 @@
 # ADR 0153: Peg.Runtime.Entry を直接 CBOR 符号化へ切り替え mimoid を 9acdc6e に更新する
 
-Status: proposed
+Status: accepted
 
 ## 文脈
 
