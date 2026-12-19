@@ -41,7 +41,9 @@ common warnings
 
 library
   import:           warnings
-  exposed-modules:  Peg.Codegen
+  exposed-modules:
+    Peg.Codegen
+    Peg.Codegen.Rust
   build-depends:
     , base         >=4.20 && <4.23
     , containers   >=0.6  && <0.8
@@ -68,6 +70,7 @@ test-suite peg-codegen-test
     Differential
     JsonFixtures
     Repetitions
+    Rust
     Fixture.Arith
     Fixture.Calc
     Fixture.Differential

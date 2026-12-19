@@ -463,6 +463,73 @@ main = do
               (code, out, _) <- pegHs ["--version"]
               code @?= ExitSuccess
               assertBool out ("peg-hs 0.1" `isInfixOf` out)
+          , testCase "ADR 0154: gen --ignore-predicates without --target rust exits 2" $ do
+              (code, _, err) <- pegHs ["gen", "--ignore-predicates", "x.hpeg"]
+              code @?= ExitFailure 2
+              assertBool err ("--ignore-predicates needs --target rust" `isInfixOf` err)
+          , testCase "ADR 0154: gen --target unknown exits 2" $ do
+              (code, _, err) <- pegHs ["gen", "--target", "cobol", "x.hpeg"]
+              code @?= ExitFailure 2
+              assertBool err ("unknown --target" `isInfixOf` err)
+          , testCase "ADR 0154: gen --target rust writes .rs matching peg-hs parse CBOR" $ do
+              dir <- testDir
+              let gfile = dir </> "adr0154_cli.hpeg"
+                  rsfile = dir </> "adr0154_cli.rs"
+                  infile = dir </> "adr0154_cli.txt"
+              writeFile gfile "%module M\n%syntax\n%recover item Skip\nDoc <- Item*\nItem <- ('a' [0-9]+) ^item ';'\nSkip <- (!';' .)* ';'\n"
+              writeFile infile "a1;bad;a2;"
+              doesFileExist rsfile >>= \e -> when e (removeFile rsfile)
+              (gcode, _, gerr) <- pegHs ["gen", "--target", "rust", gfile]
+              assertEqual gerr ExitSuccess gcode
+              doesFileExist rsfile >>= assertBool "default .rs output written"
+              findExecutable "rustc" >>= \case
+                Nothing -> pure ()
+                Just rustc -> do
+                  let driver = dir </> "adr0154_cli_driver.rs"
+                      bin = dir </> "adr0154_cli_driver"
+                  writeFile driver $
+                    unlines
+                      [ "mod parser;"
+                      , "use std::io::{Read, Write};"
+                      , "fn main() {"
+                      , "    let mut input = Vec::new();"
+                      , "    std::io::stdin().read_to_end(&mut input).unwrap();"
+                      , "    let mut arena = parser::ParserArena::new();"
+                      , "    let out = arena.parse_cbor_cst(&input);"
+                      , "    std::io::stdout().write_all(out.cbor).unwrap();"
+                      , "    std::process::exit(out.code as i32);"
+                      , "}"
+                      ]
+                  rsCode <- readFile rsfile
+                  writeFile (dir </> "parser.rs") rsCode
+                  (cc, cout, cerr) <- readProcessWithExitCode rustc ["--edition", "2021", "--deny", "warnings", driver, "-o", bin] ""
+                  assertEqual ("rustc failed:\n" <> cout <> cerr) ExitSuccess cc
+                  inputBytes <- BS.readFile infile
+                  (pCode, pOut, pErr) <-
+                    withCreateProcess (proc "peg-hs" ["parse", "--interpret", "--ignore-predicates", "--no-ast", "--format", "cbor", gfile, infile]) {std_out = CreatePipe, std_err = CreatePipe} $ \_ mOut mErr ph -> do
+                      out <- maybe (pure BS.empty) BS.hGetContents mOut
+                      err <- maybe (pure BS.empty) BS.hGetContents mErr
+                      ec <- waitForProcess ph
+                      pure (ec, out, err)
+                  (rCode, rOut, rErr) <-
+                    withCreateProcess (proc bin []) {std_in = CreatePipe, std_out = CreatePipe, std_err = CreatePipe} $ \mIn mOut mErr ph -> do
+                      maybe (pure ()) (\h -> BS.hPut h inputBytes >> hClose h) mIn
+                      out <- maybe (pure BS.empty) BS.hGetContents mOut
+                      err <- maybe (pure BS.empty) BS.hGetContents mErr
+                      ec <- waitForProcess ph
+                      pure (ec, out, err)
+                  assertEqual ("peg-hs stderr: " <> BC.unpack pErr) pCode rCode
+                  assertEqual ("rust stderr: " <> BC.unpack rErr) pOut rOut
+          , testCase "ADR 0154: gen --target rust rejects predicates without --ignore-predicates" $ do
+              dir <- testDir
+              let gfile = dir </> "adr0154_pred.hpeg"
+                  rsfile = dir </> "adr0154_pred.rs"
+              writeFile gfile "%module M\n%syntax\nS <- a:$[a-z]+ !{ a == \"if\" }\n"
+              doesFileExist rsfile >>= \e -> when e (removeFile rsfile)
+              (c1, _, e1) <- pegHs ["gen", "--target", "rust", gfile, "-o", rsfile]
+              assertEqual e1 (ExitFailure 1) c1
+              (c2, _, e2) <- pegHs ["gen", "--target", "rust", "--ignore-predicates", gfile, "-o", rsfile]
+              assertEqual e2 ExitSuccess c2
           , testCase "an error in the grammar fails with 1, on stderr" $ do
               (code, out, err, written) <- genOn "broken" "%module M\nS :: ()\nS <- Missing { () }\n" []
               code @?= ExitFailure 1

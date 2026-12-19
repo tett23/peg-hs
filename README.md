@@ -672,7 +672,7 @@ Files are read and written as UTF-8, whatever the locale ([ADR 0045](docs/adr/00
 
 | Command | Purpose |
 |---|---|
-| `peg-hs gen GRAMMAR.hpeg [-o FILE]` | generate a Haskell module from a grammar |
+| `peg-hs gen GRAMMAR.hpeg [-o FILE] [--target haskell\|rust]` | generate a Haskell module (default) or a safe arena-backed Rust parser module from a grammar |
 | `peg-hs fmt [FILE\|DIR...]` | format grammars in one style |
 | `peg-hs lint [FILE\|DIR...]` | warn of what is a mistake in grammars, and note what can be simpler |
 | `peg-hs label GRAMMAR.hpeg [--write]` | insert labels where they are shown to be safe |
@@ -688,7 +688,13 @@ It is 1 for an error in a grammar, a file that cannot be read or written, a warn
 ### gen
 
 `gen` checks the grammar and writes the module.
-Without an output path, it is the grammar's path with the extension `.hs`.
+Without an output path, it is the grammar's path with the extension `.hs` (or `.rs` with `--target rust`).
+
+With `--target rust` ([ADR 0154](docs/adr/0154-arena-backed-c-or-rust-codegen.md), Phase 1 MVP), `gen` emits a self-contained, `std`-only, `#![forbid(unsafe_code)]` arena-backed Rust parser module with no external crates.
+The generated `ParserArena` reuses its buffers across parses via `reset()` and writes `PEGHS_CBOR_CST` bytes (`ast: null`, returning `0` on ok, `1` on syntax errors, and `2` on invalid UTF-8).
+In Phase 1, `--target rust` ignores Haskell actions and `%{ }%` blocks, rejects parameterized rules, and rejects semantic predicates (`EPred`) unless `--ignore-predicates` is passed.
+`--ignore-predicates` requires `--target rust` (otherwise `gen` exits with status 2).
+Other options such as `--export` and `--debug-entry` apply to the default Haskell target.
 
 The generator warns of labels that may reject valid input ([ADR 0028](docs/adr/0028-label-safety-check.md)).
 With `--Werror`, a warning makes it fail without writing the module.

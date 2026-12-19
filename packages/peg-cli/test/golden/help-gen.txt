@@ -20,6 +20,8 @@ options:
   --debug-entry             also export peg'parseWith (for testing the generator)
   --Werror                  fail if there are warnings
   --strip-labels MODULE     generate the grammar without its labels as MODULE (for testing that the labels are safe)
+  --target LANG             output target: haskell (default) or rust
+  --ignore-predicates       ignore Haskell predicates when generating with --target rust
   -h, --help                show this help
 
 examples:

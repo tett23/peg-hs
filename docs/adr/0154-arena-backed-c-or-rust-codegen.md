@@ -1,6 +1,6 @@
 # ADR 0154: STW GC を起こさないアリーナ方式の Rust コード生成バックエンドを追加する
 
-Status: proposed
+Status: accepted
 
 ## 文脈
 

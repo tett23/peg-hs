@@ -12,7 +12,7 @@
 ## 扱う事項
 
 - **mimoid によるパーサのコンパイルの CI 必須化**：[ADR 0136](adr/0136-compile-generated-parsers-with-mimoid.md)、[ADR 0153](adr/0153-switch-entry-to-direct-cbor-and-bump-mimoid.md)、および [ADR 0155](adr/0155-bump-mimoid-pin-to-1a5382d.md) により、`mimoid` `1a5382d5de3ea2524eae9316a2e36bf46745b841` で `Peg/Runtime/Cbor/Direct.hs` を含むコンパイル経路が動作する。CI の `mimoid-parser` ジョブの `continue-on-error: true` を外す判断は、`main` での安定を確認した後に別 ADR で行う。
-- **Stop-the-World GC を起こさない実行系へのコード生成**：通常の GHC ランタイムシステムでは Gen 0 などの Stop-the-World（STW）を完全に無くせないため（[調査記録](research/2026-12-16-zero-stw-parsing.md)）、[ADR 0136](adr/0136-compile-generated-parsers-with-mimoid.md) に基づく `mimoid` へのコンパイル拡張または `peg-codegen` からの C もしくは Rust アリーナコード生成により、STW GC なしでパースと CBOR 出力を実行できるようにする。着手時に個別の ADR を作成する。
+- **アリーナ方式 Rust コード生成の残課題**：[ADR 0154](adr/0154-arena-backed-c-or-rust-codegen.md) の Phase 1 MVP（`peg-hs gen --target rust` による `#![forbid(unsafe_code)]`、`std` のみ、`PEGHS_CBOR_CST` 出力）は実装済みであり、今後の段階では `scripts/test-entry-parity.sh --rust` および CI ジョブの追加、初回実測に基づく性能予算 ADR の策定、引数付き規則や述語や AST 評価、C11 バックエンドと公開 C ABI の設計、ならびに Lean 4 形式検証の拡張を扱う。
 
 ## 課題にしなかった事項
 
