@@ -1,6 +1,6 @@
 # ADR 0156: SyntaxError と Ctx の参照循環を断ちランタイムのホットパスを最適化する
 
-Status: proposed
+Status: accepted
 
 ## 文脈
 

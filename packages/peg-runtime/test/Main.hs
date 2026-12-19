@@ -1,7 +1,7 @@
 {-# LANGUAGE OverloadedStrings #-}
 module Main (main) where
 
-import Control.Exception (ErrorCall, bracket, try)
+import Control.Exception (ErrorCall, bracket, evaluate, try)
 import Control.Monad (filterM)
 import Data.List (isInfixOf, isPrefixOf)
 import qualified Data.ByteString as BS
@@ -50,6 +50,7 @@ main =
       , adr0145Tests
       , adr0149Tests
       , adr0152Tests
+      , adr0156Tests
       ]
 
 -- A store with no tables, for parsers that do not use rules.
@@ -1267,3 +1268,165 @@ adr0152Tests =
             violations = [l | l <- importLines, any (`isInfixOf` l) forbidden]
         violations @?= []
     ]
+
+-- ADR 0156: break SyntaxError -> Ctx cycle and optimize hot runtime -----------
+
+expectedPos :: Text -> Int -> Pos
+expectedPos input off =
+  let prefix = TU.takeWord8 off input
+      (ln, col) = T.foldl' step (1, 1) prefix
+   in Pos off ln col
+  where
+    step (l, _) '\n' = (l + 1, 1)
+    step (l, c) _ = (l, c + 1)
+
+adr0156Tests :: TestTree
+adr0156Tests =
+  testGroup
+    "ADR 0156"
+    [ testCase "ADR 0156 I1: SyntaxError position matches posAt after breaking ctx cycle" $ do
+        -- Empty input (wholeError at 0)
+        let (_, emptyErrs, _) = runParserRecover defaultConfig (pure NoStore) (lit "a" "'a'") ""
+        map syntaxErrorPos emptyErrs @?= [expectedPos "" 0]
+        map syntaxErrorRange emptyErrs @?= [(0, 0)]
+        -- Multibyte UTF-8 and newlines, trailing remainder (wholeError)
+        let trailIn = "a\nあ\x1F600\&b余り"
+            (_, trailErrs, _) = runParserRecover defaultConfig (pure NoStore) (lit "a\nあ\x1F600\&b" "prefix") trailIn
+            trailOff = TU.lengthWord8 "a\nあ\x1F600\&b"
+        map syntaxErrorPos trailErrs @?= [expectedPos trailIn trailOff]
+        map syntaxErrorRange trailErrs @?= [(trailOff, TU.lengthWord8 trailIn)]
+        -- Near start with non-LF CR and multibyte (wholeError)
+        let crIn = "a\rい!"
+            (_, crErrs, _) = runParserRecover defaultConfig (pure NoStore) (lit "a\r" "'a\\r'") crIn
+        map syntaxErrorPos crErrs @?= [expectedPos crIn 2]
+        -- Recovered label (labeledWith) across newlines and multibyte characters
+        let recIn = "ab\nあいZ\nうX"
+            recP = do
+              _ <- lit "ab\n" "'ab\\n'"
+              _ <- labeled "lbl1" (Just (lit "あ" "'あ'")) (lit "Q" "'Q'")
+              _ <- lit "い" "'い'"
+              _ <- labeled "lbl2" (Just (pure ())) (lit "W" "'W'")
+              _ <- lit "Z\nう" "'Z\\nう'"
+              _ <- labeled "lbl3" (Just (lit "X" "'X'")) (lit "K" "'K'")
+              pure ()
+            (recVal, recErrs, _) = runParserRecover defaultConfig (pure NoStore) recP recIn
+            off1 = TU.lengthWord8 "ab\n"
+            off2 = TU.lengthWord8 "ab\nあい"
+            off3 = TU.lengthWord8 "ab\nあいZ\nう"
+        recVal @?= Just ()
+        map syntaxErrorPos recErrs @?= map (expectedPos recIn) [off1, off2, off3]
+        -- Verify lazy pos evaluation still works when forced separately
+        case recErrs of
+          (e0 : _) -> do
+            p <- evaluate (syntaxErrorPos e0)
+            p @?= expectedPos recIn off1
+          [] -> assertFailure "expected at least one recovered error"
+        -- Unconsumed input inside labeledWith throws and becomes wholeError
+        let throwIn = "あい!"
+            (throwVal, throwErrs, _) =
+              runParserRecover
+                defaultConfig
+                (pure NoStore)
+                (lit "あ" "'あ'" >> labeled "boom" Nothing (lit "Z" "'Z'"))
+                throwIn
+        throwVal @?= Nothing
+        map syntaxErrorPos throwErrs @?= [expectedPos throwIn 0]
+    , testCase "ADR 0156 I3: counting-disabled rules skip T.pack and match Stats when enabled" $ do
+        let boom :: String
+            boom = error "packed"
+            -- Run all six combinators with cfgCount = False and rawName = error "packed".
+            runAll :: Bool -> (Either ParseError Int, Stats)
+            runAll countOn =
+              let cfg = defaultConfig {cfgCount = countOn}
+                  nm s = if countOn then s else boom
+                  mkStore :: ST s (SAll s)
+                  mkStore = SAll <$> newTable <*> newArgTable <*> newTable <*> newRepTable
+                  rMemo = memo sMemo (nm "M") (1 <$ lit "a" "'a'")
+                  rArg = memoArg sArg (nm "MA") (7 :: Int) (2 <$ lit "b" "'b'")
+                  rNo = nomemo (nm "NM") (3 <$ lit "c" "'c'")
+                  rLR = memoLR sLR (nm "LR") (choice [rLR <* lit "+" "'+'", 4 <$ lit "d" "'d'"])
+                  rIter = length <$> many (iteration (nm "IT") (lit "e" "'e'"))
+                  rSuf = length <$> manyMemo (repSlot . sRep) (nm "SF") (lit "f" "'f'")
+                  p = do
+                    v1 <- rMemo
+                    v2 <- rArg
+                    v3 <- rNo
+                    v4 <- rLR
+                    v5 <- rIter
+                    v6 <- rSuf
+                    pure (v1 + v2 + v3 + v4 + v5 + v6)
+               in runParser cfg mkStore p "abcd+eefff"
+            (resOff, stOff) = runAll False
+        resOff @?= Right (1 + 2 + 3 + 4 + 2 + 3)
+        statsEvaluations stOff @?= M.empty
+        statsMemoEntries stOff @?= 0
+        statsEntriesByRule stOff @?= M.empty
+        -- Verify cfgCount = True records exact Stats for all six combinators.
+        let (resOn, stOn) = runAll True
+        resOn @?= Right (1 + 2 + 3 + 4 + 2 + 3)
+        M.lookup ("M", 0) (statsEvaluations stOn) @?= Just 1
+        M.lookup ("MA", 1) (statsEvaluations stOn) @?= Just 1
+        M.lookup ("NM", 2) (statsEvaluations stOn) @?= Just 1
+        M.lookup ("LR", 3) (statsEvaluations stOn) @?= Just 3
+        M.lookup ("IT", 5) (statsEvaluations stOn) @?= Just 1
+        M.lookup ("IT", 6) (statsEvaluations stOn) @?= Just 1
+        M.lookup ("IT", 7) (statsEvaluations stOn) @?= Just 1
+        M.lookup ("SF", 7) (statsEvaluations stOn) @?= Just 1
+        M.lookup ("SF", 10) (statsEvaluations stOn) @?= Just 1
+        M.lookup "M" (statsEntriesByRule stOn) @?= Just 1
+        M.lookup "MA" (statsEntriesByRule stOn) @?= Just 1
+        M.lookup "LR" (statsEntriesByRule stOn) @?= Just 1
+        M.lookup "SF" (statsEntriesByRule stOn) @?= Just 4
+        statsMemoEntries stOn @?= 7
+    , testCase "ADR 0156 I4: chunkLookupRes# and evalBody# preserve memo and LR semantics" $ do
+        -- Test offsets 0, 31, 32, and 1024+ (forcing chunk array growth and pruning).
+        let bigIn = T.replicate 1030 "a"
+            pBounds :: P (SA s) s Int
+            pBounds = do
+              let rA = memo tA "A" (1 <$ lit "a" "'a'")
+              xs <- many rA
+              pure (length xs)
+            (resBig, stBig) = runParser counting newSA pBounds bigIn
+        resBig @?= Right 1030
+        M.lookup ("A", 0) (statsEvaluations stBig) @?= Just 1
+        M.lookup ("A", 31) (statsEvaluations stBig) @?= Just 1
+        M.lookup ("A", 32) (statsEvaluations stBig) @?= Just 1
+        M.lookup ("A", 1024) (statsEvaluations stBig) @?= Just 1
+        statsMemoEntries stBig @?= 1031
+        -- Backtracking + memo hit across chunk boundaries (31, 32, 64, 1024).
+        let pHit = do
+              let rA = memo tA "A" (length <$> many1 (lit "a" "'a'"))
+              choice [rA <* lit "!" "'!'", rA <* lit "?" "'?'"]
+        mapM_
+          ( \n -> do
+              let (r, st) = runParser counting newSA pHit (T.replicate n "a" <> "?")
+              r @?= Right n
+              M.lookup ("A", 0) (statsEvaluations st) @?= Just 1
+              M.lookup ("A", n) (statsEvaluations st) @?= Nothing
+          )
+          [31, 32, 64, 1024]
+        -- Left recursion with error recovery (ctxDepth > 0 path in evalBody#).
+        let lrRecIn = "1+?+3"
+            rNum = memo tN "N" (Leaf . read . T.unpack <$> capture (cls [('0', '9')] "[0-9]"))
+            rExpr =
+              memoLR tE "E" $
+                choice
+                  [ do
+                      l <- rExpr
+                      lit "+" "'+' "
+                      r <- labeled "rhs" (Just (Leaf (-1) <$ lit "?" "'?'")) rNum
+                      pure (Add l r)
+                  , rNum
+                  ]
+            (lrVal, lrErrs, lrSt) = runParserRecover counting newSE rExpr lrRecIn
+        lrVal @?= Just (Add (Add (Leaf 1) (Leaf (-1))) (Leaf 3))
+        map syntaxErrorPos lrErrs @?= [expectedPos lrRecIn 2]
+        assertBool "LR evaluated at offset 0" (fromMaybe 0 (M.lookup ("E", 0) (statsEvaluations lrSt)) >= 2)
+    ]
+
+data SAll s = SAll
+  { sMemo :: Table s Int
+  , sArg :: ArgTable s Int Int
+  , sLR :: Table s Int
+  , sRep :: RepTable s
+  }
