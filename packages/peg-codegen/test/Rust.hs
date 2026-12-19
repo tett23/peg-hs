@@ -81,7 +81,8 @@ rustTests =
                 assertEqual (name <> " / " <> label <> " CBOR bytes") expBytes gotBytes
     , testCase "ADR 0154 I2: Rust arena parser rejects invalid UTF-8 without parsing" $
         withRustc $ \rustc -> do
-          src <- TIO.readFile "../peg-clib/test/grammars/Boundary.hpeg"
+          -- Inline copy of Boundary.hpeg so the test runs self-contained inside cabal sdist.
+          let src = "%module M\n\nSum <- Num ('+' Num)*\n\nNum <- $[0-9]+\n"
           code <- either (assertFailure . show) pure (generateRustFromSource defaultRustOptions {rustSourceName = "Boundary.hpeg"} src)
           ip <- buildInterp False src
           let invalidCases =
