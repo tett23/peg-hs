@@ -5,6 +5,7 @@ module Main (main) where
 
 import Agreement (agreementTests)
 import Repetitions (repetitionTests)
+import Rust (rustTests)
 import qualified Data.ByteString.Lazy as BL
 import Data.List (isInfixOf, isPrefixOf, sortOn)
 import qualified Data.Map.Strict as M
@@ -93,6 +94,7 @@ main =
       [ regenerationTests
       , agreementTests
       , repetitionTests
+      , rustTests
       , variantTests
       , goldenVsString "default options (Sum)" "test/golden/Sum.hs.golden" $
           generateFixture Options {optSourceName = "test/fixtures/Sum.hpeg", optOutputName = "test/golden/Sum.hs.golden", optDebugEntry = False, optExports = Nothing, optRecoverEntries = False, optJsonValues = False} "Sum"
