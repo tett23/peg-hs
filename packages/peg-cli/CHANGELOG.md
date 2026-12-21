@@ -157,6 +157,18 @@ Since v0.1.0-rc7:
   the CST. The exit status stays 2
   ([ADR 0108](https://github.com/tett23/peg-hs/blob/main/docs/adr/0108-corrections-of-the-json-output-of-adr-0105.md)).
 
+Since v0.1.0-rc10:
+
+- `peg-hs parse` and `peg-hs test` no longer compile modules from the
+  current directory: GHC looks for modules only in the working directory,
+  in the paths of `--ghc-arg -i`, and in the packages. A grammar whose
+  Haskell imports a module of the current directory without `--ghc-arg`
+  now fails with GHC's `Could not find module`; pass `--ghc-arg -i.` to
+  use the modules there. A `Sum.hs` or `Pretty.hs` in the current
+  directory no longer replaces the generated modules, and parsers cached
+  before this change are compiled again
+  ([ADR 0157](https://github.com/tett23/peg-hs/blob/main/docs/adr/0157-isolate-ghc-import-path-of-parse.md)).
+
 ### Fixed
 
 Since v0.1.0-rc6:
