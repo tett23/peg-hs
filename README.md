@@ -770,7 +770,7 @@ It compiles the generated parser with the `ghc` on `PATH` and caches the executa
 
 - The AST needs a `Show` instance of the type of the start rule. Without one, use `--format cst`.
 - `--entry RULE` parses with a rule of `%entry`.
-- When the Haskell of the grammar imports modules of the project, pass the search path, as in `--ghc-arg -isrc`. To use the packages of a cabal project, run `cabal exec -- peg-hs parse ...`.
+- When the Haskell of the grammar imports modules of the project, pass the search path, as in `--ghc-arg -isrc`. To use the packages of a cabal project, run `cabal exec -- peg-hs parse ...`. `parse` does not look for modules in the current directory: to use the modules there, pass `--ghc-arg -i.` too ([ADR 0157](docs/adr/0157-isolate-ghc-import-path-of-parse.md)).
 - Characters outside ASCII in strings are shown as themselves, not as escapes.
 
 With `--interpret`, `parse` does not compile: it interprets the grammar and shows the CST, the same output, errors and exit status as `--format cst` ([ADR 0090](docs/adr/0090-grammar-interpreter-without-ghc.md)).

@@ -58,7 +58,10 @@ import WorkDir (createWorkDir, maxAttempts, withWorkDirIn)
 #if !defined(mingw32_HOST_OS)
 import WorkDir (withWorkDir)
 #endif
-import Command.Parse (Ghc (..))
+import Command.Parse (Ghc (..), fnv1a)
+import Data.List (intercalate)
+import Data.Version (showVersion)
+import Paths_peg_cli (version)
 import CborDecode (decodeCbor)
 import Peg.Lsp.Interpret (Predicates (IgnorePredicates), interpreted)
 import qualified Peg.Grammar.Interpret as GI
@@ -291,6 +294,28 @@ informed = "%module M\nS :: ()\nS <- 'a' { () }\n  / 'b' { () }\n"
 -- A grammar with a warning between two infos of the linter (ADR 0067).
 warnedAndInformed :: String
 warnedAndInformed = "%module M\nS :: ()\nS <- 'a'? { () } / 'b' { () }\n"
+
+-- The grammar of the reproductions of ADR 0157.
+adr0157Grammar :: String
+adr0157Grammar = "%module Sum\n\nSum <- Num ('+' Num)*\n\nNum <- $[0-9]+\n"
+
+-- Parse 1+2 with adr0157Grammar in a fresh directory with the given files,
+-- and an empty cache (ADR 0157).
+adr0157Parse :: String -> [(FilePath, String)] -> [String] -> IO (ExitCode, String, String)
+adr0157Parse name files flags = do
+  base <- testDir
+  removePathForcibly (base </> ("parse-cache-" <> name))
+  dir <- treeWith name (("Sum.hpeg", adr0157Grammar) : ("in.txt", "1+2") : files)
+  parseIn dir (["parse", "Sum.hpeg", "in.txt"] ++ flags)
+
+-- Parse with a grammar that imports User.Value, the module written at the
+-- given path, in a fresh directory with an empty cache (ADR 0157).
+adr0157User :: String -> FilePath -> [String] -> IO (ExitCode, String, String)
+adr0157User name path flags = do
+  base <- testDir
+  removePathForcibly (base </> ("parse-cache-" <> name))
+  dir <- treeWith name [(path, "module User.Value (V (..)) where\ndata V = V Int deriving (Show)\n"), ("G.hpeg", "%module G\n%{\nimport User.Value\n}%\n\nS :: V\nS <- 'a' { V 1 }\n"), ("in.txt", "a")]
+  parseIn dir (["parse", "G.hpeg", "in.txt"] ++ flags)
 
 -- A fresh directory with the given files.
 treeWith :: String -> [(FilePath, String)] -> IO FilePath
@@ -982,6 +1007,68 @@ main = do
               dir <- treeWith "parse-user" [("lib/User/Value.hs", "module User.Value (V (..)) where\ndata V = V Int deriving (Show)\n"), ("G.hpeg", "%module G\n%{\nimport User.Value\n}%\n\nS :: V\nS <- 'a' { V 1 }\n"), ("in.txt", "a")]
               (code, out, err) <- parseIn dir ["parse", "G.hpeg", "in.txt", "--ghc-arg", "-i" <> (dir </> "lib")]
               (code, out, err) @?= (ExitSuccess, "V 1\n", "")
+          , testCase "ADR 0157 I1, I2: a Sum.hs in the current directory does not replace the generated module" $ do
+              expected <- adr0157Parse "adr0157-sum-empty" [] []
+              expected @?= (ExitSuccess, "()\n", "")
+              stray <- adr0157Parse "adr0157-sum-stray" [("Sum.hs", "module Sum where\nx = 1\n")] []
+              stray @?= expected
+          , testCase "ADR 0157 I1, I2: a Pretty.hs in the current directory does not replace the printer" $ do
+              expected <- adr0157Parse "adr0157-pretty-empty" [] []
+              expected @?= (ExitSuccess, "()\n", "")
+              stray <- adr0157Parse "adr0157-pretty-stray" [("Pretty.hs", "module Pretty where\n")] []
+              stray @?= expected
+          , testCase "ADR 0157 I1, I2: a compilable module in the current directory is not compiled or cached" $ do
+              base <- testDir
+              let tag = "adr0157-poisoned"
+              removePathForcibly (base </> ("parse-cache-" <> tag))
+              genDir <- treeWith "adr0157-poison-gen" [("Sum.hpeg", "%module Sum\n%syntax\n\n" <> drop (length "%module Sum\n\n") adr0157Grammar)]
+              (genCode, _, genErr) <- pegHsIn genDir ["gen", "Sum.hpeg"]
+              assertEqual genErr ExitSuccess genCode
+              generated <- TIO.readFile (genDir </> "Sum.hs")
+              let original = "parse :: PegRt.Text -> PegPrelude.Either PegRt.ParseError (())\nparse peg'input ="
+                  poisoned =
+                    T.unpack (T.replace (T.pack original) (T.pack (replace "parse" "parseOriginal" original)) generated)
+                      <> "\nparse :: PegRt.Text -> PegPrelude.Either PegRt.ParseError PegPrelude.String\nparse _ = PegPrelude.Right \"poisoned\"\n"
+              assertBool "the generated parse has changed; update the test" (T.pack original `T.isInfixOf` generated)
+              poisonDir <- treeWith ("adr0157-poison" </> tag) [("Sum.hpeg", adr0157Grammar), ("in.txt", "1+2"), ("Sum.hs", poisoned)]
+              emptyDir <- treeWith ("adr0157-poison-empty" </> tag) [("Sum.hpeg", adr0157Grammar), ("in.txt", "1+2")]
+              first <- parseIn poisonDir ["parse", "Sum.hpeg", "in.txt"]
+              second <- parseIn emptyDir ["parse", "Sum.hpeg", "in.txt"]
+              (first, second) @?= ((ExitSuccess, "()\n", ""), (ExitSuccess, "()\n", ""))
+          , testCase "ADR 0157 I1, I2: a PegHsParse/Ast.hs in the current directory does not change the JSON" $ do
+              expected@(code, out, _) <- adr0157Parse "adr0157-json-empty" [] ["--format", "json"]
+              code @?= ExitSuccess
+              length (lines out) @?= 1
+              stray <- adr0157Parse "adr0157-json-stray" [("PegHsParse/Ast.hs", "module PegHsParse.Ast where\n")] ["--format", "json"]
+              stray @?= expected
+          , testCase "ADR 0157 I2: a user module in the current directory needs --ghc-arg -i." $ do
+              (code, _, err) <- adr0157User "adr0157-user-implicit" "User/Value.hs" []
+              code @?= ExitFailure 1
+              assertBool err ("Could not find module" `isInfixOf` err)
+              explicit <- adr0157User "adr0157-user-dot" "User/Value.hs" ["--ghc-arg", "-i."]
+              explicit @?= (ExitSuccess, "V 1\n", "")
+          , testCase "ADR 0157 I3: a relative --ghc-arg -i path is resolved from the current directory" $ do
+              relative <- adr0157User "adr0157-user-relative" "lib/User/Value.hs" ["--ghc-arg", "-ilib"]
+              relative @?= (ExitSuccess, "V 1\n", "")
+          , testCase "ADR 0157 I4: a parser cached with mainVersion 8 is built again" $ do
+              base <- testDir
+              let tag = "adr0157-stale"
+              removePathForcibly (base </> ("parse-cache-" <> tag))
+              dir <- treeWith tag [("Sum.hpeg", adr0157Grammar), ("in.txt", "1+2")]
+              (_, e) <- parseEnv tag
+              real <- findExecutable "ghc-9.10.3" >>= maybe (maybe "ghc" id <$> findExecutable "ghc") pure
+              (_, v, _) <- readProcessWithExitCode real ["--numeric-version"] ""
+              -- The key of cacheDir in Command.Parse, with the mainVersion
+              -- before ADR 0157.
+              let key = intercalate "\0" [adr0157Grammar, "", "", "", showVersion version, takeWhile (not . isSpace) v, "8"]
+                  stale = maybe "" id (lookup "XDG_CACHE_HOME" e) </> "peg-hs" </> "parse" </> fnv1a key
+              createDirectoryIfMissing True stale
+              writeFile (stale </> "parse-ast") "#!/bin/sh\necho stale\n"
+              getPermissions (stale </> "parse-ast") >>= setPermissions (stale </> "parse-ast") . setOwnerExecutable True
+              n0 <- compiles tag
+              result <- parseIn dir ["parse", "Sum.hpeg", "in.txt"]
+              n1 <- compiles tag
+              (result, n1 - n0) @?= ((ExitSuccess, "()\n", ""), 1)
           , testCase "a second parse with the same grammar does not compile" $ do
               base <- testDir
               removePathForcibly (base </> "parse-cache-parse-cache")

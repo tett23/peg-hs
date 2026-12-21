@@ -4,9 +4,10 @@ Parse INPUT with the grammar and show the value of the start rule (the AST)
 or the lossless syntax tree (the CST). The parser is compiled with the ghc on PATH
 (GHC 9.10, 9.12 or 9.14), and cached under $XDG_CACHE_HOME/peg-hs/parse. The AST needs
 a Show instance of the type of the start rule. Run through cabal exec to use the
-packages of a project. Grammars with %env are not supported without --interpret, nor
-grammars with two rules whose syntax tree types have the same name, such as expr and
-Expr. Files are read as UTF-8.
+packages of a project. Modules in the current directory are not used; pass
+--ghc-arg -i. to use them. Grammars with %env are not supported without --interpret,
+nor grammars with two rules whose syntax tree types have the same name, such as expr
+and Expr. Files are read as UTF-8.
 
 With --format json, the CST, the AST and the syntax errors are written as one JSON value
 on one line, the same with or without --interpret. The input is parsed with recovery from

@@ -68,9 +68,10 @@ parseCommand =
         , "or the lossless syntax tree (the CST). The parser is compiled with the ghc on PATH"
         , "(GHC 9.10, 9.12 or 9.14), and cached under $XDG_CACHE_HOME/peg-hs/parse. The AST needs"
         , "a Show instance of the type of the start rule. Run through cabal exec to use the"
-        , "packages of a project. Grammars with %env are not supported without --interpret, nor"
-        , "grammars with two rules whose syntax tree types have the same name, such as expr and"
-        , "Expr. Files are read as UTF-8."
+        , "packages of a project. Modules in the current directory are not used; pass"
+        , "--ghc-arg -i. to use them. Grammars with %env are not supported without --interpret,"
+        , "nor grammars with two rules whose syntax tree types have the same name, such as expr"
+        , "and Expr. Files are read as UTF-8."
         , ""
         , "With --format json, the CST, the AST and the syntax errors are written as one JSON value"
         , "on one line, the same with or without --interpret. The input is parsed with recovery from"
@@ -363,7 +364,10 @@ build ghc grammarFile g dir kind entry ghcArgs = withWorkDir $ \work -> do
       createDirectoryIfMissing True dir
       let exe = parserPath dir kind
       (status, out, err) <-
-        readProcessBytes (ghcProgram ghc) (["--make", "-O0", "-v0", "-i" <> srcDir, "-outputdir", work </> "build", "-o", work </> "parser", srcDir </> "Main.hs"] ++ ghcArgs)
+        -- The bare -i clears the search path, which holds the current
+        -- directory by default, before the working directory: modules in
+        -- the current directory are used only with --ghc-arg (ADR 0157).
+        readProcessBytes (ghcProgram ghc) (["--make", "-O0", "-v0", "-i", "-i" <> srcDir, "-outputdir", work </> "build", "-o", work </> "parser", srcDir </> "Main.hs"] ++ ghcArgs)
       -- Another peg-hs may be building the same parser: the executable
       -- appears in the cache at once, by a rename.
       when (status == ExitSuccess) $ renameFile (work </> "parser") exe
@@ -379,9 +383,11 @@ writeUtf8String :: FilePath -> String -> IO ()
 writeUtf8String path = BS.writeFile path . TE.encodeUtf8 . T.pack
 
 -- The version of the main module below, in the key of the cache: a parser
--- built with an older main module is built again.
+-- built with an older main module is built again. Version 9 drops the
+-- parsers that may have been compiled from modules of the current
+-- directory (ADR 0157).
 mainVersion :: String
-mainVersion = "8"
+mainVersion = "9"
 
 -- The main module of the parser. It reads the input as UTF-8 without a byte
 -- order mark, and writes UTF-8, whatever the locale (ADR 0045). The JSON

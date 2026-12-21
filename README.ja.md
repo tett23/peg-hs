@@ -785,7 +785,7 @@ GHC を待つのは、文法ごとに最初の一回だけである。
 
 - AST の表示には、開始規則の型の `Show` のインスタンスが要る。ない場合は `--format cst` を使う
 - `--entry RULE` は、`%entry` の規則で解析する
-- 文法の Haskell の断片が利用者のモジュールを import する場合は、`--ghc-arg -isrc` のように探索のパスを渡す。cabal のプロジェクトのパッケージを使う場合は、`cabal exec -- peg-hs parse ...` で実行する
+- 文法の Haskell の断片が利用者のモジュールを import する場合は、`--ghc-arg -isrc` のように探索のパスを渡す。cabal のプロジェクトのパッケージを使う場合は、`cabal exec -- peg-hs parse ...` で実行する。`parse` は現在のディレクトリのモジュールを探さないので、現在のディレクトリのモジュールを使う場合も `--ghc-arg -i.` を渡す（[ADR 0157](docs/adr/0157-isolate-ghc-import-path-of-parse.md)）
 - 文字列の中の ASCII 以外の文字は、エスケープせずにそのまま表示する
 
 `--interpret` を付けると、`parse` はコンパイルしない（[ADR 0090](docs/adr/0090-grammar-interpreter-without-ghc.md)）。
