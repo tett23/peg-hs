@@ -1,6 +1,6 @@
 # ADR 0157: parse のコンパイルで現在のディレクトリのモジュールを探さない
 
-Status: proposed
+Status: accepted
 
 ## 文脈
 
