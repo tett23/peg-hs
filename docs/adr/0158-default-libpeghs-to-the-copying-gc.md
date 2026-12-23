@@ -1,6 +1,6 @@
 # ADR 0158: libpeghs の既定をコピー GC に戻し、非移動型 GC による停止を防ぐ
 
-Status: accepted-pending
+Status: accepted
 
 ## 文脈
 
