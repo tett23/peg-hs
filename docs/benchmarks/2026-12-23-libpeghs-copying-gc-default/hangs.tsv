@@ -1,0 +1,3 @@
+ghc	GHCRTS	delay_us	args	runs	hangs	other_timeouts
+9.10.3		2000	3 3 4	281	0	0
+9.10.3	--nonmoving-gc	2000	3 3 4	13	4	0
