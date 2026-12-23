@@ -1,0 +1,69 @@
+9.10.3 --nonmoving-gc r1 lsp bytes=2652 n=200 p50=8.8 p95=199.4 p99=247.3 max=302.8 cpu/req=9.1 rss=97
+9.10.3 --nonmoving-gc r1 lsp bytes=37826 n=60 p50=1178.5 p95=2940.0 p99=3196.3 max=3196.3 cpu/req=676.5 rss=701
+9.10.3 --nonmoving-gc r1 batch bytes=597561 out=40761249 wall=22952 cpu=6747 rss=303
+9.10.3 --nonmoving-gc r1 batch bytes=2652 out=81843 wall=536 cpu=170 rss=97
+9.10.3 --copying-gc r1 lsp bytes=2652 n=200 p50=9.2 p95=157.2 p99=276.0 max=286.1 cpu/req=8.9 rss=96
+9.10.3 --copying-gc r1 lsp bytes=37826 n=60 p50=1621.1 p95=2204.7 p99=2268.3 max=2268.3 cpu/req=611.5 rss=284
+9.10.3 --copying-gc r1 batch bytes=597561 out=40761249 wall=24471 cpu=5769 rss=212
+9.10.3 --copying-gc r1 batch bytes=2652 out=81843 wall=319 cpu=150 rss=94
+9.10.3 --nonmoving-gc r2 lsp bytes=2652 n=200 p50=9.2 p95=146.1 p99=227.9 max=257.3 cpu/req=9.1 rss=97
+9.10.3 --nonmoving-gc r2 lsp bytes=37826 n=60 p50=2240.7 p95=2686.6 p99=2727.6 max=2727.6 cpu/req=697.0 rss=680
+9.10.3 --nonmoving-gc r2 batch bytes=597561 out=40761249 wall=20856 cpu=6567 rss=377
+9.10.3 --nonmoving-gc r2 batch bytes=2652 out=81843 wall=470 cpu=160 rss=97
+9.10.3 --copying-gc r2 lsp bytes=2652 n=200 p50=19.2 p95=112.3 p99=240.5 max=252.1 cpu/req=8.9 rss=96
+9.10.3 --copying-gc r2 lsp bytes=37826 n=60 p50=3119.1 p95=4117.1 p99=5259.9 max=5259.9 cpu/req=621.1 rss=284
+9.10.3 --copying-gc r2 batch bytes=597561 out=40761249 wall=25848 cpu=5074 rss=212
+9.10.3 --copying-gc r2 batch bytes=2652 out=81843 wall=547 cpu=140 rss=94
+9.10.3 --nonmoving-gc r3 lsp bytes=2652 n=200 p50=9.6 p95=167.3 p99=212.8 max=316.6 cpu/req=8.3 rss=97
+9.10.3 --nonmoving-gc r3 lsp bytes=37826 n=60 p50=1199.4 p95=2833.5 p99=3129.1 max=3129.1 cpu/req=611.5 rss=773
+9.10.3 --nonmoving-gc r3 batch bytes=597561 out=40761249 wall=29890 cpu=7021 rss=352
+9.10.3 --nonmoving-gc r3 batch bytes=2652 out=81843 wall=313 cpu=170 rss=97
+9.10.3 --copying-gc r3 lsp bytes=2652 n=200 p50=25.7 p95=151.2 p99=216.2 max=239.9 cpu/req=10.5 rss=96
+9.10.3 --copying-gc r3 lsp bytes=37826 n=60 p50=3361.6 p95=4595.7 p99=4709.5 max=4709.5 cpu/req=622.2 rss=284
+9.10.3 --copying-gc r3 batch bytes=597561 out=40761249 wall=12542 cpu=4537 rss=213
+9.10.3 --copying-gc r3 batch bytes=2652 out=81843 wall=396 cpu=140 rss=94
+9.12.5 --nonmoving-gc r1 lsp bytes=2652 n=200 p50=11.6 p95=138.9 p99=245.7 max=255.7 cpu/req=9.5 rss=97
+9.12.5 --nonmoving-gc r1 lsp bytes=37826 n=60 p50=2832.9 p95=3663.0 p99=3842.7 max=3842.7 cpu/req=662.5 rss=429
+9.12.5 --nonmoving-gc r1 batch bytes=597561 out=40761249 wall=29644 cpu=5952 rss=368
+9.12.5 --nonmoving-gc r1 batch bytes=2652 out=81843 wall=677 cpu=151 rss=96
+9.12.5 --copying-gc r1 lsp bytes=2652 n=200 p50=9.8 p95=208.5 p99=386.9 max=392.9 cpu/req=9.0 rss=96
+9.12.5 --copying-gc r1 lsp bytes=37826 n=60 p50=2675.4 p95=3380.3 p99=4250.4 max=4250.4 cpu/req=548.4 rss=287
+9.12.5 --copying-gc r1 batch bytes=597561 out=40761249 wall=27049 cpu=5520 rss=269
+9.12.5 --copying-gc r1 batch bytes=2652 out=81843 wall=757 cpu=180 rss=94
+9.12.5 --nonmoving-gc r2 lsp bytes=2652 n=200 p50=11.0 p95=187.6 p99=308.6 max=322.3 cpu/req=9.8 rss=97
+9.10.3 --nonmoving-gc w1 lsp bytes=37826 n=10 p50=907.1 p95=1518.4 p99=1518.4 max=1518.4 cpu/req=599.8 rss=650
+9.10.3 --copying-gc w1 lsp bytes=37826 n=10 p50=1190.5 p95=1494.8 p99=1494.8 max=1494.8 cpu/req=483.5 rss=282
+9.10.3 --nonmoving-gc w2 lsp bytes=37826 n=10 p50=2330.0 p95=2747.4 p99=2747.4 max=2747.4 cpu/req=695.2 rss=439
+9.10.3 --copying-gc w2 lsp bytes=37826 n=10 p50=2516.2 p95=2910.6 p99=2910.6 max=2910.6 cpu/req=560.7 rss=282
+9.10.3 --nonmoving-gc w3 lsp bytes=37826 n=10 p50=3080.1 p95=3646.7 p99=3646.7 max=3646.7 cpu/req=792.5 rss=429
+9.10.3 --copying-gc w3 lsp bytes=37826 n=10 p50=2858.3 p95=3622.3 p99=3622.3 max=3622.3 cpu/req=756.0 rss=282
+9.10.3 --nonmoving-gc w4 lsp bytes=37826 n=10 p50=2954.0 p95=3108.0 p99=3108.0 max=3108.0 cpu/req=778.7 rss=476
+9.10.3 --copying-gc w4 lsp bytes=37826 n=10 p50=1995.3 p95=2647.4 p99=2647.4 max=2647.4 cpu/req=569.4 rss=282
+9.10.3 --nonmoving-gc w5 lsp bytes=37826 n=10 p50=1689.9 p95=2226.3 p99=2226.3 max=2226.3 cpu/req=713.2 rss=421
+9.10.3 --copying-gc w5 lsp bytes=37826 n=10 p50=1847.1 p95=2063.9 p99=2063.9 max=2063.9 cpu/req=538.8 rss=282
+9.10.3 --nonmoving-gc w6 lsp bytes=37826 n=10 p50=2175.6 p95=3347.2 p99=3347.2 max=3347.2 cpu/req=739.1 rss=495
+9.10.3 --copying-gc w6 lsp bytes=37826 n=10 p50=2902.5 p95=3253.3 p99=3253.3 max=3253.3 cpu/req=590.4 rss=282
+9.10.3 --copying-gc y1 lsp bytes=37826 n=8 p50=2167.7 p95=2901.3 p99=2901.3 max=2901.3 cpu/req=524.9 rss=282
+9.10.3 --nonmoving-gc y1 lsp bytes=37826 n=8 p50=2144.1 p95=2550.0 p99=2550.0 max=2550.0 cpu/req=679.8 rss=434
+9.10.3 --nonmoving-gc y1 lsp bytes=37826 n=8 p50=2578.4 p95=3249.6 p99=3249.6 max=3249.6 cpu/req=712.5 rss=428
+9.10.3 --copying-gc y1 lsp bytes=37826 n=8 p50=2594.5 p95=2872.6 p99=2872.6 max=2872.6 cpu/req=582.3 rss=282
+9.10.3 --copying-gc y2 lsp bytes=37826 n=8 p50=2482.0 p95=3375.7 p99=3375.7 max=3375.7 cpu/req=624.7 rss=282
+9.10.3 --nonmoving-gc y2 lsp bytes=37826 n=8 p50=2581.2 p95=3799.4 p99=3799.4 max=3799.4 cpu/req=803.5 rss=435
+9.10.3 --nonmoving-gc y2 lsp bytes=37826 n=8 p50=2479.3 p95=3090.0 p99=3090.0 max=3090.0 cpu/req=826.6 rss=439
+9.10.3 --copying-gc y2 lsp bytes=37826 n=8 p50=2279.0 p95=2628.4 p99=2628.4 max=2628.4 cpu/req=624.6 rss=282
+9.10.3 --copying-gc x1 lsp bytes=2652 n=120 p50=34.1 p95=285.1 p99=342.3 max=414.3 cpu/req=9.5 rss=96
+9.10.3 --nonmoving-gc x1 lsp bytes=2652 n=120 p50=11.3 p95=174.7 p99=261.1 max=269.9 cpu/req=9.6 rss=97
+9.10.3 --nonmoving-gc x1 lsp bytes=2652 n=120 p50=14.5 p95=159.9 p99=263.9 max=280.9 cpu/req=9.7 rss=97
+9.10.3 --copying-gc x1 lsp bytes=2652 n=120 p50=30.3 p95=164.7 p99=303.2 max=309.0 cpu/req=9.4 rss=96
+9.10.3 --copying-gc x2 lsp bytes=2652 n=120 p50=9.7 p95=204.9 p99=272.9 max=293.7 cpu/req=9.1 rss=96
+9.10.3 --nonmoving-gc x2 lsp bytes=2652 n=120 p50=12.7 p95=228.5 p99=292.6 max=314.3 cpu/req=8.8 rss=97
+9.10.3 --nonmoving-gc x2 lsp bytes=2652 n=120 p50=26.3 p95=184.0 p99=226.8 max=272.6 cpu/req=8.9 rss=97
+9.10.3 --copying-gc x2 lsp bytes=2652 n=120 p50=8.4 p95=243.3 p99=343.0 max=430.6 cpu/req=8.6 rss=96
+9.10.3 --copying-gc x3 lsp bytes=2652 n=120 p50=17.6 p95=179.5 p99=268.1 max=308.1 cpu/req=9.1 rss=96
+9.10.3 --nonmoving-gc x3 lsp bytes=2652 n=120 p50=8.4 p95=258.3 p99=321.6 max=338.8 cpu/req=8.6 rss=97
+9.10.3 --nonmoving-gc x3 lsp bytes=2652 n=120 p50=7.9 p95=195.1 p99=382.5 max=445.3 cpu/req=8.4 rss=97
+9.10.3 --copying-gc x3 lsp bytes=2652 n=120 p50=7.8 p95=169.5 p99=234.7 max=296.5 cpu/req=8.3 rss=96
+9.10.3 --copying-gc x4 lsp bytes=2652 n=120 p50=11.0 p95=137.4 p99=244.3 max=331.7 cpu/req=8.3 rss=96
+9.10.3 --nonmoving-gc x4 lsp bytes=2652 n=120 p50=8.0 p95=162.7 p99=245.7 max=266.6 cpu/req=8.3 rss=97
+9.10.3 --nonmoving-gc x4 lsp bytes=2652 n=120 p50=14.3 p95=156.6 p99=219.9 max=249.2 cpu/req=8.5 rss=97
+9.10.3 --copying-gc x4 lsp bytes=2652 n=120 p50=17.2 p95=117.6 p99=206.1 max=319.8 cpu/req=8.4 rss=96
