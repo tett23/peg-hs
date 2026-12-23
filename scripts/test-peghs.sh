@@ -30,6 +30,10 @@
 # with the ast null (I1 to I4), and the bytes that peg-hs parse --interpret
 # --ignore-predicates --no-ast writes, with the same exit status (I6); check.c passes the formats 4 and -1 (I5); and
 # rts.c, run without GHCRTS, checks that the allocation area is 64 MiB (A2).
+#
+# ADR 0158: rts.c also checks that libpeghs starts the copying GC by default
+# (I1), that GHCRTS overrides the area and selects the nonmoving GC (I2), and
+# that libpeghs keeps the runtime that the host has started (I3).
 set -eu
 
 if [ $# -ne 2 ]; then
@@ -105,8 +109,17 @@ elif diff -r "$test_dir/expected/load" "$work/load"; then
 else
   fail "I7: the rejected requests differ from expected/load"
 fi
-env -u GHCRTS "$work/peghs-rts" || failed=1
-GHCRTS="-A16m" "$work/peghs-rts" 16 || failed=1
+echo "ADR 0158 I1, A1: libpeghs starts the copying GC by default"
+env -u GHCRTS "$work/peghs-rts" 64 0 || failed=1
+echo "ADR 0158 I2: GHCRTS overrides the allocation area"
+GHCRTS=-A16m "$work/peghs-rts" 16 0 || failed=1
+# The input is a byte, so the large stack that can hang the nonmoving GC of
+# GHC 9.10.3 does not occur.
+echo "ADR 0158 I2: GHCRTS selects the nonmoving GC"
+GHCRTS=--nonmoving-gc "$work/peghs-rts" 64 1 || failed=1
+# 4 MiB is the default allocation area of GHC, not of libpeghs.
+echo "ADR 0158 I3: libpeghs keeps the runtime that the host has started"
+env -u GHCRTS "$work/peghs-rts" 4 0 host || failed=1
 version=$("$work/peghs-check" version)
 expected_version=$("$peg_hs" --version | sed 's/^peg-hs /peghs /')
 if [ "$version" = "$expected_version" ]; then

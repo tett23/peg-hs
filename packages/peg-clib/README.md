@@ -39,7 +39,8 @@ Free every output with `peghs_free`, and a grammar with `peghs_grammar_free`.
 
 The library starts the GHC runtime at the first call and never stops it; do not call `hs_init` or `hs_exit`.
 It installs no signal handlers.
-The runtime has an allocation area of 64 MB (the RTS option `-A64m`), which shortens the time of the garbage collector, and uses the nonmoving GC (`--nonmoving-gc`) to curb Gen 1 Stop-The-World pauses; the environment variable `GHCRTS` overrides it, as `GHCRTS=-A4m` does to use less memory.
+The runtime has an allocation area of 64 MB (the RTS option `-A64m`), which shortens the time of the garbage collector, and uses the copying GC, the default of GHC; the environment variable `GHCRTS` overrides these options, as `GHCRTS=-A4m` does to use less memory.
+Do not select the nonmoving GC with `GHCRTS=--nonmoving-gc` for a library built with GHC 9.10.3, as the released ones are: a bug of its runtime can make the process hang forever.
 A grammar may be passed to `peghs_parse` from any number of threads at once, and a process may load any number of grammars.
 Do not link the library into a program built with GHC, or use it with another library that contains the GHC runtime: their symbols collide.
 
