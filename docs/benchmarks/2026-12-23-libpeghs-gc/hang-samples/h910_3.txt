@@ -1,0 +1,56 @@
+Call graph:
+    1330 Thread_14755442   DispatchQueue_1: com.apple.main-thread  (serial)
+    + 1330 start  (in dyld) + 6688  [0x182d97e80]
+    +   1330 main  (in s) + 540  [0x1027107e4]
+    +     1330 _pthread_join  (in libsystem_pthread.dylib) + 620  [0x18317003c]
+    +       1330 __ulock_wait  (in libsystem_kernel.dylib) + 8  [0x18312aaf4]
+    1330 Thread_14755448
+    + 1330 thread_start  (in libsystem_pthread.dylib) + 8  [0x183168cec]
+    +   1330 _pthread_start  (in libsystem_pthread.dylib) + 136  [0x18316dd00]
+    +     1330 test  (in s) + 96  [0x102710898]
+    +       1330 waitCondition  (in libHSrts-1.0.2_thr-ghc9.10.3.dylib) + 8  [0x102b30d84]
+    +         1330 _pthread_cond_wait  (in libsystem_pthread.dylib) + 980  [0x18316e1d0]
+    +           1330 __psynch_cvwait  (in libsystem_kernel.dylib) + 8  [0x18312c50c]
+    1330 Thread_14755449
+    + 1330 thread_start  (in libsystem_pthread.dylib) + 8  [0x183168cec]
+    +   1330 _pthread_start  (in libsystem_pthread.dylib) + 136  [0x18316dd00]
+    +     1330 test  (in s) + 96  [0x102710898]
+    +       1330 updateRemembSetPushStack  (in libHSrts-1.0.2_thr-ghc9.10.3.dylib) + 284,292  [0x102b23f50,0x102b23f58]
+    1330 Thread_14755450
+    + 1330 thread_start  (in libsystem_pthread.dylib) + 8  [0x183168cec]
+    +   1330 _pthread_start  (in libsystem_pthread.dylib) + 136  [0x18316dd00]
+    +     1330 test  (in s) + 96  [0x102710898]
+    +       1330 waitCondition  (in libHSrts-1.0.2_thr-ghc9.10.3.dylib) + 8  [0x102b30d84]
+    +         1330 _pthread_cond_wait  (in libsystem_pthread.dylib) + 980  [0x18316e1d0]
+    +           1330 __psynch_cvwait  (in libsystem_kernel.dylib) + 8  [0x18312c50c]
+    1330 Thread_14755451: ghc_ticker
+    + 1330 thread_start  (in libsystem_pthread.dylib) + 8  [0x183168cec]
+    +   1329 rtsSleep  (in libHSrts-1.0.2_thr-ghc9.10.3.dylib) + 68  [0x102afdab4]
+    +   ! 1304 nanosleep  (in libsystem_c.dylib) + 220  [0x183003054]
+    +   ! : 1304 __semwait_signal  (in libsystem_kernel.dylib) + 8,16  [0x18312c308,0x18312c310]
+    +   ! 14 nanosleep  (in libsystem_c.dylib) + 116  [0x183002fec]
+    +   ! : 14 clock_get_time  (in libsystem_kernel.dylib) + 116  [0x18312e58c]
+    +   ! :   14 mach_msg2_internal  (in libsystem_kernel.dylib) + 76  [0x18313b8e0]
+    +   ! :     14 mach_msg2_trap  (in libsystem_kernel.dylib) + 8  [0x183128c20]
+    +   ! 11 ???  (in <unknown binary>)  [0x18a9bf0e0]
+    +   1 handle_tick  (in libHSrts-1.0.2_thr-ghc9.10.3.dylib) + 68  [0x102b085dc]
+    1330 Thread_14755452: nonmoving-mark
+    + 1330 thread_start  (in libsystem_pthread.dylib) + 8  [0x183168cec]
+    +   1330 waitCondition  (in libHSrts-1.0.2_thr-ghc9.10.3.dylib) + 8  [0x102b30d84]
+    +     1330 _pthread_cond_wait  (in libsystem_pthread.dylib) + 980  [0x18316e1d0]
+    +       1330 __psynch_cvwait  (in libsystem_kernel.dylib) + 8  [0x18312c50c]
+    1330 Thread_14755454: ghc_worker
+    + 1330 thread_start  (in libsystem_pthread.dylib) + 8  [0x183168cec]
+    +   1330 schedule  (in libHSrts-1.0.2_thr-ghc9.10.3.dylib) + 1184  [0x102b00adc]
+    +     1330 schedule  (in libHSrts-1.0.2_thr-ghc9.10.3.dylib) + 1184  [0x102b00adc]
+    +       1330 Lc6Wg_info  (in libHSghc-internal-9.1003.0-991b-ghc9.10.3.dylib) + 288  [0x10514db24]
+    +         1330 kevent  (in libsystem_kernel.dylib) + 8  [0x18312efcc]
+    1330 Thread_14755455: ghc_worker
+      1330 thread_start  (in libsystem_pthread.dylib) + 8  [0x183168cec]
+        1330 schedule  (in libHSrts-1.0.2_thr-ghc9.10.3.dylib) + 1184  [0x102b00adc]
+          1330 schedule  (in libHSrts-1.0.2_thr-ghc9.10.3.dylib) + 1184  [0x102b00adc]
+            1330 waitCondition  (in libHSrts-1.0.2_thr-ghc9.10.3.dylib) + 8  [0x102b30d84]
+              1330 _pthread_cond_wait  (in libsystem_pthread.dylib) + 980  [0x18316e1d0]
+                1330 __psynch_cvwait  (in libsystem_kernel.dylib) + 8  [0x18312c50c]
+
+Total number in stack (recursive counted multiple, when >=5):
