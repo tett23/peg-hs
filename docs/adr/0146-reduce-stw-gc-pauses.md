@@ -1,6 +1,6 @@
 # ADR 0146: 非移動型コレクタと割り当て領域設定で Stop-The-World GC 停止を抑える
 
-Status: accepted
+Status: superseded [{"part":"`libpeghs`（`peg-clib`）での `--nonmoving-gc` 既定有効化","by":["docs/adr/0158-default-libpeghs-to-the-copying-gc.md"],"kind":"replace"},{"part":"I3 と A3","by":["docs/adr/0158-default-libpeghs-to-the-copying-gc.md"],"kind":"replace"}]
 
 ## 文脈
 

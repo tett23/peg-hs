@@ -505,10 +505,11 @@ void peghs_free(uint8_t *bytes);
 const char *peghs_version(void);
 ```
 
-どの関数も、`pthread_once` で一度だけ、`-threaded` の GHC の RTS を、RTS のオプション `--install-signal-handlers=no -A64m --nonmoving-gc` で `argv` を渡さずに初期化する。そのため、`SIGINT` などのシグナルのハンドラーは元のままである。
+どの関数も、`pthread_once` で一度だけ、`-threaded` の GHC の RTS を、RTS のオプション `--install-signal-handlers=no -A64m` で `argv` を渡さずに初期化する。そのため、`SIGINT` などのシグナルのハンドラーは元のままである。
 64 MB の割り当て領域は、`peg-hs` の実行ファイルの `-with-rtsopts=-A64m` と揃えたものである。既定の領域では、数百 MB を割り当てる解析で時間の約半分が GC になるので、それを減らす（[ADR 0135](adr/0135-parse-without-the-ast-and-widen-the-allocation-area-in-libpeghs.md)）。
-非移動型 GC（`--nonmoving-gc`）は、対話的な呼び出しでの Gen 1 の Stop-The-World 停止を抑える（[ADR 0146](adr/0146-reduce-stw-gc-pauses.md)）。
+GC は、GHC の既定であるコピー GC を使う（[ADR 0158](adr/0158-default-libpeghs-to-the-copying-gc.md)）。
 環境変数 `GHCRTS` はこのオプションの後に読まれ、上書きできる。たとえば `GHCRTS=-A4m` で領域を小さく戻せる。
+`GHCRTS=--nonmoving-gc` で非移動型 GC を選べるが、GHC 9.10.3 でビルドしたライブラリは、この版のランタイムの不具合で永久に止まることがある。
 プログラムは `hs_init` と `hs_exit` を呼ばず、RTS は終了しない。
 
 `peghs_grammar_load` は、UTF-8 の JSON のオブジェクト `request` を読む。
@@ -557,7 +558,7 @@ Windows、musl、`wasm32` のものは作らない。
 CI は、Linux と macOS で二つのライブラリを作り、それぞれで `packages/peg-clib/test/` の C のプログラムを動かす（`scripts/test-peghs.sh`）。
 その結果を、`packages/peg-codegen/test/fixtures/` の文法、`packages/peg-codegen/test/random/Differential.txt` の 50 の入口、`packages/peg-clib/test/inputs/` の入力で、`peg-hs parse --interpret --ignore-predicates` の結果と比べる。
 同じ文法と入力で、`PEGHS_JSON_CST` と `PEGHS_CBOR_CST` を、`PEGHS_JSON` と `PEGHS_CBOR` とも、`peg-hs parse --interpret --ignore-predicates --no-ast` とも比べる。
-境界の入力、不正な引数、最初の呼び出しを同時にする 8 つのスレッド、スタックが 256 KiB のスレッドでの 100,000 段の入れ子の入力、`SIGINT` のハンドラー、`GHCRTS` が無いときの 64 MiB の割り当て領域と非移動型 GC も確かめる。
+境界の入力、不正な引数、最初の呼び出しを同時にする 8 つのスレッド、スタックが 256 KiB のスレッドでの 100,000 段の入れ子の入力、`SIGINT` のハンドラー、`GHCRTS` が無いときの 64 MiB の割り当て領域とコピー GC、`GHCRTS` で選んだ領域と GC、最初の呼び出しの前にホストが起動した RTS も確かめる。
 結果は `packages/peg-clib/test/expected/` に置き、wasm のテストは、`"predicates": "ignore"` の `parse` をそれと比べる。
 [examples/peghs-c](../examples/peghs-c) は、C のプログラムを静的ライブラリとも動的ライブラリともリンクし、`lib/shared/` の写しから動かす。
 Linux では、TOML と CommonMark の適合性テストの正しい入力の全てで `peghs_parse` が 0 か 1 を返し、Lua の 34 の入力の全てで 0 を返すことを確かめる。Lua の文法は、警告なしで読める（`scripts/conformance-peghs.sh`、[ADR 0114](adr/0114-conformance-of-six-languages-with-the-interpreter.md)）。
@@ -610,7 +611,9 @@ CI は、`packages/peg-codegen/test/fixtures/` と `packages/peg-clib/test/gramm
 - **C のライブラリ** `peg-hs ffi`：C と Rust のプログラムのために、文法の C のライブラリの Haskell のソースと C のヘッダーを書く。[文法の C のライブラリ](#文法の-c-のライブラリ)を参照（[ADR 0111](adr/0111-c-library-of-a-grammar-for-ffi.md)）
 - **ヘルプ** `peg-hs help`：コマンドの一覧を、`peg-hs help COMMAND` でそのコマンドの説明を表示する
 
-`peg-hs` の実行ファイルは `-threaded -rtsopts` と `"-with-rtsopts=-A64m"` でビルドされ、バッチ処理の既定はコピー GC のまま、`peg-hs lsp` などの対話的な用途では `+RTS --nonmoving-gc -RTS` または `GHCRTS=--nonmoving-gc` で非移動型 GC を選べる（[ADR 0146](adr/0146-reduce-stw-gc-pauses.md)）。
+`peg-hs` の実行ファイルは `-threaded -rtsopts` と `"-with-rtsopts=-A64m"` でビルドし、既定ではコピー GC を使う。
+`+RTS --nonmoving-gc -RTS` または `GHCRTS=--nonmoving-gc` で、非移動型 GC を選べる（[ADR 0146](adr/0146-reduce-stw-gc-pauses.md)）。
+GHC 9.10.3 でビルドした実行ファイルでこれを選ぶと、`peg-hs lsp` を含むどのコマンドも、この版のランタイムの不具合で永久に止まることがある（[ADR 0158](adr/0158-default-libpeghs-to-the-copying-gc.md)）。
 
 `fmt` と `lint` は、ファイルを指定しなければ、現在のディレクトリから再帰的にたどったすべての `.hpeg` ファイルを対象にする。
 文法ファイルの拡張子は `.hpeg` である。以前の拡張子 `.peg` はほかの PEG の道具と重なるので探索では探さないが、ファイルを直接渡せば拡張子によらず扱う。エディタの言語の名前も `hpeg` とする（[ADR 0050](adr/0050-hpeg-extension.md)）。

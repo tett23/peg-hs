@@ -502,10 +502,11 @@ void peghs_free(uint8_t *bytes);
 const char *peghs_version(void);
 ```
 
-Each function starts the threaded GHC runtime once, with `pthread_once`, with the RTS options `--install-signal-handlers=no -A64m --nonmoving-gc` and no `argv`, so the handlers of signals such as `SIGINT` stay as they were.
+Each function starts the threaded GHC runtime once, with `pthread_once`, with the RTS options `--install-signal-handlers=no -A64m` and no `argv`, so the handlers of signals such as `SIGINT` stay as they were.
 With the default allocation area, the garbage collector takes about half the time of a parse that allocates hundreds of megabytes; the area of 64 MB, the same as that of the `peg-hs` executable (`-with-rtsopts=-A64m`), reduces that time ([ADR 0135](adr/0135-parse-without-the-ast-and-widen-the-allocation-area-in-libpeghs.md)).
-The nonmoving GC (`--nonmoving-gc`) curbs Stop-The-World pauses of Gen 1 during interactive calls ([ADR 0146](adr/0146-reduce-stw-gc-pauses.md)).
+The garbage collector is the copying GC, the default of GHC ([ADR 0158](adr/0158-default-libpeghs-to-the-copying-gc.md)).
 The environment variable `GHCRTS` is read after these options and overrides them, so `GHCRTS=-A4m`, for example, makes the area smaller again.
+`GHCRTS=--nonmoving-gc` selects the nonmoving GC, but a library built with GHC 9.10.3 can then hang forever, because of a bug in the runtime of that version.
 The program does not call `hs_init` or `hs_exit`, and the runtime is not stopped.
 
 `peghs_grammar_load` reads `request`, a JSON object in UTF-8.
@@ -554,7 +555,7 @@ Windows, musl and `wasm32` are not built.
 CI builds both libraries on Linux and macOS, and runs the C programs of `packages/peg-clib/test/` with each (`scripts/test-peghs.sh`).
 They compare the results with those of `peg-hs parse --interpret --ignore-predicates` for the grammars of `packages/peg-codegen/test/fixtures/`, the 50 entries of `packages/peg-codegen/test/random/Differential.txt` and the inputs of `packages/peg-clib/test/inputs/`.
 For the same grammars and inputs, they compare `PEGHS_JSON_CST` and `PEGHS_CBOR_CST` with `PEGHS_JSON` and `PEGHS_CBOR`, and with `peg-hs parse --interpret --ignore-predicates --no-ast`.
-They also check the boundary inputs, the invalid arguments, eight threads that make the first calls at once, an input nested 100,000 deep on a stack of 256 KiB, the handler of `SIGINT`, and the allocation area of 64 MiB and nonmoving GC without `GHCRTS`.
+They also check the boundary inputs, the invalid arguments, eight threads that make the first calls at once, an input nested 100,000 deep on a stack of 256 KiB, the handler of `SIGINT`, and the allocation area of 64 MiB and the copying GC without `GHCRTS`, the area and the GC that `GHCRTS` selects, and a runtime that the host has started before the first call.
 The results are kept in `packages/peg-clib/test/expected/`, and the tests of the wasm compare its `parse` with `"predicates": "ignore"` with them.
 [examples/peghs-c](../examples/peghs-c) links a C program with the static and the dynamic library, and runs it from a copy of `lib/shared/`.
 On Linux, `peghs_parse` returns 0 or 1 for every valid input of the conformance tests of TOML and CommonMark, and 0 for every one of the 34 inputs of Lua, whose grammar loads without warnings (`scripts/conformance-peghs.sh`, [ADR 0114](adr/0114-conformance-of-six-languages-with-the-interpreter.md)).
@@ -604,7 +605,9 @@ The commands are subcommands of the form `peg-hs <command>` ([ADR 0037](adr/0037
 - **C library** `peg-hs ffi`: writes the Haskell sources of a C library of a grammar and its C header, for programs in C and Rust; see [C library of a grammar](#c-library-of-a-grammar) ([ADR 0111](adr/0111-c-library-of-a-grammar-for-ffi.md))
 - **Help** `peg-hs help`: displays the list of commands, and `peg-hs help COMMAND` displays the description of that command
 
-The `peg-hs` executable is built with `-threaded -rtsopts` and `"-with-rtsopts=-A64m"`, keeping the copying GC as the default for batch commands while allowing `+RTS --nonmoving-gc -RTS` or `GHCRTS=--nonmoving-gc` to enable the nonmoving GC for interactive use such as `peg-hs lsp` ([ADR 0146](adr/0146-reduce-stw-gc-pauses.md)).
+The `peg-hs` executable is built with `-threaded -rtsopts` and `"-with-rtsopts=-A64m"`, and uses the copying GC by default.
+`+RTS --nonmoving-gc -RTS` or `GHCRTS=--nonmoving-gc` selects the nonmoving GC ([ADR 0146](adr/0146-reduce-stw-gc-pauses.md)).
+With an executable built with GHC 9.10.3, every command, `peg-hs lsp` included, can then hang forever, because of a bug in the runtime of that version ([ADR 0158](adr/0158-default-libpeghs-to-the-copying-gc.md)).
 
 When no file is specified, `fmt` and `lint` take all the `.hpeg` files found recursively from the current directory.
 The extension of grammar files is `.hpeg`. The former extension `.peg` overlaps with other PEG tools, so the search does not look for it, but a file passed directly is handled whatever its extension. The language name in editors is also `hpeg` ([ADR 0050](adr/0050-hpeg-extension.md)).
